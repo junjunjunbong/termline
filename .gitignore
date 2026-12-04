@@ -1,0 +1,17 @@
+# Secrets
+.env
+.env.*
+
+# Downloaded third-party data (record source, license, sha256 in docs instead)
+data/raw/
+.cache/
+.hf/
+.uv-cache/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# OS
+.DS_Store
