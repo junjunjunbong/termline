@@ -1,0 +1,376 @@
+{
+  "review_traces": [
+    {
+      "rule_id": "GRAPH",
+      "stages": [
+        {
+          "repo": "azure-docs",
+          "sha": "03c69623a02d16b432f928c9b26bf9cd9d9d64ab",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 32,
+          "surface": "Azure AD Graph API"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "5d6e15ae7cf9843195496811fa5bce8cf29110ac",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 32,
+          "surface": "Microsoft Entra ID Graph API"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "792d9860a78acaafc3daff180fb8a57a65472483",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 35,
+          "surface": "Azure AD Graph API"
+        },
+        {
+          "repo": "entra-docs",
+          "sha": "e1f0a7113ebe68a6fa26d12ebc92397b06e92b88",
+          "path": "docs/fundamentals/what-is-deprecated.md",
+          "line": 35,
+          "surface": "Azure AD Graph API"
+        }
+      ]
+    },
+    {
+      "rule_id": "SHELL",
+      "stages": [
+        {
+          "repo": "azure-docs",
+          "sha": "03c69623a02d16b432f928c9b26bf9cd9d9d64ab",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 34,
+          "surface": "Azure AD PowerShell and MSOnline PowerShell"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "5d6e15ae7cf9843195496811fa5bce8cf29110ac",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 34,
+          "surface": "Microsoft Entra ID PowerShell and MSOnline PowerShell"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "792d9860a78acaafc3daff180fb8a57a65472483",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 37,
+          "surface": "Azure AD PowerShell and MSOnline PowerShell"
+        },
+        {
+          "repo": "entra-docs",
+          "sha": "e1f0a7113ebe68a6fa26d12ebc92397b06e92b88",
+          "path": "docs/fundamentals/what-is-deprecated.md",
+          "line": 37,
+          "surface": "Azure AD PowerShell and MSOnline PowerShell"
+        }
+      ]
+    },
+    {
+      "rule_id": "RET",
+      "stages": [
+        {
+          "repo": "azure-docs",
+          "sha": "03c69623a02d16b432f928c9b26bf9cd9d9d64ab",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 35,
+          "surface": "Azure AD MFA Server"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "5d6e15ae7cf9843195496811fa5bce8cf29110ac",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 35,
+          "surface": "Microsoft Entra ID MFA Server"
+        },
+        {
+          "repo": "azure-docs",
+          "sha": "792d9860a78acaafc3daff180fb8a57a65472483",
+          "path": "articles/active-directory/fundamentals/what-is-deprecated.md",
+          "line": 38,
+          "surface": "Azure AD MFA Server"
+        },
+        {
+          "repo": "entra-docs",
+          "sha": "e1f0a7113ebe68a6fa26d12ebc92397b06e92b88",
+          "path": "docs/fundamentals/what-is-deprecated.md",
+          "line": 38,
+          "surface": "Azure Multifactor Authentication Server"
+        }
+      ]
+    }
+  ],
+  "history_tip": "8aae8c357b26b3210a89ac5622d42faee4feffe7",
+  "after": "e1f0a7113ebe68a6fa26d12ebc92397b06e92b88",
+  "before": "03c69623a02d16b432f928c9b26bf9cd9d9d64ab",
+  "days": {
+    "2023-08-23": {
+      "commits": 1,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 2,
+      "landings": [
+        "2023-09-14"
+      ],
+      "example": "c2e83d84a0cbe81e59172cfb009d88b7ff06751d"
+    },
+    "2023-09-18": {
+      "commits": 54,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 1686,
+      "landings": [
+        "2023-09-20",
+        "2023-09-21"
+      ],
+      "example": "dc9457859940606119a95a025b0da9a489f0b3b3"
+    },
+    "2023-09-20": {
+      "commits": 45,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 1795,
+      "landings": [
+        "2023-09-20",
+        "2023-09-21"
+      ],
+      "example": "d75bde203def144f1fa5fa247d11e5243afac9ee"
+    },
+    "2023-09-21": {
+      "commits": 2,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 49,
+      "landings": [
+        "2023-09-21"
+      ],
+      "example": "b15b1f6467bf517b16916a835e70989eb25f63a2"
+    },
+    "2023-09-29": {
+      "commits": 1,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 2,
+      "landings": [
+        "2023-09-29"
+      ],
+      "example": "a569f47340a816a4ec4c9ce329364d98e98b373f"
+    },
+    "2023-10-12": {
+      "commits": 1,
+      "authors": [
+        "Bill Mathers"
+      ],
+      "distinct_paths": 47,
+      "landings": [
+        "2023-10-12"
+      ],
+      "example": "444b5c124a2e31e2e296e8dc9fa14818c19161cd"
+    },
+    "2023-10-16": {
+      "commits": 3,
+      "authors": [
+        "Alex Buck"
+      ],
+      "distinct_paths": 64,
+      "landings": [
+        "2023-10-17"
+      ],
+      "example": "67727cbde57a982da83518f6c74a0cb4ead0a3ff"
+    }
+  },
+  "reviews": [
+    {
+      "repo": "azure-docs",
+      "sha": "a80b17445035c50191786f43c1e6c97c8d85c3d1",
+      "date": "2023-09-18T04:31:25-07:00",
+      "author": "Ken Withee",
+      "subject": "Revert branding for these two.",
+      "removed": "Microsoft Entra admin center",
+      "added": "Azure portal",
+      "paths": [
+        "articles/active-directory/app-provisioning/inbound-provisioning-api-logic-apps.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/azure-docs/commit/a80b17445035c50191786f43c1e6c97c8d85c3d1.patch",
+      "sha256": "5f3a871cbbb3c0b946c7cc489696f35017e39b80e0578f1bb76594edb3d8faa5"
+    },
+    {
+      "repo": "azure-docs",
+      "sha": "33ba1d054f20b53db96cd008e2fd443993fb9e09",
+      "date": "2023-09-21T18:14:03-07:00",
+      "author": "Justinha",
+      "subject": "fixing rebrand",
+      "removed": "Microsoft Entra DS",
+      "added": "Domain Services",
+      "paths": [
+        "articles/active-directory-domain-services/administration-concepts.md",
+        "articles/active-directory-domain-services/alert-ldaps.md",
+        "articles/active-directory-domain-services/alert-nsg.md",
+        "articles/active-directory-domain-services/alert-service-principal.md",
+        "articles/active-directory-domain-services/change-sku.md",
+        "articles/active-directory-domain-services/check-health.md",
+        "articles/active-directory-domain-services/compare-identity-solutions.md",
+        "articles/active-directory-domain-services/concepts-custom-attributes.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/azure-docs/commit/33ba1d054f20b53db96cd008e2fd443993fb9e09.patch",
+      "sha256": "dba67835743204f00d4814c0c6b068a1c3a2ab92f6015951e64e67972d289e47"
+    },
+    {
+      "repo": "azure-docs",
+      "sha": "792d9860a78acaafc3daff180fb8a57a65472483",
+      "date": "2023-10-03T13:40:02-07:00",
+      "author": "Lori Eide",
+      "subject": "Undo replacing Azure AD with archived topics.",
+      "removed": "Microsoft Entra ID Graph API",
+      "added": "Azure AD Graph API",
+      "paths": [
+        "articles/active-directory/fundamentals/what-is-deprecated.md",
+        "articles/active-directory/fundamentals/whats-new-archive.md",
+        "articles/active-directory/fundamentals/whats-new-sovereign-clouds-archive.md",
+        "articles/active-directory/fundamentals/whats-new-sovereign-clouds.md",
+        "articles/active-directory/fundamentals/whats-new.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/azure-docs/commit/792d9860a78acaafc3daff180fb8a57a65472483.patch",
+      "sha256": "82f0f4c988487e6b932f82a48030790779e5293554b42f0252aef0637d0597ff"
+    },
+    {
+      "repo": "entra-docs",
+      "sha": "84ec527edfe8b5e0c5868f48c2e67ba83be81297",
+      "date": "2023-10-16T17:51:02-04:00",
+      "author": "John Flores",
+      "subject": "[Microsoft Entra] ID Protection Branding Fix",
+      "removed": "Azure Identity Protection",
+      "added": "Microsoft Entra ID Protection",
+      "paths": [
+        "docs/architecture/security-operations-user-accounts.md",
+        "docs/identity/app-proxy/application-proxy-secure-api-access.md",
+        "docs/identity/authentication/howto-registration-mfa-sspr-combined.md",
+        "docs/identity/authentication/tutorial-risk-based-sspr-mfa.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/entra-docs/commit/84ec527edfe8b5e0c5868f48c2e67ba83be81297.patch",
+      "sha256": "be7997aa8b600bca6ef4b0cfad90ae59d823add3af27b11527e47c21413288c7"
+    },
+    {
+      "repo": "entra-docs",
+      "sha": "74de171e37d0323622ad7d051ba3d29b6d107043",
+      "date": "2023-12-06T09:08:59Z",
+      "author": "Christer Ljung",
+      "subject": "fix links due to rebranding",
+      "removed": "how-can-i-check-my-azure-ad-tenants-region",
+      "added": "how-can-i-check-my-microsoft-entra-tenants-region",
+      "paths": [
+        "docs/verified-id/whats-new.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/entra-docs/commit/74de171e37d0323622ad7d051ba3d29b6d107043.patch",
+      "sha256": "206aa7fd1d28194807601f3630d09b4f0e5737e05e2cd3c9acaa34770c0063af"
+    },
+    {
+      "repo": "entra-docs",
+      "sha": "45b15f1f70368ea0238375453d0e3e7b736c4791",
+      "date": "2023-10-26T12:17:50-07:00",
+      "author": "Celeste de Guzman",
+      "subject": "Scrubbed incorrect reference to portal",
+      "removed": "Microsoft Entra portal",
+      "added": "Microsoft Entra admin center",
+      "paths": [
+        "docs/fundamentals/how-to-rename-azure-ad.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/entra-docs/commit/45b15f1f70368ea0238375453d0e3e7b736c4791.patch",
+      "sha256": "d5583ffc1bab66a9a3d764ce177bd2fd968360ec176d6bb84760325072770d49"
+    },
+    {
+      "repo": "entra-docs",
+      "sha": "e8e6e4896d291c2f924527ddc5702e927fb057c0",
+      "date": "2023-12-13T13:12:29-05:00",
+      "author": "Bill Mathers",
+      "subject": "fixing rebranding and removing div tags",
+      "removed": "Microsoft Entra Connect cloud provisioning agent",
+      "added": "Microsoft Entra Provisioning Agent",
+      "paths": [
+        "docs/identity/hybrid/cloud-sync/reference-version-history.md",
+        "docs/identity/hybrid/connect/tshoot-connect-connectivity.md",
+        "docs/includes/cloud-sync-version-history.md"
+      ],
+      "url": "https://github.com/MicrosoftDocs/entra-docs/commit/e8e6e4896d291c2f924527ddc5702e927fb057c0.patch",
+      "sha256": "9372c8c08bcfb092ef58acf7636b43fd7ed9fb00a036913d91c04176a7e1a8d4"
+    }
+  ],
+  "diff_example": {
+    "sha": "dc9457859940606119a95a025b0da9a489f0b3b3",
+    "url": "https://github.com/MicrosoftDocs/azure-docs/commit/dc9457859940606119a95a025b0da9a489f0b3b3.patch",
+    "sha256": "6088b68486bd311a67894adf40e68400db3a973a2265bbc0b0b20cd276307a5f",
+    "removed_lines": 607,
+    "added_lines": 633,
+    "old_on_removed": 582,
+    "new_on_added": 601
+  },
+  "moves": {
+    "ed1cf976ed370d2be48440d812b208ad1a7e47b5": [
+      1,
+      0
+    ],
+    "9ae8b34890b0a22fd515bc70322ae7068171ab14": [
+      12410,
+      12410
+    ]
+  },
+  "path_manifest": "data/raw/azure-docs/history-paths.tsv",
+  "path_manifest_sha256": "605f5af65139f345e3ad5006f70515f4728aecb04871ec0d33d4aff7a8604253",
+  "cross_history": {
+    "azure-docs": {
+      "sha": "a80b17445035c50191786f43c1e6c97c8d85c3d1",
+      "author": "Ken Withee",
+      "authored": "2023-09-18T04:31:25-07:00",
+      "patch_sha256": "5f3a871cbbb3c0b946c7cc489696f35017e39b80e0578f1bb76594edb3d8faa5",
+      "changed_lines_sha256": "5fdd26488262f6d5b450e46e3eaf4098c9719ddbd25d701d49b4f7c508b70f4e",
+      "path": "articles/active-directory/app-provisioning/inbound-provisioning-api-logic-apps.md",
+      "url": "https://github.com/MicrosoftDocs/azure-docs/commit/a80b17445035c50191786f43c1e6c97c8d85c3d1.patch"
+    },
+    "entra-docs": {
+      "sha": "610c3c15dd1bd9db91d398b4a05114471759b537",
+      "author": "Ken Withee",
+      "authored": "2023-09-18T04:31:25-07:00",
+      "patch_sha256": "ccd29261f026b29a57884c4cb96103b07efae1818cf2cb7c3cf10e26e2390d22",
+      "changed_lines_sha256": "5fdd26488262f6d5b450e46e3eaf4098c9719ddbd25d701d49b4f7c508b70f4e",
+      "path": "docs/identity/app-provisioning/inbound-provisioning-api-logic-apps.md",
+      "url": "https://github.com/MicrosoftDocs/entra-docs/commit/610c3c15dd1bd9db91d398b4a05114471759b537.patch"
+    }
+  },
+  "guidance_history": [
+    {
+      "sha": "714dfb87b21c15f280700572b02d1bff9bb13621",
+      "date": "2023-09-14T17:24:37-07:00",
+      "author": "CelesteDG",
+      "subject": "Updated the naming guidance and added new article on renaming Azure AD"
+    },
+    {
+      "sha": "bbe1c55f77b31340691e6e6a66dd4e1c4b0d9cdd",
+      "date": "2023-09-27T13:05:17-07:00",
+      "author": "CelesteDG",
+      "subject": "Added sample PowerShell script"
+    },
+    {
+      "sha": "cca90a676db13a284282e4ae18dabaf721776df8",
+      "date": "2023-10-03T11:05:38+02:00",
+      "author": "Markus Jarderot",
+      "subject": "Update regex in how-to-rename-azure-ad.md"
+    },
+    {
+      "sha": "45b15f1f70368ea0238375453d0e3e7b736c4791",
+      "date": "2023-10-26T12:17:50-07:00",
+      "author": "Celeste de Guzman",
+      "subject": "Scrubbed incorrect reference to portal"
+    },
+    {
+      "sha": "1c8d3b300ec237f94cb825bfec96f179181ded27",
+      "date": "2023-12-07T10:07:38+05:30",
+      "author": "ManoharLakkoju-MSFT",
+      "subject": "(AzureCXP) fixes MicrosoftDocs/azure-docs#16"
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+# Microsoft Corporation and contributors. Adapted excerpts: CC BY 4.0. Code samples: MIT.
+# Source: https://github.com/MicrosoftDocs/entra-docs/blob/1c8d3b300ec237f94cb825bfec96f179181ded27/docs/fundamentals/how-to-rename-azure-ad.md
+# Revision: 1c8d3b300ec237f94cb825bfec96f179181ded27
+order,old,new
+1,Azure AD External Identities,Microsoft Entra External ID
+2,Azure AD Identity Governance,Microsoft Entra ID Governance
+3,Azure AD Verifiable Credentials,Microsoft Entra Verified ID
+4,Azure AD Workload Identities,Microsoft Entra Workload ID
+5,Azure AD Domain Services,Microsoft Entra Domain Services
+6,Azure AD access token authentication,Microsoft Entra access token authentication
+7,Azure AD admin center,Microsoft Entra admin center
+8,Azure AD portal,Microsoft Entra admin center
+9,Azure AD application proxy,Microsoft Entra application proxy
+10,Azure AD authentication,Microsoft Entra authentication
+11,Azure AD Conditional Access,Microsoft Entra Conditional Access
+12,Azure AD cloud-only identities,Microsoft Entra cloud-only identities
+13,Azure AD Connect,Microsoft Entra Connect
+14,AD Connect,Microsoft Entra Connect
+15,AD Connect Sync,Microsoft Entra Connect Sync
+16,Azure AD Connect Sync,Microsoft Entra Connect Sync
+17,Azure AD domain,Microsoft Entra domain
+18,Azure AD domain,Microsoft Entra domain
+19,Azure AD Domain Services,Microsoft Entra Domain Services
+20,Azure AD Enterprise Applications,Microsoft Entra enterprise applications
+21,Azure AD federation services,Active Directory Federation Services
+22,Azure AD hybrid identities,Microsoft Entra hybrid identities
+23,Azure AD identities,Microsoft Entra identities
+24,Azure AD role,Microsoft Entra role
+25,Azure AD,Microsoft Entra ID
+26,AAD,ME-ID
+27,Azure AD auth,Microsoft Entra auth
+28,Azure AD-only auth,Microsoft Entra-only auth
+29,Azure AD object,Microsoft Entra object
+30,Azure AD identity,Microsoft Entra identity
+31,Azure AD schema,Microsoft Entra schema
+32,Azure AD seamless single sign-on,Microsoft Entra seamless single sign-on
+33,Azure AD self-service password reset,Microsoft Entra self-service password reset
+34,Azure AD SSPR,Microsoft Entra SSPR
+35,Azure AD domain,Microsoft Entra domain
+36,Azure AD group,Microsoft Entra group
+37,Azure AD login,Microsoft Entra login
+38,Azure AD managed,Microsoft Entra managed
+39,Azure AD entitlement,Microsoft Entra entitlement
+40,Azure AD access review,Microsoft Entra access review
+41,Azure AD Identity Protection,Microsoft Entra ID Protection
+42,Azure AD pass-through,Microsoft Entra pass-through
+43,Azure AD password,Microsoft Entra password
+44,Azure AD Privileged Identity Management,Microsoft Entra Privileged Identity Management
+45,Azure AD registered,Microsoft Entra registered
+46,Azure AD reporting and monitoring,Microsoft Entra reporting and monitoring
+47,Azure AD enterprise app,Microsoft Entra enterprise app
+48,Azure AD cloud-only identities,Microsoft Entra cloud-only identities
+49,Cloud Knox,Microsoft Entra Permissions Management
+50,Azure AD Premium P1,Microsoft Entra ID P1
+51,AD Premium P1,Microsoft Entra ID P1
+52,Azure AD Premium P2,Microsoft Entra ID P2
+53,AD Premium P2,Microsoft Entra ID P2
+54,Azure AD F2,Microsoft Entra ID F2
+55,Azure AD Free,Microsoft Entra ID Free
+56,Azure AD for education,Microsoft Entra ID for education
+57,Azure AD work or school account,Microsoft Entra work or school account
+58,federated with Azure AD,federated with Microsoft Entra
+59,Hybrid Azure AD Join,Microsoft Entra hybrid join
+60,Azure Active Directory External Identities,Microsoft Entra External ID
+61,Azure Active Directory Identity Governance,Microsoft Entra ID Governance
+62,Azure Active Directory Verifiable Credentials,Microsoft Entra Verified ID
+63,Azure Active Directory Workload Identities,Microsoft Entra Workload ID
+64,Azure Active Directory Domain Services,Microsoft Entra Domain Services
+65,Azure Active Directory access token authentication,Microsoft Entra access token authentication
+66,Azure Active Directory admin center,Microsoft Entra admin center
+67,Azure Active Directory portal,Microsoft Entra admin center
+68,Azure Active Directory application proxy,Microsoft Entra application proxy
+69,Azure Active Directory authentication,Microsoft Entra authentication
+70,Azure Active Directory Conditional Access,Microsoft Entra Conditional Access
+71,Azure Active Directory cloud-only identities,Microsoft Entra cloud-only identities
+72,Azure Active Directory Connect,Microsoft Entra Connect
+73,Azure Active Directory Connect Sync,Microsoft Entra Connect Sync
+74,Azure Active Directory domain,Microsoft Entra domain
+75,Azure Active Directory domain,Microsoft Entra domain
+76,Azure Active Directory Domain Services,Microsoft Entra Domain Services
+77,Azure Active Directory Enterprise Applications,Microsoft Entra enterprise applications
+78,Azure Active Directory federation services,Active Directory Federation Services
+79,Azure Active Directory hybrid identities,Microsoft Entra hybrid identities
+80,Azure Active Directory identities,Microsoft Entra identities
+81,Azure Active Directory role,Microsoft Entra role
+82,Azure Active Directory,Microsoft Entra ID
+83,Azure Active Directory auth,Microsoft Entra auth
+84,Azure Active Directory-only auth,Microsoft Entra-only auth
+85,Azure Active Directory object,Microsoft Entra object
+86,Azure Active Directory identity,Microsoft Entra identity
+87,Azure Active Directory schema,Microsoft Entra schema
+88,Azure Active Directory seamless single sign-on,Microsoft Entra seamless single sign-on
+89,Azure Active Directory self-service password reset,Microsoft Entra self-service password reset
+90,Azure Active Directory SSPR,Microsoft Entra SSPR
+91,Azure Active Directory SSPR,Microsoft Entra SSPR
+92,Azure Active Directory domain,Microsoft Entra domain
+93,Azure Active Directory group,Microsoft Entra group
+94,Azure Active Directory login,Microsoft Entra login
+95,Azure Active Directory managed,Microsoft Entra managed
+96,Azure Active Directory entitlement,Microsoft Entra entitlement
+97,Azure Active Directory access review,Microsoft Entra access review
+98,Azure Active Directory Identity Protection,Microsoft Entra ID Protection
+99,Azure Active Directory pass-through,Microsoft Entra pass-through
+100,Azure Active Directory password,Microsoft Entra password
+101,Azure Active Directory Privileged Identity Management,Microsoft Entra Privileged Identity Management
+102,Azure Active Directory registered,Microsoft Entra registered
+103,Azure Active Directory reporting and monitoring,Microsoft Entra reporting and monitoring
+104,Azure Active Directory enterprise app,Microsoft Entra enterprise app
+105,Azure Active Directory cloud-only identities,Microsoft Entra cloud-only identities
+106,Azure Active Directory Premium P1,Microsoft Entra ID P1
+107,Azure Active Directory Premium P2,Microsoft Entra ID P2
+108,Azure Active Directory F2,Microsoft Entra ID F2
+109,Azure Active Directory Free,Microsoft Entra ID Free
+110,Azure Active Directory for education,Microsoft Entra ID for education
+111,Azure Active Directory work or school account,Microsoft Entra work or school account
+112,federated with Azure Active Directory,federated with Microsoft Entra
+113,Hybrid Azure Active Directory Join,Microsoft Entra hybrid join
+114,AAD External Identities,Microsoft Entra External ID
+115,AAD Identity Governance,Microsoft Entra ID Governance
+116,AAD Verifiable Credentials,Microsoft Entra Verified ID
+117,AAD Workload Identities,Microsoft Entra Workload ID
+118,AAD Domain Services,Microsoft Entra Domain Services
+119,AAD access token authentication,Microsoft Entra access token authentication
+120,AAD admin center,Microsoft Entra admin center
+121,AAD portal,Microsoft Entra admin center
+122,AAD application proxy,Microsoft Entra application proxy
+123,AAD authentication,Microsoft Entra authentication
+124,AAD Conditional Access,Microsoft Entra Conditional Access
+125,AAD cloud-only identities,Microsoft Entra cloud-only identities
+126,AAD Connect,Microsoft Entra Connect
+127,AAD Connect Sync,Microsoft Entra Connect Sync
+128,AAD domain,Microsoft Entra domain
+129,AAD domain,Microsoft Entra domain
+130,AAD Domain Services,Microsoft Entra Domain Services
+131,AAD Enterprise Applications,Microsoft Entra enterprise applications
+132,AAD federation services,Active Directory Federation Services
+133,AAD hybrid identities,Microsoft Entra hybrid identities
+134,AAD identities,Microsoft Entra identities
+135,AAD role,Microsoft Entra role
+136,AAD,Microsoft Entra ID
+137,AAD auth,Microsoft Entra auth
+138,AAD-only auth,Microsoft Entra-only auth
+139,AAD object,Microsoft Entra object
+140,AAD identity,Microsoft Entra identity
+141,AAD schema,Microsoft Entra schema
+142,AAD seamless single sign-on,Microsoft Entra seamless single sign-on
+143,AAD self-service password reset,Microsoft Entra self-service password reset
+144,AAD SSPR,Microsoft Entra SSPR
+145,AAD SSPR,Microsoft Entra SSPR
+146,AAD domain,Microsoft Entra domain
+147,AAD group,Microsoft Entra group
+148,AAD login,Microsoft Entra login
+149,AAD managed,Microsoft Entra managed
+150,AAD entitlement,Microsoft Entra entitlement
+151,AAD access review,Microsoft Entra access review
+152,AAD Identity Protection,Microsoft Entra ID Protection
+153,AAD pass-through,Microsoft Entra pass-through
+154,AAD password,Microsoft Entra password
+155,AAD Privileged Identity Management,Microsoft Entra Privileged Identity Management
+156,AAD registered,Microsoft Entra registered
+157,AAD reporting and monitoring,Microsoft Entra reporting and monitoring
+158,AAD enterprise app,Microsoft Entra enterprise app
+159,AAD cloud-only identities,Microsoft Entra cloud-only identities
+160,AAD Premium P1,Microsoft Entra ID P1
+161,AAD Premium P2,Microsoft Entra ID P2
+162,AAD F2,Microsoft Entra ID F2
+163,AAD Free,Microsoft Entra ID Free
+164,AAD for education,Microsoft Entra ID for education
+165,AAD work or school account,Microsoft Entra work or school account
+166,federated with AAD,federated with Microsoft Entra
+167,Hybrid AAD Join,Microsoft Entra hybrid join

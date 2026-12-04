@@ -1,0 +1,124 @@
+{
+  "attribution": "Microsoft Corporation and contributors. Adapted excerpts: CC BY 4.0. Code samples: MIT.",
+  "canonical": {
+    "n": 1563,
+    "fates": {
+      "renamed": 1333,
+      "kept": 156,
+      "rewritten or removed": 74,
+      "file moved or deleted": 0
+    },
+    "aligned": 1489,
+    "align_pct": 95.27,
+    "kept_explained": 91,
+    "explained_pct": 58.33,
+    "kept_by_rule": {
+      "API": 86,
+      "SHELL": 4,
+      "ERR": 1
+    },
+    "kept_structure": {
+      "service plan identifier": 81,
+      "other": 42,
+      "GUID substring": 28,
+      "documented SKU API value": 5
+    },
+    "kept_sites": 28,
+    "lexical_only": 5,
+    "without_plan_field": 10,
+    "keep_context": {
+      "other Markdown": 116,
+      "link or asset destination": 24,
+      "code": 13,
+      "inline code": 1,
+      "metadata": 1,
+      "image markup": 1
+    },
+    "unmatched_keep_context": {
+      "other Markdown": 27,
+      "link or asset destination": 24,
+      "code": 13,
+      "metadata": 1
+    },
+    "methods": {
+      "ordered exact skeleton": 1051,
+      "local mutual fuzzy": 222,
+      "unique SKU GUID": 216
+    },
+    "action_correct": 1424,
+    "action_pct": 95.63,
+    "surface_n": 1489,
+    "surface_correct": 653,
+    "surface_pct": 43.85,
+    "disagreements": {
+      "product name predicted for family name": 763,
+      "changed a retained string": 65,
+      "other replacement wording": 8
+    }
+  },
+  "all_distinct_spans": {
+    "n": 1830,
+    "fates": {
+      "renamed": 1590,
+      "kept": 156,
+      "rewritten or removed": 84,
+      "file moved or deleted": 0
+    },
+    "aligned": 1746,
+    "align_pct": 95.41,
+    "kept_explained": 91,
+    "explained_pct": 58.33,
+    "kept_by_rule": {
+      "API": 86,
+      "SHELL": 4,
+      "ERR": 1
+    },
+    "kept_structure": {
+      "service plan identifier": 81,
+      "other": 42,
+      "GUID substring": 28,
+      "documented SKU API value": 5
+    },
+    "kept_sites": 28,
+    "lexical_only": 5,
+    "without_plan_field": 10,
+    "keep_context": {
+      "other Markdown": 116,
+      "link or asset destination": 24,
+      "code": 13,
+      "inline code": 1,
+      "metadata": 1,
+      "image markup": 1
+    },
+    "unmatched_keep_context": {
+      "other Markdown": 27,
+      "link or asset destination": 24,
+      "code": 13,
+      "metadata": 1
+    },
+    "methods": {
+      "ordered exact skeleton": 1225,
+      "local mutual fuzzy": 242,
+      "unique SKU GUID": 279
+    },
+    "action_correct": 1681,
+    "action_pct": 96.28,
+    "surface_n": 1746,
+    "surface_correct": 803,
+    "surface_pct": 45.99,
+    "disagreements": {
+      "product name predicted for family name": 866,
+      "changed a retained string": 65,
+      "other replacement wording": 11,
+      "acronym predicted for a renamed string": 1
+    }
+  },
+  "sentence_exact": 354,
+  "sentence_n": 1206,
+  "post_sentence_exact": 392,
+  "sentence_pct": 29.35,
+  "post_sentence_pct": 32.5,
+  "files_with_hits": 59,
+  "seed": 2023,
+  "saas_files": 33
+}

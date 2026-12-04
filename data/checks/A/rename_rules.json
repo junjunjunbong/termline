@@ -1,0 +1,387 @@
+{
+  "attribution": "Microsoft Corporation and contributors. Adapted excerpts: CC BY 4.0. Code samples: MIT.",
+  "revision": "1c8d3b300ec237f94cb825bfec96f179181ded27",
+  "sources": [
+    "https://github.com/MicrosoftDocs/entra-docs/blob/1c8d3b300ec237f94cb825bfec96f179181ded27/docs/fundamentals/how-to-rename-azure-ad.md",
+    "https://github.com/MicrosoftDocs/entra-docs/blob/1c8d3b300ec237f94cb825bfec96f179181ded27/docs/fundamentals/new-name.md"
+  ],
+  "rules": [
+    {
+      "rule_id": "AD",
+      "short_verbatim_text": "Don’t change instances of `Active Directory`",
+      "protects": "Windows Server AD and its related features",
+      "kind": "keep_span",
+      "matching_hint": "(?<!Azure )\\b(?:Windows Server )?Active Directory(?: Federation Services| Domain Services)?\\b",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 47
+    },
+    {
+      "rule_id": "B2C",
+      "short_verbatim_text": "The name Azure AD B2C is not changing",
+      "protects": "Azure AD B2C service and name",
+      "kind": "keep_span",
+      "matching_hint": "(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+B2C\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 187
+    },
+    {
+      "rule_id": "LIB",
+      "short_verbatim_text": "Azure AD Authentication Library (ADAL)",
+      "protects": "ADAL and MSAL library names",
+      "kind": "keep_span",
+      "matching_hint": "(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+Authentication Library\\b|\\b(?:ADAL|MSAL|Microsoft Authentication Library)\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 76
+    },
+    {
+      "rule_id": "GRAPH",
+      "short_verbatim_text": "Azure Active Directory (Azure AD) Graph is deprecated",
+      "protects": "Azure AD Graph and Microsoft Graph",
+      "kind": "keep_span",
+      "matching_hint": "(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+Graph\\b|\\bMicrosoft Graph\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 78
+    },
+    {
+      "rule_id": "SHELL",
+      "short_verbatim_text": "Azure AD PowerShell module",
+      "protects": "PowerShell module names and cmdlet identifiers",
+      "kind": "keep_span",
+      "matching_hint": "(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+PowerShell\\b|\\b(?:AzureAD(?:Preview)?|MSOnline|Microsoft Graph PowerShell)\\b|\\b(?:Get|Set|New|Remove|Add|Update|Connect|Disconnect|Enable|Disable|Export|Import|Invoke|Restore|Revoke|Confirm|Register|Unregister|Test|Reset|Start|Stop|Grant|Clear|Select|Find)-(?:AzureAD|AAD|Msol|Mg)[a-z0-9]*\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 192
+    },
+    {
+      "rule_id": "SYNC",
+      "short_verbatim_text": "DirSync and Azure AD Sync aren't supported",
+      "protects": "Retired Azure AD Sync and DirSync products",
+      "kind": "keep_span",
+      "matching_hint": "(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+Sync\\b|\\bDirSync\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 82
+    },
+    {
+      "rule_id": "RET",
+      "short_verbatim_text": "Any deprecated or retired functionality, feature, or service",
+      "protects": "Other named retired services",
+      "kind": "review",
+      "matching_hint": "Verify retirement and the exact product name as of the edit. No whole-sentence credit.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 188
+    },
+    {
+      "rule_id": "ACCT",
+      "short_verbatim_text": "Work or school account",
+      "protects": "End-user account terminology and Microsoft account",
+      "kind": "keep_span",
+      "matching_hint": "\\b(?:Microsoft account|work or school account)\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 80
+    },
+    {
+      "rule_id": "PLATFORM",
+      "short_verbatim_text": "Microsoft identity platform",
+      "protects": "Identity platform name",
+      "kind": "keep_span",
+      "matching_hint": "\\bMicrosoft identity platform\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 76
+    },
+    {
+      "rule_id": "LOGIN",
+      "short_verbatim_text": "all existing login URLs",
+      "protects": "Existing sign-in endpoint address",
+      "kind": "keep_span",
+      "matching_hint": "https?://(?:login\\.(?:microsoftonline|windows|live)\\.[\\w.]+|[\\w.-]+\\.b2clogin\\.com)/[^\\s<>)\\]]*",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 30
+    },
+    {
+      "rule_id": "API",
+      "short_verbatim_text": "APIs, PowerShell cmdlets",
+      "protects": "Named APIs and endpoint identifiers",
+      "kind": "keep_span",
+      "matching_hint": "https?://(?:graph\\.(?:microsoft|windows)\\.[\\w.]+|management\\.azure\\.com)/[^\\s<>)\\]]*|\\b(?:AAD|AzureAD)[\\w.]*\\s+API\\b",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 30
+    },
+    {
+      "rule_id": "DEV",
+      "short_verbatim_text": "Identity developer and devops experiences aren't being renamed",
+      "protects": "Other developer tools and stable interfaces",
+      "kind": "review",
+      "matching_hint": "Resolve the identifier to a documented developer asset before crediting a keep.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 174
+    },
+    {
+      "rule_id": "ERR",
+      "short_verbatim_text": "Value = 'AADSTS'",
+      "protects": "AADSTS error prefix and numeric codes",
+      "kind": "keep_span",
+      "matching_hint": "\\bAADSTS\\d*",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 274
+    },
+    {
+      "rule_id": "SHORTLINK",
+      "short_verbatim_text": "https?://aka.ms/",
+      "protects": "Short-link destinations guarded in the sample",
+      "kind": "keep_span",
+      "matching_hint": "https?://aka\\.ms/[a-z0-9/-]+",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 335
+    },
+    {
+      "rule_id": "RESOURCE",
+      "short_verbatim_text": "name=\\\"",
+      "protects": "Resource names guarded by the sample",
+      "kind": "keep_span",
+      "matching_hint": "\\bname=\"[^\"]*\"",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 335
+    },
+    {
+      "rule_id": "COMPAT",
+      "short_verbatim_text": "Don't make breaking changes.",
+      "protects": "Other compatibility-sensitive literals",
+      "kind": "review",
+      "matching_hint": "Prove that changing the literal breaks a consumer. A code fence or URL alone is insufficient.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 45
+    },
+    {
+      "rule_id": "OLD",
+      "short_verbatim_text": "It's okay to not rename old content.",
+      "protects": "Dated experiences such as videos and posts",
+      "kind": "review",
+      "matching_hint": "Require dated or archived material and a decision to preserve it.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 51
+    },
+    {
+      "rule_id": "REACH",
+      "short_verbatim_text": "limited exposure to your end-users",
+      "protects": "Discretionary low-exposure content",
+      "kind": "review",
+      "matching_hint": "Requires audience evidence and editorial judgment.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 49
+    },
+    {
+      "rule_id": "FORMER",
+      "short_verbatim_text": "formerly Azure Active Directory",
+      "protects": "Explicit former-name and transition notes",
+      "kind": "keep_span",
+      "matching_hint": "(?:formerly(?: known as)?|previously known as)\\s+(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)|(?:Azure Active Directory(?:\\s*\\(Azure AD\\))?|Azure AD|AAD)\\s+is now Microsoft Entra ID",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 364
+    },
+    {
+      "rule_id": "SUPPORT",
+      "short_verbatim_text": "Azure Active Directory/Microsoft Entra ID",
+      "protects": "Transitional UI support paths",
+      "kind": "keep_span",
+      "matching_hint": "Azure Active Directory/Microsoft Entra ID",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 36
+    },
+    {
+      "rule_id": "FEATURE",
+      "short_verbatim_text": "Don't replace all instances with Microsoft Entra ID.",
+      "protects": "Feature names use family attribution",
+      "kind": "rename_context",
+      "matching_hint": "Differentiate product, SKU, punctuation, following feature noun and possessive or article.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 61
+    },
+    {
+      "rule_id": "SECOND",
+      "short_verbatim_text": "You're not required to use the Microsoft Entra attribution with features.",
+      "protects": "Optional attribution and short second uses",
+      "kind": "rename_context",
+      "matching_hint": "Check glossary second uses, product/UI ID and feature context.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 212
+    },
+    {
+      "rule_id": "ACRONYM",
+      "short_verbatim_text": "due to space limitations, use ME-ID",
+      "protects": "Conditional acronym replacement",
+      "kind": "rename_context",
+      "matching_hint": "Use the acronym only when space requires it.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 48
+    },
+    {
+      "rule_id": "CASE",
+      "short_verbatim_text": "Only official product names are capitalized",
+      "protects": "Exceptions for Conditional Access and My * apps",
+      "kind": "rename_context",
+      "matching_hint": "Preserve listed proper names.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 214
+    },
+    {
+      "rule_id": "SCOPE",
+      "short_verbatim_text": "ignoring .gitignored files",
+      "protects": "Sample only edits resx resources and skips ignored files",
+      "kind": "script_scope",
+      "matching_hint": "Filter files by extension and ignore patterns. The pilot adapts this to Markdown.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 299
+    },
+    {
+      "rule_id": "REVIEW",
+      "short_verbatim_text": "you must review the outputs",
+      "protects": "Human review of the automated pass",
+      "kind": "review",
+      "matching_hint": "Treat the script as a baseline and check edge cases.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 95
+    },
+    {
+      "rule_id": "IGNORE",
+      "short_verbatim_text": "docutune:ignore",
+      "protects": "Source-only suppression directive",
+      "kind": "source_markup",
+      "matching_hint": "A lint directive is structural metadata. Inspect its quoted terms separately.",
+      "source": "docs/fundamentals/how-to-rename-azure-ad.md",
+      "line": 372
+    },
+    {
+      "rule_id": "SERVICE",
+      "short_verbatim_text": "Licensing, terms, service-level agreements, product certifications",
+      "protects": "Commercial terms and service behavior stay the same",
+      "kind": "scope",
+      "matching_hint": "Names on plans change. No keep credit for a product mention in a pricing paragraph.",
+      "source": "docs/fundamentals/new-name.md",
+      "line": 28
+    }
+  ],
+  "field_matchers": [
+    {
+      "rule_id": "API",
+      "requires": "A before table documents String ID as subscribedSku.skuPartNumber",
+      "applies_to": "Match the String ID, or an uppercase service-plan identifier paired with its GUID in Service plans included. Exclude GUID substrings and friendly names.",
+      "evidence": "The pinned subscribedSku schema links to this table. Its servicePlanInfo resource pairs ID and name; the cmdlet example filters the machine name. See source_manifest.tsv."
+    }
+  ],
+  "post_transforms": [
+    {
+      "order": 1,
+      "old": "Microsoft Entra ID B2C",
+      "new": "Azure AD B2C"
+    },
+    {
+      "order": 2,
+      "old": "Microsoft Entra ID B2B",
+      "new": "Microsoft Entra B2B"
+    },
+    {
+      "order": 3,
+      "old": "ME-ID B2C",
+      "new": "AAD B2C"
+    },
+    {
+      "order": 4,
+      "old": "ME-ID B2B",
+      "new": "Microsoft Entra B2B"
+    },
+    {
+      "order": 5,
+      "old": "ME-IDSTS",
+      "new": "AADSTS"
+    },
+    {
+      "order": 6,
+      "old": "ME-ID Connect",
+      "new": "Microsoft Entra Connect"
+    },
+    {
+      "order": 7,
+      "old": "Microsoft Entra ID tenant",
+      "new": "Microsoft Entra tenant"
+    },
+    {
+      "order": 8,
+      "old": "Microsoft Entra ID organization",
+      "new": "Microsoft Entra tenant"
+    },
+    {
+      "order": 9,
+      "old": "Microsoft Entra ID account",
+      "new": "Microsoft Entra account"
+    },
+    {
+      "order": 10,
+      "old": "Microsoft Entra ID resources",
+      "new": "Microsoft Entra resources"
+    },
+    {
+      "order": 11,
+      "old": "Microsoft Entra ID admin",
+      "new": "Microsoft Entra admin"
+    },
+    {
+      "order": 12,
+      "old": " an Microsoft Entra",
+      "new": " a Microsoft Entra"
+    },
+    {
+      "order": 13,
+      "old": ">An Microsoft Entra",
+      "new": ">A Microsoft Entra"
+    },
+    {
+      "order": 14,
+      "old": " an ME-ID",
+      "new": " a ME-ID"
+    },
+    {
+      "order": 15,
+      "old": ">An ME-ID",
+      "new": ">A ME-ID"
+    },
+    {
+      "order": 16,
+      "old": "Microsoft Entra ID administration portal",
+      "new": "Microsoft Entra administration portal"
+    },
+    {
+      "order": 17,
+      "old": "Microsoft Entra ID Advanced Threat",
+      "new": "Azure Advanced Threat"
+    },
+    {
+      "order": 18,
+      "old": "Entra ID hybrid join",
+      "new": "Entra hybrid join"
+    },
+    {
+      "order": 19,
+      "old": "Microsoft Entra ID join",
+      "new": "Microsoft Entra join"
+    },
+    {
+      "order": 20,
+      "old": "ME-ID join",
+      "new": "Microsoft Entra join"
+    },
+    {
+      "order": 21,
+      "old": "Microsoft Entra ID service principal",
+      "new": "Microsoft Entra service principal"
+    },
+    {
+      "order": 22,
+      "old": "Download Microsoft Entra Connector",
+      "new": "Download connector"
+    },
+    {
+      "order": 23,
+      "old": "Microsoft Microsoft",
+      "new": "Microsoft"
+    }
+  ]
+}
