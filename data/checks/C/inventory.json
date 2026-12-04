@@ -1,0 +1,336 @@
+{
+  "credit": "Choi et al., KUEST and the CDDA and Wesnoth contributors. Semenov et al., WMT23. WMT25 Terminology Shared Task organizers. See sources.json for revisions, licenses and credits.",
+  "seed": "termline-C-v1",
+  "sanity_limit": 32,
+  "demo_limit": 200,
+  "low_copy_threshold": 0.1,
+  "maximum": 1.0,
+  "example_ids": [
+    "en-ko_KR_#_KUEST_#_TA-glossary_compliance-001",
+    "en-ko_KR_#_KUEST_#_TA-glossary_compliance-003",
+    "en-ko_KR_#_KUEST_#_TA-glossary_compliance-008",
+    "WMT23/zh-en/00001",
+    "WMT23/en-cs/01630",
+    "WMT23/de-en/04528",
+    "full_data.ende.jsonl#1",
+    "full_data.enes.jsonl#2",
+    "full_data.enru.jsonl#1"
+  ],
+  "KUEST": {
+    "rows": 1796,
+    "fields": [
+      "dataset_id",
+      "doc_id",
+      "license",
+      "prompt",
+      "ref_text",
+      "source",
+      "src_lang",
+      "src_text",
+      "tgt_lang"
+    ],
+    "categories": {
+      "TA": 331,
+      "PP": 388,
+      "TR": 507,
+      "CT": 570
+    },
+    "hub_split": "train",
+    "hub_files": [
+      ".gitattributes",
+      "KUEST.jsonl",
+      "README.md"
+    ],
+    "companion_files": [
+      "README.md",
+      "README_en.md",
+      "data/KUEST.jsonl",
+      "licenses/CC-BY-SA-3.0.txt",
+      "licenses/DATASET-LICENSE.md",
+      "licenses/GPL-2.0.txt"
+    ],
+    "language_pairs": {
+      "en-ko_KR": 1796
+    },
+    "licenses": {
+      "CC-BY-SA-3.0": 855,
+      "GPL-2.0": 941
+    },
+    "ta_prompts": {
+      "Translate from en to ko_KR.": 331
+    },
+    "glossary_rows": 264,
+    "polysemy_rows": 67,
+    "embedded_term_entries": 0,
+    "paper_glossary": {
+      "rows": 5,
+      "with_terms": 5,
+      "entries": 5,
+      "target_forms": 5,
+      "distinct_pairs": 5,
+      "same_spelling_entries": 0,
+      "random_entries": 0
+    },
+    "paper_sense": {
+      "rows": 8,
+      "with_terms": 8,
+      "entries": 8,
+      "target_forms": 8,
+      "distinct_pairs": 8,
+      "same_spelling_entries": 0,
+      "random_entries": 0
+    }
+  },
+  "WMT23": {
+    "fields": [
+      "hints",
+      "langs",
+      "ref",
+      "src",
+      "systems"
+    ],
+    "hub_files": [
+      ".gitattributes",
+      "README.md",
+      "test.json"
+    ],
+    "hints": [
+      "rand",
+      "term"
+    ],
+    "systems_modes": [
+      "base",
+      "rand",
+      "term"
+    ],
+    "rows": 7484,
+    "null_rand": 9,
+    "pairs": {
+      "de-en": {
+        "rows": 2948,
+        "with_terms": 2948,
+        "entries": 11357,
+        "target_forms": 11357,
+        "distinct_pairs": 10328,
+        "same_spelling_entries": 537,
+        "random_entries": 11357
+      },
+      "en-cs": {
+        "rows": 2898,
+        "with_terms": 2898,
+        "entries": 10626,
+        "target_forms": 10626,
+        "distinct_pairs": 8871,
+        "same_spelling_entries": 968,
+        "random_entries": 10626
+      },
+      "zh-en": {
+        "rows": 1638,
+        "with_terms": 1638,
+        "entries": 2911,
+        "target_forms": 2911,
+        "distinct_pairs": 943,
+        "same_spelling_entries": 3,
+        "random_entries": 2901
+      }
+    }
+  },
+  "WMT25": {
+    "fields": {
+      "track1/en-de": [
+        "de",
+        "en",
+        "noterm",
+        "proper",
+        "random"
+      ],
+      "track1/en-es": [
+        "en",
+        "es",
+        "noterm",
+        "proper",
+        "random"
+      ],
+      "track1/en-ru": [
+        "en",
+        "noterm",
+        "proper",
+        "random",
+        "ru"
+      ],
+      "track2/en-zh": [
+        "en",
+        "noterm",
+        "proper",
+        "random",
+        "zh"
+      ],
+      "track2/zh-en": [
+        "en",
+        "noterm",
+        "proper",
+        "random",
+        "zh"
+      ]
+    },
+    "pairs": {
+      "track1/en-de": {
+        "rows": 500,
+        "with_terms": 500,
+        "entries": 543,
+        "target_forms": 543,
+        "distinct_pairs": 297,
+        "same_spelling_entries": 106,
+        "random_entries": 615
+      },
+      "track1/en-es": {
+        "rows": 500,
+        "with_terms": 500,
+        "entries": 538,
+        "target_forms": 538,
+        "distinct_pairs": 241,
+        "same_spelling_entries": 18,
+        "random_entries": 573
+      },
+      "track1/en-ru": {
+        "rows": 500,
+        "with_terms": 500,
+        "entries": 514,
+        "target_forms": 514,
+        "distinct_pairs": 225,
+        "same_spelling_entries": 0,
+        "random_entries": 552
+      },
+      "track2/en-zh": {
+        "rows": 55,
+        "with_terms": 55,
+        "entries": 79324,
+        "target_forms": 79324,
+        "distinct_pairs": 5188,
+        "same_spelling_entries": 879,
+        "random_entries": 84043
+      },
+      "track2/zh-en": {
+        "rows": 56,
+        "with_terms": 56,
+        "entries": 72542,
+        "target_forms": 82648,
+        "distinct_pairs": 5216,
+        "same_spelling_entries": 1182,
+        "random_entries": 74300
+      }
+    },
+    "annual_glossaries": {
+      "track2/en-zh": {
+        "annual_files": 5,
+        "entries_once_per_year": 7156
+      },
+      "track2/zh-en": {
+        "annual_files": 5,
+        "entries_once_per_year": 6421
+      }
+    },
+    "published_en_ru": {
+      "paired": 17,
+      "improved": 16,
+      "tied": 1,
+      "median_pp": 33.01,
+      "minimum_pp": 0.0,
+      "maximum_pp": 65.62
+    },
+    "noterm_entries": 0
+  },
+  "demo": {
+    "korean": {
+      "rows": 5,
+      "with_terms": 5,
+      "entries": 5,
+      "target_forms": 5,
+      "distinct_pairs": 5,
+      "same_spelling_entries": 0,
+      "random_entries": 0
+    },
+    "wmt": {
+      "rows": 200,
+      "with_terms": 200,
+      "entries": 206,
+      "target_forms": 206,
+      "distinct_pairs": 117,
+      "same_spelling_entries": 0,
+      "random_entries": 223
+    },
+    "wmt_repeated_sources": 0,
+    "wmt_ambiguous_keys": 16,
+    "estimate": {
+      "ko": {
+        "rows": 5,
+        "calls": 15,
+        "lookups": 5,
+        "bare_input": 349,
+        "bare_output": 52,
+        "mcp_input": 1701,
+        "mcp_output": 181,
+        "input_tokens": 2050,
+        "output_tokens": 233
+      },
+      "wmt": {
+        "rows": 200,
+        "calls": 600,
+        "lookups": 200,
+        "bare_input": 14934,
+        "bare_output": 5925,
+        "mcp_input": 71518,
+        "mcp_output": 12059,
+        "input_tokens": 86452,
+        "output_tokens": 17984
+      },
+      "wmt23_alternate": {
+        "rows": 200,
+        "calls": 600,
+        "lookups": 200,
+        "bare_input": 19433,
+        "bare_output": 10829,
+        "mcp_input": 85738,
+        "mcp_output": 21462,
+        "input_tokens": 105171,
+        "output_tokens": 32291
+      },
+      "ready_combined": {
+        "rows": 205,
+        "calls": 615,
+        "lookups": 205,
+        "bare_input": 15283,
+        "bare_output": 5977,
+        "mcp_input": 73219,
+        "mcp_output": 12240,
+        "input_tokens": 88502,
+        "output_tokens": 18217
+      },
+      "conditional_ko_only": {
+        "rows": 200,
+        "calls": 600,
+        "lookups": 200,
+        "bare_input": 16059,
+        "bare_output": 4929,
+        "mcp_input": 77777,
+        "mcp_output": 12188,
+        "input_tokens": 93836,
+        "output_tokens": 17117
+      }
+    },
+    "assumptions": {
+      "bytes_per_token": 4,
+      "prompt": 60,
+      "tool_schema": 80,
+      "tool_argument_framing": 16,
+      "reply_framing": 8,
+      "unseen_glossary_tokens": 24
+    },
+    "hours_estimate": {
+      "obtain_and_join_ko_annotations": 2,
+      "check_ko_metric_against_author_outputs": 2,
+      "wire_paired_translation_and_results": 2
+    },
+    "ko_patch_hours_estimate": 4
+  }
+}

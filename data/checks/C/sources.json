@@ -1,0 +1,360 @@
+[
+  {
+    "folder": "KUEST",
+    "name": "KUEST release",
+    "url": "https://huggingface.co/datasets/JudyChoi/KUEST",
+    "revision": "1f944c69a0262cac7f3e4747fe55ec17979f99b6",
+    "license": "README.md and companion licenses/DATASET-LICENSE.md, mixed per record",
+    "manifest": "data/raw/C-manifests/KUEST-release.sha256",
+    "sha256": "987d81b64673636cff7ca8a8797bcd4e37b427e238007bffe15325abf37c0062",
+    "files": {
+      "KUEST.jsonl": "44243d8551a14695cbe533a54e85b6d9bfac4df7e5fd74178459f82938105a0a",
+      "README.md": "8a2ce7fe8de586321f6a4ef9ee72ddc2aae0b147b39e66df421b4f97477d6ef6"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/datasets/JudyChoi/KUEST/resolve/1f944c69a0262cac7f3e4747fe55ec17979f99b6/README.md",
+      "KUEST.jsonl": "https://huggingface.co/datasets/JudyChoi/KUEST/resolve/1f944c69a0262cac7f3e4747fe55ec17979f99b6/KUEST.jsonl"
+    }
+  },
+  {
+    "folder": "KUEST",
+    "name": "KUEST file list",
+    "url": "https://huggingface.co/datasets/JudyChoi/KUEST",
+    "revision": "1f944c69a0262cac7f3e4747fe55ec17979f99b6",
+    "license": "Hub file metadata, see README.md for data terms",
+    "manifest": "data/raw/C-manifests/KUEST-file-list.sha256",
+    "sha256": "329ab069d10af0b94805073b3f8d229c9435032856aa57516c88a6ec93d06830",
+    "files": {
+      "tree.json": "82c79003b7bc9f49614242200595fcc28aab849a0888356022928cb1b17801e1"
+    },
+    "urls": {
+      "tree.json": "https://huggingface.co/api/datasets/JudyChoi/KUEST/tree/1f944c69a0262cac7f3e4747fe55ec17979f99b6"
+    }
+  },
+  {
+    "folder": "KUEST",
+    "name": "KUEST split listing",
+    "url": "https://datasets-server.huggingface.co/splits?dataset=JudyChoi%2FKUEST",
+    "revision": "2026-12-04",
+    "license": "Hub viewer metadata, see README.md for data terms",
+    "manifest": "data/raw/C-manifests/KUEST-split-listing.sha256",
+    "sha256": "e7c636d182f4ec3c7492f183550735c787e11df666a0f4c482e16f53a8f436f1",
+    "files": {
+      "splits.json": "c1e5c1f9d8b7afa36d6e541d202730b1e2a43be5bfc473c030d55d15ae142ac1"
+    },
+    "urls": {
+      "splits.json": "https://datasets-server.huggingface.co/splits?dataset=JudyChoi%2FKUEST"
+    }
+  },
+  {
+    "folder": "KUEST/repo",
+    "name": "KUEST companion",
+    "url": "https://github.com/Pseudo-Lab/KUEST",
+    "revision": "f7647c2b8dfdb9af9bf4c4f3c6ea9380981984e1",
+    "license": "licenses/DATASET-LICENSE.md and both license texts",
+    "manifest": "data/raw/C-manifests/KUEST-companion.sha256",
+    "sha256": "745756c82c54abe2d7e4f2729b860767a2b1bad857d1bd320a02cdd6cf9b0821",
+    "files": {
+      "README_en.md": "df3fb53c3679313adda0601d442aec4bcd9656104b5dc0a7d7aa29e903ac3d6b",
+      "licenses/CC-BY-SA-3.0.txt": "3f941b3b89cf7b8370ceb83cc76d2120d471b58735d8ca60238a751a48d7f72f",
+      "licenses/DATASET-LICENSE.md": "5a2ce445ae74de7a5c899ee38ddb8189ed377cb27ac0b374bbad33ab264a1378",
+      "licenses/GPL-2.0.txt": "b499eddebda05a8859e32b820a64577d91f1de2b52efa2a1575a2cb4000bc259"
+    }
+  },
+  {
+    "folder": "KUEST",
+    "name": "KUEST paper",
+    "url": "https://aclanthology.org/2026.wmt-main.86/",
+    "revision": "2026-12-04",
+    "license": "ACL Anthology footer, CC BY 4.0 for this publication",
+    "manifest": "data/raw/C-manifests/KUEST-paper.sha256",
+    "sha256": "4ab8bb10ec31c3278bfc86f6750aaf57746de8ef69b7438990dad6b2e3be996b",
+    "files": {
+      "paper.html": "b068ab45f432711c0712820d044abb63f962ef80b6a11853ec351fbbfd6761e0",
+      "paper.pdf": "1d437eeed2df31d4058356a79a95614ace4e1c23c4c309543a18fd1e7a93cd6f"
+    },
+    "urls": {
+      "paper.pdf": "https://aclanthology.org/2026.wmt-main.86.pdf",
+      "paper.html": "https://aclanthology.org/2026.wmt-main.86/"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "WMT23 release",
+    "url": "https://huggingface.co/datasets/zouhar/wmt-terminology-2023",
+    "revision": "2e913e4cd5dbcf495fe97d2455e7130b374ea5c6",
+    "license": "README.md has only the generic cc tag, with source-specific terms",
+    "manifest": "data/raw/C-manifests/WMT23-release.sha256",
+    "sha256": "396d272f8b85b7a2f7aa776bfd92c9c82323c65f91b6e0883082f8dc1dda5398",
+    "files": {
+      "README.md": "15976076e3ad37908f88f01fbe9c6e88672179157642846a488a09295587f70f",
+      "test.json": "ddcef3f27df8007195c060e3b1c795064934912aafaedf8ca7ff106b212b9344"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/datasets/zouhar/wmt-terminology-2023/resolve/2e913e4cd5dbcf495fe97d2455e7130b374ea5c6/README.md",
+      "test.json": "https://huggingface.co/datasets/zouhar/wmt-terminology-2023/resolve/2e913e4cd5dbcf495fe97d2455e7130b374ea5c6/test.json"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "WMT23 file list",
+    "url": "https://huggingface.co/datasets/zouhar/wmt-terminology-2023",
+    "revision": "2e913e4cd5dbcf495fe97d2455e7130b374ea5c6",
+    "license": "Hub file metadata, see README.md for data terms",
+    "manifest": "data/raw/C-manifests/WMT23-file-list.sha256",
+    "sha256": "33181aec1c911557168f2a8d67729733bbe45360840e7b747fc6d8e21d39ba11",
+    "files": {
+      "tree.json": "ae990dfc9d912ab8bd00ed50ac13da68b30c9a0844d85b860f91baf93fc8155a"
+    },
+    "urls": {
+      "tree.json": "https://huggingface.co/api/datasets/zouhar/wmt-terminology-2023/tree/2e913e4cd5dbcf495fe97d2455e7130b374ea5c6"
+    }
+  },
+  {
+    "folder": "WMT23/repo",
+    "name": "WMT23 companion",
+    "url": "https://github.com/wmt-conference/wmt23-terminology-data",
+    "revision": "c8c082ba540deed476476ad0d304300e40b2de0b",
+    "license": "README.md lists component sources, no top-level license file",
+    "manifest": "data/raw/C-manifests/WMT23-companion.sha256",
+    "sha256": "dbdab69546bd2cd9ac12b528a023f2fbadebd1adac315ac60c8f5dfd6be8f5e1",
+    "files": {
+      "README.md": "fb76140dd43624024a815b6d187ed1a1edf08d180a4adf6fefeb591e856b325a"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "WMT23 paper",
+    "url": "https://aclanthology.org/2023.wmt-1.54.pdf",
+    "revision": "2026-12-04",
+    "license": "ACL Anthology footer, CC BY 4.0 for this publication",
+    "manifest": "data/raw/C-manifests/WMT23-paper.sha256",
+    "sha256": "274c1548b75ad984e987005feba4c824a3630ccd01baec27e4e48c7db2838749",
+    "files": {
+      "paper.pdf": "a91024e0d9f75eb39e90762a44577ab4aa6d7c8b25bee3880fe7f9e6ca25862b"
+    },
+    "urls": {
+      "paper.pdf": "https://aclanthology.org/2023.wmt-1.54.pdf"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "WMT23 correction",
+    "url": "https://wmt-conference.github.io/wmt23-terminology-website/",
+    "revision": "2026-12-04",
+    "license": "No explicit license in the task notice",
+    "manifest": "data/raw/C-manifests/WMT23-correction.sha256",
+    "sha256": "083418765bb8d302a99761f50d5d251bafe1c3f15a3fb7f1d3f02adfc3310555",
+    "files": {
+      "stats.txt": "92f54e94f57e4f9b5500bf24a891a4466a78cfa18fe63ded23b4b0330c542360",
+      "task.html": "e57c9eb13719c7e28de7ce42de10b5a578037d57afae93fd6c5c80d51b6662d9"
+    },
+    "urls": {
+      "task.html": "https://wmt-conference.github.io/wmt23-terminology-website/",
+      "stats.txt": "https://wmt-conference.github.io/wmt23-terminology-website/stats_description.txt"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "WMT23 scorer",
+    "url": "https://drive.usercontent.google.com/download?id=1b_M4tHnJxYT1JHZakjq44YJJIVsOP38h&export=download&confirm=t",
+    "revision": "2026-12-04",
+    "license": "No license stated in notebook, linked by WMT25 task FAQ",
+    "manifest": "data/raw/C-manifests/WMT23-scorer.sha256",
+    "sha256": "9c53931ea35f06002aa01e1aa8bd62cba56bb55800c094e658cec5174f7859a6",
+    "files": {
+      "scoring.ipynb": "4daca92bc1180d8ba2f1c07f81dd8d3cae657a7488a0b6e008262810ffa02e78"
+    },
+    "urls": {
+      "scoring.ipynb": "https://drive.usercontent.google.com/download?id=1b_M4tHnJxYT1JHZakjq44YJJIVsOP38h&export=download&confirm=t"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "UFAL abstracts",
+    "url": "https://lindat.mff.cuni.cz/repository/xmlui/handle/11234/1-4922",
+    "revision": "2026-12-04",
+    "license": "Record links CC BY 4.0 for this component",
+    "manifest": "data/raw/C-manifests/UFAL-abstracts.sha256",
+    "sha256": "9d960a8d49103f2894751a5b5e83fcad4926501b76d293e855ff8cd3b998af9a",
+    "files": {
+      "ufal.html": "e4d74bf2dc8e386c056c952abd3ab0eecdf650c38d29789c63d7d30ade80d60c"
+    },
+    "urls": {
+      "ufal.html": "https://lindat.mff.cuni.cz/repository/xmlui/handle/11234/1-4922"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "MuchMore project page",
+    "url": "https://muchmore.dfki.de/resources1.htm",
+    "revision": "2026-12-04",
+    "license": "No corpus license stated in the Exa extraction",
+    "snapshot": "muchmore-exa.txt",
+    "manifest": "data/raw/C-manifests/MuchMore-project-page.sha256",
+    "sha256": "4558263ce9dfc1c8cc484461315e836ba5075740cf2ad844861a5b3e090216ce",
+    "files": {
+      "muchmore-exa.txt": "6616ddb2b145145d3e93dd2cc53bf37a0901a7fcf16ad32b3f1487125fd8fd6d"
+    }
+  },
+  {
+    "folder": "WMT23",
+    "name": "BWB paper",
+    "url": "https://aclanthology.org/2023.acl-long.435/",
+    "revision": "2026-12-04",
+    "license": "ACL Anthology footer, CC BY 4.0 for this publication. Ethical Considerations discusses fair use of annotated texts.",
+    "manifest": "data/raw/C-manifests/BWB-paper.sha256",
+    "sha256": "ce7cc3adafb98884e95388aa904b8476a52d16a0ec0acbb1c2bd55c8eaa30ce6",
+    "files": {
+      "bwb.html": "2eb8412301407d83ce4426eae8ee652ea38c036f2ac1ed01996e1f7fa16dbfef",
+      "bwb.pdf": "6d7cf8218ca0b50e433f291e0a7d1d1da3385eaaaa5b7c0efb87dab2213ae7bd"
+    },
+    "urls": {
+      "bwb.html": "https://aclanthology.org/2023.acl-long.435/",
+      "bwb.pdf": "https://aclanthology.org/2023.acl-long.435.pdf"
+    }
+  },
+  {
+    "folder": "WMT23/BWB/repo",
+    "name": "BWB companion",
+    "url": "https://github.com/EleanorJiang/BlonDe",
+    "revision": "af187136c6451a32fba0b93d17c960d3a76e4af1",
+    "license": "LICENSE is MIT for software and documentation. BWB/README.md describes annotations.",
+    "manifest": "data/raw/C-manifests/BWB-companion.sha256",
+    "sha256": "6d011404b05438ed0c4494e372a1103cf3b5378d31efbe027d62e0cf0e509f04",
+    "files": {
+      "BWB/README.md": "36338b1b8242de203a33601a7aed388ebc3c9c3c50b2a95f386fa8ee53e6bf84",
+      "LICENSE": "78e42346d9228289a633e9258c68fbe39b43da65df0d2822594b43e689fba8e1"
+    }
+  },
+  {
+    "folder": "WMT25/repo",
+    "name": "WMT25 task repository",
+    "url": "https://github.com/wmt-conference/wmt25-terminology",
+    "revision": "b8aedb75b0cb37e4533ead83607367b9fb44588c",
+    "license": "LICENSE.txt and README.md, CC BY-NC 4.0",
+    "manifest": "data/raw/C-manifests/WMT25-task-repository.sha256",
+    "sha256": "44c565a78efe612040206c7ec3d714d04356607afc76ed7f77c0f0510e341538",
+    "files": {
+      "LICENSE.txt": "3711f963c05d0be80d53e5923308a6dee31b203da23435c9cfb7c7b6e4dd5e19",
+      "README.md": "df69994b02c0b21db2d14ed3d266e6640a9bf127a12de86cecfb19368aab935c",
+      "ranking/metric_track1/evaluate_track1.py": "b278a8f4620ad1563a8c4b186a726a2d569a1d9b2feb238444ab4b01ac4e5d9e",
+      "ranking/metric_track1/evaluate_track1_utils.py": "68e23efa3b48e1e8dcc93852e1279ae92f4e005a4193886d79c2b6b31176cd11",
+      "ranking/metric_track1/track1_score_dict.json": "01f2266c640187fb9b269cb7f5e6223ff3f5cc022887e637630be9ee249c9f7d",
+      "ranking/metric_track2/evaluate_track2.py": "06732f2ed168b8e3b98b1d76bbe28143b51138149f3293299e956b2cd781a269",
+      "ranking/metric_track2/evaluate_track2_utils.py": "bd88d3d23a01ba3f9f09d7e27b7fe45abb197533e8b001ad103c770c68331e84",
+      "ranking/references/track1/full_data.ende.jsonl": "08a639e6c02fe4def705b14bf961d1e04b4dba1b0300cd0b1e954a59da2c3352",
+      "ranking/references/track1/full_data.enes.jsonl": "e3dda543540328a2f01cf1af6c2fb33bdec9acd8843eb25eae5896fb5b6c9e4c",
+      "ranking/references/track1/full_data.enru.jsonl": "d9e795b1d27bfa4a89102852aa77d602dc501841fefbce3cddd5821efe36a471",
+      "ranking/references/track2/full_data_2015.jsonl": "9e78cd4da91fb776ec28781bd5bb3bcb8bd1cf2cd7579d27a8cda671859dc149",
+      "ranking/references/track2/full_data_2016.jsonl": "ab95f75e7cf48c293b6d98015b6b21c4f4efe036a2d068d240f1e120f5a6c5d7",
+      "ranking/references/track2/full_data_2017.jsonl": "b728b2f421c819b9e2076d9f57a4b046b5041fc02e492bfde49d6adbd07ddb56",
+      "ranking/references/track2/full_data_2018.jsonl": "fb3b9c1644aafe76aecd64aa0248699baabbe89a1e83300c57126c17af4e3189",
+      "ranking/references/track2/full_data_2019.jsonl": "251875037058207b9bb4af9b6a8408e9e827d24f6cee6cdd520ab08dec0e9350",
+      "ranking/references/track2/full_data_2020.jsonl": "ff09f4810400185c47c08a28d065b937d388c6c1eb200e74ab246ebdbc198202",
+      "ranking/references/track2/full_data_2021.jsonl": "1eb4f3055f24e38ddccc09d61b3c094396056f2d5d575eca586f4528e1884d89",
+      "ranking/references/track2/full_data_2022.jsonl": "9765ead6df5d6ebfd351067c79daad6830cc0ae4fa7ca3d91e846013ee2f8034",
+      "ranking/references/track2/full_data_2023.jsonl": "fa1f3a54807733c8fa34df5ac54927d04b6aa62c8a2b24b5dfc3f75dd885a347",
+      "ranking/references/track2/full_data_2024.jsonl": "7f7b16607a8fb532094bb6a7963f80001013efae9502488860feeb944b79a450"
+    }
+  },
+  {
+    "folder": "WMT25",
+    "name": "WMT25 task FAQ",
+    "url": "https://www2.statmt.org/wmt25/terminology.html",
+    "revision": "2026-12-04",
+    "license": "No separate license stated on the task page",
+    "manifest": "data/raw/C-manifests/WMT25-task-FAQ.sha256",
+    "sha256": "082713eb923b8471fcbfa9a115113f1399a4361bf7d3a0bf3dfbe1bb3eb2a1df",
+    "files": {
+      "task.html": "a68f0cb8a731b9a294a9027b98987cadbc835c98f5272d1c767d9675eefa2d2b"
+    },
+    "urls": {
+      "task.html": "https://www2.statmt.org/wmt25/terminology.html"
+    }
+  },
+  {
+    "folder": "stanza-resources/repo",
+    "name": "Stanza resource index",
+    "url": "https://github.com/stanfordnlp/stanza-resources",
+    "revision": "101d0edc6fc05913d7f4ba3c1ab56f25ddb525fe",
+    "license": "No standalone license in tree, README.md links Stanza. See model cards.",
+    "manifest": "data/raw/C-manifests/Stanza-resource-index.sha256",
+    "sha256": "5dfd2f399a8e786a890b8f5bbd2a371c3ec8c00239d9f086d46cdb0baeae2877",
+    "files": {
+      "README.md": "43a19da7aea3b586e3488000381930f37ee068c4b5f98400faf0d3ce51d99e8e",
+      "resources_1.11.0.json": "e334b4e200aeaa5c1903223de2f3be066f69d3a50a33c70aa1691407628de1ef"
+    }
+  },
+  {
+    "folder": "Kiwi",
+    "name": "Kiwi morphology model",
+    "url": "https://pypi.org/pypi/kiwipiepy-model/0.22.1/json",
+    "revision": "2026-12-04",
+    "license": "Package metadata and installed METADATA state LGPL v3",
+    "manifest": "data/raw/C-manifests/Kiwi-morphology-model.sha256",
+    "sha256": "f2ff59bab2dd5c9ad30bb0f1a9fe46407b6d593639c36a9eec9a5cbadffef286",
+    "files": {
+      "release.json": "f1f17c9befafe0d9b140007e2b59f45923ce2490559656652050b214bd28e9f3"
+    },
+    "urls": {
+      "release.json": "https://pypi.org/pypi/kiwipiepy-model/0.22.1/json"
+    }
+  },
+  {
+    "folder": "stanza/en",
+    "name": "Stanza en",
+    "url": "https://huggingface.co/stanfordnlp/stanza-en",
+    "revision": "3485d1dd01841c4cace1834d8078395a6f5e4520",
+    "license": "README.md model card, Apache-2.0",
+    "manifest": "data/raw/C-manifests/Stanza-en.sha256",
+    "sha256": "c9b2fe01479628d5aaa4a0630e832ded8b2d76f987f6625d75e000e440a8fe94",
+    "files": {
+      "README.md": "8b4aa108b1466ea2b6d44b1587f1d09d86812ab68f4bed4c1bd25f362b5d19a6",
+      "backward_charlm/1billion.pt": "5d8cb2306650e4fc2b4f7517cc0fb33b38269e05bbf8d05e712e481471052225",
+      "forward_charlm/1billion.pt": "8a32ac2226dda8ea5d30f2a15fe3f835639977f299cfda315ce1b8a656596fd2",
+      "lemma/combined_nocharlm.pt": "e3cb21e3c97a514d102fcc95e78fbc2ab838bc7b306a48029022f35caba1aa2c",
+      "mwt/combined.pt": "5f7579111def1f6212c98fa8154ff964bf0eafb9218845ecfa3a1d5a931be237",
+      "pos/combined_charlm.pt": "e9952f2e2943a583cb7af7150140ec66197bbe046b671fe020324b0f877190eb",
+      "pretrain/conll17.pt": "edde4c195f91ba45aab3f3a6254202011f284559da8a5ead5e62ce522f819c5e",
+      "tokenize/combined.pt": "6280da0f82125c267e22f5fb912c4e090cb02804232d17a2df9a174df7c8fef1"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/README.md",
+      "tokenize/combined.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/tokenize/combined.pt",
+      "lemma/combined_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/lemma/combined_nocharlm.pt",
+      "pos/combined_charlm.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/pos/combined_charlm.pt",
+      "pretrain/conll17.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/pretrain/conll17.pt",
+      "forward_charlm/1billion.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/forward_charlm/1billion.pt",
+      "backward_charlm/1billion.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/backward_charlm/1billion.pt",
+      "mwt/combined.pt": "https://huggingface.co/stanfordnlp/stanza-en/resolve/3485d1dd01841c4cace1834d8078395a6f5e4520/models/mwt/combined.pt"
+    }
+  },
+  {
+    "folder": "stanza/ru",
+    "name": "Stanza ru",
+    "url": "https://huggingface.co/stanfordnlp/stanza-ru",
+    "revision": "50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1",
+    "license": "README.md model card, Apache-2.0",
+    "manifest": "data/raw/C-manifests/Stanza-ru.sha256",
+    "sha256": "c3afd1d3fb7529f2463956e412a143291a27cfb0536b03a3d3fdec2cc23f2a93",
+    "files": {
+      "README.md": "1cf784870d19903cee50e189c0aa9c5b594e82eec0c527d7ab692a031e957dd6",
+      "backward_charlm/newswiki.pt": "eb447f476692399b2c742f2abcd17f2ba62cd9afabad0459bf468c58ce98c59f",
+      "forward_charlm/newswiki.pt": "6fc164c7ae8ba89b4e707844e75e0f5e78ddb8bb2d9a7ad61204e4a336b0fd93",
+      "lemma/syntagrus_nocharlm.pt": "5a9300db5fb0de571f24affab8f44dbda736649326165dde48e282d8ebfab763",
+      "pos/syntagrus_charlm.pt": "a2c5f5bc3286cad398351f4eff3fb1cc164469bcfdb1a40650305f58c2261656",
+      "pretrain/conll17.pt": "35a5ab2fa207f484c467de547e42726c2d3a95812f6eae58504f34416565d8cb",
+      "tokenize/syntagrus.pt": "6a6f832eb1b188e9eff25431265db98f7b08db648698c85e6c2d3bed7ea93d56"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/README.md",
+      "tokenize/syntagrus.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/tokenize/syntagrus.pt",
+      "lemma/syntagrus_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/lemma/syntagrus_nocharlm.pt",
+      "pos/syntagrus_charlm.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/pos/syntagrus_charlm.pt",
+      "pretrain/conll17.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/pretrain/conll17.pt",
+      "forward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/forward_charlm/newswiki.pt",
+      "backward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/backward_charlm/newswiki.pt"
+    }
+  }
+]

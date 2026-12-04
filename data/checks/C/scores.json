@@ -1,0 +1,261 @@
+{
+  "credit": "Choi et al., KUEST and the CDDA and Wesnoth contributors. Semenov et al., WMT23. WMT25 Terminology Shared Task organizers. See sources.json for revisions, licenses and credits.",
+  "packages": {
+    "stanza": "1.11.0",
+    "torch": "2.15.0",
+    "numpy": "2.5.5",
+    "fuzzywuzzy": "0.18.0",
+    "kiwipiepy": "0.22.2",
+    "kiwipiepy-model": "0.22.1"
+  },
+  "kiwi_model": {
+    "archive_url": "https://files.pythonhosted.org/packages/82/a1/f6d1113784dc3669d1ac4e4be1584af206a1aa7daa952a8805213324256e/kiwipiepy_model-0.22.1.tar.gz",
+    "archive_sha256_from_registry": "c2359920c9f6d66b131452c905a3c8792305f9bdee6cedbe6088d0430653fd8b",
+    "license": "LGPL v3 License",
+    "installed_model_sha256": {
+      "kiwipiepy_model/combiningRule.txt": "ae618482b51a93fb60c100ec2a2ca031967ef2c58e3da75b0575261a131f7289",
+      "kiwipiepy_model/cong.mdl": "bd9ca89ee1b72e750c8e2166a17c80a0fe3fabd828c78b1f0928486a6b1833a7",
+      "kiwipiepy_model/default.dict": "d4293e44b2588d0c3aabbce607a0f41ad3534abd31b34139847b127254e01549",
+      "kiwipiepy_model/dialect.dict": "bb6f0ab37dbfcc0fd33dc679121218d24725ae438f31bb362f9b24703e93cda2",
+      "kiwipiepy_model/extract.mdl": "a0c92ffc051e43ae497845cdb8d4c8b9e2f359893cb55c67279c76d1d531ee17",
+      "kiwipiepy_model/multi.dict": "e9eff7712d163b214c750333a5d388ab77b50ec386ae55b360babcd24c0c3195",
+      "kiwipiepy_model/sj.morph": "5e3dab2def6d2cc079e21d5477bd610a391c69045d08caf1e0bbeabda8db8d1b",
+      "kiwipiepy_model/typo.dict": "aa15e48fcd32886441fc1ff9719a3109d3192e91d4b67efbd64260610d68322d"
+    }
+  },
+  "KUEST": {
+    "glossary_compliance": {
+      "ref": {
+        "hits": 5,
+        "denominator": 5,
+        "rate": 1.0,
+        "percent": 100.0,
+        "surface": 5,
+        "nouns": 0
+      },
+      "copy": {
+        "hits": 0,
+        "denominator": 5,
+        "rate": 0.0,
+        "percent": 0.0,
+        "surface": 0,
+        "nouns": 0
+      }
+    },
+    "polysemy": {
+      "ref": {
+        "hits": 8,
+        "denominator": 8,
+        "rate": 1.0,
+        "percent": 100.0,
+        "surface": 8,
+        "nouns": 0
+      },
+      "copy": {
+        "hits": 0,
+        "denominator": 8,
+        "rate": 0.0,
+        "percent": 0.0,
+        "surface": 0,
+        "nouns": 0
+      }
+    }
+  },
+  "WMT23_zh_en": {
+    "ref": {
+      "regex": {
+        "hits": 40,
+        "denominator": 43,
+        "rate": 0.9302325581395349,
+        "percent": 93.02
+      },
+      "fuzzy90": {
+        "hits": 41,
+        "denominator": 43,
+        "rate": 0.9534883720930233,
+        "percent": 95.35
+      },
+      "lem_regex": {
+        "hits": 40,
+        "denominator": 43,
+        "rate": 0.9302325581395349,
+        "percent": 93.02
+      },
+      "lem_fuzzy90": {
+        "hits": 41,
+        "denominator": 43,
+        "rate": 0.9534883720930233,
+        "percent": 95.35
+      },
+      "lemma_regex_rows_with_misses": [
+        "WMT23/zh-en/00827",
+        "WMT23/zh-en/01394",
+        "WMT23/zh-en/00787"
+      ]
+    },
+    "copy": {
+      "regex": {
+        "hits": 0,
+        "denominator": 43,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "fuzzy90": {
+        "hits": 0,
+        "denominator": 43,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "lem_regex": {
+        "hits": 0,
+        "denominator": 43,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "lem_fuzzy90": {
+        "hits": 0,
+        "denominator": 43,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "lemma_regex_rows_with_misses": [
+        "WMT23/zh-en/00277",
+        "WMT23/zh-en/00066",
+        "WMT23/zh-en/00827",
+        "WMT23/zh-en/00004",
+        "WMT23/zh-en/00830",
+        "WMT23/zh-en/00848",
+        "WMT23/zh-en/00876",
+        "WMT23/zh-en/01394",
+        "WMT23/zh-en/00723",
+        "WMT23/zh-en/00752",
+        "WMT23/zh-en/00325",
+        "WMT23/zh-en/01321",
+        "WMT23/zh-en/01339",
+        "WMT23/zh-en/01222",
+        "WMT23/zh-en/00787",
+        "WMT23/zh-en/01444",
+        "WMT23/zh-en/00781",
+        "WMT23/zh-en/00133",
+        "WMT23/zh-en/01292",
+        "WMT23/zh-en/01591",
+        "WMT23/zh-en/00006",
+        "WMT23/zh-en/00159",
+        "WMT23/zh-en/00661",
+        "WMT23/zh-en/01271",
+        "WMT23/zh-en/00374",
+        "WMT23/zh-en/00471",
+        "WMT23/zh-en/00539",
+        "WMT23/zh-en/01435",
+        "WMT23/zh-en/01077",
+        "WMT23/zh-en/00828",
+        "WMT23/zh-en/01518",
+        "WMT23/zh-en/00397"
+      ]
+    }
+  },
+  "WMT23_sanity_ids": [
+    "WMT23/zh-en/00277",
+    "WMT23/zh-en/00066",
+    "WMT23/zh-en/00827",
+    "WMT23/zh-en/00004",
+    "WMT23/zh-en/00830",
+    "WMT23/zh-en/00848",
+    "WMT23/zh-en/00876",
+    "WMT23/zh-en/01394",
+    "WMT23/zh-en/00723",
+    "WMT23/zh-en/00752",
+    "WMT23/zh-en/00325",
+    "WMT23/zh-en/01321",
+    "WMT23/zh-en/01339",
+    "WMT23/zh-en/01222",
+    "WMT23/zh-en/00787",
+    "WMT23/zh-en/01444",
+    "WMT23/zh-en/00781",
+    "WMT23/zh-en/00133",
+    "WMT23/zh-en/01292",
+    "WMT23/zh-en/01591",
+    "WMT23/zh-en/00006",
+    "WMT23/zh-en/00159",
+    "WMT23/zh-en/00661",
+    "WMT23/zh-en/01271",
+    "WMT23/zh-en/00374",
+    "WMT23/zh-en/00471",
+    "WMT23/zh-en/00539",
+    "WMT23/zh-en/01435",
+    "WMT23/zh-en/01077",
+    "WMT23/zh-en/00828",
+    "WMT23/zh-en/01518",
+    "WMT23/zh-en/00397"
+  ],
+  "WMT25_en_ru": {
+    "sanity": {
+      "ref": {
+        "hits": 32,
+        "denominator": 32,
+        "rate": 1.0,
+        "percent": 100.0
+      },
+      "copy": {
+        "hits": 0,
+        "denominator": 32,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "rows": 32,
+      "attached": 32,
+      "reference_miss_ids": [],
+      "source_gate_skip_ids": []
+    },
+    "demo": {
+      "ref": {
+        "hits": 205,
+        "denominator": 205,
+        "rate": 1.0,
+        "percent": 100.0
+      },
+      "copy": {
+        "hits": 0,
+        "denominator": 205,
+        "rate": 0.0,
+        "percent": 0.0
+      },
+      "rows": 200,
+      "attached": 206,
+      "reference_miss_ids": [],
+      "source_gate_skip_ids": [
+        "full_data.enru.jsonl#304"
+      ]
+    }
+  },
+  "WMT25_documents": {
+    "track2/en-zh": {
+      "ref": {
+        "hits": 5688.495157281512,
+        "denominator": 5865,
+        "rate": 0.9699053976609568,
+        "percent": 96.99
+      },
+      "copy": {
+        "hits": 29.0,
+        "denominator": 5865,
+        "rate": 0.0049445865302642795,
+        "percent": 0.49
+      }
+    },
+    "track2/zh-en": {
+      "ref": {
+        "hits": 5070.931682206172,
+        "denominator": 5291,
+        "rate": 0.9584070463440129,
+        "percent": 95.84
+      },
+      "copy": {
+        "hits": 118.30677611456504,
+        "denominator": 5291,
+        "rate": 0.022360003045655837,
+        "percent": 2.24
+      }
+    }
+  }
+}
