@@ -1,0 +1,3 @@
+ko_path,ko_line,en_path,en_line,section,family,finding,en_removed,note
+content/ko/docs/concepts/storage/persistent-volumes.md,66,content/en/docs/concepts/storage/persistent-volumes.md,97,docs,master,stale wording,2023-07-19,Korean still assigns PVC binding to the master.
+content/ko/docs/reference/glossary/control-plane.md,24,content/en/docs/reference/glossary/control-plane.md,24,docs,master,historical qualifier missing,,English marks masters as historical. Korean says the hosts are called 마스터 today. Preserve the shortcode target.

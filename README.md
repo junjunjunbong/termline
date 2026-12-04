@@ -24,4 +24,4 @@ Product and concept names change. Find-and-replace breaks things: some uses must
 
 ## Status
 
-Day 0: data feasibility checks. See `docs/PLAN.md`.
+Data checks done: Kubernetes GO, Entra PATCH, terminology benchmarks PATCH. See `docs/data_checks/README.md` and `docs/PLAN.md`.

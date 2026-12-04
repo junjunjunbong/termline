@@ -1,0 +1,51 @@
+path,line,col,term,family,rule,section,lang,draw,review,first_rule,reason
+content/en/blog/_posts/2024/sig-node-spotlight/index.md,20,52,master,master,branch/url,blog,en,1,branch/url,branch/url,SIG Node README link
+content/en/blog/_posts/2025/sig-etcd-spotlight/index.md,87,57,master,master,branch/url,blog,en,2,branch/url,branch/url,API Machinery source link
+content/en/blog/_posts/2016/create-couchbase-cluster-using-kubernetes.md,80,25,master,master,code,blog,en,3,code,flag/option,Container name inside a fenced Couchbase manifest
+content/en/blog/_posts/2021/kubernetes-release-1.21.md,80,125,master,master,branch/url,blog,en,4,branch/url,branch/url,Versioned changelog link
+content/en/docs/tasks/configure-pod-container/configure-gmsa.md,34,61,master,master,branch/url,docs,en,5,branch/url,branch/url,GMSA CRD download link
+content/en/docs/reference/glossary/control-plane.md,24,204,master,master,identifier,docs,en,6,identifier,plain,"Glossary shortcode lookup ID, distinct from visible plural"
+content/en/blog/_posts/2025/kubernetes-1.33-sneak-peek.md,107,68,master,master,branch/url,blog,en,7,branch/url,branch/url,Previous release changelog link
+content/en/blog/_posts/2022/kubernetes-release-1.24.md,160,128,master,master,branch/url,blog,en,8,branch/url,branch/url,Release announcement changelog link
+content/en/docs/reference/access-authn-authz/webhook.md,218,75,master,master,branch/url,docs,en,9,branch/url,branch/url,Authorization implementation link
+content/en/blog/_posts/2024/kubernetes-1-32-sneak-peek.md,152,68,master,master,branch/url,blog,en,10,branch/url,branch/url,Earlier release changelog link
+content/ko/docs/reference/using-api/client-libraries.md,28,72,master,master,branch/url,docs,ko,11,branch/url,branch/url,Korean client-library page linking to SIG ownership
+content/en/blog/_posts/2020/gsoc20-build%69ng-operators-for-cluster-addons.md,53,532,master,master,branch/url,blog,en,12,branch/url,branch/url,RBAC generator source link
+content/en/docs/tasks/administer-cluster/dns-custom-nameservers.md,64,80,master,master,branch/url,docs,en,13,branch/url,branch/url,DNS specification link
+content/en/blog/_posts/2018/kubeadm-ga-release.md,37,383,master,master,branch/url,blog,en,14,branch/url,branch/url,ComponentConfig KEP link
+content/en/blog/_posts/2022/current-state-2019-third-party-audit.md,93,56,master,master,branch/url,blog,en,15,branch/url,branch/url,Prow script link
+content/en/blog/_posts/2018/kubernetes-1-10-stabilizing-storage-security-networking.md,12,82,master,master,branch/url,blog,en,16,branch/url,branch/url,Release team credit link
+content/en/blog/_posts/2017/introducing-resource-management-working.md,56,163,master,master,branch/url,blog,en,17,branch/url,branch/url,Working-group charter link
+content/en/blog/_posts/2021/csi-migration-status.md,111,213,master,master,branch/url,blog,en,18,branch/url,branch/url,SIG Storage repository link
+content/en/examples/controllers/fluentd-daemonset-update.yaml,27,38,master,master,api key,docs,en,19,api key,api key,Literal toleration key in a manifest
+content/ko/docs/tasks/debug/debug-application/debug-service.md,533,121,master,master,code,docs,ko,20,code,code,Verbatim kube-proxy log message
+content/en/blog/_posts/2018/kubernetes-1-13-release-announcement.md,71,219,master,master,branch/url,blog,en,21,branch/url,branch/url,Release team roster link
+content/en/blog/_posts/2022/sig-storage-spotlight.md,82,102,master,master,branch/url,blog,en,22,branch/url,branch/url,SIG Storage meeting notes link
+content/en/blog/_posts/2017/kompose-helps-developers-move-docker.md,146,74,master,master,branch/url,blog,en,23,branch/url,branch/url,Kompose Quick Start link
+content/en/blog/_posts/2016/simple-leader-election-with-kubernetes.md,106,19,Master,master,code,blog,en,24,code,code,JavaScript response string in example code
+content/en/blog/_posts/2023/kubernetes-1.29.md,84,115,master,master,branch/url,blog,en,25,branch/url,branch/url,SIG Scheduling link
+content/en/docs/contribute/generate-ref-docs/contribute-upstream.md,211,25,master,master,branch/url,docs,en,26,branch/url,branch/url,Explicit branch name in the merge instructions
+content/ko/docs/concepts/services-networking/windows-networking.md,63,57,master,master,branch/url,docs,ko,27,branch/url,branch/url,Flannel backend link
+content/en/blog/_posts/2017/kubeadm-v18-released.md,102,164,master,master,branch/url,blog,en,28,branch/url,branch/url,kubeadm release process link
+content/en/blog/_posts/2024/gateway-api-v1-2/index.md,143,60,master,master,branch/url,blog,en,29,branch/url,branch/url,KEP for standard application protocols
+content/en/blog/_posts/2026/kubernetes-v1-36-sneak-peak.md,139,68,master,master,branch/url,blog,en,30,branch/url,branch/url,Previous release changelog link
+content/en/blog/_posts/2023/efficient-selinux-relabeling-beta.md,124,113,master,master,branch/url,blog,en,31,branch/url,branch/url,SELinux relabeling KEP link
+content/ko/docs/tutorials/services/connect-applications-service.md,307,58,master,master,branch/url,docs,ko,32,branch/url,branch/url,nginx example configuration link
+content/en/blog/_posts/2019/volume-snapshot-beta.md,453,227,master,master,branch/url,blog,en,33,branch/url,branch/url,SIG Storage meeting notes link
+content/ko/docs/concepts/containers/runtime-class.md,172,68,master,master,branch/url,docs,ko,34,branch/url,branch/url,RuntimeClass scheduling design link
+content/en/docs/reference/command-line-tools-reference/feature-gates/BoundServiceAccountTokenVolume.md,32,86,master,master,branch/url,docs,en,35,branch/url,branch/url,Bound service account tokens KEP link
+content/en/blog/_posts/2026/mixed-version-proxy.md,88,26,master,master,history,blog,en,36,plain,flag/option,Present-tense guidance for operators running multi-control-plane clusters
+content/en/docs/tasks/manage-gpus/scheduling-gpus.md,91,101,master,master,branch/url,docs,en,37,branch/url,branch/url,Published NFD feature documentation URL
+content/en/blog/_posts/2021/kubernetes-release-1.22.md,160,97,master,master,branch/url,blog,en,38,branch/url,branch/url,Release team link
+content/en/blog/_posts/2016/kompose-tool-go-from-docker-compose-to-kubernetes.md,74,40,master,master,identifier,blog,en,39,identifier,flag/option,Literal redis-master service name used for DNS
+content/ko/docs/concepts/cluster-administration/system-logs.md,313,62,master,master,branch/url,docs,ko,40,branch/url,branch/url,Contextual logging KEP link
+content/en/blog/_posts/2015/kubernetes-release-0150.md,25,31,master,master,history,blog,en,41,history,history,Historical release entry describing a feature added in that release
+content/en/blog/_posts/2017/inside-jd-com-shift-to-kubernetes-from-openstack.md,69,31,master,master,unrelated,blog,en,42,unrelated,unrelated,Jenkins controller role
+content/en/blog/_posts/2025/jobs-backofflimitperindex-goes-ga.md,96,116,master,master,branch/url,blog,en,43,branch/url,branch/url,HugePages KEP link
+content/en/blog/_posts/2015/cluster-level-logging-with-kubernetes.md,314,566,master,master,branch/url,blog,en,44,branch/url,branch/url,Historical blog links to Fluentd example source
+content/ko/docs/tutorials/stateful-application/cassandra.md,287,62,master,master,branch/url,docs,ko,45,branch/url,branch/url,Cassandra seed provider source link
+content/en/docs/reference/node/seccomp.md,139,13,whitelist,whitelist,plain,docs,en,46,plain,plain,Prose describing the allowed syscalls in a profile
+content/en/blog/_posts/2023/kubernetes-1.29.md,232,151,master,master,branch/url,blog,en,47,branch/url,branch/url,SIG mailing-list directory link
+content/en/blog/_posts/2020/third-party-device-metrics-hits-ga.md,21,149,master,master,branch/url,blog,en,48,branch/url,branch/url,Node special-interest group link
+content/en/blog/_posts/2023/kubernetes-1.27-release.md,79,74,master,master,branch/url,blog,en,49,branch/url,branch/url,HugePages KEP link
+content/en/blog/_posts/2016/kompose-tool-go-from-docker-compose-to-kubernetes.md,88,26,master,master,code,blog,en,50,code,flag/option,Literal generated service name in fenced console output
