@@ -1,21 +1,126 @@
 """CLI for project authors, writers, and reviewers."""
 
 import argparse
+import copy
 import importlib
 import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 from collections import Counter
+from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import relate
 
 from . import api
-from .graph import connect
+from .decisions import using_project
+from .graph import connect, uid, writer
+from .proposals import reject
 from .ingest import eligible, scan
-from .project import Project, build, import_table, init
+from .project import HEADERS, Project, build, compile_vocab, import_table, init
 from .query import ACTIONS, stats
+from .similarity import COINED_THRESHOLD, normalize
+
+
+def lookup_forms(store, text, lang=None):
+    """Expand registered matches with their exact spellings for interactive lookup."""
+    with connect(store) as db:
+        result = api.lookup(db, text, lang)
+        matches = []
+        for match in result["matches"]:
+            named = normalize(text) in (normalize(match["concept"]), normalize(match["concept_id"]))
+            if match["query_status"] == "unknown" and not named and match["score"] < COINED_THRESHOLD:
+                continue
+            forms = db.execute(
+                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$cid}) "
+                "RETURN t.lang AS lang, t.text AS text, t.status AS status ORDER BY lang, status, text",
+                {"cid": match["concept_id"]},
+            )
+            matches.append({**match, "forms": list(forms)})
+        return {**result, "matches": matches}
+
+
+def record_rename(project, old, new, lang, decided_by, day=None):
+    """Publish a validated vocabulary edit. Repeating the same decision reuses its ID."""
+    old, new, decided_by = old.strip(), new.strip(), decided_by.strip()
+    if not old or not new or not decided_by or normalize(old) == normalize(new):
+        raise ValueError("Supply different old and new terms and the human decision maker.")
+    day = date.fromisoformat(day).isoformat() if day else date.today().isoformat()
+    with writer(project.store, timeout=1), TemporaryDirectory(dir=project.vocab) as scratch:
+        staged = copy.copy(project)
+        staged.vocab = Path(scratch)
+        for table in HEADERS:
+            if (project.vocab / (table + ".csv")).exists():
+                shutil.copy2(project.vocab / (table + ".csv"), staged.vocab / (table + ".csv"))
+        terms, changes = staged.read("terms"), staged.read("changes")
+        # A local review must not race the HTTP writer.
+        if project.store.is_file():
+            with connect(project.store, False):
+                pass
+        matches = [t for t in terms if normalize(t["text"]) == normalize(old) and (not lang or t["lang"] == lang)]
+        if len(matches) != 1:
+            raise ValueError("Old term absent or ambiguous. Look it up and specify its language.")
+        former, = matches
+        cid, lang = former["concept_id"], former["lang"]
+        owners = [t for t in terms if t["lang"] == lang and normalize(t["text"]) == normalize(new)]
+        if any(t["concept_id"] != cid for t in owners):
+            raise ValueError("New spelling already belongs to another concept in this language.")
+        target = owners[0] if owners else None
+        change_id = uid("change", cid, lang, normalize(old), normalize(new))
+        # Freeze a legacy multilingual change before updating the current spellings.
+        if any(c["from_concept"] == cid and not c.get("from_term") for c in changes):
+            effective = compile_vocab(staged).nodes["Term"]
+            for term in terms:
+                if term["concept_id"] == cid:
+                    tid = uid("t", cid, term["lang"], normalize(term["text"]))
+                    term["status"] = effective[tid]["status"]
+        expanded = []
+        for previous in changes:
+            if previous["from_concept"] != cid or previous.get("from_term"):
+                expanded.append(previous)
+                continue
+            for retiring in terms:
+                if retiring["concept_id"] == cid and retiring["status"] == "deprecated":
+                    preferred = next(t for t in terms if t["concept_id"] == cid and t["lang"] == retiring["lang"]
+                                     and t["status"] == "preferred")
+                    expanded.append({**previous, "lang": retiring["lang"], "from_term": retiring["text"],
+                                     "to_term": preferred["text"]})
+        changes = expanded
+        change = next((c for c in changes if c["from_concept"] == cid and c.get("lang") == lang
+                       and c.get("from_term") == former["text"] and normalize(c["to_term"]) == normalize(new)), None)
+        if change is None:
+            if former["status"] != "preferred" and not (target and target["status"] == "preferred"):
+                raise ValueError("Specify the current preferred term or rename an alias to that preferred term.")
+            former["status"] = "deprecated"
+            if target:
+                target["status"] = "preferred"
+            else:
+                target = dict(concept_id=cid, lang=lang, text=new, status="preferred", note="", source_id="")
+                terms.append(target)
+            change = dict(id=change_id, from_concept=cid, from_term=former["text"], lang=lang, to_term=target["text"],
+                          decided_by=decided_by, date=day, note="")
+            changes.append(change)
+        updated = []
+        for name, rows in (("terms", terms), ("changes", changes)):
+            if rows != project.read(name):
+                staged.save(name, rows)
+                updated.append(name + ".csv")
+        compile_vocab(staged)
+        published = []
+        try:
+            for name in updated:
+                shutil.copy2(project.vocab / name, staged.vocab / (name + ".bak"))
+                os.replace(staged.vocab / name, project.vocab / name)
+                published.append(name)
+        except OSError:
+            for name in reversed(published):
+                os.replace(staged.vocab / (name + ".bak"), project.vocab / name)
+            raise
+        return change
 
 
 def json_text(value):
@@ -43,13 +148,14 @@ def print_plan(result, fmt):
             print(f"\n### `{path}`\n")
             print("| Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |")
             print("|---|---|---|---|---|---|---|")
+        edit = r.get("edit", r)
         cells = [
             f"{r['line']}:{r['col']}",
-            r["surface"],
+            edit["surface"],
             r["action"],
             r["concept"],
             r["rule"],
-            r["replacement"] or "—",
+            edit["replacement"] or "—",
             f"`{r['id']}`",
         ]
         print("| " + " | ".join("<br>".join(c.splitlines()).replace("|", r"\|") for c in cells) + " |")
@@ -192,6 +298,9 @@ def render(result, fmt, cmd):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] == "review":
+        from .review_server import main as review_main
+        return review_main(argv[1:])
     if argv and argv[0] in ("mcp", "install-agent"):
         name = "termline." + {"mcp": "mcp_server", "install-agent": "install"}[argv[0]]
         try:
@@ -222,6 +331,9 @@ def main(argv=None):
             "check",
             "propose",
             "approve",
+            "reject",
+            "record-rename",
+            "review",
             "export",
             "stats",
             "query",
@@ -264,6 +376,13 @@ def main(argv=None):
     parsers["propose"].add_argument("--proposed-by", required=True)
     parsers["approve"].add_argument("proposal_id")
     parsers["approve"].add_argument("--concept-id")
+    parsers["reject"].add_argument("proposal_id")
+    rename = parsers["record-rename"]
+    rename.add_argument("old")
+    rename.add_argument("new")
+    rename.add_argument("--lang")
+    rename.add_argument("--decided-by", required=True)
+    rename.add_argument("--date")
     parsers["check"].add_argument("file", nargs="?")
     parsers["check"].add_argument("--diff", metavar="BASE")
     parsers["check"].add_argument("--lang", required=True)
@@ -275,6 +394,9 @@ def main(argv=None):
     try:
         if cmd == "init":
             result = init(args.project, args.store)
+        elif cmd == "record-rename":
+            result = record_rename(Project(args.project, args.store), args.old, args.new, args.lang,
+                                   args.decided_by, args.date)
         elif cmd in ("build", "scan", "import"):
             project = Project(args.project, args.store)
             if cmd == "import":
@@ -304,17 +426,20 @@ def main(argv=None):
                         m["path"] = ids[m["path"]]
             elif cmd == "why":
                 result = api.why(store, args.mention_id)
-            elif cmd in ("lookup", "propose"):
+            elif cmd == "lookup":
                 phrase = args.text or args.phrase
                 if not phrase:
                     raise ValueError(f"{cmd} requires a phrase")
-                result = (
-                    api.lookup(store, phrase, args.lang)
-                    if cmd == "lookup"
-                    else api.propose(store, phrase, args.definition, args.lang, args.proposed_by)
-                )
-            elif cmd == "approve":
-                result = api.approve(store, args.proposal_id, args.concept_id)
+                result = api.lookup(store, phrase, args.lang)
+            elif cmd in ("propose", "approve", "reject"):
+                project = Project(args.project, args.store) if use_project else None
+                with using_project(project):
+                    if cmd == "propose":
+                        result = api.propose(store, args.text or args.phrase, args.definition, args.lang, args.proposed_by)
+                    elif cmd == "approve":
+                        result = api.approve(store, args.proposal_id, args.concept_id)
+                    else:
+                        result = reject(store, args.proposal_id)
             elif cmd == "check":
                 if bool(args.diff) == bool(args.file):
                     raise ValueError("check requires either a file, - for stdin, or --diff BASE")
@@ -329,7 +454,9 @@ def main(argv=None):
                     project = Project(args.project) if (args.project / "termline.toml").exists() else None
                     corpora = project.config.get("corpus", []) if project else []
                     root = args.project / corpora[0]["root"] if len(corpora) == 1 else args.project
-                result = api.apply(store, args.change, root, args.lang, args.write)
+                project = Project(args.project, args.store) if use_project else None
+                with using_project(project):
+                    result = api.apply(store, args.change, root, args.lang, args.write)
             elif cmd == "export":
                 path = args.out or Path("web/data") / (Path(store).stem + ".json.gz")
                 drafts = export_drafts(Project(args.project)) if use_project else ()

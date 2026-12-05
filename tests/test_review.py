@@ -1,0 +1,237 @@
+import json
+import socket
+import subprocess
+import sys
+import time
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+import pytest
+
+from termline import api, proposals
+from termline.cli import record_rename
+from termline.graph import connect
+from termline.project import build, init
+from termline.review import Review, pending, prepare
+from termline.review_server import ReviewPage
+
+
+def queue(project, word):
+    return api.propose(project.store, word, "A named interval between editorial tasks.", "en", "editor")["proposal_id"]
+
+
+def review_for(project, change=None):
+    snapshot = prepare(project, change)
+    review = Review(project, snapshot["session"])
+    entries = [{"id": i["id"], "choice": "A", "reason": "Keep the recorded wording."} for i in snapshot["items"]]
+    review.suggestions(entries)
+    return review
+
+
+def test_git_vocabulary_reconstructs_store(project):
+    root = project.root
+    init(root)
+    git = ["git", "-C", str(root)]
+    subprocess.run([*git, "init", "-q"], check=True)
+    subprocess.run([*git, "add", "vocab"], check=True)
+    approved = queue(project, "pause interval")
+    api.approve(project.store, approved)
+    rejected = queue(project, "tally interval")
+    proposals.reject(project.store, rejected)
+    queue(project, "night editor")
+    decision = record_rename(project, "release gate", "release criterion", "en", "Handbook team")
+    build(project)
+    review = review_for(project, "name-the-batch")
+    site = next(i for i in review.items.values() if i["lang"] == "en")
+    review.decide(site["id"], "A")
+
+    def snapshot():
+        with connect(project.store) as db:
+            pending_list = pending(db)
+        return (api.lookup(project.store, "pause interval", "en"),
+                api.check(project.store, (root / site["path"]).read_text(), "en", site["path"]),
+                api.plan(project.store, "name-the-batch"), api.plan(project.store, decision["id"]), pending_list)
+    before = snapshot()
+    assert before[0]["matches"][0]["query_status"] == "preferred"
+    assert not any(f["surface"] == "test batch" for f in before[1]["findings"])
+    kept = next(m for m in before[2]["mentions"] if m["id"] == site["id"])
+    assert kept["action"] == "keep" and kept["rule"] == "human/keep"
+    project.store.unlink()
+    build(project)
+    assert snapshot() == before
+    assert any(n["label"] == "PassageDecision" and n["action"] == "keep"
+               for n in api.why(project.store, site["id"])["nodes"])
+    assert queue(project, "tally interval") == rejected
+    body = (root / site["path"]).read_text()
+    for path, text in (("other.md", body), (site["path"], body.replace("its owner", "an owner"))):
+        assert any(f["surface"] == "test batch" for f in api.check(project.store, text, "en", path)["findings"])
+    assert not any(f["surface"] == "test batch" for f in api.check(project.store, body, "en", root/site["path"])["findings"])
+    diff = subprocess.check_output([*git, "diff", "--", "vocab"], text=True)
+    for row in ("pause interval", "approved", "tally interval", "rejected", "night editor", "pending",
+                "release criterion", "Handbook team", site["sentence"], site["path"], "keep"):
+        assert row in diff
+    assert all(str(root) not in p.read_text() for p in project.vocab.glob("*.csv"))
+
+
+def test_all_proposal_buttons_and_access(project):
+    ids = [queue(project, text) for text in ("night relay", "review bell", "folio hour", "paper shift", "mark clock")]
+    review = review_for(project)
+    page = ReviewPage(review, "127.0.0.1:1234", "test-token")
+    origin = page.origin
+    def send(action, body, token="test-token", host=page.address, source=origin):
+        return page.dispatch("POST", "/" + token + "/" + action, host, source, body)
+    assert send("accept-all", {}, token="wrong")[0] == 403
+    assert send("accept-all", {}, host="foreign.invalid")[0] == 403
+    assert send("accept-all", {}, source="http://foreign.invalid")[0] == 403
+    assert send("accept-all", {}, source=None)[0] == 403
+    assert send("decision", {"id":"missing", "choice":"A"})[0] == 400
+    assert not review.state()["saved"]
+    with pytest.raises(ValueError):
+        review.suggestions([{"id":"missing", "choice":"B", "reason":"Choose B."}])
+    assert send("finish", {})[0] == 400
+    assert send("decision", {"id":ids[0],"choice":"A"})[0] == 200
+    assert send("decision", {"id":ids[1],"choice":"B"})[0] == 200
+    assert send("decision", {"id":ids[2],"choice":"Reject"})[0] == 200
+    assert send("decision", {"id":ids[3],"choice":"Edit","text":"mark period","definition":"Time to mark a draft.",
+                             "concept":"guide"})[0] == 200
+    result = review.accept_all()
+    assert set(result["saved"]) == set(ids)
+    assert result["saved"][ids[4]]["decision"] == "add"
+    assert result["saved"][ids[3]]["edited_text"] == "mark period"
+    assert result["saved"][ids[3]]["decision"] == "edit-merge"
+    assert result["saved"][ids[1]]["concept_id"] == review.items[ids[1]]["nearest"]["id"]
+    assert send("finish", {})[0] == 200 and page.finished
+    project.store.unlink()
+    build(project)
+    assert api.lookup(project.store, "mark period", "en")["matches"][0]["concept_id"] == "guide"
+
+
+def test_custom_new_and_empty_nearest(tmp_path):
+    from termline.project import Project
+    root = tmp_path / "empty"
+    init(root)
+    p = Project(root)
+    build(p)
+    pid = queue(p, "term")
+    review = review_for(p)
+    assert review.items[pid]["nearest"] is None
+    with pytest.raises(ValueError):
+        review.decide(pid, "B")
+    result = review.chat('1 edit {"text":"집계 시간","definition":"Time spent tallying.","concept":null}')
+    assert result["saved"][pid]["decision"] == "edit-add"
+    p.store.unlink()
+    build(p)
+    match = api.lookup(p.store, "집계 시간")["matches"][0]
+    assert match["definition"] == "Time spent tallying."
+
+
+def test_numbered_proposal_decisions(project):
+    for word in ("night relay", "review bell", "folio hour"):
+        queue(project, word)
+    review = review_for(project)
+    with pytest.raises(ValueError, match="No such concept"):
+        review.chat("1 approve, 2 merge into missing")
+    assert not review.state()["saved"]
+    result = review.chat("1 approve, 2 merge into guide, 3 reject")
+    rows = [result["saved"][key] for key in review.items]
+    assert [r["decision"] for r in rows] == ["add", "merge", "reject"]
+    assert rows[1]["concept_id"] == "guide"
+
+
+def test_scoped_spelling_with_sentence_punctuation():
+    from termline.passages import Sentences
+    text = "The U.S. team signed. The U.S. team signed."
+    sentences = Sentences(text)
+    scopes = [sentences.location("report.md", "en", offset, "U.S. team")
+              for offset in (text.index("U.S."), text.rindex("U.S."))]
+    assert all(r["sentence"] == "The U.S. team signed." and r["occurrences"] == 2 for r in scopes)
+    assert scopes[0]["scope"] != scopes[1]["scope"]
+
+
+def test_busy_review_reports_one_line(project):
+    review = review_for(project)
+    page = ReviewPage(review, "127.0.0.1:1234", "local-token")
+    with connect(project.store, False):
+        status, response = page.dispatch("GET", page.prefix+"state", page.address, None)
+        assert status == 400 and "Store is busy" in response["error"]
+        assert len(response["error"].splitlines()) == 1
+
+
+def test_legacy_adoption_survives_next_rename(project):
+    terms = project.read("terms")
+    for t in terms:
+        if t["text"] == "evaluation batch":
+            t["status"] = "allowed"
+        if t["text"] == "test batch":
+            t["status"] = "preferred"
+    project.save("terms", terms)
+    build(project)
+    original = api.plan(project.store, "name-the-batch")
+    record_rename(project, "evaluation batch", "evaluation group", "en", "Handbook team")
+    project.store.unlink()
+    build(project)
+    assert api.plan(project.store, "name-the-batch") == original
+
+
+def test_rename_choices_before_chat_apply(project):
+    review = review_for(project, "name-the-batch")
+    before = {p: p.read_bytes() for p in (project.root/"docs").rglob("*.md")}
+    en = next(i for i in review.items.values() if i["lang"] == "en")
+    ko = next(i for i in review.items.values() if i["lang"] == "ko")
+    assert ko["english"] and ko["why"]["edges"] and ko["reason"]
+    review.decide(ko["id"], "B")
+    assert prepare(project, "name-the-batch")["automatic"] == review.snapshot["automatic"]
+    number = list(review.items).index(en["id"]) + 1
+    result = review.chat(f"{number} change to pilot cohort")
+    assert result["saved"][en["id"]]["replacement"] == "pilot cohort"
+    assert before == {p:p.read_bytes() for p in before}
+    preview = review.summary()
+    assert not preview["remaining"] and preview["kept"]
+    assert all(r["surface"] in r["sentence"] and r["replacement"] in r["after"] for r in preview["changes"])
+    with pytest.raises(ValueError):
+        review.summary("stale")
+    assert before == {p:p.read_bytes() for p in before}
+    project.store.unlink()
+    build(project)
+    result = review.summary(preview["token"])
+    assert all(row["added"] and row["removed"] for row in result["diff_summary"])
+    assert "pilot pilot cohort" in (project.root/en["path"]).read_text()
+    assert ko["replacement"] in (project.root/ko["path"]).read_text()
+
+
+def test_local_page_socket(project):
+    pid = queue(project, "review window")
+    review = review_for(project)
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", 0))
+        except PermissionError:
+            pytest.skip("Loopback bind unavailable on this host.")
+    base = [sys.executable, "-m", "termline", "review", "--project", str(project.root)]
+    opened = subprocess.run([*base, "open", str(review.directory), "--no-browser"], text=True,
+                            capture_output=True, check=True, timeout=15)
+    url = json.loads(opened.stdout)["url"]
+    origin = url.rsplit("/", 2)[0]
+    def post(path, data, source=origin):
+        req = Request(url + path, json.dumps(data).encode(), {"Origin":source,"Content-Type":"application/json"})
+        with urlopen(req, timeout=4) as response:
+            return json.load(response)
+    with urlopen(url, timeout=4) as response:
+        assert "Accept all of Claude's suggestions" in response.read().decode()
+    with pytest.raises(HTTPError) as err:
+        post("accept-all", {}, "http://foreign.invalid")
+    assert err.value.code == 403
+    try:
+        result = post("decision", {"id":pid,"choice":"Reject"})
+        assert result["saved"][pid]["status"] == "rejected"
+    finally:
+        post("finish", {})
+    assert "rejected" in (project.vocab/"proposals.csv").read_text()
+    deadline = time.monotonic() + 4
+    while time.monotonic() < deadline:
+        try:
+            urlopen(url, timeout=.2).close()
+        except (URLError, OSError):
+            break
+    else:
+        pytest.fail("Finish did not close the socket")

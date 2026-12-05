@@ -1,12 +1,12 @@
 """Read a project, import term tables, and compile the vocabulary into Relate."""
 
 import csv
+import io
 import json
 import os
 import re
 from collections import defaultdict
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 try:
     import tomllib
@@ -14,7 +14,8 @@ except ImportError:  # Python 3.10
     from ._vendor import tomli as tomllib
 
 from .graph import Graph, connect, uid, writer
-from .proposals import refresh_proposals, restore
+from . import proposals
+from .atomic import atomic_open
 from .similarity import concept_vector, normalize
 
 HEADERS = {
@@ -22,8 +23,55 @@ HEADERS = {
     "terms": "concept_id,lang,text,status,note,source_id",
     "rules": "id,action,kind,pattern,concept_id,rationale,source_id",
     "sources": "id,url,rev,license",
-    "changes": "id,from_concept,to_term,decided_by,date,note",
+    "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on",
+    "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date",
+    "changes": "id,from_concept,from_term,lang,to_term,decided_by,date,note",
 }
+
+REVIEW_DIR = ".cache/termline-review"
+PLUGIN_SELECTION = REVIEW_DIR + "/active-project"
+
+
+def apply_marker(root, change):
+    return Path(root) / REVIEW_DIR / uid("applied", change)
+
+
+def apply_generation(root, change):
+    if change:
+        marker = apply_marker(root, change)
+        if marker.is_file():
+            return marker.read_text(encoding="utf-8")
+    return None
+
+
+def csv_text(name, rows):
+    fields = HEADERS[name].split(",")
+    extra = sorted({k for row in rows for k in row} - set(fields))
+    stream = io.StringIO(newline="")
+    out = csv.DictWriter(stream, fields + extra, lineterminator="\n")
+    out.writeheader()
+    out.writerows(rows)
+    return stream.getvalue()
+
+
+def local_review_dir(root):
+    directory = Path(root) / REVIEW_DIR
+    directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+    ignore = directory / ".gitignore"
+    if not ignore.exists():
+        ignore.write_text("*\n", encoding="utf-8")
+    return directory
+
+
+def plugin_project(open_folder):
+    """Resolve the folder explicitly selected by the plugin's setup command."""
+    root = Path(open_folder).resolve()
+    marker = root / PLUGIN_SELECTION
+    if marker.is_file():
+        selected = (root / marker.read_text(encoding="utf-8")).resolve()
+        if selected.is_relative_to(root) and (selected / "termline.toml").is_file():
+            return selected
+    return root
 
 
 class Project:
@@ -33,11 +81,17 @@ class Project:
             self.config = tomllib.load(f)
         self.store = Path(store) if store else self.root / self.config.get("store", "termline.rl")
         self.vocab = self.root / self.config.get("vocab", "vocab")
+        self.owns_store = self.store.resolve() == (self.root / self.config.get("store", "termline.rl")).resolve()
 
     def read(self, name):
+        if name in ("proposals", "passages") and not (self.vocab / f"{name}.csv").exists():
+            return []
         with (self.vocab / f"{name}.csv").open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
-            if not set(HEADERS[name].split(",")) <= set(reader.fieldnames or []):
+            required = set(HEADERS[name].split(","))
+            if name == "changes":
+                required -= {"from_term", "lang"}  # Compact legacy rows.
+            if not required <= set(reader.fieldnames or []):
                 raise ValueError(f"{name}.csv needs columns {HEADERS[name]}")
             rows = list(reader)
             if any(None in r or None in r.values() for r in rows):
@@ -46,18 +100,8 @@ class Project:
 
     def save(self, name, rows):
         path = self.vocab / f"{name}.csv"
-        fields = HEADERS[name].split(",")
-        extra = sorted({k for row in rows for k in row} - set(fields))
-        with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="", delete=False) as f:
-            temp = Path(f.name)
-            try:
-                out = csv.DictWriter(f, fields + extra, lineterminator="\n")
-                out.writeheader()
-                out.writerows(rows)
-            except BaseException:
-                temp.unlink(missing_ok=True)
-                raise
-        os.replace(temp, path)
+        with atomic_open(path, "w", encoding="utf-8", newline="") as f:
+            f.write(csv_text(name, rows))
 
 
 def init(root, store=None):
@@ -74,6 +118,9 @@ def init(root, store=None):
         (root / "docs").mkdir(exist_ok=True)
     project = Project(root)
     project.vocab.mkdir(parents=True, exist_ok=True)
+    if project.store.is_file() and not (project.vocab / "proposals.csv").exists():
+        with writer(project.store, timeout=1), connect(project.store) as db:
+            proposals.migrate_legacy(project, db)
     for name in HEADERS:
         if not (project.vocab / f"{name}.csv").exists():
             project.save(name, [])
@@ -166,16 +213,43 @@ def _merge_table(project, file, columns, kind, source_id):
     return {"rows": len(rows), "terms_added": added, "source_id": source_id}
 
 
+def translation_pairs(terms):
+    by_lang = defaultdict(list)
+    for term in terms:
+        by_lang[term["lang"]].append(term)
+    for term in terms:
+        for lang, options in by_lang.items():
+            if lang < term["lang"]:
+                peers = [t for t in options if t["status"] == term["status"]]
+                for peer in peers or [t for t in options if t["status"] == "preferred"]:
+                    yield term["id"], peer["id"]
+
+
 def compile_vocab(project):
     from .resolve import rules_for
 
     g = Graph()
     concepts = g.nodes["Concept"]
-    for label, filename in (("Concept", "concepts"), ("Source", "sources"), ("Change", "changes")):
+    for label, filename in (("Concept", "concepts"), ("Source", "sources"), ("Proposal", "proposals"), ("PassageDecision", "passages")):
         for row in project.read(filename):
             if not row["id"] or row["id"] in g.nodes[label]:
                 raise ValueError(f"Missing or duplicate {label} id: {row['id']}")
+            if label == "PassageDecision":
+                for field in ("occurrence", "occurrences", "start"):
+                    row[field] = int(row[field])
+                expected = uid("span", row["path"], row["lang"], row["sentence"], row["occurrence"] - 1,
+                               row["occurrences"], row["start"], row["surface"])
+                if (expected != row["scope"] or row["action"] not in ("keep", "rename")
+                        or (row["action"] == "rename" and not row["replacement"].strip())):
+                    raise ValueError(f"Invalid scoped passage decision: {row['id']}")
             g.node(label, **row)
+    changes = project.read("changes")
+    for change in changes:
+        prior = g.nodes["Change"].get(change["id"])
+        if prior and (not change.get("from_term") or any(prior[k] != change[k] for k in ("from_concept", "decided_by", "date"))):
+            raise ValueError(f"Conflicting rows for change {change['id']}")
+        if not prior:
+            g.node("Change", **change)
     for c in concepts.values():
         if not c["name"].strip() or c["status"] not in {"active", "retired"}:
             raise ValueError(f"Invalid concept: {c['id']}")
@@ -202,9 +276,9 @@ def compile_vocab(project):
         g.edge("Term", "NAMES", "Concept", tid, cid)
 
     # A table can already reflect a decision, or list the incoming term as allowed.
-    for change in g.nodes["Change"].values():
+    for change in changes:
         for (cid, lang), terms in groups.items():
-            if cid != change["from_concept"]:
+            if cid != change["from_concept"] or change.get("from_term"):
                 continue
             target = next((t for t in terms if t["text"] == change["to_term"]), None)
             if target and target["status"] == "allowed":
@@ -227,12 +301,8 @@ def compile_vocab(project):
         c["vector"] = concept_vector(c, (t["text"] for t in terms))
         # One direction per language pair. Connect matching statuses (or preferred
         # counterparts when no term in that status is registered).
-        for t in terms:
-            for lang in sorted({u["lang"] for u in terms if u["lang"] < t["lang"]}):
-                options = groups[cid, lang]
-                peers = [u for u in options if u["status"] == t["status"]]
-                for u in peers or [u for u in options if u["status"] == "preferred"]:
-                    g.edge("Term", "TRANSLATES", "Term", t["id"], u["id"])
+        for source_id, target_id in translation_pairs(terms):
+            g.edge("Term", "TRANSLATES", "Term", source_id, target_id)
     for r in rules_for(project.read("rules")):
         cid = r["concept_id"]
         if any(k and k not in concepts for k in (cid, r.get("referent_id"))):
@@ -241,30 +311,61 @@ def compile_vocab(project):
             g.edge("Rule", "APPLIES_TO", "Concept", r["id"], cid)
         source("Rule", r["id"], r["source_id"])
         g.node("Rule", **r)
-    for change in g.nodes["Change"].values():
+    for change in changes:
         cid = change["from_concept"]
         terms = by_concept[cid]
-        targets = [t for t in terms if t["status"] == "preferred" and t["text"] == change["to_term"]]
+        scoped = bool(change.get("from_term"))
+        targets = [t for t in terms if t["text"] == change["to_term"] and (
+            t["lang"] == change["lang"] if scoped else t["status"] == "preferred")]
         old = [t for t in terms if t["status"] == "deprecated"]
+        if scoped:
+            old = [t for t in terms if t["lang"] == change["lang"] and t["text"] == change["from_term"]]
         if not targets or not old:
             raise ValueError(f"Change {change['id']} needs a preferred target and deprecated forms")
-        change["rev"] = ""
+        g.nodes["Change"][change["id"]]["rev"] = ""
         for rel, forms in (("ADOPTS", targets), ("RETIRES", old)):
             for t in forms:
-                g.edge("Change", rel, "Term", change["id"], t["id"])
+                props = {"replacement": change["to_term"]} if scoped and rel == "RETIRES" else {}
+                g.edge("Change", rel, "Term", change["id"], t["id"], **props)
         bases = {t["source_id"] for t in targets + old if t["source_id"]}
         for sid in project.config.get("change_sources", {}).get(change["id"], sorted(bases)):
             source("Change", change["id"], sid)
+    for p in g.nodes["Proposal"].values():
+        p["key"] = uid("proposal", normalize(p["text"]), normalize(p["lang"]))
+        if p["status"] == "approved":
+            if p["term_id"] not in g.nodes["Term"]:
+                raise ValueError(f"Approved proposal references a missing term: {p['id']}")
+            g.edge("Proposal", "BECAME", "Term", p["id"], p["term_id"])
     return g
 
 
-def build(project):
-    with writer(project.store):
-        graph = compile_vocab(project)
-        if project.store.exists():
+def build(project, *, scan_corpus=False):
+    with writer(project.store, timeout=1):
+        if project.owns_store and project.store.is_file():
             with connect(project.store) as db:
-                restore(db, graph)
-        graph.publish(project.store, after_write=refresh_proposals if graph.nodes["Proposal"] else None)
+                proposals.migrate_legacy(project, db)
+        return build_locked(project, scan_corpus=scan_corpus)
+
+
+def build_locked(project, *, scan_corpus=False):
+    """Publish a fresh store while the caller holds its writer lock."""
+    from .ingest import populate, resolve_translation_links
+
+    graph = compile_vocab(project)
+    if not project.owns_store and project.store.is_file():
+        with connect(project.store) as db:
+            proposals.restore_detached(db, graph)
+    corpora = project.config.get("corpus", [])
+    scan_now = bool(corpora and (scan_corpus or graph.nodes["PassageDecision"] or all(
+        not c.get("rev") and (project.root / c["root"]).is_dir() for c in corpora)))
+    if scan_now:
+        populate(project, graph)
+
+    def finish(db):
+        if scan_now:
+            resolve_translation_links(db)
+        proposals.refresh_proposals(db)
+    graph.publish(project.store, after_write=finish)
     return {
         "store": str(project.store),
         "concepts": len(graph.nodes["Concept"]),

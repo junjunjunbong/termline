@@ -1,0 +1,381 @@
+import asyncio
+import json
+import os
+import re
+import shutil
+import subprocess
+import time
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+from mcp import ClientSession, StdioServerParameters
+from mcp.client.stdio import stdio_client
+
+from termline.graph import connect
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MARKET = ROOT / ".claude-plugin/marketplace.json"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+@pytest.fixture(scope="module")
+def installed(tmp_path_factory):
+    source = ROOT / read_json(MARKET)["plugins"][0]["source"]
+    scratch = tmp_path_factory.mktemp("plugin install")
+    if not shutil.which("claude"):
+        # Exercise the same detached layout on development hosts without Claude Code.
+        return shutil.copytree(source, scratch / "cache", ignore=shutil.ignore_patterns("__pycache__"))
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR") if k in os.environ}
+    env.update(CLAUDE_CONFIG_DIR=str(scratch / "claude"), CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC="1")
+
+    def cli(*args):
+        return subprocess.run(["claude", "plugin", *args], env=env, cwd=scratch, check=True,
+                              capture_output=True, text=True, timeout=30).stdout
+
+    cli("marketplace", "add", str(ROOT))
+    cli("install", "termline@termline")
+    record = next(entry for entry in json.loads(cli("list", "--json")) if entry["id"] == "termline@termline")
+    assert record["enabled"]
+    return Path(record["installPath"])
+
+
+def plugin_command(installed, entry):
+    return [entry["command"], *(arg.replace("${CLAUDE_PLUGIN_ROOT}", str(installed)) for arg in entry["args"])]
+
+
+def hook_entry(installed, event):
+    return read_json(installed / "hooks/hooks.json")["hooks"][event][0]["hooks"][0]
+
+
+def server_entry(installed):
+    return read_json(installed / ".claude-plugin/plugin.json")["mcpServers"]["termline"]
+
+
+def environment(installed, project_dir, data):
+    env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "UV_CACHE_DIR", "UV_PYTHON_INSTALL_DIR",
+                                      "XDG_CACHE_HOME", "HF_HOME") if k in os.environ}
+    return {**env, "CLAUDE_PROJECT_DIR": str(project_dir), "CLAUDE_PLUGIN_DATA": str(data),
+            "CLAUDE_PLUGIN_ROOT": str(installed)}
+
+
+@pytest.fixture(scope="module")
+def dependencies(installed, tmp_path_factory):
+    root = tmp_path_factory.mktemp("session")
+    (root / "termline.toml").touch()
+    data = root / "plugin data"
+    subprocess.run(plugin_command(installed, hook_entry(installed, "SessionStart")), cwd=root,
+                   env=environment(installed, root, data), check=True, timeout=120)
+    return data
+
+
+def test_package(installed):
+    market = read_json(MARKET)
+    entry, = market["plugins"]
+    source = ROOT / entry["source"]
+    manifest = read_json(source / ".claude-plugin/plugin.json")
+    assert entry["name"] == market["name"] == manifest["name"] == "termline"
+    assert (source / "skills/termline/SKILL.md").samefile(ROOT / "skills/termline/SKILL.md")
+    assert (installed / "skills/termline/SKILL.md").read_bytes() == (ROOT / "skills/termline/SKILL.md").read_bytes()
+    assert (installed / "commands/check.md").is_file()
+    assert not {"data", "stores", "eval", "web", ".venv"} & {p.name for p in installed.iterdir()}
+    hooks = read_json(installed / "hooks/hooks.json")["hooks"]
+    matcher = hooks["PostToolUse"][0]["matcher"]
+    assert all(re.fullmatch(matcher, name) for name in ("Write", "Edit"))
+    assert not re.fullmatch(matcher, "Read")
+    for command in (hook_entry(installed, "PostToolUse"), hook_entry(installed, "SessionStart"), server_entry(installed)):
+        assert Path(plugin_command(installed, command)[1]).is_file()
+
+
+def test_wheel_from_source_distribution(tmp_path):
+    # A second link to the core inside the marketplace must not move it in the wheel.
+    subprocess.run(["uv", "build", "--out-dir", str(tmp_path)], cwd=ROOT, check=True, timeout=120)
+    wheel, = tmp_path.glob("*.whl")
+    with ZipFile(wheel) as package:
+        assert package.read("termline/api.py") == (ROOT / "termline/api.py").read_bytes()
+        assert package.read("termline/_agent_skill.md") == (ROOT / "skills/termline/SKILL.md").read_bytes()
+
+
+def edit(installed, data, root, path, tool="Edit", cwd=None):
+    event = {"hook_event_name": "PostToolUse", "tool_name": tool, "cwd": str(cwd or root),
+             "tool_input": {"file_path": str(path)}}
+    command = plugin_command(installed, hook_entry(installed, "PostToolUse"))
+    start = time.monotonic()
+    result = subprocess.run(command, cwd=installed, env=environment(installed, root, data),
+                            input=json.dumps(event), capture_output=True, text=True, timeout=2)
+    assert time.monotonic() - start < 2
+    assert result.returncode == 0 and result.stderr == ""
+    return result.stdout
+
+
+def test_edit_feedback(installed, dependencies, project):
+    root = project.root
+    target = root / "docs/en/new draft.md"
+    shutil.copyfile(root / "drafts/drift.md", target)
+    def mtimes():
+        return {p: p.lstat().st_mtime_ns for tree in (root, installed, dependencies) for p in tree.rglob("*")}
+
+    before = mtimes()
+    feedback = json.loads(edit(installed, dependencies, root, target.name, "Write", cwd=target.parent))
+    assert set(feedback) == {"hookSpecificOutput"}
+    output = feedback["hookSpecificOutput"]
+    assert output["hookEventName"] == "PostToolUse"
+    for phrase in ("docs/en/new draft.md", "Use scoring guide.", "Use evaluation batch.", "Define QZX",
+                   "Scoring Guidebook may mean scoring guide."):
+        assert phrase in output["additionalContext"]
+    assert before == mtimes()
+    assert "평가 묶음" in edit(installed, dependencies, root, root / "docs/ko/evaluation.md")
+    shutil.copyfile(root / "drafts/clean.md", target)
+    assert edit(installed, dependencies, root, target) == ""
+
+
+def test_filtered_edits(installed, dependencies, project):
+    root = project.root
+    draft = root / "drafts/drift.md"
+    (root / "docs/en/link.md").symlink_to(draft)
+    for relative in ("docs/en/notes.txt", "docs/unmapped.md"):
+        shutil.copyfile(draft, root / relative)
+    for path in (draft, root / "docs/en/link.md", root / "docs/en/notes.txt", root / "docs/unmapped.md"):
+        assert edit(installed, dependencies, root, path) == ""
+    # An included prefix alone does not make an excluded Markdown file eligible.
+    with (root / "termline.toml").open("a", encoding="utf-8") as f:
+        f.write('\n[[corpus]]\nroot = "drafts"\ninclude = ["clean.md"]\nlang = "en"\n')
+    assert edit(installed, dependencies, root, draft) == ""
+
+
+def test_busy_store(installed, dependencies, project):
+    path = project.root / "docs/en/edited.md"
+    shutil.copyfile(project.root / "drafts/drift.md", path)
+    with connect(project.store, False):
+        assert edit(installed, dependencies, project.root, path) == ""
+    assert "Use evaluation batch." in edit(installed, dependencies, project.root, path)
+
+
+def test_missing_project(installed, tmp_path):
+    data = tmp_path / "plugin data"
+    assert edit(installed, data, tmp_path, "file.md") == ""
+    assert not data.exists()
+
+
+def test_installed_server(installed, project, tmp_path):
+    command, *args = plugin_command(installed, server_entry(installed))
+    params = StdioServerParameters(command=command, args=args, cwd=tmp_path,
+                                   env=environment(installed, project.root, tmp_path / "cold start"))
+
+    async def exercise():
+        async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+            await session.initialize()
+            names = {tool.name for tool in (await session.list_tools()).tools}
+            assert names == {"termline_lookup", "termline_propose", "termline_check", "termline_plan", "termline_why"}
+            result = await session.call_tool("termline_lookup", {"text": "score guide", "lang": "en"})
+            assert not result.isError
+            assert result.structuredContent["matches"][0]["use"]["en"] == "scoring guide"
+
+    asyncio.run(asyncio.wait_for(exercise(), timeout=120))
+
+
+def flow(installed, data, root, *args, success=True):
+    command = ["sh", str(installed / "run.sh"), "workflow", str(root), str(data), *args]
+    env = environment(installed, root, data)
+    for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "CLAUDE_PLUGIN_ROOT"):
+        del env[key]  # The Bash tool gets paths via Markdown substitutions.
+    p = subprocess.run(command, env=env, text=True, capture_output=True, timeout=45)
+    if not success:
+        assert p.returncode != 0
+        return p.stderr
+    assert p.returncode == 0, p.stderr
+    return json.loads(p.stdout)
+
+
+def test_workflow_commands(installed):
+    commands = {p.stem: p.read_text() for p in (installed / "commands").glob("*.md")}
+    assert set(commands) == {"setup", "check", "lookup", "review", "rename"}
+    for name, content in commands.items():
+        frontmatter, body = content.split("---\n")[1:]
+        assert ("disable-model-invocation: true" in frontmatter) == (name in {"review", "rename"})
+        assert 'sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}"' in body
+    assert "user-invocable: false" in (installed / "skills/termline/SKILL.md").read_text().split("---")[1]
+
+
+def test_workflow_setup_lookup_review(installed, dependencies, project, tmp_path):
+    from termline.project import build
+
+    def run(*args, success=True):
+        return flow(installed, dependencies, project.root, *args, success=success)
+
+    # The setup command supplies Claude with the original documents, including a new project's root-level Markdown.
+    nested = project.root / "new handbook"
+    nested.mkdir()
+    (nested / "README.md").write_text("A pause interval is the time between evaluation runs.\n")
+    data = tmp_path / "fresh dependencies"
+    inventory = flow(installed, data, project.root, "--folder", "new handbook", "setup")
+    assert inventory["markdown"] == ["README.md"] and (nested / "termline.toml").is_file()
+    assert (nested / "vocab/terms.csv").is_file()
+    assert "docs/ko/evaluation.md" in run("setup")["markdown"]
+    lookup = run("lookup", "test batch", "--lang", "en")["matches"][0]
+    assert lookup["definition"] == "A set of examples scored together in one evaluation run."
+    assert lookup["use"] == {"en": "evaluation batch", "ko": "평가 묶음"}
+    assert {"lang": "en", "text": "eval batch", "status": "allowed"} in lookup["forms"]
+    assert {"lang": "en", "text": "test batch", "status": "deprecated"} in lookup["forms"]
+    assert "test batch archive" in lookup["keep_forms"]
+    assert run("lookup", "ღღღ")["matches"] == []
+    for text, definition in (("pause interval", "Time between evaluation runs."),
+                             ("writing panel", "People who edit the handbook."),
+                             ("ink pulse", "A brief flash of ink.")):
+        assert run("propose", text, "--definition", definition, "--lang", "en",
+                   "--proposed-by", "termline:setup")["status"] == "pending"
+    rows = run("review")["pending"]
+    ids = [p["id"] for p in rows]
+    assert [p["number"] for p in rows] == [1, 2, 3]
+    assert all(p["similar"] and "score" in p["similar"][0] and p["proposed_by"] == "termline:setup" for p in rows)
+    assert "No such concept" in run("review", "--ids", *ids, "--decisions", "1 approve, 2 merge into absent",
+                                    success=False)
+    assert run("review")["pending"] == rows
+    assert run("propose", "night editor", "--definition", "A reviewer on duty overnight.", "--lang", "en",
+               "--proposed-by", "writer")["status"] == "pending"
+    result = run("review", "--ids", *ids, "--decisions", "1 approve, 2 merge into guide, 3 reject")
+    assert [r["proposal_id"] for r in result["decisions"]] == ids
+    assert result["decisions"][1]["concept_id"] == "guide"
+    assert result["decisions"][2]["status"] == "rejected"
+    build(project)
+    with connect(project.store) as db:
+        statuses = {r["id"]: r["status"] for r in db.execute("MATCH (p:Proposal) RETURN p.id AS id,p.status AS status")}
+    assert [statuses[pid] for pid in ids] == ["approved", "approved", "rejected"]
+    assert [p["text"] for p in run("review")["pending"]] == ["night editor"]
+    rejected = rows[2]
+    assert run("propose", rejected["text"], "--definition", rejected["definition"], "--lang", "en",
+               "--proposed-by", "writer")["status"] == "rejected"
+
+
+def test_workflow_check_changed_and_fix(installed, dependencies, project):
+    root = project.root
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    # Use an uncommitted Git index; all three working-tree states have independent coverage.
+    staged = root / "docs/en/staged.md"
+    raw = (root / "drafts/drift.md").read_bytes().rstrip() + b"\r\n"
+    staged.write_bytes(raw)
+    subprocess.run(["git", "-C", str(root), "add", "docs"], check=True)
+    tracked = root / "docs/ko/evaluation.md"
+    tracked.write_text(tracked.read_text() + "\n시험 묶음\n")
+    (root / "docs/en/untracked.md").write_bytes(raw)
+    (root / "outside.md").write_bytes(raw)
+    def check(*args, **kw):
+        return flow(installed, dependencies, root, "check", *args, **kw)
+    files = {d["path"]: d for d in check()["files"]}
+    assert {"docs/en/staged.md", "docs/en/untracked.md", "docs/ko/evaluation.md"} <= files.keys()
+    assert "outside.md" not in files and files["docs/ko/evaluation.md"]["lang"] == "ko"
+    first = check("docs/en/staged.md")
+    findings = first["files"][0]["findings"]
+    assert [(f["kind"], f["surface"], f["line"], f["suggest"], f["rule"]) for f in findings][:2] == [
+        ("synonym_drift", "score guide", 1, "scoring guide", "one-term"),
+        ("deprecated", "test batch", 1, "evaluation batch", "term-status"),
+    ]
+    staged.write_bytes(b"changed\n" + raw)
+    assert "changed" in check("docs/en/staged.md", "--fix", first["fix_token"], success=False)
+    assert staged.read_bytes() == b"changed\n" + raw
+    staged.write_bytes(raw)
+    fixed = check("docs/en/staged.md", "--fix", first["fix_token"])
+    assert [f["surface"] for f in fixed["files"][0]["findings"]] == ["QZX"]
+    assert staged.read_bytes() == raw.replace(b"score guide", b"scoring guide").replace(
+        b"test batch", b"evaluation batch").replace(b"Scoring Guidebook", b"scoring guide")
+    assert (root / "docs/en/untracked.md").read_bytes() == raw
+
+
+def test_workflow_rename(installed, dependencies, project):
+    from termline.project import build
+    from termline.ingest import scan
+
+    def rename(*args, **kw):
+        return flow(installed, dependencies, project.root, "rename", *args, **kw)
+    existing = rename("test batch", "evaluation batch", "--decided-by", "Editor")
+    assert existing["change"] == "name-the-batch"
+    assert existing["keep_examples"] and all(k["reason"] for k in existing["keep_examples"])
+    assert all(r["line"] > 0 and (project.root / r["file"]).is_file() for r in existing["review"])
+    assert sum(counts["review"] for counts in existing["counts"].values()) == len(existing["review"])
+    before = (project.root / "docs/en/evaluation.md").read_bytes()
+    result = rename("scoring guide", "scoring manual", "--lang", "en", "--decided-by", "Handbook team",
+                    "--date", "2026-12-05")
+    cid = result["change"]
+    assert result["decision"]["id"] == cid and result["decision"]["decided_by"] == "Handbook team"
+    assert result["decision"]["date"] == "2026-12-05"
+    assert (project.root / "docs/en/evaluation.md").read_bytes() == before
+    assert all(set(counts) == {"rename", "keep", "review", "unrelated"} for counts in result["counts"].values())
+    build(project)
+    scan(project)
+    assert any(c["id"] == cid for c in project.read("changes"))
+    assert [(t["text"], t["status"]) for t in project.read("terms") if t["text"] in {"scoring guide","scoring manual"}] == [
+        ("scoring guide","deprecated"), ("scoring manual","preferred")]
+    assert "Plan changed" in rename("--apply", cid, "--token", "stale", success=False)
+    applied = rename("--apply", cid, "--token", result["plan_token"])
+    assert any(p["file"] == "docs/en/evaluation.md" for p in applied["diff_summary"])
+    assert (project.root / "docs/en/evaluation.md").read_bytes() == before.replace(b"scoring guide", b"scoring manual")
+
+
+def test_workflow_decision_cli(project, capsys):
+    from termline import api
+    from termline.cli import main
+
+    def cli(name, *args):
+        assert main([name, "--project", str(project.root), "--format", "json", *args]) == 0
+        return json.loads(capsys.readouterr().out)
+
+    proposal = api.propose(project.store, "night editor", "A reviewer on duty overnight.", "en", "writer")
+    assert cli("reject", proposal["proposal_id"]) == {"proposal_id": proposal["proposal_id"], "status": "rejected"}
+    args = ("release gate", "release criterion", "--lang", "en", "--decided-by", "Handbook team")
+    recorded = cli("record-rename", *args)
+    assert recorded == cli("record-rename", *args)
+    cli("build")
+    assert api.lookup(project.store, "release gate", "en")["matches"][0]["use"]["en"] == "release criterion"
+    before = {f.name: f.read_bytes() for f in project.vocab.glob("*.csv")}
+    with pytest.raises(SystemExit):
+        cli("record-rename", "release criterion", "reference answer", "--decided-by", "Editor")
+    assert before == {f.name: f.read_bytes() for f in project.vocab.glob("*.csv")}
+
+
+def test_workflow_successive_rename(installed, dependencies, project):
+    from termline import api
+    from termline.project import build
+
+    before = api.plan(project.store, "name-the-batch")
+    result = flow(installed, dependencies, project.root, "rename", "evaluation batch", "evaluation group",
+                  "--decided-by", "Handbook team")
+    assert {c["id"] for c in project.read("changes")} == {"name-the-batch", result["change"]}
+    mentions = api.plan(project.store, result["change"])["mentions"]
+    assert mentions and {m["surface"] for m in mentions} == {"evaluation batch"}
+    old = api.plan(project.store, "name-the-batch")["mentions"]
+    assert api.plan(project.store, "name-the-batch") == before
+    assert "evaluation batch" not in {m["surface"] for m in old}
+    build(project)
+    assert api.lookup(project.store, "evaluation batch", "en")["matches"][0]["use"]["en"] == "evaluation group"
+
+
+def test_same_server_before_and_after_init(installed, tmp_path):
+    from termline.project import init
+    root = tmp_path / "new project"
+    root.mkdir()
+    command, *args = plugin_command(installed, server_entry(installed))
+    params = StdioServerParameters(command=command, args=args, cwd=tmp_path,
+                                   env=environment(installed, root, tmp_path / "plugin data"))
+
+    async def exercise():
+        async with stdio_client(params) as (r,w), ClientSession(r,w) as client:
+            await client.initialize()
+            calls = {"lookup":{"text":"draft"}, "propose":{"text":"draft","lang":"en","definition":"A draft.","proposed_by":"writer"},
+                     "check":{"text":"draft","lang":"en"}, "plan":{"change_id":"draft"}, "why":{"mention_id":"draft"}}
+            for name, arguments in calls.items():
+                result = await client.call_tool("termline_" + name, arguments)
+                assert [c.text for c in result.content] == ["No termline project here. Run /termline:setup."]
+            init(root)
+            reply = await client.call_tool("termline_lookup", {"text":"draft"})
+            assert not reply.isError and reply.structuredContent == {"query":"draft","matches":[]}
+            p = await client.call_tool("termline_propose", calls["propose"])
+            assert not p.isError and p.structuredContent["status"] == "pending"
+            assert "draft" in (root / "vocab/proposals.csv").read_text()
+            flow(installed, tmp_path/"plugin data", root, "--folder", "handbook", "setup")
+            nested = await client.call_tool("termline_propose", calls["propose"])
+            assert not nested.isError and "draft" in (root/"handbook/vocab/proposals.csv").read_text()
+    asyncio.run(asyncio.wait_for(exercise(), timeout=90))

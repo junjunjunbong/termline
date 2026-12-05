@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import stat
 import time
 from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
@@ -9,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 import relate
 
-LABELS = ("Change", "Source", "Rule", "Concept", "Term", "Document", "Passage", "Mention", "Proposal")
+LABELS = ("Change", "Source", "Rule", "Concept", "Term", "Document", "Passage", "Mention", "Proposal", "PassageDecision")
 EDGES = (
     ("Change", "FROM", "Source"),
     ("Change", "RETIRES", "Term"),
@@ -27,6 +28,7 @@ EDGES = (
     ("Mention", "IN", "Passage"),
     ("Mention", "REFERS_TO", "Concept"),
     ("Mention", "DECIDED_BY", "Rule"),
+    ("Mention", "REVIEWED_BY", "PassageDecision"),
     ("Mention", "FOR_CHANGE", "Change"),
     ("Mention", "SUGGESTS", "Term"),
     ("Mention", "HAS_FORM", "Term"),
@@ -161,8 +163,11 @@ class Graph:
         store = Path(store)
         with TemporaryDirectory(dir=store.parent) as scratch:
             target = Path(scratch) / "graph.rl"
+            target.touch(mode=0o666)
             with closing(relate.connect(str(target))) as db:
                 self.write(db)
                 if after_write:
                     after_write(db)
+            if store.exists():
+                target.chmod(stat.S_IMODE(store.stat().st_mode))
             os.replace(target, store)

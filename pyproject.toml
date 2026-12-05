@@ -19,6 +19,13 @@ dev = ["termline[agent]"]
 [project.scripts]
 termline = "termline.cli:main"
 
+[tool.hatch.build.targets.sdist]
+# Build the Python distribution from the core, independent of the marketplace.
+only-include = ["termline", "skills/termline", "plugin/skills/termline", "uv.lock"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["termline"]
+
 [tool.hatch.build.targets.wheel.force-include]
 "skills/termline/SKILL.md" = "termline/_agent_skill.md"
 

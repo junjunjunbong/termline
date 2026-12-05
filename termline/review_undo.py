@@ -1,0 +1,113 @@
+"""Reverse one card's CSV changes without reverting decisions on other cards."""
+
+import csv
+import io
+import json
+import stat
+from contextlib import contextmanager
+from hashlib import sha256
+
+from .atomic import atomic_open, restore_file
+from .decisions import record_edit
+from .graph import connect, writer
+from .project import apply_generation, build_locked, csv_text
+
+
+def dump(path, data):
+    with atomic_open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def rows(text):
+    return list(csv.DictReader(io.StringIO((text or "").removeprefix("\ufeff"), newline="")))
+
+
+def key(table, row):
+    if table == "terms":
+        return row["concept_id"], row["lang"], row["text"]
+    return row["id"]
+
+
+class Undo:
+    def __init__(self, session_dir, change, item_id):
+        self.directory = session_dir.parent / "undo"
+        identity = json.dumps([change, item_id]).encode()
+        self.path = self.directory / (sha256(identity).hexdigest() + ".json")
+
+    def record(self, previous):
+        self.directory.mkdir(mode=0o700, exist_ok=True)
+        changes = {}
+        for path, raw in previous.items():
+            table = path.stem
+            original = None if raw is None else raw.decode()
+            baseline = self.directory / ("original-" + table + ".json")
+            if not baseline.exists():
+                dump(baseline, original)
+            after = path.read_bytes()
+            old = {key(table, r): r for r in rows(original)}
+            new = {key(table, r): r for r in rows(after.decode())}
+            entry = {"after_digest": sha256(after).hexdigest(),
+                     "rows": [[old.get(k), new.get(k)] for k in dict.fromkeys([*old, *new])
+                              if old.get(k) != new.get(k)]}
+            # Ordinary CSVs can be reconstructed from the row edits alone.
+            if original is None or original != csv_text(table, old.values()):
+                entry["original"] = original
+            changes[table] = entry
+        dump(self.path, changes)
+
+    @contextmanager
+    def capturing(self, project, change, generation):
+        def capture(previous):
+            if generation != apply_generation(project.root, change):
+                raise ValueError("This review has already been applied.")
+            self.record(previous)
+        token = record_edit.set(capture)
+        try:
+            yield
+        finally:
+            record_edit.reset(token)
+
+    def restore(self, project, change, generation):
+        if not self.path.is_file():
+            raise ValueError("No saved decision from this session to change.")
+        with writer(project.store, timeout=1):
+            if generation != apply_generation(project.root, change):
+                raise ValueError("This review has already been applied.")
+            with connect(project.store, False):
+                pass
+            originals = {}
+            try:
+                for table, entry in read(self.path).items():
+                    if table not in {"proposals", "concepts", "terms", "passages"}:
+                        raise ValueError("Unknown vocabulary table in undo record.")
+                    path = project.vocab / (table + ".csv")
+                    current = {key(table, r): r for r in project.read(table)}
+                    originals[path] = (path.read_bytes(), stat.S_IMODE(path.stat().st_mode))
+                    for before, after in entry["rows"]:
+                        k = key(table, after or before)
+                        if current.get(k) != after:
+                            raise ValueError("This vocabulary row has a later decision. Change that decision first.")
+                        if before is None:
+                            del current[k]
+                        else:
+                            current[k] = before
+                    baseline = read(self.directory / ("original-" + table + ".json"))
+                    if sha256(originals[path][0]).hexdigest() == entry["after_digest"]:
+                        original = entry.get("original", csv_text(table, current.values()))
+                        restore_file(path, None if original is None else original.encode())
+                    elif list(current.values()) == rows(baseline):
+                        restore_file(path, None if baseline is None else baseline.encode())
+                    else:
+                        project.save(table, current.values())
+                build_locked(project)
+            except BaseException:
+                for path, (contents, mode) in originals.items():
+                    restore_file(path, contents)
+                    path.chmod(mode)
+                raise
+            self.path.unlink()

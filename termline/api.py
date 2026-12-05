@@ -1,6 +1,7 @@
 """Public JSON-serializable operations over a store path or shared MCP connection."""
 
 import difflib
+from copy import copy
 import gzip
 import hashlib
 import io
@@ -13,9 +14,12 @@ from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import NamedTemporaryFile
+from uuid import uuid4
 
 from . import proposals, query
+from .atomic import atomic_open, restore_file
 from .check import check_draft
+from .decisions import project_for
 from .graph import connect, writer
 from .markdown import blocks
 from .similarity import Catalog, normalize
@@ -87,6 +91,11 @@ def approve(store, proposal_id, concept_id=None):
 
 
 def check(store, text, lang, path=None):
+    if path:
+        project = project_for(store)
+        file = Path(path)
+        if project and (file.is_absolute() or (file.is_file() and not (project.root / file).is_file())):
+            path = os.path.relpath(file.resolve(), project.root.resolve())
     with connect(store) as db:
         return check_draft(db, text, lang, path)
 
@@ -117,21 +126,57 @@ def _file_bytes(path):
         return None
 
 
-def apply(store, change_id, root, lang=None, write=False):
+def refresh_after_apply(project, change_id, updates, offsets):
+    """Publish the working corpus and keep decisions together under the caller's store lock."""
+    from .passages import move_kept_spans
+    from .project import apply_marker, build_locked
+
+    with ExitStack() as rollback:
+        marker = apply_marker(project.root, change_id)
+        if marker.parent.is_dir():
+            rollback.callback(restore_file, marker, _file_bytes(marker))
+            restore_file(marker, uuid4().hex.encode())
+        if updates:
+            rows = project.read("passages")
+            moved = False
+            for target, (old, new) in updates.items():
+                path = os.path.relpath(target, project.root)
+                if move_kept_spans(rows, path, old.decode(), new.decode(), offsets[target]):
+                    moved = True
+            if moved:
+                file = project.vocab / "passages.csv"
+                rollback.callback(restore_file, file, file.read_bytes())
+                project.save("passages", rows)
+            # A pre-ledger store can still contain submissions from older clients.
+            if not (project.vocab / "proposals.csv").exists():
+                with connect(project.store) as db:
+                    proposals.migrate_legacy(project, db)
+            working = copy(project)
+            working.config = {**project.config, "corpus": [
+                {**corpus, "rev": ""} for corpus in project.config.get("corpus", [])
+            ]}
+            build_locked(working, scan_corpus=True)
+        rollback.pop_all()
+
+
+def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None):
     root = Path(root).resolve()
     groups = defaultdict(list)
     review = []
     with connect(store) as db:
-        for m in query.plan(db, change_id, lang)["mentions"]:
+        current = query.plan(db, change_id, lang)
+        if expected_plan is not None and current != expected_plan:
+            raise ValueError("Plan changed. Confirm the new preview.")
+        for m in current["mentions"]:
             if m["action"] == "rename":
-                groups[m["path"]].append(m)
+                groups[m["path"]].append({**m, **m.get("edit", {})})
             elif m["action"] == "review":
                 review.append(m["id"])
         digests = {
             r["path"]: r["digest"]
             for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.digest AS digest")
         }
-    patches, updates, stale = [], {}, {}
+    patches, updates, stale, offsets = [], {}, {}, {}
     for path, mentions in groups.items():
         target = (root / path).resolve()
         if not target.is_relative_to(root) or target != root / path:
@@ -156,6 +201,7 @@ def apply(store, change_id, root, lang=None, write=False):
             starts.append(pos)
             pos += len(line)
         edited = original
+        offsets[target] = []
         for m in reversed(mentions):
             start = starts[m["line"] - 1] + m["col"] - 1
             end = start + len(m["surface"])
@@ -163,6 +209,7 @@ def apply(store, change_id, root, lang=None, write=False):
                 stale.setdefault(path, []).append(m["id"])
                 continue
             edited = edited[:start] + m["replacement"] + edited[end:]
+            offsets[target].append((start, end, len(m["replacement"]) - len(m["surface"])))
         delta = difflib.unified_diff(
             original_lines, edited.splitlines(keepends=True), "a/" + path, "b/" + path
         )
@@ -174,7 +221,20 @@ def apply(store, change_id, root, lang=None, write=False):
     if stale:
         raise StalePlan(stale)
     if write:
-        with writer(root / ".apply"), ExitStack() as cleanup:
+        project = project_for(store)
+        if project:
+            corpora = project.config.get("corpus", [])
+            source_root = project.root / corpora[0]["root"] if len(corpora) == 1 else project.root
+            if root != source_root.resolve() or not isinstance(store, (str, os.PathLike)):
+                project = None
+        with ExitStack() as cleanup:
+            store_locked = project is not None or expected_plan is not None
+            if store_locked:
+                cleanup.enter_context(writer(store, timeout=1))
+                if plan(store, change_id, lang) != current:
+                    raise ValueError("Plan changed. Confirm the new preview.")
+            if not store_locked or not isinstance(store, (str, os.PathLike)) or Path(store).resolve().parent != root:
+                cleanup.enter_context(writer(root / ".apply"))
             staged = {}
             published = []
             for target, versions in updates.items():
@@ -199,7 +259,9 @@ def apply(store, change_id, root, lang=None, write=False):
                         raise StalePlan({path: [m["id"] for m in groups[path]]})
                     os.replace(new, target)
                     published.append(target)
-            except (OSError, StalePlan):
+                if project:
+                    refresh_after_apply(project, change_id, updates, offsets)
+            except BaseException:
                 for target in reversed(published):
                     if _file_bytes(target) == updates[target][1]:
                         os.replace(staged[target][0], target)
@@ -272,13 +334,7 @@ def export(store, out, *, drafts=()):
         )
         data["stats"] = query.stats(db)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with NamedTemporaryFile(dir=path.parent, delete=False) as f:
-        temp = Path(f.name)
-    try:
-        with temp.open("wb") as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
-            with io.TextIOWrapper(gz, encoding="utf-8") as f:
-                json.dump(data, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
-        os.replace(temp, path)
-    finally:
-        temp.unlink(missing_ok=True)
+    with atomic_open(path) as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
+        with io.TextIOWrapper(gz, encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     return {"path": str(path), "bytes": path.stat().st_size}

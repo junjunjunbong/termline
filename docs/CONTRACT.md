@@ -1,13 +1,15 @@
 # Contract between parts
 
-Parts are built in parallel against this file. Change it only through the reviewer.
+The parallel implementation parts have finished. The reviewer integrates changes against this contract.
 
 ## Layout and ownership
 
 | Path | Owner | Contents |
 | --- | --- | --- |
-| `termline/` core modules, `tests/`, `packs/` | Core | store, vocabulary, importers, corpus scan, resolution, plan, why, apply, lookup, propose, approve, check, export, `api.py`, `cli.py` |
-| `termline/mcp_server.py`, `termline/install.py`, `skills/termline/`, `action.yml`, `examples/github/`, `tests/test_agent_*.py` | Agent connection | tool server, usage guide, install command, GitHub check |
+| `termline/`, `tests/` | Plugin | store, vocabulary, importers, corpus scan, resolution, plan, why, apply, lookup, propose, approve, check, export, `api.py`, `cli.py` |
+| `.claude-plugin/`, `plugin/`, `skills/termline/` | Plugin | marketplace, commands, skill and automatic checks |
+| `packs/` | Core | dataset-specific vocabulary |
+| `action.yml`, `examples/github/` | Agent connection | GitHub check |
 | `web/` | Viewer | static viewer |
 | `eval/`, `examples/agents/` | Validation (later) | scored runs, agent demos |
 
@@ -41,17 +43,18 @@ A project may list draft inputs for export as `[[checks]]` entries with a projec
 - `terms.csv`: `concept_id,lang,text,status,note,source_id` (status `preferred`, `allowed`, `deprecated` or `forbidden`; exactly one `preferred` per concept and language)
 - `rules.csv`: `id,action,kind,pattern,concept_id,rationale,source_id` (action `rename`, `keep`, `review` or `unrelated`; kind names a generic context such as `url`, `git-ref`, `flag`, `key`, `code`, `quote`, `history`, `identifier`, `metadata`, `sense`, `prose`; pattern is a Python regular expression, optional for generic kinds)
 - `sources.csv`: `id,url,rev,license`
-- `changes.csv`: `id,from_concept,to_term,decided_by,date,note` (a rename: the concept keeps its id, the new term becomes preferred, the old one deprecated)
+- `changes.csv` records the decision maker, date, language, retired spelling and adopted spelling for each rename. Earlier compact rows are supported.
+- `proposals.csv` and `passages.csv` record submissions and human decisions. See [Vocabulary decisions and local review](#vocabulary-decisions-and-local-review) for their columns.
 
 Importers write these files: `termline import markdown-table FILE --columns "English=en,한글=ko"` (covers a localization glossary table or a researcher's term table) and `termline import csv-dictionary FILE --from-col --to-col --lang`.
 
 ## Store schema
 
-Labels: `Concept, Term, Rule, Source, Change, Document, Passage, Mention, Proposal`.
+Labels: `Concept, Term, Rule, Source, Change, Document, Passage, Mention, Proposal, PassageDecision`.
 
 Relationships: `(Term)-[:NAMES]->(Concept)`, `(Term)-[:REPLACED_BY]->(Term)`, `(Term)-[:TRANSLATES]->(Term)`, `(Term|Rule|Change|Document)-[:FROM]->(Source)`, `(Rule)-[:APPLIES_TO]->(Concept)`, `(Change)-[:RETIRES|ADOPTS]->(Term)`, `(Passage)-[:IN]->(Document)`, `(Passage)-[:TRANSLATION_OF]->(Passage)`, `(Mention)-[:IN]->(Passage)`, `(Mention)-[:REFERS_TO]->(Concept)`, `(Mention)-[:DECIDED_BY]->(Rule)`, `(Mention)-[:FOR_CHANGE]->(Change)`, `(Mention)-[:SUGGESTS]->(Term)`, `(Mention)-[:HAS_FORM]->(Term)`, `(Proposal)-[:SIMILAR_TO {score, method}]->(Concept)`, `(Proposal)-[:BECAME]->(Term)`.
 
-Every node has a string `id`. Concepts carry a vector of their name, definition and terms for similarity search (a deterministic local embedding; no network model).
+Every node has a string `id`. A reviewed mention links to its saved passage choice through `REVIEWED_BY`, which appears in its evidence. Concepts carry a vector of their name, definition and terms for similarity search (a deterministic local embedding; no network model).
 
 A source `Passage` links to an observed `Term` with `USES`. A graph-derived `DECIDED_BY` edge records the `translated_passage` and `source_passage` IDs of the `TRANSLATION_OF` edge it used, plus the local decision for comparison. Passage `digest` is the SHA-256 of its UTF-8 text.
 
@@ -64,7 +67,7 @@ lookup(store, text, lang=None) -> {"query", "matches": [{"concept_id", "concept"
     "query_status": "preferred|allowed|deprecated|forbidden|unknown",
     "use": {lang: preferred_text}, "keep_forms": [str], "score"}]}
 propose(store, text, definition, lang, proposed_by) -> {"proposal_id",
-    "status": "existing|pending", "similar": [{"concept_id", "concept", "preferred", "score"}], "message"}
+    "status": "existing|pending|rejected", "similar": [{"concept_id", "concept", "preferred", "score"}], "message"}
 approve(store, proposal_id, concept_id=None) -> {"term_id", "concept_id"}
 check(store, text, lang, path=None) -> {"findings": [{"start", "end", "surface",
     "kind": "deprecated|forbidden|unregistered|synonym_drift|undefined_abbreviation",
@@ -80,13 +83,19 @@ export(store, out, *, drafts=()) -> {"path", "bytes"}   # optional (relative pat
 
 `termline query --store PATH "CYPHER"` runs on a read-only connection and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
 
-`termline init | import | build | scan | plan | why | apply | check | lookup | propose | approve | export | stats | query | mcp | install-agent`. Every command takes `--project DIR` (default `.`) or `--store PATH`, and `--format md|json` where output is tabular. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git.
+The CLI includes `init`, `import`, `build`, `scan`, `plan`, `why`, `apply`, `check`, `lookup`, `propose`, `approve`, `reject`, `record-rename`, `review`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git.
 
 ## Tool server
 
 `termline mcp --http HOST:PORT` serves the same tools at the streamable HTTP endpoint `/mcp` through one store connection. `install-agent --url URL` configures clients for that endpoint. Stdio opens per call and briefly retries a busy store. Proposals reuse the first record for the normalized text and language across clients and authors.
 
 `termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
+
+The Claude Code marketplace at `.claude-plugin/marketplace.json` installs `plugin/` and serves those tools for `CLAUDE_PROJECT_DIR`. Its commands are `/termline:setup [folder]`, `/termline:check [file]`, `/termline:lookup <phrase> [language]`, `/termline:review`, and `/termline:rename <old> -> <new> [language]`. People invoke review and rename. The vocabulary skill loads automatically. After a corpus Markdown edit, a read-only hook gives Claude findings through `PostToolUse` additional context. It stays silent when the store is busy. [Claude Code invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
+
+With `include_forms=true`, the lookup tool returns each concept's registered `forms` as language, text and status. It includes exact names and scored candidates at or above the local coined-term threshold. The default lookup retains its original result.
+
+`termline reject PROPOSAL_ID` records a human rejection. `termline record-rename OLD NEW --project DIR --decided-by PERSON [--date YYYY-MM-DD] [--lang LANG]` records the preferred and deprecated spellings in the vocabulary CSV files. New change rows include `from_term` and `lang`; existing rows remain readable. Build and scan publish the recorded decision. The rename command previews the plan across languages before the person authorizes a document write.
 
 ## Viewer file
 
@@ -106,3 +115,31 @@ Each check holds the findings from `check` for that draft. Store-only exports wi
 ## Repository hygiene
 
 Committed text never contains absolute paths or the owner's private project words. Upstream text is stored verbatim inside the binary store and gzip files; no escaping or word lists in code.
+
+
+## Vocabulary decisions and local review
+
+The project vocabulary is the source for a rebuild. New changes record one row per retired spelling in `changes.csv`, with `id,from_concept,from_term,lang,to_term,decided_by,date,note`. Rows for the same multilingual decision share an ID. On a subsequent rename, termline expands earlier compact rows for that concept into explicit old/new pairs before changing any spelling. Earlier plans retain their own targets.
+
+- `proposals.csv` has `id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on`. The original submission remains visible after an edit. A decision is add, merge, edit-add, edit-merge or reject. New concepts and adopted spellings also enter `concepts.csv` and `terms.csv`. Pending similarity scores come from the built vocabulary.
+- `passages.csv` has `id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date`. The project-relative file, exact sentence, its occurrence among identical sentences, their count, and the offset and spelling identify the choice. Offsets count Unicode code points. Keep suppresses checks on that span. Rename may carry custom wording. Changed context requires a new decision.
+- Build compiles the decision tables and scans available working-tree corpora. Recorded passage choices also require their configured corpus at rebuild. A legacy project with store-only proposals migrates them on build. A publisher with a live HTTP store should stop it before rebuilding or opening a human review.
+- The plugin stdio server discovers `termline.toml` at each tool call and builds an initialized project's missing store on demand. Before setup, tools return `No termline project here. Run /termline:setup.` Setup with a subfolder remembers its relative path in the open folder's local `.cache/termline-review/active-project` for the tools, commands and hook. Setup without an argument selects the open folder.
+
+Run the following from the project with the agent extra installed. The plugin's `page` helper exposes these same operations. Each prepare creates an ignored local session and prints its ID and items. Rename items include the graph evidence returned by why.
+
+```sh
+termline review prepare                       # proposals
+termline review prepare --change CHANGE       # rename passages
+termline review suggest SESSION --file suggestions.json
+termline review open SESSION
+termline review status SESSION
+termline review decide SESSION --line '1 keep, 2 change to evaluation group'
+termline review apply SESSION --token TOKEN
+```
+
+Suggest also reads stdin and writes `SESSION/suggestions.json`. The input is a JSON array with one object per item, e.g. `[{"id":"ITEM","choice":"A","reason":"The fixture name is a literal."}]`. A and B refer to the two displayed choices. Reject is available for proposals. Suggestions have no effect until a person chooses. The tokenized loopback page saves each click, closes its server on Finish and expires after thirty idle minutes. Status returns the changes and kept passages. Apply requires the latest preview token and a completed rename review.
+
+Session arguments accept the bare ID, its printed project-relative folder or its absolute folder inside this project. **Change** reverses the saved decision on that card and reopens it. The local session retains the information needed to undo that choice until the rename is applied.
+
+For a Korean rename that changes an attached particle, a plan mention also includes `edit` with the full `surface` and `replacement` spans. The top-level fields retain the term spellings. The page preview, text plan and patch use the inflected spans. Writing the project's corpus refreshes the store before returning. Applying to a separate copy leaves the source project's index intact.

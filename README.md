@@ -37,16 +37,34 @@ On a MacBook Pro the block took 2.5 seconds through serving the export from a fr
 
 ## Connect an agent
 
-Install the MCP SDK and start one server for the team. Run these commands from the repository root.
-
-```sh
-uv sync --extra agent
-. .venv/bin/activate
-termline install-agent --client claude-code --url http://127.0.0.1:8765/mcp --write
-termline mcp --http 127.0.0.1:8765 --store examples/quickstart/quickstart.rl
+```text
+/plugin marketplace add junjunjunbong/termline
+/plugin install termline@termline
 ```
 
-Reopen the project in Claude Code. Other clients can use the same streamable HTTP URL. For Codex, `termline install-agent --client codex --url http://127.0.0.1:8765/mcp` prints the project configuration. For one stdio client, pass `--store examples/quickstart/quickstart.rl` to the installer. Stop the HTTP writer before opening its store from the CLI. [Agent usage guide](skills/termline/SKILL.md) · [Relate store locking](https://relatedb.ai/docs/guides/operate/two-processes-one-store/)
+Run `/reload-plugins` with uv on your PATH. Claude gets the vocabulary skill, the MCP tools, and automatic feedback after a Markdown edit in the corpus.
+
+| Claude Code command | What you get |
+| --- | --- |
+| `/termline:setup [folder]` | Start the vocabulary, read the project's Markdown and propose terms for a person to review. |
+| `/termline:check [file]` | Inspect the file or all changed corpus Markdown. Confirm to fix the reported spans and check again. |
+| `/termline:lookup <phrase> [language]` | See definitions, translations, accepted and retired spellings, and forms to preserve. |
+| `/termline:review` | Compare each proposal with its nearest concept. Add, merge, reject or write your own. |
+| `/termline:rename <old> -> <new> [language]` | Inspect the plan and evidence, decide each uncertain passage, then confirm the document diff in chat. |
+
+Review and rename open a local side-by-side page. Each click saves to the vocabulary CSV files. Use **Change** to reopen a saved card before applying. A numbered chat reply also works.
+
+**Try the clone.** Run `uv run termline build --project examples/quickstart`, then launch Claude Code in `examples/quickstart`. Use `/plugin marketplace add ../..` there for a local install. Try `/termline:check drafts/drift.md` or `/termline:lookup "test batch" en`.
+
+**Share one writer.** Start the server from the repository root.
+
+```sh
+uv run --extra agent termline mcp --project examples/quickstart --http 127.0.0.1:8765
+```
+
+Run `claude mcp add --scope project --transport http termline-team http://127.0.0.1:8765/mcp` in the client project's shell. Use the team's reachable URL on other machines. Approve `termline-team` when Claude Code prompts, then disable `plugin:termline:termline` in `/mcp`. The shared endpoint supports lookup, proposals and checks. Stop the writer for local vocabulary maintenance. The automatic edit hook stays quiet while the writer holds the store.
+
+**Codex and other clients.** `uv run termline install-agent --client codex --url http://127.0.0.1:8765/mcp` prints the Codex configuration. Other MCP clients can use the same URL. For standalone stdio, use the installer with `--store examples/quickstart/quickstart.rl` and run the client with `termline` on its PATH and the `agent` extra installed. [Agent usage guide](skills/termline/SKILL.md) · [Relate store locking](https://relatedb.ai/docs/guides/operate/two-processes-one-store/)
 
 ## GitHub check
 

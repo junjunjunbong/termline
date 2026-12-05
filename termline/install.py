@@ -3,9 +3,9 @@
 import argparse
 import json
 import shlex
-import tempfile
 from importlib.resources import files
 from pathlib import Path
+from .atomic import atomic_open
 
 
 # Project configuration and skill discovery formats:
@@ -42,14 +42,8 @@ def write_text(path, content):
     if path.is_file() and path.read_text(encoding="utf-8") == content:
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False)
-    staged = Path(temp.name)
-    try:
-        with temp:
-            temp.write(content)
-        staged.replace(path)
-    finally:
-        staged.unlink(missing_ok=True)
+    with atomic_open(path, "w", encoding="utf-8") as f:
+        f.write(content)
 
 
 def install_claude(entry):

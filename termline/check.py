@@ -63,6 +63,7 @@ def check_draft(db, text, lang, path=None):
     for line in lines:
         starts.append(cursor)
         cursor += len(line)
+    known_path = path is not None
     path = str(path or "draft.md")
     for block in blocks(path, text):
         for m, index, line, span in occurrences(block, matcher):
@@ -135,5 +136,11 @@ def check_draft(db, text, lang, path=None):
                         preferred,
                     )
                 )
+    keeps = {r["scope"] for r in db.execute("MATCH (d:PassageDecision {path:$path, lang:$lang, action:'keep'}) "
+                                           "RETURN d.scope AS scope", {"path": path, "lang": lang})} if known_path else set()
+    if keeps:
+        from .passages import Sentences
+        sentences = Sentences(text)
+        findings = [f for f in findings if sentences.location(path, lang, f["start"], f["surface"])["scope"] not in keeps]
     findings.sort(key=lambda f: (f["start"], -f["end"], f["kind"]))
     return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}

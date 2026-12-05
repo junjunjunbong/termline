@@ -4,6 +4,7 @@ from functools import lru_cache
 import hashlib
 
 from .graph import LABELS
+from .korean import agree, particle_forms
 
 ACTIONS = ("rename", "keep", "review", "unrelated")
 
@@ -26,20 +27,32 @@ def plan(db, change, lang=None, *, translation_links=True):
     if lang:
         params["lang"] = lang
     rows = db.execute(
-        "MATCH (m:Mention)-[:FOR_CHANGE]->(:Change {id:$change}) "
+        "MATCH (m:Mention)-[change_edge:FOR_CHANGE]->(:Change {id:$change}) "
         "MATCH (m)-[:IN]->(p:Passage)-[:IN]->(d:Document) " + predicate +
         "MATCH (m)-[decision:DECIDED_BY]->(r:Rule) MATCH (m)-[:REFERS_TO]->(c:Concept) "
         "OPTIONAL MATCH (m)-[:SUGGESTS]->(t:Term) "
         "RETURN m.id AS id, d.lang AS lang, d.path AS path, m.line AS line, m.col AS col, "
-        "m.surface AS surface, p.digest AS passage_hash, "
+        "m.surface AS surface, m.scope AS scope, p.digest AS passage_hash, "
+        "CASE WHEN d.lang='ko' THEN substring(p.text,m.end,3) END AS tail, "
         "CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text, "
         "CASE WHEN $local THEN coalesce(decision.local_action,r.action) ELSE r.action END AS action, "
         "CASE WHEN $local THEN coalesce(decision.local_concept,c.name) ELSE c.name END AS concept, "
         "CASE WHEN $local THEN coalesce(decision.local_rule,r.id) ELSE r.id END AS rule, "
         "CASE WHEN $local AND decision.local_rule IS NOT NULL THEN decision.local_replacement "
-        "ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
+        "WHEN r.action='rename' THEN coalesce(change_edge.replacement, t.text) ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
         {**params, "local": not translation_links}).fetchall()
+    choices = {r["p"]["scope"]: r["p"] for r in db.execute(
+        "MATCH (p:PassageDecision {change_id:$change}) RETURN properties(p) AS p", {"change": change})}
     for row in rows:
+        choice = choices.get(row.pop("scope"))
+        if choice:
+            row.update(action=choice["action"], rule="human/" + choice["action"],
+                       replacement=choice["replacement"] or None)
+        tail = row.pop("tail")
+        if tail and row["action"] == "rename":
+            surface, replacement = agree(row["surface"], row["replacement"], particle_forms(row["lang"], tail))
+            if surface != row["surface"]:
+                row["edit"] = {"surface": surface, "replacement": replacement}
         legacy = row.pop("legacy_text")
         if legacy is not None:
             row["passage_hash"] = hashlib.sha256(legacy.encode()).hexdigest()

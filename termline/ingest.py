@@ -10,6 +10,7 @@ from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
+from .passages import Sentences
 from .markdown import align, blocks, occurrences
 from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
 
@@ -109,6 +110,9 @@ class Scanner:
         self.graph = graph
         self.config = config
         self.changes = defaultdict(list)
+        self.retirements = defaultdict(list)
+        for (change, tid), props in graph.edges["Change", "RETIRES", "Term"].items():
+            self.retirements[tid].append((change, props.get("replacement")))
         self.terms = defaultdict(list)
         self.preferred = {}
         self.patterns = {}
@@ -134,11 +138,14 @@ class Scanner:
         self.old = {
             c: combined(t for t in ts if t["status"] == "deprecated") for c, ts in self.terms.items()
         }
-        self.adopted = [
-            (term, re.compile(self.patterns[term["id"]], FLAGS))
-            for tid in {tid for _, tid in graph.edges["Change", "ADOPTS", "Term"]}
-            if (term := graph.nodes["Term"][tid])["concept_id"] in self.terms
-        ]
+        retired = defaultdict(set)
+        for (change, tid) in graph.edges["Change", "RETIRES", "Term"]:
+            retired[change].add(tid)
+        self.adopted = []
+        for change, tid in graph.edges["Change", "ADOPTS", "Term"]:
+            term = graph.nodes["Term"][tid]
+            former = combined(graph.nodes["Term"][t] for t in sorted(retired[change]))
+            self.adopted.append((term, re.compile(self.patterns[tid], FLAGS), former))
         flat = [t for ts in self.terms.values() for t in ts]
         self.selection = combined(flat)
         self.forms = defaultdict(list)
@@ -151,9 +158,9 @@ class Scanner:
 
     def source_facts(self, passage, block):
         """Record what the source says, independently of any translated text."""
-        for term, pattern in self.adopted:
+        for term, pattern, former in self.adopted:
             cid = term["concept_id"]
-            if prose_successor(block, self.old[cid], pattern):
+            if prose_successor(block, former, pattern):
                 self.graph.edge("Passage", "USES", "Term", passage, term["id"])
             if self.old[cid].search(block.text):
                 for rule, regex in self.policies[cid].translated["translated-history"]:
@@ -204,6 +211,7 @@ class Scanner:
                 g.node(
                     "Mention",
                     mid,
+                    scope=self.sentences.location(self.project_path, lang, self.sentences.lines[block.line-1] + match.start(), match[0])["scope"],
                     surface=match[0],
                     start=match.start(),
                     end=match.end(),
@@ -219,12 +227,13 @@ class Scanner:
                 ):
                     g.edge("Mention", rel, label, mid, key)
                 if t["status"] == "deprecated":
-                    for change in self.changes[cid]:
-                        g.edge("Mention", "FOR_CHANGE", "Change", mid, change)
+                    for change, replacement in self.retirements[t["id"]]:
+                        localized = replacement if lang == t["lang"] else None
+                        g.edge("Mention", "FOR_CHANGE", "Change", mid, change, replacement=localized)
                     if rule["action"] == "rename":
                         g.edge("Mention", "SUGGESTS", "Term", mid, target["id"])
 
-    def scan(self, root, path_prefix):
+    def scan(self, root, path_prefix, mount="."):
         cfg, g = self.config, self.graph
         rev, files = files_at(root, cfg)
         source = cfg.get("source_id", uid("source", cfg["root"], rev))
@@ -271,11 +280,13 @@ class Scanner:
                 doc = uid("d", rev, path)
                 if doc in g.nodes["Document"]:
                     raise ValueError(f"Corpus definitions overlap at {path}")
+                self.project_path = (Path(mount) / paths[lang]).as_posix()
+                self.sentences = Sentences(files[paths[lang]])
                 links = pairs.get(lang, [])
                 g.node(
                     "Document",
                     doc,
-                    path=path,
+                    path=path, project_path=self.project_path,
                     lang=lang,
                     rev=rev,
                     blocks=len(seq),
@@ -351,54 +362,64 @@ def scan(project):
     with writer(project.store):
         with connect(project.store) as db:
             graph = Graph.read(db, set(LABELS) - CORPUS)
-        graph.node(
-            "Rule", "builtin/unconfirmed", kind="fallback", action="review", order=-2,
-            pattern="", concept_id="", source_id="",
-            rationale="The translation needs source evidence for the adopted term.",
-        )
-        graph.node(
-            "Rule",
-            "builtin/ambiguous",
-            kind="fallback",
-            action="review",
-            order=-2,
-            pattern="",
-            concept_id="",
-            source_id="",
-            rationale="Check the sense or missing translation.",
-        )
-        graph.node(
-            "Rule",
-            "builtin/registered",
-            kind="fallback",
-            action="keep",
-            order=-2,
-            pattern="",
-            concept_id="",
-            source_id="",
-            rationale="Registered vocabulary occurrence.",
-        )
-        configs = project.config.get("corpus", [])
-        revisions = []
-        for cfg in configs:
-            root = project.root / cfg["root"]
-            prefix = ""
-            if len(configs) > 1:
-                directory = root.resolve()
-                base = project.root.resolve()
-                mount = (
-                    directory.relative_to(base).as_posix()
-                    if directory.is_relative_to(base)
-                    else directory.name
-                )
-                prefix = mount + "/" if mount != "." else ""
-            revisions.append(Scanner(graph, cfg).scan(root, prefix))
-        for c in graph.nodes["Change"].values():
-            c["rev"] = ", ".join(dict.fromkeys(revisions))
-            c["translation_links"] = True
+        populate(project, graph)
         graph.publish(project.store, after_write=resolve_translation_links)
     return {
         "documents": len(graph.nodes["Document"]),
         "passages": len(graph.nodes["Passage"]),
         "mentions": len(graph.nodes["Mention"]),
     }
+
+
+def populate(project, graph):
+    graph.node(
+        "Rule", "builtin/unconfirmed", kind="fallback", action="review", order=-2,
+        pattern="", concept_id="", source_id="",
+        rationale="The translation needs source evidence for the adopted term.",
+    )
+    graph.node(
+        "Rule",
+        "builtin/ambiguous",
+        kind="fallback",
+        action="review",
+        order=-2,
+        pattern="",
+        concept_id="",
+        source_id="",
+        rationale="Check the sense or missing translation.",
+    )
+    graph.node(
+        "Rule",
+        "builtin/registered",
+        kind="fallback",
+        action="keep",
+        order=-2,
+        pattern="",
+        concept_id="",
+        source_id="",
+        rationale="Registered vocabulary occurrence.",
+    )
+    configs = project.config.get("corpus", [])
+    revisions = []
+    for cfg in configs:
+        root = project.root / cfg["root"]
+        prefix = ""
+        if len(configs) > 1:
+            directory = root.resolve()
+            base = project.root.resolve()
+            mount = (
+                directory.relative_to(base).as_posix()
+                if directory.is_relative_to(base)
+                else directory.name
+            )
+            prefix = mount + "/" if mount != "." else ""
+        revisions.append(Scanner(graph, cfg).scan(root, prefix, os.path.relpath(root, project.root)))
+    for c in graph.nodes["Change"].values():
+        c["rev"] = ", ".join(dict.fromkeys(revisions))
+        c["translation_links"] = True
+    choices = {(r["change_id"], r["scope"]): r["id"] for r in graph.nodes["PassageDecision"].values()}
+    if choices:
+        for mention, change in graph.edges["Mention", "FOR_CHANGE", "Change"]:
+            choice = choices.get((change, graph.nodes["Mention"][mention]["scope"]))
+            if choice:
+                graph.edge("Mention", "REVIEWED_BY", "PassageDecision", mention, choice)

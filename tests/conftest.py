@@ -11,6 +11,8 @@ from termline.project import Project, build
 def project(tmp_path):
     root = tmp_path / "manual"
     shutil.copytree(Path("examples/quickstart"), root, ignore=shutil.ignore_patterns("*.rl", "__pycache__"))
+    # Each test seeds its own queue. The walkthrough tests the shipped submission separately.
+    (root / "vocab/proposals.csv").unlink(missing_ok=True)
     project = Project(root)
     build(project)
     scan(project)

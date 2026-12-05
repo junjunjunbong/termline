@@ -1,0 +1,351 @@
+"""Prepare review cards, record human decisions and preview confirmed edits."""
+
+import hashlib
+import json
+import os
+import re
+from pathlib import Path
+from uuid import uuid4
+
+from . import api, proposals
+from .decisions import using_project
+from .graph import connect, writer
+from .korean import particle_forms
+from .passages import Sentences, save_choice
+from .project import REVIEW_DIR, apply_generation, local_review_dir
+from .query import Evidence
+from .review_undo import Undo, dump, read
+from .similarity import Catalog
+
+
+def fingerprint(value):
+    return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def pending(db):
+    items = []
+    for row in db.execute("MATCH (p:Proposal {status:'pending'}) RETURN properties(p) AS p ORDER BY p.id").fetchall():
+        p = row["p"]
+        similar = db.execute("MATCH (:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept) "
+                             "RETURN c.id AS concept_id, c.name AS concept, s.score AS score "
+                             "ORDER BY score DESC, concept_id", {"id": p["id"]})
+        items.append({k: p[k] for k in ("id", "text", "lang", "definition", "proposed_by")} |
+                     {"similar": list(similar), "number": len(items) + 1})
+    return items
+
+
+def review_root(project):
+    corpora = project.config.get("corpus", [])
+    return project.root / corpora[0]["root"] if len(corpora) == 1 else project.root
+
+
+def document_sentences(project, path, digest):
+    raw = (project.root / path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != digest:
+        raise ValueError(f"Document changed since scan: {path}")
+    return Sentences(raw.decode())
+
+
+def rename_card(project, db, mention, change, evidence):
+    nodes = {(n["label"], n["id"]): n for n in evidence["nodes"]}
+    def target(source, relation):
+        for edge in evidence["edges"]:
+            if tuple(edge["from"]) == source and edge["rel"] == relation:
+                return nodes[tuple(edge["to"])]
+        return {}
+    m = nodes["Mention", mention["id"]]
+    passage = target(("Mention", m["id"]), "IN")
+    doc = target(("Passage", passage["id"]), "IN")
+    path = doc.get("project_path") or os.path.relpath(review_root(project) / doc["path"], project.root)
+    sentences = document_sentences(project, path, doc["digest"])
+    offset = sentences.lines[m["line"] - 1] + m["col"] - 1
+    where = sentences.location(path, mention["lang"], offset, m["surface"])
+    if m.get("scope") != where["scope"]:
+        raise ValueError(f"Rescan the project before reviewing {path}.")
+    source = target(("Passage", passage["id"]), "TRANSLATION_OF")
+    english = None
+    english_passage = None
+    if source.get("lang") == "en":
+        parts = Sentences(source["text"]).sentences
+        local = Sentences(passage["text"])
+        index = next((i for i, s in enumerate(local.starts) if s <= m["start"] < s + len(local.sentences[i])), 0)
+        if len(parts) == 1 or len(parts) == len(local.sentences):
+            english = parts[0 if len(parts) == 1 else index]
+        else:
+            from .resolve import FLAGS, spelling
+            forms = db.execute("MATCH (:Mention {id:$m})-[:HAS_FORM]->(:Term)-[:NAMES]->(:Concept)"
+                               "<-[:NAMES]-(t:Term {lang:'en'}) RETURN t.text AS text", {"m": m["id"]})
+            patterns = [re.compile(spelling(row["text"], "en"), FLAGS) for row in forms]
+            hits = [sentence for sentence in parts if any(p.search(sentence) for p in patterns)]
+            if len(hits) == 1:
+                english = hits[0]
+            else:
+                english_passage = source["text"]
+    replacements = db.execute(
+        "MATCH (:Change {id:$change})-[r:RETIRES]->(t:Term)<-[:HAS_FORM]-(:Mention {id:$mention}) "
+        "WHERE t.lang=$lang RETURN r.replacement AS replacement",
+        {"change": change, "mention": m["id"], "lang": mention["lang"]}).fetchone()
+    replacement = (replacements or {}).get("replacement")
+    if not replacement:
+        replacement = db.execute("MATCH (:Mention {id:$id})-[:HAS_FORM]->(:Term)-[:NAMES]->(c:Concept) "
+                                 "MATCH (t:Term {lang:$lang,status:'preferred'})-[:NAMES]->(c) "
+                                 "RETURN t.text AS text", {"id": m["id"], "lang": mention["lang"]}).fetchone()
+        replacement = replacement["text"] if replacement else None
+    end = offset + len(m["surface"])
+    particle = particle_forms(mention["lang"], sentences.text[end:end + 3])
+    return {**where, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
+            "english": english, "english_passage": english_passage,
+            "rule": mention["rule"], "reason": nodes["Rule", mention["rule"]]["rationale"], "why": evidence}
+
+
+def prepare(project, change=None):
+    with connect(project.store) as db:
+        generation = apply_generation(project.root, change)
+        if change:
+            plan = api.plan(db, change)
+            evidence = Evidence(db)
+            items = []
+            automatic = dict.fromkeys(("rename", "keep", "unrelated"), 0)
+            for m in plan["mentions"]:
+                if m["action"] == "review":
+                    items.append(rename_card(project, db, m, change, evidence.why(m["id"])))
+                elif not m["rule"].startswith("human/"):
+                    automatic[m["action"]] += 1
+            concepts = []
+        else:
+            automatic = {}
+            catalog = Catalog(db)
+            concepts = [{**c, "preferred": catalog.preferred[cid]} for cid, c in sorted(catalog.concepts.items())]
+            by_id = {c["id"]: c for c in concepts}
+            items = pending(db)
+            for item in items:
+                near = next((s for s in item["similar"] if s["concept_id"] in by_id), None)
+                item["nearest"] = {**by_id[near["concept_id"]], "score": near["score"]} if near else None
+    directory = local_review_dir(project.root) / uuid4().hex
+    directory.mkdir(mode=0o700)
+    session = directory.relative_to(project.root).as_posix()
+    snapshot = {"session": session, "change": change, "generation": generation,
+                "automatic": automatic, "concepts": concepts, "items": items}
+    dump(directory / "items.json", snapshot)
+    return snapshot
+
+
+class Review:
+    def __init__(self, project, session):
+        base = project.root.resolve() / REVIEW_DIR
+        supplied = Path(session)
+        if supplied.parent == Path("."):
+            supplied = base / supplied
+        directory = (project.root / supplied).resolve()
+        if directory.parent != base or not re.fullmatch(r"[0-9a-f]{32}", directory.name):
+            raise ValueError("Unknown review session.")
+        self.project = project
+        self.directory = directory
+        self.receipt = directory / "applied.json"
+        self.snapshot = read(self.directory / "items.json")
+        self.items = {i["id"]: i for i in self.snapshot["items"]}
+        self.change = self.snapshot["change"]
+
+    def validate_suggestions(self, entries):
+        if not isinstance(entries, list):
+            raise ValueError("Expected an array of suggestions.")
+        seen = {}
+        for entry in entries:
+            if not isinstance(entry, dict) or set(entry) != {"id", "choice", "reason"}:
+                raise ValueError("Each suggestion needs id, choice and reason.")
+            item = self.items.get(entry["id"])
+            choices = {"A", "B"} if self.change else {"A", "B", "Reject"}
+            if item and not (item.get("replacement") if self.change else item.get("nearest")):
+                choices.discard("B")
+            if (not item or entry["id"] in seen or entry["choice"] not in choices
+                    or not isinstance(entry["reason"], str) or not entry["reason"].strip()):
+                raise ValueError("Unknown item, duplicate item, unavailable choice or missing reason.")
+            seen[entry["id"]] = entry
+        if seen.keys() != self.items.keys():
+            raise ValueError("Supply one suggestion for every item.")
+        return seen
+
+    def suggestions(self, entries):
+        self.validate_suggestions(entries)
+        dump(self.directory / "suggestions.json", entries)
+
+    def state(self):
+        # Probe the store also when this page's list is empty.
+        with connect(self.project.store):
+            pass
+        suggestions = self.validate_suggestions(read(self.directory / "suggestions.json"))
+        if self.receipt.is_file():
+            saved = read(self.receipt)["saved"]
+        elif self.change:
+            decisions = {r["scope"]: r for r in self.project.read("passages") if r["change_id"] == self.change}
+            saved = {key: decisions[i["scope"]] for key, i in self.items.items() if i["scope"] in decisions}
+        else:
+            saved = {r["id"]: r for r in self.project.read("proposals") if r["id"] in self.items
+                     and r["status"] in ("approved", "rejected")}
+        # Detailed graph evidence is in items.json for the agent. The browser needs only the card fields.
+        items = [{k: v for k, v in item.items() if k != "why"} for item in self.items.values()]
+        sealed = self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change)
+        editable = [] if sealed else [key for key in saved if Undo(self.directory, self.change, key).path.is_file()]
+        return {**self.snapshot, "items": items, "suggestions": suggestions, "saved": saved, "editable": editable}
+
+    def decide(self, item_id, choice, *, text=None, definition=None, concept=None):
+        if item_id not in self.items:
+            raise ValueError("Unknown item id.")
+        undo = Undo(self.directory, self.change, item_id)
+        with writer(self.directory / "items.json", timeout=1), undo.capturing(
+            self.project, self.change, self.snapshot.get("generation")
+        ):
+            if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
+                raise ValueError("This review has already been applied.")
+            return self._decide(item_id, choice, text=text, definition=definition, concept=concept)
+
+    def undo(self, item_id):
+        if item_id not in self.items:
+            raise ValueError("Unknown item id.")
+        with writer(self.directory / "items.json", timeout=1):
+            if self.receipt.exists():
+                raise ValueError("This review has already been applied.")
+            Undo(self.directory, self.change, item_id).restore(self.project, self.change, self.snapshot.get("generation"))
+        return self.state()
+
+    def _decide(self, item_id, choice, *, text, definition, concept):
+        item = self.items[item_id]
+        if self.change:
+            if choice not in ("A", "B", "Edit"):
+                raise ValueError("Unknown passage decision.")
+            replacement = text if choice == "Edit" else item["replacement"]
+            if choice != "A" and not (isinstance(replacement, str) and replacement.strip()):
+                raise ValueError("Supply the replacement wording.")
+            with using_project(self.project):
+                return save_choice(self.project, self.change, item_id,
+                                   {k: item[k] for k in ("scope","path","lang","sentence","occurrence",
+                                                         "occurrences","start","surface")},
+                                   "keep" if choice == "A" else "rename", replacement or "")
+        with using_project(self.project):
+            if choice == "Reject":
+                return proposals.reject(self.project.store, item_id, from_review=True)
+            if choice == "B":
+                if not item["nearest"]:
+                    raise ValueError("There is no existing concept to merge into.")
+                concept = item["nearest"]["id"]
+            elif choice == "A":
+                concept = None
+            elif choice == "merge" and concept:
+                return proposals.approve(self.project.store, item_id, concept, pending_only=True)
+            elif choice != "Edit" or not isinstance(text, str) or not isinstance(definition, str):
+                raise ValueError("Supply the edited term and definition.")
+            if choice != "Edit" and (text is not None or definition is not None):
+                raise ValueError("Edited wording requires the Edit choice.")
+            return proposals.approve(self.project.store, item_id, concept, text=text, definition=definition,
+                                     force_new=concept is None, pending_only=True)
+
+    def accept_all(self):
+        state = self.state()
+        for key, suggestion in state["suggestions"].items():
+            if key not in state["saved"]:
+                self.decide(key, suggestion["choice"])
+        return self.state()
+
+    def chat(self, line):
+        decisions = []
+        for part in re.split(r",\s*(?=\d+\s)", line):
+            m = re.fullmatch(r"\s*([1-9]\d*)\s+(.+?)\s*", part, re.S)
+            if not m or int(m[1]) > len(self.items):
+                raise ValueError("Unknown review number.")
+            item = list(self.items.values())[int(m[1])-1]
+            choice = m[2]
+            fields = {}
+            if self.change:
+                if choice.startswith("change to "):
+                    fields["text"] = choice[len("change to "):]
+                    choice = "Edit"
+                else:
+                    choice = {"keep":"A", "change":"B"}.get(choice)
+            elif choice.startswith("edit "):
+                fields = json.loads(choice[5:])
+                if not isinstance(fields, dict) or set(fields) != {"text", "definition", "concept"}:
+                    raise ValueError("Edited proposal needs text, definition, and concept.")
+                choice = "Edit"
+            elif choice.startswith("merge into "):
+                fields = {"concept":choice[len("merge into "):]}
+                choice = "merge"
+            else:
+                choice = {"approve":"A", "reject":"Reject"}.get(choice)
+            if not choice or any(d[0] == item["id"] for d in decisions):
+                raise ValueError("Invalid or duplicate decision.")
+            decisions.append((item["id"], choice, fields))
+        # Reject an invalid line before saving any of its decisions.
+        state = self.state()
+        concepts = {c["id"] for c in state["concepts"]}
+        for item_id, choice, fields in decisions:
+            if item_id in state["saved"]:
+                raise ValueError("This item has already been decided.")
+            if (choice == "merge" or fields.get("concept") is not None) and fields.get("concept") not in concepts:
+                raise ValueError(f"No such concept: {fields.get('concept')}")
+            if choice == "Edit":
+                required = ("text",) if self.change else ("text", "definition")
+                if not all(isinstance(fields[k], str) and fields[k].strip() for k in required):
+                    raise ValueError("Supply the edited wording.")
+            if self.change and choice == "B" and not self.items[item_id]["replacement"]:
+                raise ValueError("Supply the replacement wording.")
+        for item_id, choice, fields in decisions:
+            self.decide(item_id, choice, **fields)
+        return self.state()
+
+    def summary(self, apply_token=None):
+        with writer(self.directory / "items.json", timeout=1):
+            if self.receipt.is_file():
+                receipt = read(self.receipt)
+                if apply_token is not None and apply_token != receipt["token"]:
+                    raise ValueError("This review has already been applied.")
+                return receipt
+            result = self._summary(apply_token)
+            if apply_token is not None:
+                if not self.change:
+                    raise ValueError("Apply requires a rename review.")
+                result["applied"] = True
+                dump(self.receipt, result)
+            return result
+
+    def _summary(self, apply_token):
+        state = self.state()
+        remaining = [k for k in self.items if k not in state["saved"]]
+        result = {"decided": len(state["saved"]), "total": len(self.items), "remaining": remaining, "saved": state["saved"]}
+        if self.change:
+            plan = api.plan(self.project.store, self.change)
+            root = review_root(self.project)
+            with connect(self.project.store) as db:
+                documents = {r["path"]: r for r in db.execute(
+                    "MATCH (d:Document) RETURN d.path AS path, d.project_path AS project_path, d.digest AS digest")}
+            rows, texts = [], {}
+            for m in plan["mentions"]:
+                doc = documents[m["path"]]
+                path = doc["project_path"] or os.path.relpath(root / m["path"], self.project.root)
+                row = {**m, **m.get("edit", {}), "path": path}
+                if m["action"] in ("rename", "keep"):
+                    if path not in texts:
+                        texts[path] = document_sentences(self.project, path, doc["digest"])
+                    sentences = texts[path]
+                    offset = sentences.lines[m["line"] - 1] + m["col"] - 1
+                    span = sentences.location(path, m["lang"], offset, row["surface"])
+                    row["sentence"] = span["sentence"]
+                    if m["action"] == "rename":
+                        start = span["start"]
+                        row["after"] = span["sentence"][:start] + row["replacement"] + span["sentence"][start+len(row["surface"]):]
+                rows.append(row)
+            result.update(counts=plan["counts"], changes=[r for r in rows if r["action"] == "rename"],
+                          kept=[r for r in rows if r["action"] == "keep"], token=fingerprint(plan))
+            if apply_token is not None:
+                if remaining or any(r["action"] == "review" for r in rows) or result["token"] != apply_token:
+                    raise ValueError("Finish the current review and confirm its latest preview.")
+                with using_project(self.project):
+                    patches = api.apply(self.project.store, self.change, root, write=True, expected_plan=plan)["patches"]
+                result["diff_summary"] = []
+                for patch in patches:
+                    lines = patch["diff"].splitlines()[2:]
+                    result["diff_summary"].append({
+                        "path": os.path.relpath(root / patch["path"], self.project.root),
+                        "lang": patch["lang"], "added": sum(line.startswith("+") for line in lines),
+                        "removed": sum(line.startswith("-") for line in lines),
+                    })
+        return result

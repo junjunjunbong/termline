@@ -1,0 +1,13 @@
+{
+  "name": "termline",
+  "version": "0.1.0",
+  "description": "Look up and propose terms, check Markdown edits, and explain cross-language renames.",
+  "author": {"name": "junjunjunbong"},
+  "repository": "https://github.com/junjunjunbong/termline",
+  "mcpServers": {
+    "termline": {
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/run.sh", "mcp"]
+    }
+  }
+}

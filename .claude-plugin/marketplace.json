@@ -1,0 +1,12 @@
+{
+  "name": "termline",
+  "description": "A shared vocabulary for Claude Code and the documents it edits.",
+  "owner": {"name": "junjunjunbong"},
+  "plugins": [
+    {
+      "name": "termline",
+      "source": "./plugin",
+      "description": "Connect Claude Code to your project's vocabulary graph."
+    }
+  ]
+}
