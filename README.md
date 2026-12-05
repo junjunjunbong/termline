@@ -2,6 +2,10 @@
 
 Research agents look up the team's agreed terms before they write, and propose a new term instead of inventing one. When the team renames a term, a person decides once. termline carries the rename into every document and every language, keeps literals such as column names and command flags, and shows the graph evidence for each sentence it changes or keeps. termline runs in Claude Code, on one [Relate](https://relatedb.ai) graph.
 
+![The viewer's opening page with Withhold translation links ticked. The Japanese and Korean renames fall from 1 to 0 and go to a person instead.](docs/img/story-links-withheld.png)
+
+*The viewer's opening page with **Withhold translation links** ticked. Without the graph's translation links, the Japanese and Korean renames (1 → 0) go to a person instead.*
+
 ## See it in one minute
 
 From the repository root, with [uv](https://docs.astral.sh/uv/) installed. No model key and no Claude Code are needed.
