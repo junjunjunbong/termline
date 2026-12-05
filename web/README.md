@@ -1,28 +1,28 @@
 # Vocabulary viewer
 
-Serve the repository from its root. Open the viewer under `web/` to see **One rename, end to end**. Both datasets run in the browser from compressed snapshots. [Open Quickstart](http://127.0.0.1:8473/web/#story)
+From the repository root, serve the viewer and open **One rename, end to end**. Both datasets run in the browser from compressed snapshots. The project requires [Python 3.10 or newer](../pyproject.toml) and [CI tests Python 3.11](../.github/workflows/ci.yml). [Open the local viewer](http://127.0.0.1:8473/)
 
 ```sh
 export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.cache"
-uv run python -m http.server 8473 --bind 127.0.0.1
+uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 ```
 
-Quickstart opens with the Evaluation team's recorded rename, the counts for each handbook language and examples from the documents. Select **Remove this link and rerun** on the Korean sentence. Relate loads on the first click, removes that passage’s link in memory and runs the engine’s Cypher. Compare **Before · saved** with **After · computed now**, then select **Restore the link**. **Withhold translation links** repeats the trial for all links. Expand **Cypher and returned rows** to inspect the writes and the verdict readback.
+Quickstart opens with a Korean handbook sentence before and after the rename, alongside its English source. Select **Remove this link and rerun**. Relate loads on the first click, removes that passage’s link in memory and runs the engine’s Cypher. Compare **Before · saved** with **After · computed now**, then select **Restore the link**. **Withhold translation links** repeats the trial for all links. Expand **Cypher and returned rows** to inspect the writes and the verdict readback.
 
 - **Change plan** lists the mentions in the selected plan. The switch updates totals, reasons, suggestions and filters. Switching back restores the linked plan.
 - **Evidence** shows the translated passage alongside its source. Select a graph node to inspect its properties. Kubernetes document locations open the exact file and line at the snapshot revision.
 - **Vocabulary** lists terms, rules, sources and proposals.
 - **Draft checks** shows each checked draft with its findings and suggestions.
 
-Share a mention with `#mention=<id>`. Keep the dataset parameter in Kubernetes links. A custom export in the viewer's data directory opens with `?data=your-file.json.gz`. [Quickstart example](http://127.0.0.1:8473/web/#mention=m-df3a3c59c732cb4acbc1) · [Kubernetes example](http://127.0.0.1:8473/web/?data=k8s-current.json.gz#mention=m-6d2369ba901337a3118c)
+Share a mention with `#mention=<id>`. Keep the dataset parameter in Kubernetes links. A custom export in the viewer's data directory opens with `?data=your-file.json.gz`. [Quickstart example](http://127.0.0.1:8473/#mention=m-df3a3c59c732cb4acbc1) · [Kubernetes example](http://127.0.0.1:8473/?data=k8s-current.json.gz#mention=m-6d2369ba901337a3118c)
 
 ## Check the decisions
 
-Run the judge check from the repository root. It reads the shipped Kubernetes store, builds an isolated handbook and checks the totals and the Korean evidence paths. The local apply demo opens the editable review on a temporary handbook.
+Run the judge check from the repository root. It reads the shipped Kubernetes store, builds an isolated handbook and checks the totals and the Korean evidence paths. For the editable review, run the second command and open the printed address.
 
 ```sh
 uv run python examples/judge_check.py
-uv run python examples/quickstart/review_demo.py
+uv run python examples/quickstart/review_demo.py --no-browser
 ```
 
 ## Regenerate the snapshots
@@ -48,8 +48,4 @@ npm install --prefix .cache/viewer-check --cache .cache/npm --no-audit --no-fund
 NODE_PATH=.cache/viewer-check/node_modules node web/tools/check_viewer.cjs
 ```
 
-With the server above running, check that the browser can fetch the stylesheet, module imports and compressed snapshot under the same subpath.
-
-```sh
-NODE_PATH=.cache/viewer-check/node_modules node --experimental-vm-modules web/tools/check_subpath.cjs http://127.0.0.1:8473/web/
-```
+To test deployment under a subpath, follow **Open the viewer under the Pages path** in the [CI workflow](../.github/workflows/ci.yml). It mounts the viewer in a temporary site and checks its stylesheet, modules, snapshot and live results.

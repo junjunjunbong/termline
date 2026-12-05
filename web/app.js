@@ -25,7 +25,7 @@ async function rerun(mode) {
       const status = main.querySelector(".live-status");
       if (status) status.textContent = message;
     });
-    run = {mode, result, plans: computedPlans(data, result, mode.all)};
+    run = {mode, result, plans: computedPlans(data, result, mode)};
   } catch (error) {
     const reason = (error.message || String(error)).replace(/[.\s]+$/, "");
     run = {mode: {all: mode.all}, message: "Showing the saved result. The live run could not start: " + reason + "."};
@@ -131,7 +131,8 @@ function render() {
     [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")];
   const report = plan && ["plan", "story", "evidence"].includes(view) && liveReport(ctx);
   if (report) {
-    const controls = content.findIndex(el => el.classList?.contains("link-control") || el.classList?.contains("decision"));
+    const controls = content.findIndex(el => el.classList?.contains("link-control") || el.classList?.contains("decision") ||
+      (run.mode.trial && el.classList?.contains("story-example")));
     content.splice(controls + 1, 0, report);
   }
   if (selectedChange && data.translation_run && data.meta.store_sha256) {

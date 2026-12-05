@@ -1,18 +1,17 @@
-import {decisionLabel, h, language, number, ruleReason, shellArg} from "./ui.js";
-import {withoutLinks} from "./plan.js";
+import {decisionLabel, h, language, localDecision, number, ruleReason, shellArg} from "./ui.js";
 
 const verdictFields = ["action", "rule", "concept", "replacement"];
 
-export function computedPlans(data, result, all) {
+export function computedPlans(data, result, mode) {
   const plans = new Map();
   for (const saved of Object.values(data.plans)) {
-    const expected = all ? withoutLinks(saved, data.evidence) : saved;
     const rows = new Map(result.verdicts.filter(r => r.change === saved.change).map(r => [r.id, r]));
     const differences = [];
     const counts = Object.fromEntries(Object.entries(saved.counts).map(([lang, actions]) =>
       [lang, Object.fromEntries(Object.keys(actions).map(a => [a, 0]))]));
     const mentions = [];
-    for (const row of expected.mentions) {
+    for (const linked of saved.mentions) {
+      const row = mode.all || mode.link ? localDecision(linked, data.evidence[linked.id], mode.link) : linked;
       const live = rows.get(row.id);
       if (live) {
         rows.delete(row.id);
@@ -49,7 +48,7 @@ function traceDisclosure(trace) {
 }
 
 export function liveReport(ctx) {
-  const {run, plan, data} = ctx;
+  const {run, plan, linkedPlan, data} = ctx;
   if (!run.message && !run.result) return null;
   const block = h("section", {class: "live-report"});
   if (!run.result) {
@@ -57,12 +56,28 @@ export function liveReport(ctx) {
     return block;
   }
   const {differences} = run.plans.get(plan.change);
-  const count = plan.mentions.filter(r => r.action === "rename" && r.rule !== "human/rename").length;
+  const setting = run.mode.all ? "without translation links" : run.mode.link ? "with one translation link removed" : "with translation links";
+  const reference = run.mode.all ? "the saved run without links" : run.mode.link ? "the saved verdicts for this link setting" : "the saved run with links";
+  function automaticRenames(mentions) {
+    const totals = new Map();
+    for (const row of mentions) {
+      if (row.action === "rename" && row.rule !== "human/rename") totals.set(row.lang, (totals.get(row.lang) || 0) + 1);
+    }
+    return totals;
+  }
+  const before = automaticRenames(linkedPlan.mentions);
+  const after = automaticRenames(plan.mentions);
+  const changes = [];
+  for (const lang of Object.keys(linkedPlan.counts)) {
+    const from = before.get(lang) || 0, to = after.get(lang) || 0;
+    if (from !== to) changes.push(language(lang) + " " + number(from) + " → " + number(to));
+  }
+  const summary = changes.length ? new Intl.ListFormat("en").format(changes) + " automatic renames" :
+    count([...after.values()].reduce((sum, n) => sum + n, 0), "automatic rename");
   block.append(h("p", {class: "live-status", role: "status"},
-    "Computed in your browser by Relate " + data.translation_run.relate_version + " · " +
-    data.translation_run.statements.length + " Cypher updates · " + number(count) + " renamed automatically · " +
+    "Computed in your browser by Relate " + data.translation_run.relate_version + " · " + setting + " · " + summary + " · " +
     (differences.length ? number(differences.length) + (differences.length === 1 ? " mention differs" : " mentions differ") +
-      " from the saved plan" : "matches the saved plan")));
+      " from " + reference : "matches " + reference)));
   if (differences.length) {
     const description = row => row ? [decisionLabel(row), row.replacement, row.concept,
       ruleReason(data, row.rule)].filter(Boolean).join(" · ") : "No verdict returned";
@@ -79,7 +94,7 @@ function sameLink(a, b) {
   return a?.src === b.src && a?.dst === b.dst;
 }
 
-export function linkTrial(ctx, passage, source) {
+export function linkTrial(ctx, passage, source, comparisonTarget) {
   const graph = ctx.data.translation_run;
   if (!graph || !ctx.plan.translation_comparison || !source) return null;
   const link = {src: passage.id, dst: source.id};
@@ -119,9 +134,11 @@ export function linkTrial(ctx, passage, source) {
         h("span", {class: "trial-verdict"}, row ? decisionLabel(row) : "No verdict returned"));
     }));
   }
-  section.append(h("div", {class: "trial-comparison"},
+  const comparison = h("div", {class: "trial-comparison"},
     column("Before · saved", id => saved.get(id) || graph.unplanned[id]),
-    column("After · computed now", id => computed.get(id))));
+    column("After · computed now", id => computed.get(id)));
+  if (comparisonTarget) comparisonTarget.replaceChildren(comparison);
+  else section.append(comparison);
   return section;
 }
 

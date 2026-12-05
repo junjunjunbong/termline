@@ -103,6 +103,14 @@ async function check() {
   assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
   assert.equal(find("#dataset").value, "quickstart.json.gz");
   assert.equal(find("h1").textContent, "One rename, end to end");
+  const opening = find("main > .page-heading + .story-example");
+  assert.deepEqual([...opening.querySelectorAll("p[lang=ko]")].map(p => [p.textContent, find("mark", p).textContent]), [
+    ["시험 묶음을 준비하고 기준 답안을 첨부한다.", "시험 묶음"],
+    ["평가 묶음을 준비하고 기준 답안을 첨부한다.", "평가 묶음"],
+  ]);
+  assert.equal(find("p[lang=en] mark", opening).textContent, "evaluation batch");
+  assert.equal(find(".link-trial p", opening).textContent, "Removing the link sends this sentence to a person.");
+  assert.equal(find(".trial-button", opening).textContent, "Remove this link and rerun");
   assert.match(find(".story-decision").textContent, /test batch → evaluation batch.*Evaluation team.*2026-12-05/);
   const title = find(".story-decision h2").textContent;
   assert.ok(title.startsWith("test batch → evaluation batch"));
@@ -112,6 +120,10 @@ async function check() {
   console.log("Quickstart with links", JSON.stringify(storyCounts()));
   const trial = () => find(".trial-comparison").textContent;
   await compute(".trial-button");
+  const status = () => find(".live-status").textContent;
+  const prefix = "Computed in your browser by Relate 1.4.0 · ";
+  assert.equal(status(), prefix + "with one translation link removed · Korean 1 → 0 automatic renames · matches the saved verdicts for this link setting");
+  assert.equal(document.querySelector(".live-differences"), null);
   assert.match(trial(), /Before · saved.*Renamed automatically.*After · computed now.*Needs a person/);
   assert.deepEqual([...document.querySelectorAll(".trial-passage")].map(p => p.querySelector("mark").textContent),
     ["평가 묶음", "시험 묶음"]);
@@ -122,8 +134,9 @@ async function check() {
   assert.match(find(".live-trace").textContent, /DELETE e.*rows returned/s);
   await compute(".trial-button");
   assert.match(trial(), /After · computed now.*Renamed automatically/);
-  assert.match(find(".live-status").textContent, /matches the saved plan/);
+  assert.equal(status(), prefix + "with translation links · 3 automatic renames · matches the saved run with links");
   await compute("#withhold");
+  assert.equal(status(), prefix + "without translation links · Japanese 1 → 0 and Korean 1 → 0 automatic renames · matches the saved run without links");
   assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
   console.log("Quickstart with links withheld", JSON.stringify(storyCounts()));
   const cards = [...document.querySelectorAll(".story-card")];
@@ -203,6 +216,7 @@ async function check() {
   console.log("Viewer with links", JSON.stringify(screenCounts()));
   await compute("#withhold");
   assert.deepEqual(screenCounts(), withheldCounts);
+  assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved run without links/);
   console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
   field("Language", "ko");
   field("Action", "review");
@@ -235,6 +249,7 @@ async function check() {
   assert.ok(find(".alignment").textContent.includes("ClaimRef"));
   await compute(".trial-button");
   assert.match(trial(), /After · computed now.*Needs a person/);
+  assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved verdicts for this link setting/);
   await compute(".trial-button");
   assert.match(trial(), /After · computed now.*Renamed automatically/);
   const outgoing = [...document.querySelectorAll(".wire-label")].map(n => n.textContent);
@@ -344,9 +359,13 @@ async function check() {
   wrong.action = "keep";
   wrongPlan.counts.en.rename--;
   wrongPlan.counts.en.keep++;
-  const mismatch = await boot("#plan", JSON.stringify(inconsistent));
+  const mismatch = await boot("#story", JSON.stringify(inconsistent));
+  await compute(".trial-button");
+  assert.match(status(), /1 mention differs from the saved verdicts for this link setting/);
+  assert.equal(find(".live-differences a").hash, "#mention=" + wrong.id);
+  await openHash("plan");
   await compute("#withhold");
-  assert.match(find(".live-status").textContent, /1 mention differs from the saved plan/);
+  assert.match(status(), /1 mention differs from the saved run without links/);
   assert.ok(find(".live-differences").textContent.includes(wrong.path));
   field("Language", "en");
   field("Action", "rename");

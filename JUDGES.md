@@ -6,7 +6,9 @@ Hosted viewer: available when the repository is public.
 
 ## Try one rename, then review it
 
-**Start the viewer.** From the repository root with [uv](https://docs.astral.sh/uv/) installed, run the README block. A fresh clone with an empty uv cache reached the viewer and its data in **3.2 seconds** on a MacBook Pro. That recorded time includes downloads and excludes installing Python, cloning and reading the page. [Timing record](docs/ENGINE.md#walkthrough-timing)
+termline’s search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
+
+**Start the viewer.** From the repository root with [uv](https://docs.astral.sh/uv/) installed, run the README block. The project requires [Python 3.10 or newer](pyproject.toml) and [CI tests Python 3.11](.github/workflows/ci.yml). A fresh clone with an empty uv cache reached the viewer and its data in **3.2 seconds** on a MacBook Pro. That recorded time includes downloads and excludes installing Python, cloning and reading the page. [Timing record](docs/ENGINE.md#walkthrough-timing)
 
 ```sh
 uv sync --frozen
@@ -18,10 +20,10 @@ uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 2. In the [local viewer](http://127.0.0.1:8473/), the English source already uses *evaluation batch*. Click **Remove this link and rerun** on the Korean card. Compare **Before · saved** (rename) with **After · computed now** (needs a person). Open **Cypher and returned rows**, then **Restore the link**. Tick **Withhold translation links**. The Japanese and Korean automatic counts each drop from 1 to 0. The `--test-batch` flag keeps its spelling.
 3. Switch **Dataset** to **Kubernetes**, or [open the persistent-volumes example](http://127.0.0.1:8473/?data=k8s-current.json.gz#mention=m-6d2369ba901337a3118c). Follow either passage to its pinned upstream line.
 
-**Open the human review page.** Run this in a second terminal. We measured **0.27 seconds** from launching the demo with `--no-browser` after sync to receiving its first local HTML response. This measures startup only.
+**Open the human review page.** Run this in a second terminal and open the printed address. We measured **0.27 seconds** from launching the demo with `--no-browser` after sync to receiving its first local HTML response. This measures startup only.
 
 ```sh
-uv run python examples/quickstart/review_demo.py
+uv run python examples/quickstart/review_demo.py --no-browser
 ```
 
 Expand **renamed automatically** and open **Why** on the Korean row. Inspect the source sentence and graph path, then choose **Keep this one instead**. On an uncertain passage, choose **Decide later**. This is the apply review on a temporary handbook. Ctrl-C stops it and removes the copy.

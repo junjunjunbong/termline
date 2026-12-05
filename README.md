@@ -4,15 +4,19 @@ termline keeps research agents on the team's precise domain terms in every langu
 
 Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
 
+termline’s search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
+
+Hosted viewer: available when the repository is public.
+
 **[For judges](JUDGES.md)** · [![CI](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml)
 
-[<img src="docs/img/story-links-withheld.png" width="720" alt="With translation links withheld, Japanese and Korean renames drop from 1 to 0.">](docs/img/story-links-withheld.png)
+[<img src="docs/img/story-opening.png" width="720" alt="The Korean sentence before and after the rename, its English source with evaluation batch highlighted, and the button to remove the link.">](docs/img/story-opening.png)
 
-*Tick **Withhold translation links**. Automatic renames drop from 1 to 0 in Japanese and Korean. A person decides.*
+*The English source uses “evaluation batch”, so 시험 묶음 becomes 평가 묶음 in Korean. Click **Remove this link and rerun** to see the sentence go to a person.*
 
 ## See it in one minute
 
-From the repository root with [uv](https://docs.astral.sh/uv/) installed. The demo runs locally without Claude Code or a model key.
+Run these commands from the repository root with [uv](https://docs.astral.sh/uv/) installed. The project requires [Python 3.10 or newer](pyproject.toml) and [CI tests Python 3.11](.github/workflows/ci.yml). The demo runs locally without Claude Code or a model key.
 
 ```sh
 uv sync --frozen
@@ -24,7 +28,13 @@ The check prints **PASS** after opening the Kubernetes store and building a fres
 
 Open **One rename, end to end** in the [local viewer](http://127.0.0.1:8473/). The English handbook already uses *evaluation batch* for *test batch*. Its linked Japanese and Korean sentences can follow the rename. On the Korean card, see *시험 묶음* change to *평가 묶음*. Click **Remove this link and rerun**, then **Restore the link**. The `--test-batch` flag keeps its spelling and the pilot passage goes to a person. Switch **Dataset** to Kubernetes to inspect a verdict at its upstream line.
 
-In a second terminal, run `uv run python examples/quickstart/review_demo.py`. On this temporary handbook, open **renamed automatically → Why** to see the source sentence and graph path. Choose **Keep this one instead** to overrule a rename or **Decide later** on an uncertain passage. Ctrl-C removes the copy.
+For the human review page, run this in a second terminal and open the printed address.
+
+```sh
+uv run python examples/quickstart/review_demo.py --no-browser
+```
+
+On this temporary handbook, open **renamed automatically → Why** to see the source sentence and graph path. Choose **Keep this one instead** to overrule a rename or **Decide later** on an uncertain passage. Ctrl-C removes the copy.
 
 ## Use it in Claude Code
 
@@ -129,6 +139,8 @@ termline lookup --project "$Q" 'score guide' --lang en
 termline propose --project "$Q" 'pause interval' --definition 'Time between evaluation runs.' --lang en --proposed-by writer
 termline check --project "$Q" "$Q/drafts/clean.md" --lang en
 termline check --project "$Q" "$Q/drafts/drift.md" --lang en
+sed 's/--test-batch/--evaluation-batch/' "$Q/docs/en/release.md" > "$Q/drafts/release-edit.md"
+termline check "$Q/drafts/release-edit.md" --before "$Q/docs/en/release.md" --project "$Q" --lang en
 termline plan --project "$Q" --change name-the-batch
 termline why --project "$Q" m-df3a3c59c732cb4acbc1
 termline apply --project "$Q" --change name-the-batch --root "$Q/docs" --write
@@ -137,6 +149,8 @@ termline query --store stores/k8s-current.rl "MATCH (d:Document) RETURN d.lang A
 ```
 
 The lookup accepts *score guide* and returns *scoring guide*, *採点ガイド* and *채점 지침*. Repeating the proposal returns the [same pending ID](examples/quickstart/vocab/proposals.csv). The clean draft passes. The drifting draft flags *score guide*, *test batch*, *QZX* and *Scoring Guidebook*.
+
+The release draft check suggests *evaluation batch* in prose and asks you to restore the protected command-line option `--test-batch`.
 
 The rename/keep/review counts are 1/2/1 in English, 1/2/0 in Japanese and 1/1/1 in Korean. Apply edits each language's evaluation document and leaves two mentions for review. Export prints the gzip path and byte count. The store query returns 985 English and 264 Korean documents. [Handbook](examples/quickstart/) · [Expected verdicts](examples/judge_check.py)
 

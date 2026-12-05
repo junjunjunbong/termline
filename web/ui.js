@@ -21,9 +21,10 @@ export function ruleReason(data, rule) {
   if (rule.startsWith("human/")) return "A reviewer chose this wording.";
   return data.rules.find(r => r.id === rule)?.rationale || "The project vocabulary sets this wording.";
 }
-export function localDecision(row, graph) {
+export function localDecision(row, graph, removedLink) {
   const edge = graph?.edges.find(e => e.rel === "DECIDED_BY" && e.from[1] === row.id);
   if (!edge?.local_rule) return row;
+  if (removedLink && (edge.translated_passage !== removedLink.src || edge.source_passage !== removedLink.dst)) return row;
   if (row.rule.startsWith("human/")) return {...row, concept: edge.local_concept};
   return {...row, action: edge.local_action, rule: edge.local_rule, concept: edge.local_concept,
     replacement: edge.local_replacement ?? null};
