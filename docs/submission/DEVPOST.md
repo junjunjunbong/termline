@@ -111,6 +111,7 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - Find-and-replace and skip-URLs-and-code both reach 170/202.
 - The model alone renamed 110/110 English lines and 170/202 translated passages. [Registered comparison](../../eval/alone/run/comparison.md)
 - *After the fact* (defined after seeing these results, same archived answers, no new model call): with termline's keep decisions guarding the model's edits, the model still renames 110/110 English lines and changes 2 kept occurrences instead of 4. Both are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](../../eval/posthoc/model_with_termline.md)
+- *After the fact* (rules committed before one run on the historical revisions): the gap search showed a person 6 of the 34 missed passages. Approving the one spelling they share, Japanese マスター, made all 22 Japanese misses visible, 5 renamed and 17 sent to a person, and raised recall from 69 to 74 of 202. [Spelling finder on the misses](../../eval/posthoc/gap_misses.md)
 
 **Scored engine and submitted engine.**
 - The scores above come from the engine frozen before scoring.
@@ -169,7 +170,7 @@ Knowing the preferred term answers what to write. Updating a translation also ta
 ## What's next
 
 - Import the terms and definitions teams already maintain in translation tools.
-- Find old local spellings for translators to review. Missing spellings in team glossaries accounted for 34 missed passages.
+- Find more of the missing local spellings. After one approved Japanese spelling, 10 of the 34 missed passages are still missed, in Spanish, Russian, Chinese, Polish and Portuguese.
 - Let reviewers decide proposed terms and definitions alongside the writing in a pull request.
 
 ## Built with

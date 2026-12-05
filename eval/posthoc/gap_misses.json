@@ -1,0 +1,2715 @@
+{
+  "after_micro": {
+    "hits": 74,
+    "rate": 0.36633663366336633,
+    "rows": 202
+  },
+  "after_scores": {
+    "test1": {
+      "methods": {
+        "find-and-replace": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.9356550580431178
+          },
+          "micro": {
+            "hits": 192,
+            "rate": 0.9504950495049505,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 22,
+              "rate": 1.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 14,
+              "rate": 0.9333333333333333,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 9,
+              "rate": 0.9,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 10,
+              "rate": 0.8333333333333334,
+              "rows": 12
+            }
+          }
+        },
+        "skip URLs and code": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.9356550580431178
+          },
+          "micro": {
+            "hits": 192,
+            "rate": 0.9504950495049505,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 22,
+              "rate": 1.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 14,
+              "rate": 0.9333333333333333,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 9,
+              "rate": 0.9,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 10,
+              "rate": 0.8333333333333334,
+              "rows": 12
+            }
+          }
+        },
+        "termline": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.524881544657664
+          },
+          "micro": {
+            "hits": 74,
+            "rate": 0.36633663366336633,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 4,
+              "rate": 0.26666666666666666,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 1,
+              "rate": 0.037037037037037035,
+              "rows": 27
+            },
+            "id": {
+              "hits": 4,
+              "rate": 0.3076923076923077,
+              "rows": 13
+            },
+            "it": {
+              "hits": 1,
+              "rate": 0.16666666666666666,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 5,
+              "rate": 0.22727272727272727,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 39,
+              "rate": 0.5131578947368421,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 13,
+              "rate": 0.8666666666666667,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 7,
+              "rate": 0.5833333333333334,
+              "rows": 12
+            }
+          }
+        }
+      },
+      "moved_or_deleted": {
+        "attempted_rows": 0,
+        "candidate_rows": 3
+      },
+      "not_attempted": {
+        "family": "whitelist",
+        "rows": 9
+      }
+    },
+    "test2": {
+      "methods": {
+        "find-and-replace": {
+          "actions": {
+            "no_mention": 7,
+            "rename": 51
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.07809523809523809
+            },
+            "micro": {
+              "hits": 7,
+              "rate": 0.1206896551724138,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 7,
+                "rate": 0.1206896551724138,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 51,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0
+            },
+            "micro": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 0,
+                "rate": 0.0,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "skip URLs and code": {
+          "actions": {
+            "keep": 41,
+            "no_mention": 7,
+            "rename": 10
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.6676190476190477
+            },
+            "micro": {
+              "hits": 48,
+              "rate": 0.8275862068965517,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 48,
+                "rate": 0.8275862068965517,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 10,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.5895238095238096
+            },
+            "micro": {
+              "hits": 41,
+              "rate": 0.7068965517241379,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 41,
+                "rate": 0.7068965517241379,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "termline": {
+          "actions": {
+            "keep": 49,
+            "no_mention": 7,
+            "review": 2
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 58,
+              "rate": 1.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 58,
+                "rate": 1.0,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 0,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.8990476190476191
+            },
+            "micro": {
+              "hits": 49,
+              "rate": 0.8448275862068966,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 49,
+                "rate": 0.8448275862068966,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 0.3593255090497738
+            },
+            "micro": {
+              "hits": 32,
+              "rate": 0.2909090909090909,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 32,
+                "rate": 0.2909090909090909,
+                "rows": 110
+              }
+            }
+          },
+          "review": 2
+        }
+      }
+    }
+  },
+  "code_revision": "de968a5ad1af7277c07544ae605fa4ada338710a",
+  "cohorts": {
+    "no mention": {
+      "after": {
+        "keep or unrelated": 0,
+        "no mention": 10,
+        "rename": 5,
+        "review": 19
+      },
+      "decisions": [
+        {
+          "lang": "ja",
+          "passage_ids": [
+            "p-2a4fb83234845431a244",
+            "p-44ec40864568861be809",
+            "p-5108ed6d98922bbddf9d",
+            "p-a28ec632c8e67967543f",
+            "p-d46b6e321a63a8066cab",
+            "p-fa496d84b080d240bb65"
+          ],
+          "rows": [
+            152,
+            153,
+            156,
+            157,
+            158,
+            159
+          ],
+          "spelling": "マスター"
+        }
+      ],
+      "lead_counts": {
+        "another concept term": 5,
+        "known missing local spelling": 3,
+        "neither": 1
+      },
+      "recovered": 6,
+      "rows": [
+        {
+          "after": "no mention",
+          "eval_line": 4,
+          "eval_path": "content/es/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "002aeb0809448c014a5f73e9085129cba1f87554",
+          "lang": "es",
+          "passages": [],
+          "row": 92,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 17,
+          "eval_path": "content/es/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "002aeb0809448c014a5f73e9085129cba1f87554",
+          "lang": "es",
+          "passages": [],
+          "row": 93,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 26,
+          "eval_path": "content/es/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "002aeb0809448c014a5f73e9085129cba1f87554",
+          "lang": "es",
+          "passages": [],
+          "row": 94,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 30,
+          "eval_path": "content/es/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "002aeb0809448c014a5f73e9085129cba1f87554",
+          "lang": "es",
+          "passages": [],
+          "row": 95,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 2,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 142,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 17,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 143,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 19,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 144,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 31,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 145,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 33,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 146,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 35,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 147,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 37,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 148,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 66,
+          "eval_path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+          "lang": "ja",
+          "passages": [],
+          "row": 149,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 9,
+          "eval_path": "content/ja/docs/concepts/architecture/nodes.md",
+          "eval_rev": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+          "lang": "ja",
+          "passages": [],
+          "row": 150,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 118,
+          "eval_path": "content/ja/docs/concepts/architecture/nodes.md",
+          "eval_rev": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+          "lang": "ja",
+          "passages": [],
+          "row": 151,
+          "spellings": []
+        },
+        {
+          "after": "rename",
+          "eval_line": 24,
+          "eval_path": "content/ja/docs/concepts/overview/components.md",
+          "eval_rev": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+          "lang": "ja",
+          "passages": [
+            "p-a28ec632c8e67967543f"
+          ],
+          "row": 152,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "rename",
+          "eval_line": 218,
+          "eval_path": "content/ja/docs/concepts/workloads/pods/pod-lifecycle.md",
+          "eval_rev": "306d3f0ca221c934074a85befb1251a7a153081c",
+          "lang": "ja",
+          "passages": [
+            "p-fa496d84b080d240bb65"
+          ],
+          "row": 153,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ja/docs/reference/glossary/kube-apiserver.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [],
+          "row": 154,
+          "spellings": []
+        },
+        {
+          "after": "rename",
+          "eval_line": 14,
+          "eval_path": "content/ja/docs/reference/glossary/kube-apiserver.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [],
+          "row": 155,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ja/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [
+            "p-d46b6e321a63a8066cab"
+          ],
+          "row": 156,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "rename",
+          "eval_line": 14,
+          "eval_path": "content/ja/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [
+            "p-5108ed6d98922bbddf9d"
+          ],
+          "row": 157,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ja/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [
+            "p-2a4fb83234845431a244"
+          ],
+          "row": 158,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "rename",
+          "eval_line": 13,
+          "eval_path": "content/ja/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+          "lang": "ja",
+          "passages": [
+            "p-44ec40864568861be809"
+          ],
+          "row": 159,
+          "spellings": [
+            "マスター"
+          ]
+        },
+        {
+          "after": "review",
+          "eval_line": 29,
+          "eval_path": "content/ja/docs/setup/best-practices/node-conformance.md",
+          "eval_rev": "71af97ed70ba90cc71f05e26597cac836f5de1d6",
+          "lang": "ja",
+          "passages": [],
+          "row": 160,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 2,
+          "eval_path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+          "lang": "ja",
+          "passages": [],
+          "row": 161,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 109,
+          "eval_path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+          "lang": "ja",
+          "passages": [],
+          "row": 162,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 535,
+          "eval_path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+          "lang": "ja",
+          "passages": [],
+          "row": 163,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 75,
+          "eval_path": "content/pl/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+          "eval_rev": "f20afa3bd26b9d4a3d87975ccd8d0fe899dbc929",
+          "lang": "pl",
+          "passages": [],
+          "row": 174,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 56,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 186,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 78,
+          "eval_path": "content/ru/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+          "eval_rev": "5d5ba138a0d704bca977ac8350d0418b281a6fe7",
+          "lang": "ru",
+          "passages": [],
+          "row": 189,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 82,
+          "eval_path": "content/ru/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+          "eval_rev": "5d5ba138a0d704bca977ac8350d0418b281a6fe7",
+          "lang": "ru",
+          "passages": [],
+          "row": 190,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 131,
+          "eval_path": "content/zh-cn/docs/concepts/cluster-administration/_index.md",
+          "eval_rev": "381209aed8f27d2e2cbd830bf97c933041f02dfe",
+          "lang": "zh-cn",
+          "passages": [],
+          "row": 191,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 7,
+          "eval_path": "content/zh-cn/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "8359e556a8aa799648c605fc18a83afb2c74cfe6",
+          "lang": "zh-cn",
+          "passages": [],
+          "row": 192,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 233,
+          "eval_path": "content/zh-cn/docs/tasks/administer-cluster/encrypt-data.md",
+          "eval_rev": "7059282cdb91f7438f0db8c195c3aa8e109e89a4",
+          "lang": "zh-cn",
+          "passages": [],
+          "row": 193,
+          "spellings": []
+        },
+        {
+          "after": "no mention",
+          "eval_line": 131,
+          "eval_path": "content/zh-cn/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+          "eval_rev": "8ab89bff256d26fbd3029dbb44f94a753df6812c",
+          "lang": "zh-cn",
+          "passages": [],
+          "row": 200,
+          "spellings": []
+        }
+      ],
+      "total": 34,
+      "without_spelling": []
+    },
+    "review": {
+      "after": {
+        "keep or unrelated": 0,
+        "no mention": 0,
+        "rename": 0,
+        "review": 98
+      },
+      "decisions": [],
+      "lead_counts": {
+        "another concept term": 0,
+        "known missing local spelling": 0,
+        "neither": 1
+      },
+      "recovered": 0,
+      "rows": [
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ko/docs/reference/glossary/kube-apiserver.md",
+          "eval_rev": "f351718930dc83059879eb40ac30ab7914fbc809",
+          "lang": "ko",
+          "passages": [],
+          "row": 1,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ko/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "207c65404292e913f3146b01a2f139e57f468977",
+          "lang": "ko",
+          "passages": [],
+          "row": 5,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/ko/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "207c65404292e913f3146b01a2f139e57f468977",
+          "lang": "ko",
+          "passages": [],
+          "row": 6,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 295,
+          "eval_path": "content/ko/docs/tutorials/services/source-ip.md",
+          "eval_rev": "7094fbb5ab3558dd73d117edbf586db17eac4155",
+          "lang": "ko",
+          "passages": [],
+          "row": 8,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 78,
+          "eval_path": "content/ko/docs/concepts/security/overview.md",
+          "eval_rev": "ccc0444c4d7452e145c4336d021fec2067d95aeb",
+          "lang": "ko",
+          "passages": [],
+          "row": 15,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 18,
+          "eval_path": "content/ko/docs/setup/best-practices/cluster-large.md",
+          "eval_rev": "7ad462732815aa318c954f9993d1686d69524ac9",
+          "lang": "ko",
+          "passages": [],
+          "row": 18,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 51,
+          "eval_path": "content/ko/docs/setup/best-practices/cluster-large.md",
+          "eval_rev": "7ad462732815aa318c954f9993d1686d69524ac9",
+          "lang": "ko",
+          "passages": [],
+          "row": 19,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 16,
+          "eval_path": "content/ko/docs/tasks/tools/install-kubectl-linux.md",
+          "eval_rev": "b181193907a2d463429dab9d6105a9156b7ce74e",
+          "lang": "ko",
+          "passages": [],
+          "row": 29,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 16,
+          "eval_path": "content/ko/docs/tasks/tools/install-kubectl-windows.md",
+          "eval_rev": "b181193907a2d463429dab9d6105a9156b7ce74e",
+          "lang": "ko",
+          "passages": [],
+          "row": 31,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 12,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 34,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 30,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 35,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 31,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 36,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 37,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 37,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 48,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 38,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 49,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 39,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 51,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 40,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 53,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 41,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 54,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 42,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 56,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 43,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 59,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 44,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 71,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 45,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 73,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 46,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 77,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 47,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 79,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 48,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 82,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 49,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 106,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 50,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 116,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 51,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 131,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 52,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 145,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 53,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 146,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 54,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 155,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 55,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 157,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 56,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 159,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 57,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 161,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 58,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 163,
+          "eval_path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+          "eval_rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+          "lang": "ko",
+          "passages": [],
+          "row": 59,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 23,
+          "eval_path": "content/ko/examples/controllers/fluentd-daemonset-update.yaml",
+          "eval_rev": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+          "lang": "ko",
+          "passages": [],
+          "row": 74,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 23,
+          "eval_path": "content/ko/examples/controllers/fluentd-daemonset.yaml",
+          "eval_rev": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+          "lang": "ko",
+          "passages": [],
+          "row": 76,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 9,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 78,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 17,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 79,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 19,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 80,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 32,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 82,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 34,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 83,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 36,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 84,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 66,
+          "eval_path": "content/de/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+          "lang": "de",
+          "passages": [],
+          "row": 85,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/de/docs/reference/glossary/kube-apiserver.md",
+          "eval_rev": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+          "lang": "de",
+          "passages": [],
+          "row": 86,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/de/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+          "lang": "de",
+          "passages": [],
+          "row": 88,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/de/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+          "lang": "de",
+          "passages": [],
+          "row": 90,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 17,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 97,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 19,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 98,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 30,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 99,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 32,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 100,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 34,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 101,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 36,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 102,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 68,
+          "eval_path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 103,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 14,
+          "eval_path": "content/fr/docs/concepts/architecture/nodes.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 104,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 132,
+          "eval_path": "content/fr/docs/concepts/architecture/nodes.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 105,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 162,
+          "eval_path": "content/fr/docs/concepts/architecture/nodes.md",
+          "eval_rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+          "lang": "fr",
+          "passages": [],
+          "row": 106,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 16,
+          "eval_path": "content/fr/docs/concepts/overview/components.md",
+          "eval_rev": "1a4b3988ae6eede0507ebe83851a80cc785e0c77",
+          "lang": "fr",
+          "passages": [],
+          "row": 107,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 88,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 108,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 97,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 109,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 114,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 110,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 117,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 111,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 119,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 112,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 249,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 113,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 443,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 114,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 444,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 115,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 460,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 116,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 535,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 117,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 538,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 118,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 578,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 119,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 674,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 120,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 675,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 121,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 680,
+          "eval_path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+          "eval_rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+          "lang": "fr",
+          "passages": [],
+          "row": 122,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 9,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 124,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 18,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 125,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 21,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 126,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 38,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 127,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 40,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 128,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 70,
+          "eval_path": "content/id/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "6ecca925b879776792142c796822194ede3722e2",
+          "lang": "id",
+          "passages": [],
+          "row": 129,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/id/docs/reference/glossary/kube-apiserver.md",
+          "eval_rev": "075d40d7fd52a8187161758120aa3b32ccaed437",
+          "lang": "id",
+          "passages": [],
+          "row": 130,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/id/docs/reference/glossary/kube-controller-manager.md",
+          "eval_rev": "0afe61c0da859c8ea1c105bed91889a48d3d14c1",
+          "lang": "id",
+          "passages": [],
+          "row": 132,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/id/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "0afe61c0da859c8ea1c105bed91889a48d3d14c1",
+          "lang": "id",
+          "passages": [],
+          "row": 134,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 10,
+          "eval_path": "content/it/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+          "lang": "it",
+          "passages": [],
+          "row": 137,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 21,
+          "eval_path": "content/it/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+          "lang": "it",
+          "passages": [],
+          "row": 138,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 50,
+          "eval_path": "content/it/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+          "lang": "it",
+          "passages": [],
+          "row": 139,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 53,
+          "eval_path": "content/it/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+          "lang": "it",
+          "passages": [],
+          "row": 140,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 55,
+          "eval_path": "content/it/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+          "lang": "it",
+          "passages": [],
+          "row": 141,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 7,
+          "eval_path": "content/pl/docs/reference/glossary/kube-scheduler.md",
+          "eval_rev": "735259f7326e30191cf5826efafe2473b07b771c",
+          "lang": "pl",
+          "passages": [],
+          "row": 170,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 5,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 179,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 12,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 180,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 23,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 181,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 25,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 182,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 26,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 183,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 51,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 184,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 54,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 185,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 97,
+          "eval_path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+          "eval_rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 187,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 33,
+          "eval_path": "content/pt-br/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+          "eval_rev": "52ac6f811ce710105c5eb621ada65a951ba33035",
+          "lang": "pt-br",
+          "passages": [],
+          "row": 188,
+          "spellings": []
+        },
+        {
+          "after": "review",
+          "eval_line": 23,
+          "eval_path": "content/zh-cn/examples/controllers/fluentd-daemonset.yaml",
+          "eval_rev": "ed23f394e2e63ddaafa64e1436121e9307444374",
+          "lang": "zh-cn",
+          "passages": [],
+          "row": 202,
+          "spellings": []
+        }
+      ],
+      "total": 98,
+      "without_spelling": []
+    }
+  },
+  "exploratory": true,
+  "fixture": false,
+  "keys_sha256": {
+    "data/checks/B/ko_fix_commits.csv": "2e2e2a0c102f2753da415f10a97027810b02bdab91062ea6c3da2e8a4a97aa9b",
+    "data/checks/D/english_renames.csv.gz": "eec1dde4c201ad4be5932c17c30f65be32fc81ab23d1e2b5935d73db20c8be15",
+    "data/checks/D/english_retained.csv.gz": "218568fd6a711f36fde94dc4354f56a45d9a68d7e9b44da7bf8f87db5c9e0426",
+    "data/checks/D/local_fixes.csv.gz": "47886bffa74209087f9275d6694b7cc4b0933a763122c93c212540610a18c428"
+  },
+  "lead_counts": {
+    "another concept term": 5,
+    "known missing local spelling": 3,
+    "neither": 2
+  },
+  "leads": [
+    {
+      "basis": "literal:--large-cluster-size-threshold",
+      "category": "known missing local spelling",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 152,
+      "id": "p-f26820d00aad1042b32e",
+      "lang": "ja",
+      "line": 149,
+      "marked_source": "The node eviction behavior changes when a node in a given availability zone\nbecomes unhealthy. The node controller checks what percentage of nodes in the zone\nare unhealthy (NodeReady condition is ConditionUnknown or ConditionFalse) at\nthe same time. If the fraction of unhealthy nodes is at least\n`--unhealthy-zone-threshold` (default 0.55) then the eviction rate is reduced:\nif the cluster is small (i.e. has less than or equal to\n`--large-cluster-size-threshold` nodes - default 50) then evictions are\nstopped, otherwise the eviction rate is reduced to\n`--secondary-node-eviction-rate` (default 0.01) per second. The reason these\npolicies are implemented per availability zone is because one availability zone\nmight become partitioned from the [master] while the others remain connected. If\nyour cluster does not span multiple cloud provider availability zones, then\nthere is only one availability zone (the whole cluster).",
+      "matched_terms": [
+        "マスター"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/concepts/architecture/nodes.md",
+      "rev": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-1b68e4f9b3e7ab3dd2ff",
+      "source_spans": [
+        [
+          747,
+          753
+        ]
+      ],
+      "source_text": "The node eviction behavior changes when a node in a given availability zone\nbecomes unhealthy. The node controller checks what percentage of nodes in the zone\nare unhealthy (NodeReady condition is ConditionUnknown or ConditionFalse) at\nthe same time. If the fraction of unhealthy nodes is at least\n`--unhealthy-zone-threshold` (default 0.55) then the eviction rate is reduced:\nif the cluster is small (i.e. has less than or equal to\n`--large-cluster-size-threshold` nodes - default 50) then evictions are\nstopped, otherwise the eviction rate is reduced to\n`--secondary-node-eviction-rate` (default 0.01) per second. The reason these\npolicies are implemented per availability zone is because one availability zone\nmight become partitioned from the master while the others remain connected. If\nyour cluster does not span multiple cloud provider availability zones, then\nthere is only one availability zone (the whole cluster).",
+      "text": "特定のアベイラビリティーゾーン内のノードのステータスが異常になると、ノード排除の挙動が変わります。ノードコントローラーは、ゾーン内のノードの何%が異常（NodeReady条件がConditionUnknownまたはConditionFalseである）であるかを同時に確認します。\n異常なノードの割合が少なくとも `--healthy-zone-threshold`に設定した値を下回る場合（デフォルトは0.55）であれば、退役率は低下します。クラスターが小さい場合（すなわち、 `--large-cluster-size-threshold`の設定値よりもノード数が少ない場合。デフォルトは50）、退役は停止し、そうでない場合、退役率は秒間で`--secondary-node-eviction-rate`の設定値（デフォルトは0.01）に減少します。\nこれらのポリシーがアベイラビリティーゾーンごとに実装されているのは、1つのアベイラビリティーゾーンがマスターから分割される一方、他のアベイラビリティーゾーンは接続されたままになる可能性があるためです。\nクラスターが複数のクラウドプロバイダーのアベイラビリティーゾーンにまたがっていない場合、アベイラビリティーゾーンは1つだけです（クラスター全体）。"
+    },
+    {
+      "basis": "position 1 of 1 matching block kinds",
+      "category": "known missing local spelling",
+      "check": "Only one possible partner in the gap.",
+      "consistent": true,
+      "end_line": 157,
+      "id": "p-1857219303449da18eb2",
+      "lang": "ja",
+      "line": 154,
+      "marked_source": "A key reason for spreading your nodes across availability zones is so that the\nworkload can be shifted to healthy zones when one entire zone goes down.\nTherefore, if all nodes in a zone are unhealthy then the node controller evicts at\nthe normal rate of `--node-eviction-rate`.  The corner case is when all zones are\ncompletely unhealthy (i.e. there are no healthy nodes in the cluster). In such a\ncase, the node controller assumes that there's some problem with [master]\nconnectivity and stops all evictions until some connectivity is restored.",
+      "matched_terms": [
+        "マスター"
+      ],
+      "method": "block order",
+      "path": "content/ja/docs/concepts/architecture/nodes.md",
+      "rev": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-1db2ef378ed7a6649245",
+      "source_spans": [
+        [
+          463,
+          469
+        ]
+      ],
+      "source_text": "A key reason for spreading your nodes across availability zones is so that the\nworkload can be shifted to healthy zones when one entire zone goes down.\nTherefore, if all nodes in a zone are unhealthy then the node controller evicts at\nthe normal rate of `--node-eviction-rate`.  The corner case is when all zones are\ncompletely unhealthy (i.e. there are no healthy nodes in the cluster). In such a\ncase, the node controller assumes that there's some problem with master\nconnectivity and stops all evictions until some connectivity is restored.",
+      "text": "ノードを複数のアベイラビリティゾーンに分散させる主な理由は、1つのゾーン全体が停止したときにワークロードを正常なゾーンに移動できることです。\nしたがって、ゾーン内のすべてのノードが異常である場合、ノードコントローラーは通常のレート `--node-eviction-rate`で退役します。\nコーナーケースは、すべてのゾーンが完全にUnhealthyである（すなわち、クラスタ内にHealthyなノードがない）場合です。\nこのような場合、ノードコントローラーはマスター接続に問題があると見なし、接続が回復するまですべての退役を停止します。"
+    },
+    {
+      "basis": "literal:JSON",
+      "category": "neither",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 55,
+      "id": "p-7276c8bcc72ce01bde09",
+      "lang": "fr",
+      "line": 54,
+      "marked_source": "After you create a Node {{< glossary_tooltip text=\"object\" term_id=\"object\" >}},\nor the kubelet on a node self-registers, the [control plane] checks whether the new Node object\nis valid. For example, if you try to create a Node from the following JSON manifest:",
+      "matched_terms": [],
+      "method": "shared anchor",
+      "path": "content/fr/docs/concepts/architecture/nodes.md",
+      "rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+      "search_groups": [
+        "review"
+      ],
+      "source_id": "p-a2fb889cc9d481331689",
+      "source_spans": [
+        [
+          126,
+          139
+        ]
+      ],
+      "source_text": "After you create a Node {{< glossary_tooltip text=\"object\" term_id=\"object\" >}},\nor the kubelet on a node self-registers, the control plane checks whether the new Node object\nis valid. For example, if you try to create a Node from the following JSON manifest:",
+      "text": "La condition de noeud est représentée sous la forme d'un objet JSON.\nPar exemple, la réponse suivante décrit un nœud sain."
+    },
+    {
+      "basis": "identical block text",
+      "category": "another concept term",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 113,
+      "id": "p-b277a376b18025f78bf8",
+      "lang": "ja",
+      "line": 111,
+      "marked_source": "The control-plane node is the machine where the [control plane] components run, including\netcd (the cluster database) and the API server (which the kubectl CLI\ncommunicates with).",
+      "matched_terms": [
+        "Control Plane",
+        "control plane"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-194a37abe05b6270e6b4",
+      "source_spans": [
+        [
+          48,
+          61
+        ]
+      ],
+      "source_text": "The control-plane node is the machine where the control plane components run, including\netcd (the cluster database) and the API server (which the kubectl CLI\ncommunicates with).",
+      "text": "The control-plane node is the machine where the control plane components run, including\netcd (the cluster database) and the API server (which the kubectl CLI\ncommunicates with)."
+    },
+    {
+      "basis": "identical block text",
+      "category": "another concept term",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 154,
+      "id": "p-f78d88d9401743398597",
+      "lang": "ja",
+      "line": 151,
+      "marked_source": "`kubeadm init` first runs a series of prechecks to ensure that the machine\nis ready to run Kubernetes. These prechecks expose warnings and exit on errors. `kubeadm init`\nthen downloads and installs the cluster [control plane] components. This may take several minutes.\nThe output should look like:",
+      "matched_terms": [
+        "Control Plane",
+        "control plane"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-1168e7bcc06c9e1bec49",
+      "source_spans": [
+        [
+          210,
+          223
+        ]
+      ],
+      "source_text": "`kubeadm init` first runs a series of prechecks to ensure that the machine\nis ready to run Kubernetes. These prechecks expose warnings and exit on errors. `kubeadm init`\nthen downloads and installs the cluster control plane components. This may take several minutes.\nThe output should look like:",
+      "text": "`kubeadm init` first runs a series of prechecks to ensure that the machine\nis ready to run Kubernetes. These prechecks expose warnings and exit on errors. `kubeadm init`\nthen downloads and installs the cluster control plane components. This may take several minutes.\nThe output should look like:"
+    },
+    {
+      "basis": "identical block text",
+      "category": "another concept term",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 640,
+      "id": "p-7621d3fdd4cd8ec4318b",
+      "lang": "ja",
+      "line": 639,
+      "marked_source": "The kubeadm CLI tool of version vX.Y may deploy clusters with a [control plane] of version vX.Y or vX.(Y-1).\nkubeadm CLI vX.Y can also upgrade an existing kubeadm-created cluster of version vX.(Y-1).",
+      "matched_terms": [
+        "Control Plane",
+        "control plane"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-6319bf4b82db0e458f59",
+      "source_spans": [
+        [
+          64,
+          77
+        ]
+      ],
+      "source_text": "The kubeadm CLI tool of version vX.Y may deploy clusters with a control plane of version vX.Y or vX.(Y-1).\nkubeadm CLI vX.Y can also upgrade an existing kubeadm-created cluster of version vX.(Y-1).",
+      "text": "The kubeadm CLI tool of version vX.Y may deploy clusters with a control plane of version vX.Y or vX.(Y-1).\nkubeadm CLI vX.Y can also upgrade an existing kubeadm-created cluster of version vX.(Y-1)."
+    },
+    {
+      "basis": "identical block text",
+      "category": "another concept term",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 647,
+      "id": "p-40e1fd6b2293e7aa52aa",
+      "lang": "ja",
+      "line": 647,
+      "marked_source": "These resources provide more information on supported version skew between kubelets and the [control plane], and other Kubernetes components:",
+      "matched_terms": [
+        "Control Plane",
+        "control plane"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-31f3c405f100b3e8649d",
+      "source_spans": [
+        [
+          92,
+          105
+        ]
+      ],
+      "source_text": "These resources provide more information on supported version skew between kubelets and the control plane, and other Kubernetes components:",
+      "text": "These resources provide more information on supported version skew between kubelets and the control plane, and other Kubernetes components:"
+    },
+    {
+      "basis": "identical block text",
+      "category": "another concept term",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 658,
+      "id": "p-1d223cd6b515454c4bee",
+      "lang": "ja",
+      "line": 658,
+      "marked_source": "Multiplatform container images for the [control plane] and addons are also supported since v1.12.",
+      "matched_terms": [
+        "Control Plane",
+        "control plane"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-bff0ccfa35341baf7923",
+      "source_spans": [
+        [
+          39,
+          52
+        ]
+      ],
+      "source_text": "Multiplatform container images for the control plane and addons are also supported since v1.12.",
+      "text": "Multiplatform container images for the control plane and addons are also supported since v1.12."
+    },
+    {
+      "basis": "position 1 of 1 matching block kinds",
+      "category": "neither",
+      "check": "Only one possible partner in the gap.",
+      "consistent": true,
+      "end_line": 8,
+      "id": "p-24992ea4bc41101802d5",
+      "lang": "ja",
+      "line": 1,
+      "marked_source": "---\nreviewers:\n- lavalamp\ntitle: Kubernetes Components\ncontent_type: concept\ndescription: >\n  A Kubernetes cluster consists of the components that represent the [control plane]\n  and a set of machines called nodes.\nweight: 20\ncard: \n  name: concepts\n  weight: 20\n---",
+      "matched_terms": [],
+      "method": "block order",
+      "path": "content/ja/docs/concepts/overview/components.md",
+      "rev": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-cfbe8e18cc374b656805",
+      "source_spans": [
+        [
+          161,
+          174
+        ]
+      ],
+      "source_text": "---\nreviewers:\n- lavalamp\ntitle: Kubernetes Components\ncontent_type: concept\ndescription: >\n  A Kubernetes cluster consists of the components that represent the control plane\n  and a set of machines called nodes.\nweight: 20\ncard: \n  name: concepts\n  weight: 20\n---",
+      "text": "---\ntitle: Kubernetesのコンポーネント\ncontent_type: concept\nweight: 20\ncard: \n  name: concepts\n  weight: 20\n---"
+    },
+    {
+      "basis": "literal:VM",
+      "category": "known missing local spelling",
+      "check": "Shared anchor.",
+      "consistent": true,
+      "end_line": 30,
+      "id": "p-0b768afb5097609d0a0b",
+      "lang": "ja",
+      "line": 29,
+      "marked_source": "[Control plane] components can be run on any machine in the cluster. However,\nfor simplicity, set up scripts typically start all [control plane] components on\nthe same machine, and do not run user containers on this machine. See\n[Building High-Availability Clusters](/docs/admin/high-availability/) for an example multi-[master]-VM setup.",
+      "matched_terms": [
+        "マスター"
+      ],
+      "method": "shared anchor",
+      "path": "content/ja/docs/concepts/overview/components.md",
+      "rev": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+      "search_groups": [
+        "no mention"
+      ],
+      "source_id": "p-28f257bb9e1e86ad30dd",
+      "source_spans": [
+        [
+          0,
+          13
+        ],
+        [
+          127,
+          140
+        ],
+        [
+          316,
+          322
+        ]
+      ],
+      "source_text": "Control plane components can be run on any machine in the cluster. However,\nfor simplicity, set up scripts typically start all control plane components on\nthe same machine, and do not run user containers on this machine. See\n[Building High-Availability Clusters](/docs/admin/high-availability/) for an example multi-master-VM setup.",
+      "text": "マスターコンポーネントはクラスター内のどのマシンでも実行できますが、シンプルにするため、セットアップスクリプトは通常、すべてのマスターコンポーネントを同じマシンで起動し、そのマシンではユーザーコンテナを実行しません。\nマルチマスター VMセットアップの例については、[高可用性クラスターの構築](/docs/admin/high-availability/) を参照してください。"
+    }
+  ],
+  "matched_passages": [
+    {
+      "basis": "position 5 of 7 matching block kinds",
+      "check": "Content and relative length are consistent with block order.",
+      "consistent": true,
+      "end_line": 218,
+      "id": "p-fa496d84b080d240bb65",
+      "lang": "ja",
+      "line": 217,
+      "marked_source": "In general, Pods remain until a human or controller process explicitly removes them.\nThe [control plane] cleans up terminated Pods (with a phase of `Succeeded` or \n`Failed`), when the number of Pods exceeds the configured threshold \n(determined by `terminated-pod-gc-threshold` in the kube-controller-manager).\nThis avoids a resource leak as Pods are created and terminated over time.",
+      "method": "block order",
+      "path": "content/ja/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "rev": "306d3f0ca221c934074a85befb1251a7a153081c",
+      "source_id": "p-c46ab695e1ae0067bd7f",
+      "source_spans": [
+        [
+          89,
+          102
+        ]
+      ],
+      "source_text": "In general, Pods remain until a human or controller process explicitly removes them.\nThe control plane cleans up terminated Pods (with a phase of `Succeeded` or \n`Failed`), when the number of Pods exceeds the configured threshold \n(determined by `terminated-pod-gc-threshold` in the kube-controller-manager).\nThis avoids a resource leak as Pods are created and terminated over time.",
+      "text": "一般にPodは誰かが破棄するまで消えません。これは人間またはコントローラかもしれません。\nこのルールの唯一の例外は、一定の期間以上の（マスターで`terminated-pod-gc-threshold`によって判断される）SucceededまたはFailedの`phase`を持つPodは期限切れになり自動的に破棄されます。"
+    },
+    {
+      "basis": "position 1 of 1 matching block kinds",
+      "check": "Only one possible partner in the gap.",
+      "consistent": true,
+      "end_line": 24,
+      "id": "p-a28ec632c8e67967543f",
+      "lang": "ja",
+      "line": 24,
+      "marked_source": "## [Control Plane] Components",
+      "method": "block order",
+      "path": "content/ja/docs/concepts/overview/components.md",
+      "rev": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+      "source_id": "p-56f1e3c2228cde0f7d4f",
+      "source_spans": [
+        [
+          3,
+          16
+        ]
+      ],
+      "source_text": "## Control Plane Components",
+      "text": "## マスターコンポーネント"
+    },
+    {
+      "basis": "position 1 of 2 matching block kinds",
+      "check": "Content and relative length are consistent with block order.",
+      "consistent": true,
+      "end_line": 13,
+      "id": "p-d46b6e321a63a8066cab",
+      "lang": "ja",
+      "line": 1,
+      "marked_source": "---\ntitle: kube-controller-manager\nid: kube-controller-manager\ndate: 2018-04-12\nfull_link: /docs/reference/command-line-tools-reference/kube-controller-manager/\nshort_description: >\n  [Control Plane] component that runs controller processes.\n\naka: \ntags:\n- architecture\n- fundamental\n---",
+      "method": "block order",
+      "path": "content/ja/docs/reference/glossary/kube-controller-manager.md",
+      "rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "source_id": "p-56cd3ffcb6124d2a4ced",
+      "source_spans": [
+        [
+          184,
+          197
+        ]
+      ],
+      "source_text": "---\ntitle: kube-controller-manager\nid: kube-controller-manager\ndate: 2018-04-12\nfull_link: /docs/reference/command-line-tools-reference/kube-controller-manager/\nshort_description: >\n  Control Plane component that runs controller processes.\n\naka: \ntags:\n- architecture\n- fundamental\n---",
+      "text": "---\ntitle: kube-controller-manager\nid: kube-controller-manager\ndate: 2018-04-12\nfull_link: /docs/reference/generated/kube-controller-manager/\nshort_description: >\n  マスター上に存在し、コントローラーを実行するコンポーネントです。\n\naka: \ntags:\n- architecture\n- fundamental\n---"
+    },
+    {
+      "basis": "position 2 of 2 matching block kinds",
+      "check": "Content and relative length are consistent with block order.",
+      "consistent": true,
+      "end_line": 14,
+      "id": "p-5108ed6d98922bbddf9d",
+      "lang": "ja",
+      "line": 14,
+      "marked_source": " [Control Plane] component that runs {{< glossary_tooltip text=\"controller\" term_id=\"controller\" >}} processes.",
+      "method": "block order",
+      "path": "content/ja/docs/reference/glossary/kube-controller-manager.md",
+      "rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "source_id": "p-7e8120b03fa4c69fd696",
+      "source_spans": [
+        [
+          1,
+          14
+        ]
+      ],
+      "source_text": " Control Plane component that runs {{< glossary_tooltip text=\"controller\" term_id=\"controller\" >}} processes.",
+      "text": " マスター上に存在し、{{< glossary_tooltip text=\"controllers\" term_id=\"controller\" >}}を実行するコンポーネントです。"
+    },
+    {
+      "basis": "position 1 of 2 matching block kinds",
+      "check": "Content and relative length are consistent with block order.",
+      "consistent": true,
+      "end_line": 12,
+      "id": "p-2a4fb83234845431a244",
+      "lang": "ja",
+      "line": 1,
+      "marked_source": "---\ntitle: kube-scheduler\nid: kube-scheduler\ndate: 2018-04-12\nfull_link: /docs/reference/generated/kube-scheduler/\nshort_description: >\n  [Control plane] component that watches for newly created pods with no assigned node, and selects a node for them to run on.\n\naka: \ntags:\n- architecture\n---",
+      "method": "block order",
+      "path": "content/ja/docs/reference/glossary/kube-scheduler.md",
+      "rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "source_id": "p-c27eb01cded475db47dc",
+      "source_spans": [
+        [
+          138,
+          151
+        ]
+      ],
+      "source_text": "---\ntitle: kube-scheduler\nid: kube-scheduler\ndate: 2018-04-12\nfull_link: /docs/reference/generated/kube-scheduler/\nshort_description: >\n  Control plane component that watches for newly created pods with no assigned node, and selects a node for them to run on.\n\naka: \ntags:\n- architecture\n---",
+      "text": "---\ntitle: kube-scheduler\nid: kube-scheduler\ndate: 2018-04-12\nfull_link: /docs/reference/generated/kube-scheduler/\nshort_description: >\n  マスター上で動作するコンポーネントで、新しく作られたPodにノードが割り当てられているか監視し、割り当てられていなかった場合にそのPodを実行するノードを選択します。\n\naka: \ntags:\n- architecture\n---"
+    },
+    {
+      "basis": "position 2 of 2 matching block kinds",
+      "check": "Content and relative length are consistent with block order.",
+      "consistent": true,
+      "end_line": 13,
+      "id": "p-44ec40864568861be809",
+      "lang": "ja",
+      "line": 13,
+      "marked_source": "[Control plane] component that watches for newly created\n{{< glossary_tooltip term_id=\"pod\" text=\"Pods\" >}} with no assigned\n{{< glossary_tooltip term_id=\"node\" text=\"node\">}}, and selects a node for them\nto run on.",
+      "method": "block order",
+      "path": "content/ja/docs/reference/glossary/kube-scheduler.md",
+      "rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "source_id": "p-649e3fefa78199ebce4e",
+      "source_spans": [
+        [
+          0,
+          13
+        ]
+      ],
+      "source_text": "Control plane component that watches for newly created\n{{< glossary_tooltip term_id=\"pod\" text=\"Pods\" >}} with no assigned\n{{< glossary_tooltip term_id=\"node\" text=\"node\">}}, and selects a node for them\nto run on.",
+      "text": "  マスター上で動作するコンポーネントで、新しく作られたPodにノードが割り当てられているか監視し、割り当てられていなかった場合にそのPodを実行するノードを選択します。"
+    }
+  ],
+  "registered_micro": {
+    "hits": 69,
+    "rate": 0.3415841584158416,
+    "rows": 202
+  },
+  "revisions": [
+    {
+      "build_seconds": 0.5389076250139624,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/es/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "002aeb0809448c014a5f73e9085129cba1f87554",
+      "search_seconds": {
+        "es": 0.008282332972157747
+      }
+    },
+    {
+      "build_seconds": 0.4426664999919012,
+      "paths": [
+        "content/en/docs/reference/glossary/kube-apiserver.md",
+        "content/id/docs/reference/glossary/kube-apiserver.md"
+      ],
+      "rev": "075d40d7fd52a8187161758120aa3b32ccaed437",
+      "search_seconds": {
+        "id": 0.015117083967197686
+      }
+    },
+    {
+      "build_seconds": 0.457357624953147,
+      "paths": [
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/en/docs/reference/glossary/kube-scheduler.md",
+        "content/id/docs/reference/glossary/kube-controller-manager.md",
+        "content/id/docs/reference/glossary/kube-scheduler.md"
+      ],
+      "rev": "0afe61c0da859c8ea1c105bed91889a48d3d14c1",
+      "search_seconds": {
+        "id": 0.019075624994002283
+      }
+    },
+    {
+      "build_seconds": 0.433254916977603,
+      "paths": [
+        "content/en/docs/tasks/administer-cluster/highly-available-master.md",
+        "content/ko/docs/tasks/administer-cluster/highly-available-master.md"
+      ],
+      "rev": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+      "search_seconds": {
+        "ko": 0.0060729169636033475
+      }
+    },
+    {
+      "build_seconds": 0.4383428340079263,
+      "paths": [
+        "content/de/docs/concepts/architecture/master-node-communication.md",
+        "content/en/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "164f8485c70be51ec76e05860545ae828b57bb96",
+      "search_seconds": {
+        "de": 0.006315707985777408
+      }
+    },
+    {
+      "build_seconds": 0.4300533749628812,
+      "paths": [
+        "content/en/docs/concepts/overview/components.md",
+        "content/fr/docs/concepts/overview/components.md"
+      ],
+      "rev": "1a4b3988ae6eede0507ebe83851a80cc785e0c77",
+      "search_seconds": {
+        "fr": 0.005592875008005649
+      }
+    },
+    {
+      "build_seconds": 0.4218969579669647,
+      "paths": [
+        "content/en/docs/concepts/architecture/nodes.md",
+        "content/ja/docs/concepts/architecture/nodes.md"
+      ],
+      "rev": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+      "search_seconds": {
+        "ja": 0.01426120795076713
+      }
+    },
+    {
+      "build_seconds": 0.45543775003170595,
+      "paths": [
+        "content/en/docs/reference/glossary/cluster.md",
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/en/docs/reference/glossary/kube-scheduler.md",
+        "content/ko/docs/reference/glossary/cluster.md",
+        "content/ko/docs/reference/glossary/kube-controller-manager.md",
+        "content/ko/docs/reference/glossary/kube-scheduler.md"
+      ],
+      "rev": "207c65404292e913f3146b01a2f139e57f468977",
+      "search_seconds": {
+        "ko": 0.02519216702785343
+      }
+    },
+    {
+      "build_seconds": 0.4447062499821186,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/pt-br/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "2318028ec43fae92e28901a81dcb01a46c43903c",
+      "search_seconds": {
+        "pt-br": 0.005189208022784442
+      }
+    },
+    {
+      "build_seconds": 0.5053134590270929,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/en/docs/concepts/architecture/nodes.md",
+        "content/fr/docs/concepts/architecture/master-node-communication.md",
+        "content/fr/docs/concepts/architecture/nodes.md"
+      ],
+      "rev": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+      "search_seconds": {
+        "fr": 0.01210154197178781
+      }
+    },
+    {
+      "build_seconds": 0.4236929169856012,
+      "paths": [
+        "content/en/docs/concepts/workloads/pods/pod-lifecycle.md",
+        "content/ja/docs/concepts/workloads/pods/pod-lifecycle.md"
+      ],
+      "rev": "306d3f0ca221c934074a85befb1251a7a153081c",
+      "search_seconds": {
+        "ja": 0.012954457954037935
+      }
+    },
+    {
+      "build_seconds": 0.45069770800182596,
+      "paths": [
+        "content/en/docs/concepts/cluster-administration/_index.md",
+        "content/zh-cn/docs/concepts/cluster-administration/_index.md"
+      ],
+      "rev": "381209aed8f27d2e2cbd830bf97c933041f02dfe",
+      "search_seconds": {
+        "zh-cn": 0.009867125016171485
+      }
+    },
+    {
+      "build_seconds": 0.4381984579958953,
+      "paths": [
+        "content/en/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+        "content/pt-br/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html"
+      ],
+      "rev": "52ac6f811ce710105c5eb621ada65a951ba33035",
+      "search_seconds": {
+        "pt-br": 0.005341125011909753
+      }
+    },
+    {
+      "build_seconds": 0.4132967080222443,
+      "paths": [
+        "content/en/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+        "content/ru/docs/tutorials/kubernetes-basics/explore/explore-intro.html"
+      ],
+      "rev": "5d5ba138a0d704bca977ac8350d0418b281a6fe7",
+      "search_seconds": {
+        "ru": 0.005835707997903228
+      }
+    },
+    {
+      "build_seconds": 0.5327942500007339,
+      "paths": [
+        "content/en/docs/concepts/architecture/nodes.md",
+        "content/en/docs/reference/kubectl/cheatsheet.md",
+        "content/en/examples/controllers/daemonset.yaml",
+        "content/en/examples/controllers/fluentd-daemonset-update.yaml",
+        "content/en/examples/controllers/fluentd-daemonset.yaml",
+        "content/ko/docs/concepts/architecture/nodes.md",
+        "content/ko/docs/reference/kubectl/cheatsheet.md",
+        "content/ko/examples/controllers/daemonset.yaml",
+        "content/ko/examples/controllers/fluentd-daemonset-update.yaml",
+        "content/ko/examples/controllers/fluentd-daemonset.yaml"
+      ],
+      "rev": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+      "search_seconds": {
+        "ko": 0.04955870803678408
+      }
+    },
+    {
+      "build_seconds": 0.45493470795918256,
+      "paths": [
+        "content/en/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+        "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md"
+      ],
+      "rev": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "search_seconds": {
+        "ja": 0.14582416601479053
+      }
+    },
+    {
+      "build_seconds": 0.42041383404284716,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/id/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "6ecca925b879776792142c796822194ede3722e2",
+      "search_seconds": {
+        "id": 0.00508666702080518
+      }
+    },
+    {
+      "build_seconds": 0.45026362501084805,
+      "paths": [
+        "content/en/docs/tasks/administer-cluster/encrypt-data.md",
+        "content/zh-cn/docs/tasks/administer-cluster/encrypt-data.md"
+      ],
+      "rev": "7059282cdb91f7438f0db8c195c3aa8e109e89a4",
+      "search_seconds": {
+        "zh-cn": 0.010287292010616511
+      }
+    },
+    {
+      "build_seconds": 0.4311168750282377,
+      "paths": [
+        "content/en/docs/tutorials/services/source-ip.md",
+        "content/ko/docs/tutorials/services/source-ip.md"
+      ],
+      "rev": "7094fbb5ab3558dd73d117edbf586db17eac4155",
+      "search_seconds": {
+        "ko": 0.005501000036019832
+      }
+    },
+    {
+      "build_seconds": 0.4474763329490088,
+      "paths": [
+        "content/en/docs/setup/best-practices/node-conformance.md",
+        "content/ja/docs/setup/best-practices/node-conformance.md"
+      ],
+      "rev": "71af97ed70ba90cc71f05e26597cac836f5de1d6",
+      "search_seconds": {
+        "ja": 0.009214959049131721
+      }
+    },
+    {
+      "build_seconds": 0.5013667499879375,
+      "paths": [
+        "content/en/docs/concepts/overview/components.md",
+        "content/en/docs/reference/glossary/cluster.md",
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/en/docs/reference/glossary/kube-scheduler.md",
+        "content/pl/docs/concepts/overview/components.md",
+        "content/pl/docs/reference/glossary/cluster.md",
+        "content/pl/docs/reference/glossary/kube-controller-manager.md",
+        "content/pl/docs/reference/glossary/kube-scheduler.md"
+      ],
+      "rev": "735259f7326e30191cf5826efafe2473b07b771c",
+      "search_seconds": {
+        "pl": 0.038616208999883384
+      }
+    },
+    {
+      "build_seconds": 0.44875562499510124,
+      "paths": [
+        "content/en/docs/concepts/overview/components.md",
+        "content/ja/docs/concepts/overview/components.md"
+      ],
+      "rev": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+      "search_seconds": {
+        "ja": 0.020683082984760404
+      }
+    },
+    {
+      "build_seconds": 0.47337200003676116,
+      "paths": [
+        "content/en/docs/setup/best-practices/cluster-large.md",
+        "content/en/docs/setup/best-practices/node-conformance.md",
+        "content/ko/docs/setup/best-practices/cluster-large.md",
+        "content/ko/docs/setup/best-practices/node-conformance.md"
+      ],
+      "rev": "7ad462732815aa318c954f9993d1686d69524ac9",
+      "search_seconds": {
+        "ko": 0.014319583016913384
+      }
+    },
+    {
+      "build_seconds": 0.4865257500205189,
+      "paths": [
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/zh-cn/docs/reference/glossary/kube-controller-manager.md"
+      ],
+      "rev": "8359e556a8aa799648c605fc18a83afb2c74cfe6",
+      "search_seconds": {
+        "zh-cn": 0.006317874998785555
+      }
+    },
+    {
+      "build_seconds": 0.4543641249765642,
+      "paths": [
+        "content/en/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+        "content/zh-cn/docs/tutorials/kubernetes-basics/explore/explore-intro.html"
+      ],
+      "rev": "8ab89bff256d26fbd3029dbb44f94a753df6812c",
+      "search_seconds": {
+        "zh-cn": 0.006128834036644548
+      }
+    },
+    {
+      "build_seconds": 0.49744841596111655,
+      "paths": [
+        "content/en/docs/tasks/tools/install-kubectl-linux.md",
+        "content/en/docs/tasks/tools/install-kubectl-macos.md",
+        "content/en/docs/tasks/tools/install-kubectl-windows.md",
+        "content/ko/docs/tasks/tools/install-kubectl-linux.md",
+        "content/ko/docs/tasks/tools/install-kubectl-macos.md",
+        "content/ko/docs/tasks/tools/install-kubectl-windows.md"
+      ],
+      "rev": "b181193907a2d463429dab9d6105a9156b7ce74e",
+      "search_seconds": {
+        "ko": 0.011018333025276661
+      }
+    },
+    {
+      "build_seconds": 0.4979823339963332,
+      "paths": [
+        "content/en/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+        "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md"
+      ],
+      "rev": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+      "search_seconds": {
+        "fr": 0.022618375020101666
+      }
+    },
+    {
+      "build_seconds": 0.4522951670223847,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/ja/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+      "search_seconds": {
+        "ja": 0.006502499978523701
+      }
+    },
+    {
+      "build_seconds": 0.5114020829787478,
+      "paths": [
+        "content/de/docs/reference/glossary/kube-apiserver.md",
+        "content/de/docs/reference/glossary/kube-controller-manager.md",
+        "content/de/docs/reference/glossary/kube-scheduler.md",
+        "content/en/docs/reference/glossary/kube-apiserver.md",
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/en/docs/reference/glossary/kube-scheduler.md"
+      ],
+      "rev": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+      "search_seconds": {
+        "de": 0.026452124991919845
+      }
+    },
+    {
+      "build_seconds": 0.4480542080127634,
+      "paths": [
+        "content/en/docs/reference/glossary/kube-apiserver.md",
+        "content/en/docs/reference/glossary/kube-controller-manager.md",
+        "content/en/docs/reference/glossary/kube-scheduler.md",
+        "content/ja/docs/reference/glossary/kube-apiserver.md",
+        "content/ja/docs/reference/glossary/kube-controller-manager.md",
+        "content/ja/docs/reference/glossary/kube-scheduler.md"
+      ],
+      "rev": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "search_seconds": {
+        "ja": 0.026111457962542772
+      }
+    },
+    {
+      "build_seconds": 0.4598781249951571,
+      "paths": [
+        "content/en/docs/concepts/security/overview.md",
+        "content/ko/docs/concepts/security/overview.md"
+      ],
+      "rev": "ccc0444c4d7452e145c4336d021fec2067d95aeb",
+      "search_seconds": {
+        "ko": 0.020186458947136998
+      }
+    },
+    {
+      "build_seconds": 0.46110541600501165,
+      "paths": [
+        "content/en/docs/concepts/architecture/master-node-communication.md",
+        "content/it/docs/concepts/architecture/master-node-communication.md"
+      ],
+      "rev": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+      "search_seconds": {
+        "it": 0.005676332977600396
+      }
+    },
+    {
+      "build_seconds": 0.44852179201552644,
+      "paths": [
+        "content/en/examples/controllers/fluentd-daemonset.yaml",
+        "content/zh-cn/examples/controllers/fluentd-daemonset.yaml"
+      ],
+      "rev": "ed23f394e2e63ddaafa64e1436121e9307444374",
+      "search_seconds": {
+        "zh-cn": 0.011131917010061443
+      }
+    },
+    {
+      "build_seconds": 0.4728735419921577,
+      "paths": [
+        "content/en/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+        "content/en/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+        "content/pl/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+        "content/pl/docs/tutorials/kubernetes-basics/explore/explore-intro.html"
+      ],
+      "rev": "f20afa3bd26b9d4a3d87975ccd8d0fe899dbc929",
+      "search_seconds": {
+        "pl": 0.027399541984777898
+      }
+    },
+    {
+      "build_seconds": 0.45356299995910376,
+      "paths": [
+        "content/en/docs/reference/glossary/kube-apiserver.md",
+        "content/ko/docs/reference/glossary/kube-apiserver.md"
+      ],
+      "rev": "f351718930dc83059879eb40ac30ab7914fbc809",
+      "search_seconds": {
+        "ko": 0.013174124993383884
+      }
+    }
+  ],
+  "seconds": {
+    "build": 16.098331041866913,
+    "finder": 0.6330086259404197
+  },
+  "test2": {
+    "after_sha256": "3fbff30458f9b234664a3a4a1ec6e4d7037234762e83eb60ac86abdb42d29b0a",
+    "byte_identical": true,
+    "differences": [],
+    "documents": 36,
+    "registered_sha256": "3fbff30458f9b234664a3a4a1ec6e4d7037234762e83eb60ac86abdb42d29b0a"
+  }
+}

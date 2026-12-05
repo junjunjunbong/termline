@@ -1,0 +1,7 @@
+id,url,rev,license
+website,https://github.com/kubernetes/website/tree/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,CC BY 4.0
+glossary,https://github.com/kubernetes/website/blob/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f/content/ko/docs/contribute/localization_ko.md,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,CC BY 4.0
+naming,https://github.com/kubernetes/community/blob/66c4e8d5510591da8a44b1c30b4e8aa140607891/sig-architecture/naming/recommendations/001-master-control-plane.md,66c4e8d5510591da8a44b1c30b4e8aa140607891,Apache-2.0
+kep,https://github.com/kubernetes/enhancements/blob/a08f18b475dbb440bbd38ff85f6be89a273fbfe1/keps/sig-cluster-lifecycle/kubeadm/2067-rename-master-label-taint/README.md,a08f18b475dbb440bbd38ff85f6be89a273fbfe1,Apache-2.0
+policy,packs/kubernetes/vocab/rules.csv,,repository source
+guide,data/checks/D/guide_entries.csv,,CC BY 4.0 (upstream wording)
