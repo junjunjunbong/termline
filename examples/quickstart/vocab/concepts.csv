@@ -1,0 +1,5 @@
+id,name,definition,status
+batch,evaluation batch,A set of examples scored together in one evaluation run.,active
+guide,scoring guide,The instructions reviewers follow to assign a score.,active
+reference,reference answer,An accepted answer used to judge each example.,active
+gate,release gate,The quality check that must pass before publication.,active

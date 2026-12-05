@@ -1,42 +1,97 @@
-"""Build a fresh store from immutable Git blobs, then publish it atomically."""
+"""Scan working files or pinned Git blobs, pair translations, and resolve mentions."""
+
+import fnmatch
+import hashlib
 import os
 import re
 import subprocess
-from pathlib import Path
-from tempfile import TemporaryDirectory
+from collections import defaultdict
+from functools import lru_cache
+from pathlib import Path, PurePosixPath
 
-import relate
+from .graph import CORPUS, LABELS, Graph, connect, uid, writer
+from .markdown import align, blocks, occurrences
+from .resolve import FLAGS, Policy, spelling
 
-from .graph import CHANGE, GUIDE, Graph, policy, public, uid
-from .markdown import align, blocks
-from .resolve import NEW, OLD, RULES, classify
-
-MEDIA = set(".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx".split())
+MEDIA = set(
+    ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx .rl".split()
+)
 
 
-def read_tree(repo, rev, langs):
-    if not re.fullmatch(r"[0-9a-f]{40}", rev):
-        raise ValueError("--rev must be a full Git commit SHA")
-    git = ["git", "-C", str(repo)]
-    if subprocess.check_output([*git, "cat-file", "-t", rev]).strip() != b"commit":
-        raise ValueError("--rev must name a commit")
-    roots = ["content/" + lang for lang in langs]
-    tree = subprocess.check_output([*git, "ls-tree", "-rz", rev, "--", *roots, GUIDE])
-    files = {}
-    objects = {}
+@lru_cache(maxsize=8192)
+def matches_glob(path, pattern):
+    if not pattern:
+        return not path
+    segment, *rest = pattern
+    tail = tuple(rest)
+    if segment == "**":
+        return matches_glob(path, tail) or bool(path and matches_glob(path[1:], pattern))
+    return bool(path and fnmatch.fnmatchcase(path[0], segment) and matches_glob(path[1:], tail))
+
+
+def eligible(path, includes):
+    p = PurePosixPath(path)
+    if p.suffix.lower() in MEDIA or any(
+        s == ".env" or s.startswith(".env.") or s == ".git" for s in p.parts
+    ):
+        return False
+    return any(matches_glob(p.parts, PurePosixPath(pat).parts) for pat in includes)
+
+
+def decoded(data):
+    if b"\0" not in data:
+        try:
+            return data.decode()
+        except UnicodeDecodeError:
+            pass
+    return None
+
+
+def files_at(root, config):
+    if not root.is_dir():
+        raise ValueError(f"Corpus root is missing: {root}")
+    include = config.get("include", ["**/*.md"])
+    prefixes = config.get("langs", {})
+
+    def wanted(path):
+        return eligible(path, include) and (
+            not prefixes or any(path.startswith(p.rstrip("/") + "/") for p in prefixes)
+        )
+
+    rev = config.get("rev")
+    if not rev:
+        files = {}
+        for base, dirs, names in os.walk(root):
+            dirs[:] = sorted(
+                d
+                for d in dirs
+                if d not in {".git", ".venv", ".cache", ".hf", ".uv-cache", "__pycache__"}
+                and not (Path(base) / d).is_symlink()
+            )
+            for name in names:
+                path = Path(base) / name
+                key = path.relative_to(root).as_posix()
+                if wanted(key) and path.is_file() and not path.is_symlink():
+                    body = decoded(path.read_bytes())
+                    if body is not None:
+                        files[key] = body
+        return "working-tree", files
+    git = ["git", "-C", str(root)]
+    rev = subprocess.check_output(
+        [*git, "rev-parse", "--verify", "--end-of-options", rev + "^{commit}"], text=True
+    ).strip()
+    tree = subprocess.check_output([*git, "ls-tree", "-rz", rev, "--", *prefixes])
+    blobs = {}
     for entry in tree.split(b"\0"):
-        if not entry:
-            continue
-        header, path = entry.decode().split("\t", 1)
-        mode, kind, oid = header.split()
-        name = Path(path).name
-        if (kind != "blob" or mode == "120000" or Path(path).suffix.lower() in MEDIA
-                or name == ".env" or name.startswith(".env.")):
-            continue
-        files[path] = oid
-        objects[oid] = None
-    # A single batch reads pinned objects even when the working tree has edits.
-    raw = subprocess.check_output([*git, "cat-file", "--batch"], input="".join(oid + "\n" for oid in objects).encode())
+        if entry:
+            header, path = entry.decode().split("\t", 1)
+            mode, kind, oid = header.split()
+            if mode.startswith("100") and kind == "blob" and wanted(path):
+                blobs[path] = oid
+    objects = dict.fromkeys(blobs.values())
+    raw = subprocess.check_output(
+        [*git, "cat-file", "--batch"], input="".join(k + "\n" for k in objects).encode()
+    )
     pos = 0
     for oid in objects:
         end = raw.index(b"\n", pos)
@@ -44,92 +99,230 @@ def read_tree(repo, rev, langs):
         if found.decode() != oid or kind != b"blob":
             raise ValueError("Unexpected response from git cat-file")
         pos = end + 1 + int(size)
-        body = raw[end + 1:pos]
-        if b"\0" not in body:
-            try:
-                objects[oid] = body.decode()
-            except UnicodeDecodeError:
-                pass
+        objects[oid] = decoded(raw[end + 1 : pos])
         pos += 1
-    return {p: objects[o] for p, o in files.items() if objects[o] is not None}
+    return rev, {p: objects[o] for p, o in blobs.items() if objects[o] is not None}
 
 
-def add_mentions(graph, terms, doc, passage, path, lang, block, other, legacy):
-    offset = 0
-    for j, line in enumerate(block.text.split("\n")):
-        for match in OLD.finditer(line):
-            rule = classify(path, block, line, match, other, legacy, line_index=j)
-            mention = uid("m", doc, block.line + j, match.start())
-            graph.node("Mention", mention, surface=match[0], start=offset + match.start(),
-                       end=offset + match.end(), line=block.line + j, col=match.start() + 1)
-            graph.edge("Mention", "IN", "Passage", mention, passage)
-            graph.edge("Mention", "REFERS_TO", "Concept", mention, RULES[rule].concept)
-            graph.edge("Mention", "DECIDED_BY", "Rule", mention, rule)
-            graph.edge("Mention", "FOR_CHANGE", "Change", mention, CHANGE)
-            form_lang = "ko" if match[0] == "마스터" else "en"
-            graph.edge("Mention", "HAS_FORM", "Term", mention, terms[form_lang]["former"])
-            if RULES[rule].action == "rename":
-                graph.edge("Mention", "SUGGESTS", "Term", mention, terms[lang]["current"])
-        offset += len(line) + 1
+class Scanner:
+    def __init__(self, graph, config):
+        self.graph = graph
+        self.config = config
+        self.changes = defaultdict(list)
+        self.terms = defaultdict(list)
+        self.preferred = {}
+        self.patterns = {}
+        for change in graph.nodes["Change"].values():
+            self.changes[change["from_concept"]].append(change["id"])
+        for term in graph.nodes["Term"].values():
+            cid, lang = term["concept_id"], term["lang"]
+            if config.get("mentions") == "changes" and cid not in self.changes:
+                continue
+            self.terms[cid].append(term)
+            if term["status"] == "preferred":
+                self.preferred[cid, lang] = term
+            pattern = spelling(
+                term["text"], lang, plural=config.get("english_plurals", False) and lang == "en"
+            )
+            self.patterns[term["id"]] = pattern
+        self.policies = {cid: Policy(graph.nodes["Rule"].values(), cid) for cid in self.terms}
+
+        def combined(terms):
+            patterns = sorted({self.patterns[t["id"]] for t in terms}, key=lambda s: (-len(s), s))
+            return re.compile("|".join(patterns) or "(?!)", FLAGS)
+
+        self.old = {
+            c: combined(t for t in ts if t["status"] == "deprecated") for c, ts in self.terms.items()
+        }
+        self.new = {
+            c: combined(t for t in ts if t["status"] == "preferred") for c, ts in self.terms.items()
+        }
+        flat = [t for ts in self.terms.values() for t in ts]
+        self.selection = combined(flat)
+        self.forms = defaultdict(list)
+        for t in flat:
+            if config.get("mentions") != "changes" or t["status"] == "deprecated":
+                self.forms[self.patterns[t["id"]]].append(t)
+        patterns = sorted(self.forms, key=lambda s: (-len(s), s))
+        self.match = re.compile("|".join(f"(?P<f{i}>{p})" for i, p in enumerate(patterns)) or "(?!)", FLAGS)
+        self.by_group = {f"f{i}": self.forms[p] for i, p in enumerate(patterns)}
+
+    def mentions(self, doc, passage, path, lang, block, peer):
+        g = self.graph
+        for match, i, line, span in occurrences(block, self.match):
+            forms = self.by_group[match.lastgroup]
+            local = [t for t in forms if t["lang"] == lang]
+            candidates = local or forms
+            used = set()
+            for t in candidates:
+                cid = t["concept_id"]
+                if cid in used:
+                    continue
+                mid = uid("m", doc, block.line + i, span[0])
+                if used:
+                    mid = uid("m", doc, block.line + i, span[0], cid)
+                used.add(cid)
+                rule = self.policies[cid].decide(
+                    path, block, line, span, i, peer=peer, old=self.old[cid], new=self.new[cid]
+                )
+                target = self.preferred.get((cid, lang))
+                if rule["action"] == "rename" and (
+                    not target or len({f["concept_id"] for f in candidates}) > 1
+                ):
+                    rule = g.nodes["Rule"]["builtin/ambiguous"]
+                if rule["action"] == "rename" and t["status"] != "deprecated":
+                    rule = g.nodes["Rule"]["builtin/registered"]
+                g.node(
+                    "Mention",
+                    mid,
+                    surface=match[0],
+                    start=match.start(),
+                    end=match.end(),
+                    line=block.line + i,
+                    col=span[0] + 1,
+                )
+                for rel, label, key in (
+                    ("IN", "Passage", passage),
+                    ("REFERS_TO", "Concept", rule.get("referent_id") or cid),
+                    ("HAS_FORM", "Term", t["id"]),
+                    ("DECIDED_BY", "Rule", rule["id"]),
+                ):
+                    g.edge("Mention", rel, label, mid, key)
+                if t["status"] == "deprecated":
+                    for change in self.changes[cid]:
+                        g.edge("Mention", "FOR_CHANGE", "Change", mid, change)
+                    if rule["action"] == "rename":
+                        g.edge("Mention", "SUGGESTS", "Term", mid, target["id"])
+
+    def scan(self, root, path_prefix):
+        cfg, g = self.config, self.graph
+        rev, files = files_at(root, cfg)
+        source = cfg.get("source_id", uid("source", cfg["root"], rev))
+        if source not in g.nodes["Source"]:
+            g.node("Source", source, url=cfg["root"], rev=rev, license="")
+        pairing = cfg.get("pairing", {})
+        if pairing and pairing.get("rule") != "same-path-after-lang-prefix":
+            raise ValueError("Unsupported translation pairing rule")
+        primary = pairing.get("source_lang")
+        prefixes = sorted(cfg.get("langs", {}).items(), key=lambda item: -len(item[0]))
+        groups = defaultdict(dict)
+        for path in sorted(files):
+            lang, suffix = cfg.get("lang", "en"), path
+            for prefix, mapped in prefixes:
+                if path.startswith(prefix.rstrip("/") + "/"):
+                    lang, suffix = mapped, path[len(prefix.rstrip("/")) + 1 :]
+                    break
+            key = suffix if primary else path
+            if lang in groups[key]:
+                raise ValueError(f"Duplicate translation for {lang}/{key}")
+            groups[key][lang] = path
+        for paths in groups.values():
+            sparse = cfg.get("mentions") == "changes"
+            if sparse and not any(self.selection.search(files[p]) for p in paths.values()):
+                continue
+            docs = {lang: blocks(p, files[p]) for lang, p in paths.items()}
+            pairs = {
+                lang: align(seq, docs[primary])
+                for lang, seq in docs.items()
+                if primary in docs and lang != primary
+            }
+            keep = {
+                l: {i for i, b in enumerate(seq) if not sparse or self.selection.search(b.text)}
+                for l, seq in docs.items()
+            }
+            # Propagate via the source first, then to every available translation.
+            for lang, links in pairs.items():
+                keep[primary].update(j for i, j, _, _ in links if i in keep[lang])
+            for lang, links in pairs.items():
+                keep[lang].update(i for i, j, _, _ in links if j in keep[primary])
+            passages = {}
+            for lang, seq in docs.items():
+                path = path_prefix + paths[lang]
+                doc = uid("d", rev, path)
+                if doc in g.nodes["Document"]:
+                    raise ValueError(f"Corpus definitions overlap at {path}")
+                links = pairs.get(lang, [])
+                peers = {i: docs[primary][j] for i, j, _, _ in links}
+                g.node(
+                    "Document",
+                    doc,
+                    path=path,
+                    lang=lang,
+                    rev=rev,
+                    blocks=len(seq),
+                    aligned=len(links),
+                    paired=bool(primary in docs and len(docs) > 1),
+                    digest=hashlib.sha256(files[paths[lang]].encode()).hexdigest(),
+                )
+                g.edge("Document", "FROM", "Source", doc, source)
+                for i in sorted(keep[lang]):
+                    b = seq[i]
+                    pid = uid("p", doc, b.line)
+                    passages[lang, i] = pid
+                    g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang)
+                    g.edge("Passage", "IN", "Document", pid, doc)
+                    self.mentions(doc, pid, path, lang, b, peers.get(i))
+            for lang, links in pairs.items():
+                for i, j, method, basis in links:
+                    if (lang, i) in passages:
+                        g.edge(
+                            "Passage",
+                            "TRANSLATION_OF",
+                            "Passage",
+                            passages[lang, i],
+                            passages[primary, j],
+                            method=method,
+                            basis=basis,
+                        )
+        return rev
 
 
-def corpus(repo, rev, langs):
-    files = read_tree(repo, rev, langs)
-    graph = Graph()
-    if GUIDE not in files:
-        raise ValueError("Missing Korean glossary at the requested revision")
-    terms = policy(graph, rev, files[GUIDE])
-    selected = {path.split("/", 2)[2] for path, body in files.items()
-                if path.split("/")[1] in langs and (OLD.search(body) or NEW.search(body))}
-    for suffix in sorted(selected):
-        docs = {}
-        for lang in langs:
-            path = f"content/{lang}/{suffix}"
-            if path in files:
-                docs[lang] = blocks(path, files[path])
-        pairs = align(docs["ko"], docs["en"]) if set(docs) == {"ko", "en"} else []
-        english_peer = {k: e for k, e, _, _ in pairs}
-        selected_blocks = {lang: {i for i, b in enumerate(seq) if OLD.search(b.text) or NEW.search(b.text)}
-                           for lang, seq in docs.items()}
-        for k, e, _, _ in pairs:
-            if k in selected_blocks["ko"] or e in selected_blocks["en"]:
-                selected_blocks["ko"].add(k)
-                selected_blocks["en"].add(e)
-        passage_ids = {}
-        for lang, seq in docs.items():
-            path = f"content/{lang}/{suffix}"
-            doc = uid("d", rev, path)
-            graph.node("Document", doc, path=public(path), lang=lang, rev=rev, blocks=len(seq),
-                       aligned=len(pairs), paired=len(docs) == 2)
-            graph.edge("Document", "FROM", "Source", doc, "website")
-            legacy = path.endswith("/glossary/master.md") and "Legacy term" in files[path]
-            for i in sorted(selected_blocks[lang]):
-                b = seq[i]
-                passage = uid("p", doc, b.line)
-                passage_ids[lang, i] = passage
-                graph.node("Passage", passage, line=b.line, kind=b.kind, text=public(b.text), lang=lang)
-                graph.edge("Passage", "IN", "Document", passage, doc)
-                other = docs["en"][english_peer[i]] if lang == "ko" and i in english_peer else None
-                add_mentions(graph, terms, doc, passage, path, lang, b, other, legacy)
-        for k, e, method, basis in pairs:
-            if ("ko", k) in passage_ids:
-                graph.edge("Passage", "TRANSLATION_OF", "Passage", passage_ids["ko", k],
-                           passage_ids["en", e], method=method, basis=public(basis))
-    return graph
-
-
-def ingest(repo, rev, langs, store):
-    if not langs or len(set(langs)) != len(langs) or set(langs) - {"en", "ko"}:
-        raise ValueError("--langs accepts en, ko, or en,ko")
-    if store.suffix != ".rl":
-        raise ValueError("--store must have the .rl extension")
-    graph = corpus(repo, rev, langs)
-    store.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(dir=store.parent) as scratch:
-        target = Path(scratch) / "graph.rl"
-        db = relate.connect(str(target))
-        try:
-            graph.write(db)
-        finally:
-            db.close()
-        os.replace(target, store)
+def scan(project):
+    with writer(project.store):
+        with connect(project.store) as db:
+            graph = Graph.read(db, set(LABELS) - CORPUS)
+        graph.node(
+            "Rule",
+            "builtin/ambiguous",
+            kind="fallback",
+            action="review",
+            order=-2,
+            pattern="",
+            concept_id="",
+            source_id="",
+            rationale="Check the sense or missing translation.",
+        )
+        graph.node(
+            "Rule",
+            "builtin/registered",
+            kind="fallback",
+            action="keep",
+            order=-2,
+            pattern="",
+            concept_id="",
+            source_id="",
+            rationale="Registered vocabulary occurrence.",
+        )
+        configs = project.config.get("corpus", [])
+        revisions = []
+        for cfg in configs:
+            root = project.root / cfg["root"]
+            prefix = ""
+            if len(configs) > 1:
+                directory = root.resolve()
+                base = project.root.resolve()
+                mount = (
+                    directory.relative_to(base).as_posix()
+                    if directory.is_relative_to(base)
+                    else directory.name
+                )
+                prefix = mount + "/" if mount != "." else ""
+            revisions.append(Scanner(graph, cfg).scan(root, prefix))
+        for c in graph.nodes["Change"].values():
+            c["rev"] = ", ".join(dict.fromkeys(revisions))
+        graph.publish(project.store)
+    return {
+        "documents": len(graph.nodes["Document"]),
+        "passages": len(graph.nodes["Passage"]),
+        "mentions": len(graph.nodes["Mention"]),
+    }

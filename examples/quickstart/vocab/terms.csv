@@ -1,0 +1,15 @@
+concept_id,lang,text,status,note,source_id
+batch,en,evaluation batch,preferred,,handbook
+batch,en,test batch,deprecated,Former team name.,handbook
+batch,en,eval batch,allowed,,handbook
+batch,ko,평가 묶음,preferred,,handbook
+batch,ko,시험 묶음,deprecated,,handbook
+guide,en,scoring guide,preferred,,handbook
+guide,en,score guide,allowed,,handbook
+guide,ko,채점 지침,preferred,,handbook
+guide,ko,채점 안내,allowed,,handbook
+reference,en,reference answer,preferred,,handbook
+reference,en,truth blob,forbidden,,handbook
+reference,ko,기준 답안,preferred,,handbook
+gate,en,release gate,preferred,,handbook
+gate,ko,배포 기준,preferred,,handbook

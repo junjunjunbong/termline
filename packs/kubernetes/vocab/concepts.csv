@@ -1,0 +1,273 @@
+id,name,definition,status
+c-0aa42334492a7dd32daa,access,,active
+c-30b8be688464d5d2fb7a,Active,,active
+c-e24ae497884a7bae83eb,active job,,active
+c-f044235efaffcf032d8f,addons,,active
+c-9d6428f0cb258eb5de00,admission controller,,active
+c-d1a20a30711dc17839d8,age,,active
+c-c91f7c9e4ba5e1da21a1,allocation,,active
+c-c83e49cb76b9ba938ad1,alphanumeric,,active
+c-63086282f3ca17372154,annotation,,active
+c-05b38b396d5a5b50515a,APIService,,active
+c-5c9aafeee3bff61c5040,app,,active
+c-c5ee5aea272d86af0ed2,appendix,,active
+c-0903c3bcd57a6cb0b232,application,,active
+c-21ba6ff40553f8bb12b1,Args,,active
+c-14e3dfed6bb4c03e1070,array,,active
+c-f63216abd9d6bb477fd3,autoscaler,,active
+c-788f9f0949ee469612a5,availability zone,,active
+c-93940d23b5d6b4105c9e,bare pod,,active
+c-38281b1685d142ec589c,beta,,active
+c-3d8ceb99f12877ccfc59,Binding,,active
+c-b187c677335e62d4c19d,boilerplate,,active
+c-4f4f6d4da975e11fc2fc,boot,,active
+c-91bd07708595556b0afd,bootstrap,,active
+c-4db083699c5d49002cd7,build,,active
+c-59587acda2d616e4a8e9,cache,,active
+c-13ad90bde6baa52ae31b,Calico,,active
+c-bc18723fd44b32a810d2,canary,,active
+c-ffab7c88a89d278080b5,cascading,,active
+c-daf2e6d234d3c4587f59,CertificateSigningRequest,,active
+c-2baa09d1b31fa8f31813,character set,,active
+c-c2404b825fd523417700,charts,,active
+c-34058b6f259ccfee3db3,checkpoint,,active
+c-d4b246746a58bbaefc2c,Cilium,,active
+c-ff404a9b3657ca442690,CLI,,active
+c-fdc240bf5039efa388f5,cluster,,active
+c-b3ba40cab2b44ba0fbe2,ClusterRole,,active
+c-b5d07bcbcbeff4094e45,ClusterRoleBinding,,active
+c-0c2bf3ddadce6ec1ff59,command line tool,,active
+c-90f730c984ae7a5c1ff5,component,,active
+c-83cc33577dff26adbe1f,ComponentStatus,,active
+c-9e63ceeb40cfebd10f81,ConfigMap,,active
+c-a211584e4835cdbe030e,configuration,,active
+c-201d84610449e820fd43,connection,,active
+c-b7546026372d910e77f6,containerized,,active
+c-6d9dfe8e821234878337,context,,active
+c-0ae5e2884b57cccdc1f5,controller,,active
+c-69f3b13100f8b9324eef,ControllerRevision,,active
+c-9b60a6a90f6ac0aac39f,cron job,,active
+c-44a7996a22ec8ff62ed6,CronJob,,active
+c-fd1ccd2f81291111fefc,CSIDriver,,active
+c-96bc6c5956ddb1bc4130,CSINode,,active
+c-4d8399b49a295535093c,custom metrics,,active
+c-6acedda3424aafdf7bd5,custom resource,,active
+c-77fc520ec544a7bad246,CustomResourceDefinition,,active
+c-eb6980c295c49320d950,daemon,,active
+c-c200818d921c5049c020,DaemonSet,,active
+c-894e44f50877d6292335,dashboard,,active
+c-931b61d97e50af5885bb,data plane,,active
+c-81d9fa20626a20266646,Deployment,,active
+c-8e4bf6e23d6fd909d0d5,deprecated,,active
+c-febed897026a1ba1fc5c,descriptor,,active
+c-ac181abac116745ae1b4,desired number of pods,,active
+c-d68831fa29a1ca862384,desired state,,active
+c-7d7dc727c1aafe1237b4,disruption,,active
+c-22629bf608b94cc4dc3a,distros,,active
+c-72a5c5acd67c95815058,Docker,,active
+c-4b0cd370066804dc522f,Dockerfile,,active
+c-bbd42b25fbe12b3803f5,Docker Swarm,,active
+c-c8c8d8d057a917a5d54f,downward API,,active
+c-88d494a1570b0cfcf74c,draining,,active
+c-6916ffec2a58fc5ab24e,egress,,active
+c-e1ebf2f860b6f36bacda,endpoint,,active
+c-e38f27fd4a4288570638,EndpointSlice,,active
+c-26c654facdf6f20ec037,Endpoints,,active
+c-8b0f97247a7ebcef75b6,entry point,,active
+c-95de62c1b0f38ee5dc61,Event,,active
+c-149e585a345c5f1d3828,evict,,active
+c-b9d22d26e7373f88d477,eviction,,active
+c-59e645a6aa7a1d59c155,exec,,active
+c-5fe329bcede4dc314df7,expose,,active
+c-81eec032623f76213ca1,extension,,active
+c-eea38408a65c1166bfe2,Failed,,active
+c-657cbb2cb89859e49db5,federation,,active
+c-e7775cedc441ec1cf421,field,,active
+c-373f0ca0e7806fe8bca7,finalizer,,active
+c-7c1744096f66b63278ec,Flannel,,active
+c-2d9177b27bf1593bbd2e,form,,active
+c-bc2b5b04d08250800473,Google Compute Engine,,active
+c-e53b1ba1c53153e36045,hash,,active
+c-28ba1d2bda950bf8a00d,headless,,active
+c-6d30ce722c390c602bc3,health check,,active
+c-f314156a296a311863c4,Heapster,,active
+c-80ff851563d2f28314c2,heartbeat,,active
+c-3c343056b737111fb75e,Homebrew,,active
+c-b6349019a318c6247d6d,hook,,active
+c-a47f23a1d96ec55b1055,Horizontal Pod Autoscaler,,active
+c-374e434ef745fd229622,hosted zone,,active
+c-6fda470a525407fa9f1b,hostname,,active
+c-98447fbe1ffa48ecb2e3,huge page,,active
+c-80c77bf0d35f7cc53b0a,hypervisor,,active
+c-146879c6d322331e56df,idempotent,,active
+c-ac284230d89768a2a40f,image,,active
+c-5a12d94d565a54918062,image pull secrets,,active
+c-350b8243019dbac1a1b8,Ingress,,active
+c-68c5d992b45549013e89,IngressClass,,active
+c-8b957995b4bd73112bf2,init container,,active
+c-ac988853b56f2574f2eb,instance group,,active
+c-b6bfc8d9c07f0954b013,introspection,,active
+c-49dc42b9084f60aa1b79,Istio,,active
+c-f08b77fbf1c2d114c3e6,Job,,active
+c-f5b167f00c06d42aaa4f,kube-proxy,,active
+c-44a80534e00c4267509d,Kubelet,,active
+c-ab4eb1e0647f4efd1bd9,Kubernetes,,active
+c-8e7f2c92d2c20644dce9,Kube-router,,active
+c-c241eb6217bd644d5715,label,,active
+c-eff4ac0a962f24e22f13,Lease,,active
+c-cd5656488f938a25e88a,lifecycle,,active
+c-33ba1d3bbb7ddde2d307,LimitRange,,active
+c-4ebdcc8b0ab17270b4fc,limit,,active
+c-169b03fdf4a8a3f4eba9,Linux,,active
+c-2609a02a627fc046e5d4,load,,active
+c-1cf4e89a17a3c09faa03,LocalSubjectAccessReview,,active
+c-eed5b814d7e37759037c,log,,active
+c-5069243bee37dec1064d,loopback,,active
+c-eb645ca7a73d4c587539,Lost,,active
+c-bc47c7819b029fc82255,machine,,active
+c-cc88dc69e90c6d7d7642,manifest,,active
+c-6870a889fffc195ec7d9,metadata,,active
+c-f48b4b6e7b223254f593,metric,,active
+c-03ec1f1096ccdfbd5e19,masquerading,,active
+c-13ecc210f13460fa7c7f,Minikube,,active
+c-7f17eb4c108f894e46e0,mirror pod,,active
+c-280f9188e65eb194bf06,monitoring,,active
+c-33e2026bf561c20845bc,multihomed,,active
+c-5e16bd1e463a185cae13,MutatingWebhookConfiguration,,active
+c-6e4e4a30398247d203c2,naked pod,,active
+c-04793ad4de0693fa9c23,Namespace,,active
+c-0516da735606488f13fd,netfilter,,active
+c-f655f674a0e6e5b198b3,NetworkPolicy,,active
+c-2740a0ef50a28ff21746,Node,,active
+c-db30c4d279074e89b36f,node lease,,active
+c-322b5a3ae0aec2612cea,object,,active
+c-1267faa12dd1e5eae260,observability,,active
+c-f5b5f416c3185cc903b1,operator,,active
+c-9f1840ecdb2ea74b642a,orchestrate,,active
+c-adbaaa104f05e1161421,output,,active
+c-f29b91c27e5560d0d337,parameter,,active
+c-886511e176f16441f7a9,patch,,active
+c-a5e92976d01cb7b0d4a3,payload,,active
+c-e9b17ac3380fdc6ebea9,Pending,,active
+c-d59b3f83c475dcbc8e31,PersistentVolume,,active
+c-8a5b4e0d1fa4e828c17a,PersistentVolumeClaim,,active
+c-ce254ea201864b661ff4,pipeline,,active
+c-82c4a66945f468724a45,placeholder pod,,active
+c-3fd6db78af7488de91f2,Pod,,active
+c-f166e0924b06788e127e,pod preset,,active
+c-aa22131931022ed42d94,PodAntiAffinity,,active
+c-88525cc71af316e0426e,PodDisruptionBudget,,active
+c-a7793c779665c6c1194f,PodSecurityPolicy,,active
+c-7ae1080df4efd43dc2e9,PodTemplate,,active
+c-97fcea3d65e82ebca0bf,postfix,,active
+c-a663b46a9bfb81c9a156,prefix,,active
+c-7c047695943db2b8f9c1,PriorityClass,,active
+c-b262f4fa9ecf5724aaae,privileged,,active
+c-7b21e2eb1b9ec027b6d9,probe,,active
+c-6bce64ef6421173c2130,Prometheus,,active
+c-7482c9239e294a679d21,proxy,,active
+c-f9c613b1a93fef8e3efc,proof of concept,,active
+c-75e50fa2e7c96896d875,pull request,,active
+c-348a71bc8ec09294faf2,pull secret credentials,,active
+c-385a5c13ea00e05b8f55,QoS class,,active
+c-4410e916ceb88ca8b6b8,quota,,active
+c-78756221f94b9def0b32,readiness gate,,active
+c-b816f67abe7b784f9e5d,readiness probe,,active
+c-6c055e665c72790841df,Ready,,active
+c-427ae0b4793dd545112f,reclaim policy,,active
+c-0105d7c5627699832c9e,redirect,,active
+c-e02dc28da91150c7157e,redirection,,active
+c-1bc1c19a792accca4f1d,registry,,active
+c-869fe7da543b8fc20869,release,,active
+c-51460d44c827d6760592,ReplicaSet,,active
+c-75696999b0ea7e04268d,replicas,,active
+c-0c6a864177ce7e008aae,ReplicationController,,active
+c-97a8b7a3792cabd0ea7d,repository,,active
+c-862b20b578f84051cf54,request,,active
+c-faad4d0bcda64c7940b4,resource,,active
+c-eec7580750a9e71af7e2,ResourceQuota,,active
+c-6a200ff93e556f1c4377,return,,active
+c-c9f8e8bc19f0c3d932d6,revision,,active
+c-f5ea030e4434e86925b7,Role,,active
+c-22835db83770bb6d1427,RoleBinding,,active
+c-9d6833f5ea82237fa15d,rollback,,active
+c-3a2080b3a03207be9ac8,rolling update,,active
+c-b34d34abb0beb3ee3315,rollout,,active
+c-66cbd41321c737ba143c,Romana,,active
+c-798051e45381d566ecb4,Running,,active
+c-3eedee824add79cd9464,runtime,,active
+c-7f4401f75d0077bbb14a,RuntimeClass,,active
+c-a67e4745213f5b36b637,scale,,active
+c-ac6b567411dae979e8de,Secret,,active
+c-85166a71ef9cc50ed841,segment,,active
+c-b78acdb1e821e375ea80,selector,,active
+c-a262213206b3e33a6750,self-healing,,active
+c-94b25c6a2a203eda6de4,SelfSubjectAccessReview,,active
+c-8795e864260a2af05f9b,SelfSubjectRulesReview,,active
+c-6e3a37549d72647c3174,Service,,active
+c-317122366bc7e7b37a4d,ServiceAccount,,active
+c-4f5910c15b290f7f1ffe,service discovery,,active
+c-621e84092d681d967f2f,service mesh,,active
+c-669dafa3309977c99a25,session,,active
+c-b5c5a8cc26c003952ff8,session affinity,,active
+c-204e8d28422d9e4545f5,setting,,active
+c-2846d6cc7ad78f34869a,shell,,active
+c-bccdbd79eb91a0162336,sidecar,,active
+c-b047f0c54065551234d7,sign in,,active
+c-382f2630fa42918c5748,sign out,,active
+c-acf1313fb224709d3771,skew,,active
+c-7e44f9037d8b8075a212,snippet,,active
+c-cba9f2939e0a0999cf23,spec,,active
+c-52f6db013520a6f365c4,specification,,active
+c-c474967cd33d6ea08f8b,StatefulSet,,active
+c-571cd0cbbdbb5d132abd,stateless,,active
+c-6df4b145cd5b33830c96,static pod,,active
+c-86443d86c22d2ca29dc3,StorageClass,,active
+c-aa698274fd341948cdbf,SubjectAccessReview,,active
+c-c18ac40fa41557c25ac2,sub-object,,active
+c-d01cf053f39a0db2550b,support,,active
+c-76063463af0dbda90b3b,surge,,active
+c-dff0cfb88a2b04b1e528,system,,active
+c-7fd6cd1f6d22e8f7a605,taint,,active
+c-c965596965d201c991be,task,,active
+c-4a8e67adbc519e500cb7,telepresence,,active
+c-8c5377c131ff0c65ddc7,Terminated,,active
+c-f7028f3bfa96c5afc926,TokenReview,,active
+c-8d9765f30013519a7f5a,tolerations,,active
+c-6be55963323727dae23f,topology spread constraints,,active
+c-4d6423fd58a6e3320d7f,tools,,active
+c-045465bb683ea680c674,traffic,,active
+c-f328cf8a8c096a65f3f8,type,,active
+c-e414a856ab48a9695711,Ubuntu,,active
+c-c53e8f8d384c408da260,use case,,active
+c-43a8bdfecf6851886f2c,userspace,,active
+c-e419e938c17e0fe5375d,utilization,,active
+c-0f2c64e046d9d52477fc,ValidatingWebhookConfiguration,,active
+c-8560eff7642c40d10432,verbosity,,active
+c-eaca6a6535cbc3df504f,virtualization,,active
+c-c309e4d14a2cf600ede8,volume,,active
+c-c00293845b2e35475ae7,VolumeAttachment,,active
+c-bd2cfced7d55cafe0561,Waiting,,active
+c-bb31ff193cfce111c715,walkthrough,,active
+c-86af3c8a90e91a6f1963,Weave-net,,active
+c-a61cf1fd8df1dff16d8f,Windows,,active
+c-e679afbc25c72ea0575d,worker,,active
+c-9423d274539bbaa119f4,workload,,active
+c-2f28e5d4a946f087023e,YAML,,active
+role,Kubernetes control plane,"Cluster control functions, including references to the nodes hosting them.",active
+link,Link destination,"A URL or path literal, often containing a Git ref.",active
+branch,Git branch,The named branch in a version control operation.,active
+key,API literal,"A label, annotation, selector, group or other API value.",active
+node-key,node-role.kubernetes.io/master,The legacy kubeadm node-role label and taint key.,active
+group,system:masters,The Kubernetes authorization group.,active
+master-flag,--master option,A binary's option for addressing the server.,active
+flag,Command-line option,An option name or an explicit reference to that option.,active
+identifier,Technical identifier,"A variable, lookup key, resource or host name.",active
+literal,Code literal,"A verbatim program, manifest, log or inline code sample.",active
+app,Application controller or primary,"The application's own controller, database primary or service role.",active
+election,Elected leader,The holder of a lease or elected application role.,active
+education,Academic usage,"A degree, class or related educational term.",active
+crypto,Master key,A key used to protect or manage other keys.,active
+repository,Source repository,The primary repository containing source or manifests.,active
+record,Recorded wording,"A quoted statement, dated meeting record or release entry.",active
+unknown,Unresolved sense,The available evidence does not identify a referent.,active

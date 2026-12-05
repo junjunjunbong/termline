@@ -1,17 +1,21 @@
+"""CLI for project authors, writers, and reviewers."""
+
 import argparse
-import csv
+import importlib
 import json
+import re
+import subprocess
 import sys
-from contextlib import closing
+from collections import Counter
 from pathlib import Path
-from subprocess import CalledProcessError
-from urllib.parse import unquote
 
 import relate
 
-from .graph import CHANGE
-from .ingest import ingest
-from .query import ACTIONS, development, evidence, plan, stats
+from . import api
+from .graph import connect
+from .ingest import eligible, scan
+from .project import Project, build, import_table, init
+from .query import ACTIONS, stats
 
 
 def json_text(value):
@@ -27,6 +31,8 @@ def print_plan(result, fmt):
         print("]}")
         return
     print(f"# {result['change'].replace('=', ' → ')}\n\nRevision `{result['rev']}`\n")
+    if result.get("path_format") == "document-id":
+        print("Document headings use store IDs. The why command shows each source path.\n")
     print("| Language | Rename | Keep | Review | Unrelated |\n|---|---:|---:|---:|---:|")
     for lang, counts in result["counts"].items():
         print("|", lang, "|", " | ".join(str(counts[a]) for a in ACTIONS), "|")
@@ -37,8 +43,16 @@ def print_plan(result, fmt):
             print(f"\n### `{path}`\n")
             print("| Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |")
             print("|---|---|---|---|---|---|---|")
-        print(f"| {r['line']}:{r['col']} | {r['surface']} | {r['action']} | {r['concept']} | "
-              f"{r['rule']} | {r['replacement'] or '—'} | `{r['id']}` |")
+        cells = [
+            f"{r['line']}:{r['col']}",
+            r["surface"],
+            r["action"],
+            r["concept"],
+            r["rule"],
+            r["replacement"] or "—",
+            f"`{r['id']}`",
+        ]
+        print("| " + " | ".join("<br>".join(c.splitlines()).replace("|", r"\|") for c in cells) + " |")
 
 
 def print_evidence(result):
@@ -60,54 +74,223 @@ def print_evidence(result):
         print(f"{':'.join(e['from'])} -[{e['rel']}{extra}]-> {':'.join(e['to'])}")
     for n in result["nodes"]:
         props = {k: v for k, v in n.items() if k not in ("label", "id")}
-        if n["label"] == "Passage":
-            props["text"] = unquote(props["text"])
         print(f"\n{n['label']}:{n['id']}  {json_text(props)}")
 
 
+def changed_draft(store, project, base, lang):
+    root = Path(project).resolve()
+    git = ["git", "-C", str(root)]
+    commit = subprocess.check_output(
+        [*git, "rev-parse", "--verify", "--end-of-options", base + "^{tree}"], text=True
+    ).strip()
+    paths = (
+        subprocess.check_output(
+            [*git, "diff", "--name-only", "--relative", "-z", "--diff-filter=AMR", commit, "--", "."]
+        )
+        .decode()
+        .split("\0")
+    )
+    findings = []
+    for path in filter(None, paths):
+        file = root / path
+        if not file.is_file() or file.is_symlink() or not eligible(path, ["**/*"]):
+            continue
+        delta = subprocess.check_output(
+            [*git, "diff", "--no-ext-diff", "--no-textconv", "--unified=0", commit, "--", path], text=True
+        )
+        lines = set()
+        for start, count in re.findall(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@", delta, re.M):
+            lines.update(range(int(start), int(start) + int(count or 1)))
+        try:
+            text = file.read_bytes().decode()
+        except UnicodeDecodeError:
+            continue
+        if "\0" in text:
+            continue
+        for f in api.check(store, text, lang, path)["findings"]:
+            first = text.count("\n", 0, f["start"]) + 1
+            last = text.count("\n", 0, f["end"]) + 1
+            if any(i in lines for i in range(first, last + 1)):
+                findings.append({**f, "path": path, "line": first})
+    return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}
+
+
+def render(result, fmt, cmd):
+    if cmd == "plan":
+        print_plan(result, fmt)
+    elif fmt == "json":
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif cmd == "why":
+        print_evidence(result)
+    elif cmd == "apply":
+        for p in result["patches"]:
+            print(p["diff"], end="")
+        print("Review:", ", ".join(result["review"]) or "none")
+    elif cmd == "check":
+        if not result["findings"]:
+            print("No findings.")
+        for f in result["findings"]:
+            print(f"- {f['kind']} [{f['start']},{f['end']}): {f['surface']} — {f['message']}")
+    elif cmd == "lookup":
+        for m in result["matches"]:
+            print(
+                f"- {m['concept']} ({m['query_status']}, {m['score']:.3f}) — "
+                + ", ".join(f"{l}: {t}" for l, t in m["use"].items())
+            )
+            if m["definition"]:
+                print("  " + m["definition"])
+            if m["keep_forms"]:
+                print("  Keep: " + ", ".join(m["keep_forms"]))
+    elif cmd == "propose":
+        print(result["status"], result["proposal_id"], result["message"])
+        for s in result["similar"]:
+            print(f"- {s['preferred']} ({s['concept_id']}, {s['score']:.3f})")
+    else:
+        for k, v in result.items():
+            print(f"- {k}: {json_text(v) if isinstance(v, dict) else v}")
+
+
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in ("mcp", "install-agent"):
+        name = "termline." + {"mcp": "mcp_server", "install-agent": "install"}[argv[0]]
+        try:
+            module = importlib.import_module(name)
+        except ModuleNotFoundError as exc:
+            if exc.name != name:
+                raise
+            print(
+                f"termline: {argv[0]} needs {name}, which is missing from this installation.",
+                file=sys.stderr,
+            )
+            return 2
+        return module.main(argv[1:])
+
     parser = argparse.ArgumentParser(prog="termline")
     sub = parser.add_subparsers(dest="cmd", required=True)
-    build = sub.add_parser("ingest", help="build a store from immutable Git objects")
-    build.add_argument("--repo", required=True, type=Path)
-    build.add_argument("--rev", required=True)
-    build.add_argument("--langs", default="en,ko")
-    show = sub.add_parser("plan", help="list resolved mentions")
-    show.add_argument("--change", required=True)
-    show.add_argument("--lang", choices=("en", "ko"))
-    show.add_argument("--format", choices=("md", "json"), default="md")
-    why = sub.add_parser("why", help="follow one mention's evidence edges")
-    why.add_argument("mention_id")
-    why.add_argument("--format", choices=("text", "json"), default="text")
-    report = sub.add_parser("stats", help="inspect graph size and alignment coverage")
-    report.add_argument("--audit", type=Path, help="optional development positions CSV")
-    for p in (build, show, why, report):
-        p.add_argument("--store", type=Path, required=True)
+    parsers = {
+        name: sub.add_parser(name)
+        for name in (
+            "init",
+            "import",
+            "build",
+            "scan",
+            "plan",
+            "why",
+            "apply",
+            "lookup",
+            "check",
+            "propose",
+            "approve",
+            "export",
+            "stats",
+            "mcp",
+            "install-agent",
+        )
+    }
+    for p in parsers.values():
+        p.add_argument("--project", default=".", type=Path)
+        p.add_argument("--store", type=Path)
+        p.add_argument("--format", choices=("md", "json"), default="md")
+    imp = parsers["import"]
+    imp.add_argument("kind", choices=("markdown-table", "csv-dictionary"))
+    imp.add_argument("file", type=Path)
+    imp.add_argument("--columns")
+    imp.add_argument("--from-col")
+    imp.add_argument("--to-col")
+    imp.add_argument("--from-lang", default="en")
+    imp.add_argument("--lang")
+    imp.add_argument("--source-id")
+    for name in ("plan", "apply"):
+        parsers[name].add_argument("--change", required=True)
+        parsers[name].add_argument("--lang")
+    parsers["plan"].add_argument(
+        "--document-ids",
+        action="store_true",
+        help="use stable document IDs as path references in a shareable report",
+    )
+    parsers["why"].add_argument("mention_id")
+    parsers["apply"].add_argument("--root", type=Path)
+    parsers["apply"].add_argument("--write", action="store_true")
+    for name in ("lookup", "propose"):
+        parsers[name].add_argument("phrase", nargs="?")
+        parsers[name].add_argument("--text")
+        parsers[name].add_argument("--lang", required=name == "propose")
+    parsers["propose"].add_argument("--definition", required=True)
+    parsers["propose"].add_argument("--proposed-by", required=True)
+    parsers["approve"].add_argument("proposal_id")
+    parsers["approve"].add_argument("--concept-id")
+    parsers["check"].add_argument("file", nargs="?")
+    parsers["check"].add_argument("--diff", metavar="BASE")
+    parsers["check"].add_argument("--lang", required=True)
+    parsers["export"].add_argument("--out", type=Path)
     args = parser.parse_args(argv)
+    cmd = args.cmd
     try:
-        if args.cmd == "ingest":
-            ingest(args.repo, args.rev, args.langs.split(","), args.store)
-            print(args.store)
-            return 0
-        if not args.store.is_file():
-            raise ValueError(f"Store file does not exist: {args.store}")
-        with closing(relate.connect(str(args.store), read_only=True)) as db:
-            if args.cmd == "plan":
-                print_plan(plan(db, args.change, args.lang), args.format)
-            elif args.cmd == "why":
-                result = evidence(db, args.mention_id)
-                if args.format == "json":
-                    print(json.dumps(result, ensure_ascii=False, indent=2))
+        if cmd == "init":
+            result = init(args.project, args.store)
+        elif cmd in ("build", "scan", "import"):
+            project = Project(args.project, args.store)
+            if cmd == "import":
+                if args.kind == "markdown-table":
+                    if not args.columns:
+                        raise ValueError("markdown-table requires --columns 'column=lang,column=lang'")
+                    columns = dict(pair.strip().split("=", 1) for pair in args.columns.split(","))
                 else:
-                    print_evidence(result)
+                    if not all((args.from_col, args.to_col, args.lang)):
+                        raise ValueError("csv-dictionary requires --from-col, --to-col and --lang")
+                    columns = {args.from_col: args.from_lang, args.to_col: args.lang}
+                result = import_table(project, args.file, columns, args.kind, args.source_id)
             else:
-                result = stats(db)
-                result["store_bytes"] = args.store.stat().st_size
-                if args.audit:
-                    kinds = {r["id"]: r["kind"] for r in db.execute("MATCH (r:Rule) RETURN r.id AS id, r.kind AS kind")}
-                    with args.audit.open(encoding="utf-8", newline="") as f:
-                        result["development"] = development(plan(db, CHANGE)["mentions"], csv.DictReader(f), kinds)
-                print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (ValueError, OSError, CalledProcessError, relate.Error) as exc:
+                result = (build if cmd == "build" else scan)(project)
+        else:
+            store = args.store or Project(args.project).store
+            if cmd == "plan":
+                result = api.plan(store, args.change, args.lang)
+                if args.document_ids:
+                    with connect(store) as db:
+                        ids = {
+                            r["path"]: r["id"]
+                            for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.id AS id")
+                        }
+                    result["path_format"] = "document-id"
+                    for m in result["mentions"]:
+                        m["path"] = ids[m["path"]]
+            elif cmd == "why":
+                result = api.why(store, args.mention_id)
+            elif cmd in ("lookup", "propose"):
+                phrase = args.text or args.phrase
+                if not phrase:
+                    raise ValueError(f"{cmd} requires a phrase")
+                result = (
+                    api.lookup(store, phrase, args.lang)
+                    if cmd == "lookup"
+                    else api.propose(store, phrase, args.definition, args.lang, args.proposed_by)
+                )
+            elif cmd == "approve":
+                result = api.approve(store, args.proposal_id, args.concept_id)
+            elif cmd == "check":
+                if bool(args.diff) == bool(args.file):
+                    raise ValueError("check requires either a file, - for stdin, or --diff BASE")
+                if args.diff:
+                    result = changed_draft(store, args.project, args.diff, args.lang)
+                else:
+                    text = sys.stdin.read() if args.file == "-" else Path(args.file).read_bytes().decode()
+                    result = api.check(store, text, args.lang, None if args.file == "-" else args.file)
+            elif cmd == "apply":
+                root = args.root
+                if root is None:
+                    project = Project(args.project) if (args.project / "termline.toml").exists() else None
+                    corpora = project.config.get("corpus", []) if project else []
+                    root = args.project / corpora[0]["root"] if len(corpora) == 1 else args.project
+                result = api.apply(store, args.change, root, args.lang, args.write)
+            elif cmd == "export":
+                path = args.out or Path("web/data") / (Path(store).stem + ".json.gz")
+                result = api.export(store, path)
+            else:
+                with connect(store) as db:
+                    result = {**stats(db), "store_bytes": Path(store).stat().st_size}
+        render(result, args.format, cmd)
+    except (ValueError, OSError, subprocess.CalledProcessError, re.error, relate.Error) as exc:
         parser.exit(2, f"termline: {exc}\n")
     return 0

@@ -1,0 +1,14 @@
+store = "quickstart.rl"
+vocab = "vocab"
+
+[[corpus]]
+root = "docs"
+include = ["**/*.md"]
+
+[corpus.langs]
+"en/" = "en"
+"ko/" = "ko"
+
+[corpus.pairing]
+source_lang = "en"
+rule = "same-path-after-lang-prefix"

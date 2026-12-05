@@ -1,6 +1,6 @@
 """Source-preserving blocks and conservative monotone bilingual alignment."""
 import re
-from bisect import bisect_left
+from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import PurePosixPath
@@ -23,6 +23,7 @@ class Block:
 
 def blocks(path, body):
     lines = body.splitlines()
+    raw_lines = body.splitlines(keepends=True)
     document = PurePosixPath(path).suffix.lower() in MARKUP
     result = []
     i = 0
@@ -61,8 +62,22 @@ def blocks(path, body):
                         or any(p.search(lines[i]) for p in (FENCE, HEADING, ITEM, TABLE, REFERENCE))):
                     break
                 i += 1
-        result.append(Block(start + 1, kind, "\n".join(lines[start:i])))
+        result.append(Block(start + 1, kind, "".join(raw_lines[start:i-1]) + lines[i-1]))
     return result
+
+
+def occurrences(block, matcher):
+    """Yield a match, line index and enclosing line(s), preserving hard-wrapped terms."""
+    lines = block.text.splitlines(keepends=True)
+    starts, pos = [], 0
+    for line in lines:
+        starts.append(pos)
+        pos += len(line)
+    for m in matcher.finditer(block.text):
+        i = bisect_right(starts, m.start()) - 1
+        j = bisect_right(starts, m.end() - 1) - 1
+        end = starts[j] + len(lines[j].splitlines()[0])
+        yield m, i, block.text[starts[i]:end], (m.start()-starts[i], m.end()-starts[i])
 
 
 CUE = re.compile(
@@ -83,7 +98,7 @@ def cues(block):
 
 
 def monotone(pairs):
-    """Longest increasing subsequence of the English positions."""
+    """Longest increasing subsequence of the source positions."""
     ends, indices, parents = [], [], []
     for i, (_, en) in enumerate(pairs):
         j = bisect_left(ends, en)
@@ -101,8 +116,8 @@ def monotone(pairs):
     return chain[::-1]
 
 
-def align(ko, en):
-    """Return (KO index, EN index, method, evidence) in document order."""
+def align(translation, source):
+    """Return (translation index, source index, method, evidence) in document order."""
     def index(seq):
         found = defaultdict(list)
         for i, block in enumerate(seq):
@@ -110,7 +125,7 @@ def align(ko, en):
                 found[block.kind, cue].append(i)
         return found
 
-    ki, ei = index(ko), index(en)
+    ki, ei = index(translation), index(source)
     votes = defaultdict(list)
     for key, positions in ki.items():
         targets = ei.get(key, [])
@@ -135,12 +150,12 @@ def align(ko, en):
     anchors = monotone(pairs)
     result = []
     prev_k = prev_e = -1
-    for k, e in [*anchors, (len(ko), len(en))]:
-        left, right = ko[prev_k + 1:k], en[prev_e + 1:e]
+    for k, e in [*anchors, (len(translation), len(source))]:
+        left, right = translation[prev_k + 1:k], source[prev_e + 1:e]
         if [b.kind for b in left] == [b.kind for b in right]:
             result.extend((prev_k + 1 + n, prev_e + 1 + n, "block order",
                            f"position {n + 1} of {len(left)} matching block kinds") for n in range(len(left)))
-        if k < len(ko):
+        if k < len(translation):
             cue = min(votes[k, e])
             basis = "identical block text" if cue.startswith("text:") else cue
             result.append((k, e, "shared anchor", basis))

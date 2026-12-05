@@ -1,1 +1,1 @@
-"""Resolve and explain terminology changes in Kubernetes documentation."""
+"""A shared terminology graph for writers and their documents."""

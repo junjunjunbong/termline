@@ -1,0 +1,3 @@
+id,action,kind,pattern,concept_id,rationale,source_id
+fixture,keep,literal,test batch archive,batch,External fixture names are stable.,handbook
+owner-review,review,prose,pilot test batch,batch,The pilot owner must confirm the scope.,handbook

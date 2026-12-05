@@ -5,12 +5,18 @@ build-backend = "hatchling.build"
 [project]
 name = "termline"
 version = "0.1.0"
-description = "Resolve terminology changes against a bilingual Relate graph"
+description = "One vocabulary for your agents and your docs, in a Relate graph"
 requires-python = ">=3.10"
 dependencies = ["relate-db==1.4.0"]
 
+[project.optional-dependencies]
+agent = ["mcp>=1.23,<2", "tomli>=2; python_version < '3.11'"]
+
 [project.scripts]
 termline = "termline.cli:main"
+
+[tool.hatch.build.targets.wheel.force-include]
+"skills/termline/SKILL.md" = "termline/_agent_skill.md"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

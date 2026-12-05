@@ -1,0 +1,515 @@
+concept_id,lang,text,status,note,source_id
+c-0aa42334492a7dd32daa,en,access,preferred,line 294,glossary
+c-0aa42334492a7dd32daa,ko,접근,preferred,line 294,glossary
+c-30b8be688464d5d2fb7a,en,Active,preferred,line 295,glossary
+c-30b8be688464d5d2fb7a,ko,Active,preferred,line 295,glossary
+c-e24ae497884a7bae83eb,en,active job,preferred,line 296,glossary
+c-e24ae497884a7bae83eb,ko,액티브 잡,preferred,line 296,glossary
+c-f044235efaffcf032d8f,en,addons,preferred,line 297,glossary
+c-f044235efaffcf032d8f,ko,애드온,preferred,line 297,glossary
+c-9d6428f0cb258eb5de00,en,admission controller,preferred,line 298,glossary
+c-9d6428f0cb258eb5de00,ko,어드미션 컨트롤러,preferred,line 298,glossary
+c-d1a20a30711dc17839d8,en,age,preferred,line 299,glossary
+c-d1a20a30711dc17839d8,ko,기간,preferred,line 299,glossary
+c-c91f7c9e4ba5e1da21a1,en,allocation,preferred,line 300,glossary
+c-c91f7c9e4ba5e1da21a1,ko,할당량,preferred,line 300,glossary
+c-c83e49cb76b9ba938ad1,en,alphanumeric,preferred,line 301,glossary
+c-c83e49cb76b9ba938ad1,ko,영숫자,preferred,line 301,glossary
+c-63086282f3ca17372154,en,annotation,preferred,line 302,glossary
+c-63086282f3ca17372154,ko,어노테이션,preferred,line 302,glossary
+c-05b38b396d5a5b50515a,en,APIService,preferred,line 303,glossary
+c-05b38b396d5a5b50515a,ko,API서비스(APIService),preferred,line 303,glossary
+c-5c9aafeee3bff61c5040,en,app,preferred,line 304,glossary
+c-5c9aafeee3bff61c5040,ko,앱,preferred,line 304,glossary
+c-c5ee5aea272d86af0ed2,en,appendix,preferred,line 305,glossary
+c-c5ee5aea272d86af0ed2,ko,부록,preferred,line 305,glossary
+c-0903c3bcd57a6cb0b232,en,application,preferred,line 306,glossary
+c-0903c3bcd57a6cb0b232,ko,애플리케이션,preferred,line 306,glossary
+c-21ba6ff40553f8bb12b1,en,Args,preferred,line 307,glossary
+c-21ba6ff40553f8bb12b1,ko,Args,preferred,line 307,glossary
+c-14e3dfed6bb4c03e1070,en,array,preferred,line 308,glossary
+c-14e3dfed6bb4c03e1070,ko,배열,preferred,line 308,glossary
+c-f63216abd9d6bb477fd3,en,autoscaler,preferred,line 309,glossary
+c-f63216abd9d6bb477fd3,ko,오토스케일러,preferred,line 309,glossary
+c-788f9f0949ee469612a5,en,availability zone,preferred,line 310,glossary
+c-788f9f0949ee469612a5,ko,가용성 영역(availability zone),preferred,line 310,glossary
+c-93940d23b5d6b4105c9e,en,bare pod,preferred,line 311,glossary
+c-93940d23b5d6b4105c9e,ko,베어(bare) 파드,preferred,line 311,glossary
+c-38281b1685d142ec589c,en,beta,preferred,line 312,glossary
+c-38281b1685d142ec589c,ko,베타,preferred,line 312,glossary
+c-3d8ceb99f12877ccfc59,en,Binding,preferred,line 313,glossary
+c-3d8ceb99f12877ccfc59,ko,바인딩(Binding),preferred,line 313,glossary
+c-b187c677335e62d4c19d,en,boilerplate,preferred,line 314,glossary
+c-b187c677335e62d4c19d,ko,상용구,preferred,line 314,glossary
+c-4f4f6d4da975e11fc2fc,en,boot,preferred,line 315,glossary
+c-4f4f6d4da975e11fc2fc,ko,부트,preferred,line 315,glossary
+c-91bd07708595556b0afd,en,bootstrap,preferred,line 316,glossary
+c-91bd07708595556b0afd,ko,부트스트랩,preferred,line 316,glossary
+c-4db083699c5d49002cd7,en,build,preferred,line 317,glossary
+c-4db083699c5d49002cd7,ko,빌드,preferred,line 317,glossary
+c-59587acda2d616e4a8e9,en,cache,preferred,line 318,glossary
+c-59587acda2d616e4a8e9,ko,캐시,preferred,line 318,glossary
+c-13ad90bde6baa52ae31b,en,Calico,preferred,line 319,glossary
+c-13ad90bde6baa52ae31b,ko,캘리코(Calico),preferred,line 319,glossary
+c-bc18723fd44b32a810d2,en,canary,preferred,line 320,glossary
+c-bc18723fd44b32a810d2,ko,카나리(canary),preferred,line 320,glossary
+c-ffab7c88a89d278080b5,en,cascading,preferred,line 321,glossary
+c-ffab7c88a89d278080b5,ko,캐스케이딩(cascading),preferred,line 321,glossary
+c-daf2e6d234d3c4587f59,en,CertificateSigningRequest,preferred,line 322,glossary
+c-daf2e6d234d3c4587f59,ko,CertificateSigningRequest,preferred,line 322,glossary
+c-2baa09d1b31fa8f31813,en,character set,preferred,line 323,glossary
+c-2baa09d1b31fa8f31813,ko,캐릭터 셋,preferred,line 323,glossary
+c-c2404b825fd523417700,en,charts,preferred,line 324,glossary
+c-c2404b825fd523417700,ko,차트,preferred,line 324,glossary
+c-34058b6f259ccfee3db3,en,checkpoint,preferred,line 325,glossary
+c-34058b6f259ccfee3db3,ko,체크포인트,preferred,line 325,glossary
+c-d4b246746a58bbaefc2c,en,Cilium,preferred,line 326,glossary
+c-d4b246746a58bbaefc2c,ko,실리움(Cilium),preferred,line 326,glossary
+c-ff404a9b3657ca442690,en,CLI,preferred,line 327,glossary
+c-ff404a9b3657ca442690,ko,CLI,preferred,line 327,glossary
+c-fdc240bf5039efa388f5,en,cluster,preferred,line 328,glossary
+c-fdc240bf5039efa388f5,ko,클러스터,preferred,line 328,glossary
+c-b3ba40cab2b44ba0fbe2,en,ClusterRole,preferred,line 329,glossary
+c-b3ba40cab2b44ba0fbe2,ko,클러스터롤(ClusterRole),preferred,line 329,glossary
+c-b5d07bcbcbeff4094e45,en,ClusterRoleBinding,preferred,line 330,glossary
+c-b5d07bcbcbeff4094e45,ko,클러스터롤바인딩(ClusterRoleBinding),preferred,line 330,glossary
+c-0c2bf3ddadce6ec1ff59,en,command line tool,preferred,line 331,glossary
+c-0c2bf3ddadce6ec1ff59,ko,커맨드라인 툴,preferred,line 331,glossary
+c-90f730c984ae7a5c1ff5,en,component,preferred,line 332,glossary
+c-90f730c984ae7a5c1ff5,ko,컴포넌트,preferred,line 332,glossary
+c-83cc33577dff26adbe1f,en,ComponentStatus,preferred,line 333,glossary
+c-83cc33577dff26adbe1f,ko,컴포넌트스테이터스(ComponentStatus),preferred,line 333,glossary
+c-9e63ceeb40cfebd10f81,en,ConfigMap,preferred,line 334,glossary
+c-9e63ceeb40cfebd10f81,ko,컨피그맵(ConfigMap),preferred,line 334,glossary
+c-a211584e4835cdbe030e,en,configuration,preferred,line 335,glossary
+c-a211584e4835cdbe030e,ko,"구성, 설정",preferred,line 335,glossary
+c-201d84610449e820fd43,en,connection,preferred,line 336,glossary
+c-201d84610449e820fd43,ko,연결,preferred,line 336,glossary
+c-b7546026372d910e77f6,en,containerized,preferred,line 337,glossary
+c-b7546026372d910e77f6,ko,컨테이너화 된,preferred,line 337,glossary
+c-6d9dfe8e821234878337,en,context,preferred,line 338,glossary
+c-6d9dfe8e821234878337,ko,컨텍스트,preferred,line 338,glossary
+role,en,control plane,preferred,line 339,glossary
+role,ko,컨트롤 플레인,preferred,line 339,glossary
+c-0ae5e2884b57cccdc1f5,en,controller,preferred,line 340,glossary
+c-0ae5e2884b57cccdc1f5,ko,컨트롤러,preferred,line 340,glossary
+c-69f3b13100f8b9324eef,en,ControllerRevision,preferred,line 341,glossary
+c-69f3b13100f8b9324eef,ko,컨트롤러리비전(ControllerRevision),preferred,line 341,glossary
+c-9b60a6a90f6ac0aac39f,en,cron job,preferred,line 342,glossary
+c-9b60a6a90f6ac0aac39f,ko,크론 잡,preferred,line 342,glossary
+c-44a7996a22ec8ff62ed6,en,CronJob,preferred,line 343,glossary
+c-44a7996a22ec8ff62ed6,ko,크론잡(CronJob),preferred,line 343,glossary
+c-fd1ccd2f81291111fefc,en,CSIDriver,preferred,line 344,glossary
+c-fd1ccd2f81291111fefc,ko,CSI드라이버(CSIDriver),preferred,line 344,glossary
+c-96bc6c5956ddb1bc4130,en,CSINode,preferred,line 345,glossary
+c-96bc6c5956ddb1bc4130,ko,CSI노드(CSINode),preferred,line 345,glossary
+c-4d8399b49a295535093c,en,custom metrics,preferred,line 346,glossary
+c-4d8399b49a295535093c,ko,사용자 정의 메트릭,preferred,line 346,glossary
+c-6acedda3424aafdf7bd5,en,custom resource,preferred,line 347,glossary
+c-6acedda3424aafdf7bd5,ko,사용자 정의 리소스,preferred,line 347,glossary
+c-77fc520ec544a7bad246,en,CustomResourceDefinition,preferred,line 348,glossary
+c-77fc520ec544a7bad246,ko,커스텀리소스데피니션(CustomResourceDefinition),preferred,line 348,glossary
+c-eb6980c295c49320d950,en,daemon,preferred,line 349,glossary
+c-eb6980c295c49320d950,ko,데몬,preferred,line 349,glossary
+c-c200818d921c5049c020,en,DaemonSet,preferred,line 350,glossary
+c-c200818d921c5049c020,ko,데몬셋(DaemonSet),preferred,line 350,glossary
+c-894e44f50877d6292335,en,dashboard,preferred,line 351,glossary
+c-894e44f50877d6292335,ko,대시보드,preferred,line 351,glossary
+c-931b61d97e50af5885bb,en,data plane,preferred,line 352,glossary
+c-931b61d97e50af5885bb,ko,데이터 플레인,preferred,line 352,glossary
+c-81d9fa20626a20266646,en,Deployment,preferred,line 353,glossary
+c-81d9fa20626a20266646,ko,디플로이먼트(Deployment),preferred,line 353,glossary
+c-8e4bf6e23d6fd909d0d5,en,deprecated,preferred,line 354,glossary
+c-8e4bf6e23d6fd909d0d5,ko,사용 중단(deprecated),preferred,line 354,glossary
+c-febed897026a1ba1fc5c,en,descriptor,preferred,line 355,glossary
+c-febed897026a1ba1fc5c,ko,"디스크립터, 식별자",preferred,line 355,glossary
+c-ac181abac116745ae1b4,en,desired number of pods,preferred,line 356,glossary
+c-ac181abac116745ae1b4,ko,의도한 파드의 수,preferred,line 356,glossary
+c-d68831fa29a1ca862384,en,desired state,preferred,line 357,glossary
+c-d68831fa29a1ca862384,ko,의도한 상태,preferred,line 357,glossary
+c-7d7dc727c1aafe1237b4,en,disruption,preferred,line 358,glossary
+c-7d7dc727c1aafe1237b4,ko,중단(disruption),preferred,line 358,glossary
+c-22629bf608b94cc4dc3a,en,distros,preferred,line 359,glossary
+c-22629bf608b94cc4dc3a,ko,배포판,preferred,line 359,glossary
+c-72a5c5acd67c95815058,en,Docker,preferred,line 360,glossary
+c-72a5c5acd67c95815058,ko,도커,preferred,line 360,glossary
+c-4b0cd370066804dc522f,en,Dockerfile,preferred,line 361,glossary
+c-4b0cd370066804dc522f,ko,Dockerfile,preferred,line 361,glossary
+c-bbd42b25fbe12b3803f5,en,Docker Swarm,preferred,line 362,glossary
+c-bbd42b25fbe12b3803f5,ko,Docker Swarm,preferred,line 362,glossary
+c-c8c8d8d057a917a5d54f,en,downward API,preferred,line 363,glossary
+c-c8c8d8d057a917a5d54f,ko,다운워드(Downward) API,preferred,line 363,glossary
+c-88d494a1570b0cfcf74c,en,draining,preferred,line 364,glossary
+c-88d494a1570b0cfcf74c,ko,드레이닝(draining),preferred,line 364,glossary
+c-6916ffec2a58fc5ab24e,en,egress,preferred,line 365,glossary
+c-6916ffec2a58fc5ab24e,ko,"이그레스, 송신(egress)",preferred,line 365,glossary
+c-e1ebf2f860b6f36bacda,en,endpoint,preferred,line 366,glossary
+c-e1ebf2f860b6f36bacda,ko,엔드포인트,preferred,line 366,glossary
+c-e38f27fd4a4288570638,en,EndpointSlice,preferred,line 367,glossary
+c-e38f27fd4a4288570638,ko,엔드포인트슬라이스(EndpointSlice),preferred,line 367,glossary
+c-26c654facdf6f20ec037,en,Endpoints,preferred,line 368,glossary
+c-26c654facdf6f20ec037,ko,엔드포인트(Endpoints),preferred,line 368,glossary
+c-8b0f97247a7ebcef75b6,en,entry point,preferred,line 369,glossary
+c-8b0f97247a7ebcef75b6,ko,진입점,preferred,line 369,glossary
+c-95de62c1b0f38ee5dc61,en,Event,preferred,line 370,glossary
+c-95de62c1b0f38ee5dc61,ko,이벤트(Event),preferred,line 370,glossary
+c-149e585a345c5f1d3828,en,evict,preferred,line 371,glossary
+c-149e585a345c5f1d3828,ko,축출하다,preferred,line 371,glossary
+c-b9d22d26e7373f88d477,en,eviction,preferred,line 372,glossary
+c-b9d22d26e7373f88d477,ko,축출,preferred,line 372,glossary
+c-59e645a6aa7a1d59c155,en,exec,preferred,line 373,glossary
+c-59e645a6aa7a1d59c155,ko,exec,preferred,line 373,glossary
+c-5fe329bcede4dc314df7,en,expose,preferred,line 374,glossary
+c-5fe329bcede4dc314df7,ko,노출시키다,preferred,line 374,glossary
+c-81eec032623f76213ca1,en,extension,preferred,line 375,glossary
+c-81eec032623f76213ca1,ko,익스텐션(extension),preferred,line 375,glossary
+c-eea38408a65c1166bfe2,en,Failed,preferred,line 376,glossary
+c-eea38408a65c1166bfe2,ko,Failed,preferred,line 376,glossary
+c-657cbb2cb89859e49db5,en,federation,preferred,line 377,glossary
+c-657cbb2cb89859e49db5,ko,페더레이션,preferred,line 377,glossary
+c-e7775cedc441ec1cf421,en,field,preferred,line 378,glossary
+c-e7775cedc441ec1cf421,ko,필드,preferred,line 378,glossary
+c-373f0ca0e7806fe8bca7,en,finalizer,preferred,line 379,glossary
+c-373f0ca0e7806fe8bca7,ko,파이널라이저(finalizer),preferred,line 379,glossary
+c-7c1744096f66b63278ec,en,Flannel,preferred,line 380,glossary
+c-7c1744096f66b63278ec,ko,플란넬(Flannel),preferred,line 380,glossary
+c-2d9177b27bf1593bbd2e,en,form,preferred,line 381,glossary
+c-2d9177b27bf1593bbd2e,ko,형식,preferred,line 381,glossary
+c-bc2b5b04d08250800473,en,Google Compute Engine,preferred,line 382,glossary
+c-bc2b5b04d08250800473,ko,Google Compute Engine,preferred,line 382,glossary
+c-e53b1ba1c53153e36045,en,hash,preferred,line 383,glossary
+c-e53b1ba1c53153e36045,ko,해시,preferred,line 383,glossary
+c-28ba1d2bda950bf8a00d,en,headless,preferred,line 384,glossary
+c-28ba1d2bda950bf8a00d,ko,헤드리스,preferred,line 384,glossary
+c-6d30ce722c390c602bc3,en,health check,preferred,line 385,glossary
+c-6d30ce722c390c602bc3,ko,헬스 체크,preferred,line 385,glossary
+c-f314156a296a311863c4,en,Heapster,preferred,line 386,glossary
+c-f314156a296a311863c4,ko,힙스터(Heapster),preferred,line 386,glossary
+c-80ff851563d2f28314c2,en,heartbeat,preferred,line 387,glossary
+c-80ff851563d2f28314c2,ko,하트비트,preferred,line 387,glossary
+c-3c343056b737111fb75e,en,Homebrew,preferred,line 388,glossary
+c-3c343056b737111fb75e,ko,Homebrew,preferred,line 388,glossary
+c-b6349019a318c6247d6d,en,hook,preferred,line 389,glossary
+c-b6349019a318c6247d6d,ko,훅(hook),preferred,line 389,glossary
+c-a47f23a1d96ec55b1055,en,Horizontal Pod Autoscaler,preferred,line 390,glossary
+c-a47f23a1d96ec55b1055,ko,Horizontal Pod Autoscaler,preferred,line 390,glossary
+c-374e434ef745fd229622,en,hosted zone,preferred,line 391,glossary
+c-374e434ef745fd229622,ko,호스팅 영역,preferred,line 391,glossary
+c-6fda470a525407fa9f1b,en,hostname,preferred,line 392,glossary
+c-6fda470a525407fa9f1b,ko,호스트네임,preferred,line 392,glossary
+c-98447fbe1ffa48ecb2e3,en,huge page,preferred,line 393,glossary
+c-98447fbe1ffa48ecb2e3,ko,huge page,preferred,line 393,glossary
+c-80c77bf0d35f7cc53b0a,en,hypervisor,preferred,line 394,glossary
+c-80c77bf0d35f7cc53b0a,ko,하이퍼바이저,preferred,line 394,glossary
+c-146879c6d322331e56df,en,idempotent,preferred,line 395,glossary
+c-146879c6d322331e56df,ko,멱등성,preferred,line 395,glossary
+c-ac284230d89768a2a40f,en,image,preferred,line 396,glossary
+c-ac284230d89768a2a40f,ko,이미지,preferred,line 396,glossary
+c-5a12d94d565a54918062,en,image pull secrets,preferred,line 397,glossary
+c-5a12d94d565a54918062,ko,이미지 풀(Pull) 시크릿,preferred,line 397,glossary
+c-350b8243019dbac1a1b8,en,Ingress,preferred,line 398,glossary
+c-350b8243019dbac1a1b8,ko,인그레스(Ingress),preferred,line 398,glossary
+c-68c5d992b45549013e89,en,IngressClass,preferred,line 399,glossary
+c-68c5d992b45549013e89,ko,인그레스클래스(IngressClass),preferred,line 399,glossary
+c-8b957995b4bd73112bf2,en,init container,preferred,line 400,glossary
+c-8b957995b4bd73112bf2,ko,초기화 컨테이너,preferred,line 400,glossary
+c-ac988853b56f2574f2eb,en,instance group,preferred,line 401,glossary
+c-ac988853b56f2574f2eb,ko,인스턴스 그룹,preferred,line 401,glossary
+c-b6bfc8d9c07f0954b013,en,introspection,preferred,line 402,glossary
+c-b6bfc8d9c07f0954b013,ko,인트로스펙션(introspection),preferred,line 402,glossary
+c-49dc42b9084f60aa1b79,en,Istio,preferred,line 403,glossary
+c-49dc42b9084f60aa1b79,ko,이스티오(Istio),preferred,line 403,glossary
+c-f08b77fbf1c2d114c3e6,en,Job,preferred,line 404,glossary
+c-f08b77fbf1c2d114c3e6,ko,잡(Job),preferred,line 404,glossary
+c-f5b167f00c06d42aaa4f,en,kube-proxy,preferred,line 405,glossary
+c-f5b167f00c06d42aaa4f,ko,kube-proxy,preferred,line 405,glossary
+c-44a80534e00c4267509d,en,Kubelet,preferred,line 406,glossary
+c-44a80534e00c4267509d,ko,Kubelet,preferred,line 406,glossary
+c-ab4eb1e0647f4efd1bd9,en,Kubernetes,preferred,line 407,glossary
+c-ab4eb1e0647f4efd1bd9,ko,쿠버네티스,preferred,line 407,glossary
+c-8e7f2c92d2c20644dce9,en,Kube-router,preferred,line 408,glossary
+c-8e7f2c92d2c20644dce9,ko,Kube-router,preferred,line 408,glossary
+c-c241eb6217bd644d5715,en,label,preferred,line 409,glossary
+c-c241eb6217bd644d5715,ko,레이블,preferred,line 409,glossary
+c-eff4ac0a962f24e22f13,en,Lease,preferred,line 410,glossary
+c-eff4ac0a962f24e22f13,ko,리스(Lease),preferred,line 410,glossary
+c-cd5656488f938a25e88a,en,lifecycle,preferred,line 411,glossary
+c-cd5656488f938a25e88a,ko,라이프사이클,preferred,line 411,glossary
+c-33ba1d3bbb7ddde2d307,en,LimitRange,preferred,line 412,glossary
+c-33ba1d3bbb7ddde2d307,ko,리밋레인지(LimitRange),preferred,line 412,glossary
+c-4ebdcc8b0ab17270b4fc,en,limit,preferred,line 413,glossary
+c-4ebdcc8b0ab17270b4fc,ko,한도(limit),preferred,line 413,glossary
+c-169b03fdf4a8a3f4eba9,en,Linux,preferred,line 414,glossary
+c-169b03fdf4a8a3f4eba9,ko,리눅스,preferred,line 414,glossary
+c-2609a02a627fc046e5d4,en,load,preferred,line 415,glossary
+c-2609a02a627fc046e5d4,ko,부하,preferred,line 415,glossary
+c-1cf4e89a17a3c09faa03,en,LocalSubjectAccessReview,preferred,line 416,glossary
+c-1cf4e89a17a3c09faa03,ko,로컬서브젝트액세스리뷰(LocalSubjectAccessReview),preferred,line 416,glossary
+c-eed5b814d7e37759037c,en,log,preferred,line 417,glossary
+c-eed5b814d7e37759037c,ko,로그,preferred,line 417,glossary
+c-5069243bee37dec1064d,en,loopback,preferred,line 418,glossary
+c-5069243bee37dec1064d,ko,루프백(loopback),preferred,line 418,glossary
+c-eb645ca7a73d4c587539,en,Lost,preferred,line 419,glossary
+c-eb645ca7a73d4c587539,ko,Lost,preferred,line 419,glossary
+c-bc47c7819b029fc82255,en,machine,preferred,line 420,glossary
+c-bc47c7819b029fc82255,ko,머신,preferred,line 420,glossary
+c-cc88dc69e90c6d7d7642,en,manifest,preferred,line 421,glossary
+c-cc88dc69e90c6d7d7642,ko,매니페스트,preferred,line 421,glossary
+role,en,master,deprecated,line 422,glossary
+role,ko,마스터,deprecated,line 422,glossary
+c-6870a889fffc195ec7d9,en,metadata,preferred,line 423,glossary
+c-6870a889fffc195ec7d9,ko,메타데이터,preferred,line 423,glossary
+c-f48b4b6e7b223254f593,en,metric,preferred,line 424,glossary
+c-f48b4b6e7b223254f593,ko,메트릭,preferred,line 424,glossary
+c-03ec1f1096ccdfbd5e19,en,masquerading,preferred,line 425,glossary
+c-03ec1f1096ccdfbd5e19,ko,마스커레이딩,preferred,line 425,glossary
+c-13ecc210f13460fa7c7f,en,Minikube,preferred,line 426,glossary
+c-13ecc210f13460fa7c7f,ko,Minikube,preferred,line 426,glossary
+c-7f17eb4c108f894e46e0,en,mirror pod,preferred,line 427,glossary
+c-7f17eb4c108f894e46e0,ko,미러 파드(mirror pod),preferred,line 427,glossary
+c-280f9188e65eb194bf06,en,monitoring,preferred,line 428,glossary
+c-280f9188e65eb194bf06,ko,모니터링,preferred,line 428,glossary
+c-33e2026bf561c20845bc,en,multihomed,preferred,line 429,glossary
+c-33e2026bf561c20845bc,ko,멀티홈드(multihomed),preferred,line 429,glossary
+c-5e16bd1e463a185cae13,en,MutatingWebhookConfiguration,preferred,line 430,glossary
+c-5e16bd1e463a185cae13,ko,MutatingWebhookConfiguration,preferred,line 430,glossary
+c-6e4e4a30398247d203c2,en,naked pod,preferred,line 431,glossary
+c-6e4e4a30398247d203c2,ko,네이키드(naked) 파드,preferred,line 431,glossary
+c-04793ad4de0693fa9c23,en,Namespace,preferred,line 432,glossary
+c-04793ad4de0693fa9c23,ko,네임스페이스(Namespace),preferred,line 432,glossary
+c-0516da735606488f13fd,en,netfilter,preferred,line 433,glossary
+c-0516da735606488f13fd,ko,넷필터(netfilter),preferred,line 433,glossary
+c-f655f674a0e6e5b198b3,en,NetworkPolicy,preferred,line 434,glossary
+c-f655f674a0e6e5b198b3,ko,네트워크폴리시(NetworkPolicy),preferred,line 434,glossary
+c-2740a0ef50a28ff21746,en,Node,preferred,line 435,glossary
+c-2740a0ef50a28ff21746,ko,노드(Node),preferred,line 435,glossary
+c-db30c4d279074e89b36f,en,node lease,preferred,line 436,glossary
+c-db30c4d279074e89b36f,ko,노드 리스(lease),preferred,line 436,glossary
+c-322b5a3ae0aec2612cea,en,object,preferred,line 437,glossary
+c-322b5a3ae0aec2612cea,ko,오브젝트,preferred,line 437,glossary
+c-1267faa12dd1e5eae260,en,observability,preferred,line 438,glossary
+c-1267faa12dd1e5eae260,ko,옵저버빌리티(observability),preferred,line 438,glossary
+c-f5b5f416c3185cc903b1,en,operator,preferred,line 439,glossary
+c-f5b5f416c3185cc903b1,ko,오퍼레이터,preferred,line 439,glossary
+c-9f1840ecdb2ea74b642a,en,orchestrate,preferred,line 440,glossary
+c-9f1840ecdb2ea74b642a,ko,오케스트레이션하다,preferred,line 440,glossary
+c-adbaaa104f05e1161421,en,output,preferred,line 441,glossary
+c-adbaaa104f05e1161421,ko,출력,preferred,line 441,glossary
+c-f29b91c27e5560d0d337,en,parameter,preferred,line 442,glossary
+c-f29b91c27e5560d0d337,ko,파라미터,preferred,line 442,glossary
+c-886511e176f16441f7a9,en,patch,preferred,line 443,glossary
+c-886511e176f16441f7a9,ko,패치,preferred,line 443,glossary
+c-a5e92976d01cb7b0d4a3,en,payload,preferred,line 444,glossary
+c-a5e92976d01cb7b0d4a3,ko,페이로드(payload),preferred,line 444,glossary
+c-e9b17ac3380fdc6ebea9,en,Pending,preferred,line 445,glossary
+c-e9b17ac3380fdc6ebea9,ko,Pending,preferred,line 445,glossary
+c-d59b3f83c475dcbc8e31,en,PersistentVolume,preferred,line 446,glossary
+c-d59b3f83c475dcbc8e31,ko,퍼시스턴트볼륨(PersistentVolume),preferred,line 446,glossary
+c-8a5b4e0d1fa4e828c17a,en,PersistentVolumeClaim,preferred,line 447,glossary
+c-8a5b4e0d1fa4e828c17a,ko,퍼시스턴트볼륨클레임(PersistentVolumeClaim),preferred,line 447,glossary
+c-ce254ea201864b661ff4,en,pipeline,preferred,line 448,glossary
+c-ce254ea201864b661ff4,ko,파이프라인,preferred,line 448,glossary
+c-82c4a66945f468724a45,en,placeholder pod,preferred,line 449,glossary
+c-82c4a66945f468724a45,ko,플레이스홀더(placeholder) 파드,preferred,line 449,glossary
+c-3fd6db78af7488de91f2,en,Pod,preferred,line 450,glossary
+c-3fd6db78af7488de91f2,ko,파드,preferred,line 450,glossary
+c-f166e0924b06788e127e,en,pod preset,preferred,line 451,glossary
+c-f166e0924b06788e127e,ko,파드 프리셋,preferred,line 451,glossary
+c-aa22131931022ed42d94,en,PodAntiAffinity,preferred,line 452,glossary
+c-aa22131931022ed42d94,ko,파드안티어피니티(PodAntiAffinity),preferred,line 452,glossary
+c-88525cc71af316e0426e,en,PodDisruptionBudget,preferred,line 453,glossary
+c-88525cc71af316e0426e,ko,PodDisruptionBudget,preferred,line 453,glossary
+c-a7793c779665c6c1194f,en,PodSecurityPolicy,preferred,line 454,glossary
+c-a7793c779665c6c1194f,ko,파드시큐리티폴리시(PodSecurityPolicy),preferred,line 454,glossary
+c-7ae1080df4efd43dc2e9,en,PodTemplate,preferred,line 455,glossary
+c-7ae1080df4efd43dc2e9,ko,파드템플릿(PodTemplate),preferred,line 455,glossary
+c-97fcea3d65e82ebca0bf,en,postfix,preferred,line 456,glossary
+c-97fcea3d65e82ebca0bf,ko,접미사,preferred,line 456,glossary
+c-a663b46a9bfb81c9a156,en,prefix,preferred,line 457,glossary
+c-a663b46a9bfb81c9a156,ko,접두사,preferred,line 457,glossary
+c-7c047695943db2b8f9c1,en,PriorityClass,preferred,line 458,glossary
+c-7c047695943db2b8f9c1,ko,프라이어리티클래스(PriorityClass),preferred,line 458,glossary
+c-b262f4fa9ecf5724aaae,en,privileged,preferred,line 459,glossary
+c-b262f4fa9ecf5724aaae,ko,특권을 가진(privileged),preferred,line 459,glossary
+c-7b21e2eb1b9ec027b6d9,en,probe,preferred,line 460,glossary
+c-7b21e2eb1b9ec027b6d9,ko,프로브(probe),preferred,line 460,glossary
+c-6bce64ef6421173c2130,en,Prometheus,preferred,line 461,glossary
+c-6bce64ef6421173c2130,ko,프로메테우스,preferred,line 461,glossary
+c-7482c9239e294a679d21,en,proxy,preferred,line 462,glossary
+c-7482c9239e294a679d21,ko,프록시,preferred,line 462,glossary
+c-f9c613b1a93fef8e3efc,en,proof of concept,preferred,line 463,glossary
+c-f9c613b1a93fef8e3efc,ko,개념 증명,preferred,line 463,glossary
+c-75e50fa2e7c96896d875,en,pull request,preferred,line 464,glossary
+c-75e50fa2e7c96896d875,ko,풀 리퀘스트,preferred,line 464,glossary
+c-348a71bc8ec09294faf2,en,pull secret credentials,preferred,line 465,glossary
+c-348a71bc8ec09294faf2,ko,풀(Pull) 시크릿 자격증명,preferred,line 465,glossary
+c-385a5c13ea00e05b8f55,en,QoS class,preferred,line 466,glossary
+c-385a5c13ea00e05b8f55,ko,QoS 클래스,preferred,line 466,glossary
+c-4410e916ceb88ca8b6b8,en,quota,preferred,line 467,glossary
+c-4410e916ceb88ca8b6b8,ko,쿼터,preferred,line 467,glossary
+c-78756221f94b9def0b32,en,readiness gate,preferred,line 468,glossary
+c-78756221f94b9def0b32,ko,준비성 게이트(readiness gate),preferred,line 468,glossary
+c-b816f67abe7b784f9e5d,en,readiness probe,preferred,line 469,glossary
+c-b816f67abe7b784f9e5d,ko,준비성 프로브(readiness probe),preferred,line 469,glossary
+c-6c055e665c72790841df,en,Ready,preferred,line 470,glossary
+c-6c055e665c72790841df,ko,Ready,preferred,line 470,glossary
+c-427ae0b4793dd545112f,en,reclaim policy,preferred,line 471,glossary
+c-427ae0b4793dd545112f,ko,반환 정책,preferred,line 471,glossary
+c-0105d7c5627699832c9e,en,redirect,preferred,line 472,glossary
+c-0105d7c5627699832c9e,ko,리다이렉트(redirect),preferred,line 472,glossary
+c-e02dc28da91150c7157e,en,redirection,preferred,line 473,glossary
+c-e02dc28da91150c7157e,ko,리다이렉션,preferred,line 473,glossary
+c-1bc1c19a792accca4f1d,en,registry,preferred,line 474,glossary
+c-1bc1c19a792accca4f1d,ko,레지스트리,preferred,line 474,glossary
+c-869fe7da543b8fc20869,en,release,preferred,line 475,glossary
+c-869fe7da543b8fc20869,ko,릴리스,preferred,line 475,glossary
+c-51460d44c827d6760592,en,ReplicaSet,preferred,line 476,glossary
+c-51460d44c827d6760592,ko,레플리카셋(ReplicaSet),preferred,line 476,glossary
+c-75696999b0ea7e04268d,en,replicas,preferred,line 477,glossary
+c-75696999b0ea7e04268d,ko,레플리카,preferred,line 477,glossary
+c-0c6a864177ce7e008aae,en,ReplicationController,preferred,line 478,glossary
+c-0c6a864177ce7e008aae,ko,레플리케이션컨트롤러(ReplicationController),preferred,line 478,glossary
+c-97a8b7a3792cabd0ea7d,en,repository,preferred,line 479,glossary
+c-97a8b7a3792cabd0ea7d,ko,리포지터리,preferred,line 479,glossary
+c-862b20b578f84051cf54,en,request,preferred,line 480,glossary
+c-862b20b578f84051cf54,ko,요청(request),preferred,line 480,glossary
+c-faad4d0bcda64c7940b4,en,resource,preferred,line 481,glossary
+c-faad4d0bcda64c7940b4,ko,리소스,preferred,line 481,glossary
+c-eec7580750a9e71af7e2,en,ResourceQuota,preferred,line 482,glossary
+c-eec7580750a9e71af7e2,ko,리소스쿼터(ResourceQuota),preferred,line 482,glossary
+c-6a200ff93e556f1c4377,en,return,preferred,line 483,glossary
+c-6a200ff93e556f1c4377,ko,반환하다,preferred,line 483,glossary
+c-c9f8e8bc19f0c3d932d6,en,revision,preferred,line 484,glossary
+c-c9f8e8bc19f0c3d932d6,ko,리비전,preferred,line 484,glossary
+c-f5ea030e4434e86925b7,en,Role,preferred,line 485,glossary
+c-f5ea030e4434e86925b7,ko,롤(Role),preferred,line 485,glossary
+c-22835db83770bb6d1427,en,RoleBinding,preferred,line 486,glossary
+c-22835db83770bb6d1427,ko,롤바인딩(RoleBinding),preferred,line 486,glossary
+c-9d6833f5ea82237fa15d,en,rollback,preferred,line 487,glossary
+c-9d6833f5ea82237fa15d,ko,롤백,preferred,line 487,glossary
+c-3a2080b3a03207be9ac8,en,rolling update,preferred,line 488,glossary
+c-3a2080b3a03207be9ac8,ko,롤링 업데이트,preferred,line 488,glossary
+c-b34d34abb0beb3ee3315,en,rollout,preferred,line 489,glossary
+c-b34d34abb0beb3ee3315,ko,롤아웃,preferred,line 489,glossary
+c-66cbd41321c737ba143c,en,Romana,preferred,line 490,glossary
+c-66cbd41321c737ba143c,ko,로마나(Romana),preferred,line 490,glossary
+c-798051e45381d566ecb4,en,Running,preferred,line 491,glossary
+c-798051e45381d566ecb4,ko,Running,preferred,line 491,glossary
+c-3eedee824add79cd9464,en,runtime,preferred,line 492,glossary
+c-3eedee824add79cd9464,ko,런타임,preferred,line 492,glossary
+c-7f4401f75d0077bbb14a,en,RuntimeClass,preferred,line 493,glossary
+c-7f4401f75d0077bbb14a,ko,런타임클래스(RuntimeClass),preferred,line 493,glossary
+c-a67e4745213f5b36b637,en,scale,preferred,line 494,glossary
+c-a67e4745213f5b36b637,ko,스케일,preferred,line 494,glossary
+c-ac6b567411dae979e8de,en,Secret,preferred,line 495,glossary
+c-ac6b567411dae979e8de,ko,시크릿(Secret),preferred,line 495,glossary
+c-85166a71ef9cc50ed841,en,segment,preferred,line 496,glossary
+c-85166a71ef9cc50ed841,ko,세그먼트,preferred,line 496,glossary
+c-b78acdb1e821e375ea80,en,selector,preferred,line 497,glossary
+c-b78acdb1e821e375ea80,ko,셀렉터,preferred,line 497,glossary
+c-a262213206b3e33a6750,en,self-healing,preferred,line 498,glossary
+c-a262213206b3e33a6750,ko,자가 치유,preferred,line 498,glossary
+c-94b25c6a2a203eda6de4,en,SelfSubjectAccessReview,preferred,line 499,glossary
+c-94b25c6a2a203eda6de4,ko,셀프서브젝트액세스리뷰(SelfSubjectAccessReview),preferred,line 499,glossary
+c-8795e864260a2af05f9b,en,SelfSubjectRulesReview,preferred,line 500,glossary
+c-8795e864260a2af05f9b,ko,SelfSubjectRulesReview,preferred,line 500,glossary
+c-6e3a37549d72647c3174,en,Service,preferred,line 501,glossary
+c-6e3a37549d72647c3174,ko,서비스,preferred,line 501,glossary
+c-317122366bc7e7b37a4d,en,ServiceAccount,preferred,line 502,glossary
+c-317122366bc7e7b37a4d,ko,서비스어카운트(ServiceAccount),preferred,line 502,glossary
+c-4f5910c15b290f7f1ffe,en,service discovery,preferred,line 503,glossary
+c-4f5910c15b290f7f1ffe,ko,서비스 디스커버리,preferred,line 503,glossary
+c-621e84092d681d967f2f,en,service mesh,preferred,line 504,glossary
+c-621e84092d681d967f2f,ko,서비스 메시,preferred,line 504,glossary
+c-669dafa3309977c99a25,en,session,preferred,line 505,glossary
+c-669dafa3309977c99a25,ko,세션,preferred,line 505,glossary
+c-b5c5a8cc26c003952ff8,en,session affinity,preferred,line 506,glossary
+c-b5c5a8cc26c003952ff8,ko,세션 어피니티(session affinity),preferred,line 506,glossary
+c-204e8d28422d9e4545f5,en,setting,preferred,line 507,glossary
+c-204e8d28422d9e4545f5,ko,세팅,preferred,line 507,glossary
+c-2846d6cc7ad78f34869a,en,shell,preferred,line 508,glossary
+c-2846d6cc7ad78f34869a,ko,셸,preferred,line 508,glossary
+c-bccdbd79eb91a0162336,en,sidecar,preferred,line 509,glossary
+c-bccdbd79eb91a0162336,ko,사이드카(sidecar),preferred,line 509,glossary
+c-b047f0c54065551234d7,en,sign in,preferred,line 510,glossary
+c-b047f0c54065551234d7,ko,로그인,preferred,line 510,glossary
+c-382f2630fa42918c5748,en,sign out,preferred,line 511,glossary
+c-382f2630fa42918c5748,ko,로그아웃,preferred,line 511,glossary
+c-acf1313fb224709d3771,en,skew,preferred,line 512,glossary
+c-acf1313fb224709d3771,ko,차이(skew),preferred,line 512,glossary
+c-7e44f9037d8b8075a212,en,snippet,preferred,line 513,glossary
+c-7e44f9037d8b8075a212,ko,스니펫(snippet),preferred,line 513,glossary
+c-cba9f2939e0a0999cf23,en,spec,preferred,line 514,glossary
+c-cba9f2939e0a0999cf23,ko,"명세, 스펙, 사양",preferred,line 514,glossary
+c-52f6db013520a6f365c4,en,specification,preferred,line 515,glossary
+c-52f6db013520a6f365c4,ko,명세,preferred,line 515,glossary
+c-c474967cd33d6ea08f8b,en,StatefulSet,preferred,line 516,glossary
+c-c474967cd33d6ea08f8b,ko,스테이트풀셋(StatefulSet),preferred,line 516,glossary
+c-571cd0cbbdbb5d132abd,en,stateless,preferred,line 517,glossary
+c-571cd0cbbdbb5d132abd,ko,스테이트리스,preferred,line 517,glossary
+c-6df4b145cd5b33830c96,en,static pod,preferred,line 518,glossary
+c-6df4b145cd5b33830c96,ko,스태틱(static) 파드,preferred,line 518,glossary
+c-86443d86c22d2ca29dc3,en,StorageClass,preferred,line 519,glossary
+c-86443d86c22d2ca29dc3,ko,스토리지클래스(StorageClass),preferred,line 519,glossary
+c-aa698274fd341948cdbf,en,SubjectAccessReview,preferred,line 520,glossary
+c-aa698274fd341948cdbf,ko,서브젝트액세스리뷰(SubjectAccessReview),preferred,line 520,glossary
+c-c18ac40fa41557c25ac2,en,sub-object,preferred,line 521,glossary
+c-c18ac40fa41557c25ac2,ko,서브-오브젝트,preferred,line 521,glossary
+c-d01cf053f39a0db2550b,en,support,preferred,line 522,glossary
+c-d01cf053f39a0db2550b,ko,지원,preferred,line 522,glossary
+c-76063463af0dbda90b3b,en,surge,preferred,line 523,glossary
+c-76063463af0dbda90b3b,ko,증가율,preferred,line 523,glossary
+c-dff0cfb88a2b04b1e528,en,system,preferred,line 524,glossary
+c-dff0cfb88a2b04b1e528,ko,시스템,preferred,line 524,glossary
+c-7fd6cd1f6d22e8f7a605,en,taint,preferred,line 525,glossary
+c-7fd6cd1f6d22e8f7a605,ko,테인트(taint),preferred,line 525,glossary
+c-c965596965d201c991be,en,task,preferred,line 526,glossary
+c-c965596965d201c991be,ko,태스크,preferred,line 526,glossary
+c-4a8e67adbc519e500cb7,en,telepresence,preferred,line 527,glossary
+c-4a8e67adbc519e500cb7,ko,텔레프레즌스(telepresence),preferred,line 527,glossary
+c-8c5377c131ff0c65ddc7,en,Terminated,preferred,line 528,glossary
+c-8c5377c131ff0c65ddc7,ko,Terminated,preferred,line 528,glossary
+c-f7028f3bfa96c5afc926,en,TokenReview,preferred,line 529,glossary
+c-f7028f3bfa96c5afc926,ko,토큰리뷰(TokenReview),preferred,line 529,glossary
+c-8d9765f30013519a7f5a,en,tolerations,preferred,line 530,glossary
+c-8d9765f30013519a7f5a,ko,톨러레이션(toleration),preferred,line 530,glossary
+c-6be55963323727dae23f,en,topology spread constraints,preferred,line 531,glossary
+c-6be55963323727dae23f,ko,토폴로지 분배 제약 조건,preferred,line 531,glossary
+c-4d6423fd58a6e3320d7f,en,tools,preferred,line 532,glossary
+c-4d6423fd58a6e3320d7f,ko,도구,preferred,line 532,glossary
+c-045465bb683ea680c674,en,traffic,preferred,line 533,glossary
+c-045465bb683ea680c674,ko,트래픽,preferred,line 533,glossary
+c-f328cf8a8c096a65f3f8,en,type,preferred,line 534,glossary
+c-f328cf8a8c096a65f3f8,ko,타입,preferred,line 534,glossary
+c-e414a856ab48a9695711,en,Ubuntu,preferred,line 535,glossary
+c-e414a856ab48a9695711,ko,우분투,preferred,line 535,glossary
+c-c53e8f8d384c408da260,en,use case,preferred,line 536,glossary
+c-c53e8f8d384c408da260,ko,유스케이스,preferred,line 536,glossary
+c-43a8bdfecf6851886f2c,en,userspace,preferred,line 537,glossary
+c-43a8bdfecf6851886f2c,ko,유저스페이스(userspace),preferred,line 537,glossary
+c-e419e938c17e0fe5375d,en,utilization,preferred,line 538,glossary
+c-e419e938c17e0fe5375d,ko,"사용량, 사용률",preferred,line 538,glossary
+c-0f2c64e046d9d52477fc,en,ValidatingWebhookConfiguration,preferred,line 539,glossary
+c-0f2c64e046d9d52477fc,ko,ValidatingWebhookConfiguration,preferred,line 539,glossary
+c-8560eff7642c40d10432,en,verbosity,preferred,line 540,glossary
+c-8560eff7642c40d10432,ko,로그 상세 레벨(verbosity),preferred,line 540,glossary
+c-eaca6a6535cbc3df504f,en,virtualization,preferred,line 541,glossary
+c-eaca6a6535cbc3df504f,ko,가상화,preferred,line 541,glossary
+c-c309e4d14a2cf600ede8,en,volume,preferred,line 542,glossary
+c-c309e4d14a2cf600ede8,ko,볼륨,preferred,line 542,glossary
+c-c00293845b2e35475ae7,en,VolumeAttachment,preferred,line 543,glossary
+c-c00293845b2e35475ae7,ko,볼륨어태치먼트(VolumeAttachment),preferred,line 543,glossary
+c-bd2cfced7d55cafe0561,en,Waiting,preferred,line 544,glossary
+c-bd2cfced7d55cafe0561,ko,Waiting,preferred,line 544,glossary
+c-bb31ff193cfce111c715,en,walkthrough,preferred,line 545,glossary
+c-bb31ff193cfce111c715,ko,연습,preferred,line 545,glossary
+c-86af3c8a90e91a6f1963,en,Weave-net,preferred,line 546,glossary
+c-86af3c8a90e91a6f1963,ko,위브넷(Weave Net),preferred,line 546,glossary
+c-a61cf1fd8df1dff16d8f,en,Windows,preferred,line 547,glossary
+c-a61cf1fd8df1dff16d8f,ko,윈도우,preferred,line 547,glossary
+c-e679afbc25c72ea0575d,en,worker,preferred,line 548,glossary
+c-e679afbc25c72ea0575d,ko,워커,preferred,line 548,glossary
+c-9423d274539bbaa119f4,en,workload,preferred,line 549,glossary
+c-9423d274539bbaa119f4,ko,워크로드,preferred,line 549,glossary
+c-2f28e5d4a946f087023e,en,YAML,preferred,line 550,glossary
+c-2f28e5d4a946f087023e,ko,YAML,preferred,line 550,glossary

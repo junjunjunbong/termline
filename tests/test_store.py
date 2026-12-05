@@ -1,17 +1,18 @@
 import json
 from collections import Counter
 from contextlib import closing
-from pathlib import Path
-from urllib.parse import unquote
 
 import pytest
 import relate
 
 from termline.cli import main
-from termline.graph import CHANGE, PIN
+from termline.project import Project
 from termline.query import evidence
 
-STORE = Path("stores/k8s-current.rl")
+PACK = Project("packs/kubernetes")
+STORE = PACK.store
+PIN = PACK.config["corpus"][0]["rev"]
+CHANGE = PACK.read("changes")[0]["id"]
 
 
 @pytest.mark.skipif(not STORE.is_file(), reason="sample store absent")
@@ -23,6 +24,10 @@ def test_pinned_plan_and_evidence(capsys):
     assert result["rev"] == PIN and set(result["counts"]) == {"en", "ko"}
     assert len(rows) == len({r["id"] for r in rows})
     counts = Counter((r["lang"], r["action"]) for r in rows)
+    assert result["counts"] == {
+        "en": {"rename": 57, "keep": 2010, "review": 125, "unrelated": 37},
+        "ko": {"rename": 10, "keep": 322, "review": 7, "unrelated": 4},
+    }
     for lang, actions in result["counts"].items():
         assert all(n == counts[lang, action] for action, n in actions.items())
     for row in rows:
@@ -35,7 +40,7 @@ def test_pinned_plan_and_evidence(capsys):
         assert len(rows) == db.execute("MATCH (m:Mention) RETURN count(m) AS n").fetchone()["n"]
         for r in db.execute("MATCH (m:Mention)-[:IN]->(p:Passage) RETURN p.text AS text, "
                             "m.start AS lo, m.end AS hi, m.surface AS surface"):
-            assert unquote(r["text"])[r["lo"]:r["hi"]] == r["surface"]
+            assert r["text"][r["lo"]:r["hi"]] == r["surface"]
         example = next(r for r in filtered["mentions"] if r["rule"] == "translated")
         why = evidence(db, example["id"])
         rels = {e["rel"] for e in why["edges"]}

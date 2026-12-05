@@ -2,12 +2,14 @@
 
 Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 
+Document headings use store IDs. The why command shows each source path.
+
 | Language | Rename | Keep | Review | Unrelated |
 |---|---:|---:|---:|---:|
 | en | 57 | 2010 | 125 | 37 |
 | ko | 10 | 322 | 7 | 4 |
 
-### `content/en/blog/_posts/2015/cluster-level-logging-with-kubernetes.md`
+### `d-9260ca3ea0ea481469bd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -17,7 +19,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 209:151 | master | keep | Git branch | git-ref | — | `m-fde64fe23393149a52be` |
 | 314:566 | master | keep | Git branch | git-ref | — | `m-3965805b879cf9a6030c` |
 
-### `content/en/blog/_posts/2015/creating-raspberry-pi-cluster-running.md`
+### `d-a704e3445aa00023d9f8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -51,13 +53,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 192:5 | master | keep | Code literal | code | — | `m-d3e3b57145db9d513854` |
 | 198:217 | master | keep | Git branch | git-ref | — | `m-3175bf1c53ec9993e135` |
 
-### `content/en/blog/_posts/2015/how-did-quake-demo-from-dockercon-work.md`
+### `d-e4afddfeb1c3fc53c21c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 171:62 | master | keep | Git branch | branch | — | `m-3db36fcee01188fd8866` |
 
-### `content/en/blog/_posts/2015/how-weave-built-a-multi-deployment-solution-for-scope-using-kubernetes.md`
+### `d-c255a023d9b1df4c43d2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -69,7 +71,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 105:184 | master | review | Unresolved sense | unclear | — | `m-dbbd61a43e41de2360e3` |
 | 111:836 | master | keep | Link destination | url | — | `m-51f8c48ad2e7ce581cf1` |
 
-### `content/en/blog/_posts/2015/introducing-kubernetes-v1beta3.md`
+### `d-f57d94c909dd22477bdc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -85,66 +87,66 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 49:57 | master | keep | Git branch | git-ref | — | `m-76d6245ae04417abf571` |
 | 49:132 | master | keep | Git branch | git-ref | — | `m-2afe94beeeb56cb62bfa` |
 
-### `content/en/blog/_posts/2015/kubernetes-1-1-performance-upgrades-improved-tooling-and-a-growing-community.md`
+### `d-7a8e695ec5f9099a4970`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 25:282 | master | keep | Git branch | git-ref | — | `m-6cdd4996db5d4aa031ba` |
 
-### `content/en/blog/_posts/2015/kubernetes-on-openstack.md`
+### `d-3039561a3355ca976a9a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:105 | master | keep | Link destination | url | — | `m-502151eccb8356b19433` |
 | 41:309 | master | keep | Link destination | url | — | `m-07e853f552380fb9a931` |
 
-### `content/en/blog/_posts/2015/kubernetes-performance-measurements-and.md`
+### `d-85f448db6c0f42cd4d42`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:267 | master | review | Unresolved sense | unclear | — | `m-bd22096a2c5e158048da` |
 
-### `content/en/blog/_posts/2015/kubernetes-release-0150.md`
+### `d-b67dea803a7cfa9e1981`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 25:31 | master | keep | Recorded wording | record | — | `m-18ee7366ea3c2862e2b0` |
-| 29:33 | master | keep | Recorded wording | record | — | `m-1b7c3b8a1ed7e941cab6` |
-| 30:40 | master | keep | Recorded wording | record | — | `m-d5634a7d33f6cb5f4d22` |
-| 31:36 | master | keep | Recorded wording | record | — | `m-97ea291c7b96fabc62ad` |
-| 51:101 | master | keep | Recorded wording | record | — | `m-7516ec8daede5051a734` |
-| 64:86 | master | keep | Recorded wording | record | — | `m-adde002d8351b976e1cc` |
-| 69:100 | master | keep | Recorded wording | record | — | `m-9e5f1376c91f40fd5246` |
-| 70:84 | master | keep | Recorded wording | record | — | `m-eea8af3c1907c5b5595d` |
+| 25:31 | master | keep | Recorded wording | dated-record | — | `m-18ee7366ea3c2862e2b0` |
+| 29:33 | master | keep | Recorded wording | dated-record | — | `m-1b7c3b8a1ed7e941cab6` |
+| 30:40 | master | keep | Recorded wording | dated-record | — | `m-d5634a7d33f6cb5f4d22` |
+| 31:36 | master | keep | Recorded wording | dated-record | — | `m-97ea291c7b96fabc62ad` |
+| 51:101 | master | keep | Recorded wording | dated-record | — | `m-7516ec8daede5051a734` |
+| 64:86 | master | keep | Recorded wording | dated-record | — | `m-adde002d8351b976e1cc` |
+| 69:100 | master | keep | Recorded wording | dated-record | — | `m-9e5f1376c91f40fd5246` |
+| 70:84 | master | keep | Recorded wording | dated-record | — | `m-eea8af3c1907c5b5595d` |
 
-### `content/en/blog/_posts/2015/kubernetes-release-0170.md`
+### `d-3deaee6d11036bec987a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 111:37 | master | keep | Recorded wording | record | — | `m-6f258efb26d1c40c1fe2` |
-| 189:7 | master | keep | Recorded wording | record | — | `m-885caf01947a52a2c3b5` |
-| 189:51 | masters | keep | Recorded wording | record | — | `m-e746ff90009564c01b18` |
-| 217:89 | master | keep | Recorded wording | record | — | `m-dc37e53ee4139ea9e56e` |
-| 224:12 | master | keep | Recorded wording | record | — | `m-f6d6dda57d74e2f212bb` |
-| 247:25 | master | keep | Recorded wording | record | — | `m-3e843d5b3233eb08d65c` |
-| 276:28 | master | keep | Recorded wording | record | — | `m-48cba85bd11010d325cd` |
-| 278:55 | master | keep | Recorded wording | record | — | `m-d1923ed08f11d690f52f` |
-| 412:93 | master | keep | Recorded wording | record | — | `m-97e9854b7ac5db9236c4` |
-| 491:64 | master | keep | Recorded wording | record | — | `m-5bf48e9d7a644f864c66` |
-| 491:108 | masters | keep | Recorded wording | record | — | `m-bfd97fc07f797d2e3d22` |
-| 520:146 | master | keep | Recorded wording | record | — | `m-b5d70758cf7c7c2d13b3` |
-| 527:69 | master | keep | Recorded wording | record | — | `m-57674efcd75fdd990007` |
-| 551:82 | master | keep | Recorded wording | record | — | `m-6821979fe0b43cb9a847` |
-| 580:85 | master | keep | Recorded wording | record | — | `m-80a9f432fce694ef8183` |
-| 582:112 | master | keep | Recorded wording | record | — | `m-a32bd44acb41894623d6` |
+| 111:37 | master | keep | Recorded wording | dated-record | — | `m-6f258efb26d1c40c1fe2` |
+| 189:7 | master | keep | Recorded wording | dated-record | — | `m-885caf01947a52a2c3b5` |
+| 189:51 | masters | keep | Recorded wording | dated-record | — | `m-e746ff90009564c01b18` |
+| 217:89 | master | keep | Recorded wording | dated-record | — | `m-dc37e53ee4139ea9e56e` |
+| 224:12 | master | keep | Recorded wording | dated-record | — | `m-f6d6dda57d74e2f212bb` |
+| 247:25 | master | keep | Recorded wording | dated-record | — | `m-3e843d5b3233eb08d65c` |
+| 276:28 | master | keep | Recorded wording | dated-record | — | `m-48cba85bd11010d325cd` |
+| 278:55 | master | keep | Recorded wording | dated-record | — | `m-d1923ed08f11d690f52f` |
+| 412:93 | master | keep | Recorded wording | dated-record | — | `m-97e9854b7ac5db9236c4` |
+| 491:64 | master | keep | Recorded wording | dated-record | — | `m-5bf48e9d7a644f864c66` |
+| 491:108 | masters | keep | Recorded wording | dated-record | — | `m-bfd97fc07f797d2e3d22` |
+| 520:146 | master | keep | Recorded wording | dated-record | — | `m-b5d70758cf7c7c2d13b3` |
+| 527:69 | master | keep | Recorded wording | dated-record | — | `m-57674efcd75fdd990007` |
+| 551:82 | master | keep | Recorded wording | dated-record | — | `m-6821979fe0b43cb9a847` |
+| 580:85 | master | keep | Recorded wording | dated-record | — | `m-80a9f432fce694ef8183` |
+| 582:112 | master | keep | Recorded wording | dated-record | — | `m-a32bd44acb41894623d6` |
 
-### `content/en/blog/_posts/2015/managing-kubernetes-pods-services-and-replication-controllers-with-puppet.md`
+### `d-255edd2249546da2061a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:186 | master | keep | Git branch | git-ref | — | `m-6220f31b34cfe8bde1a0` |
 
-### `content/en/blog/_posts/2015/monitoring-kubernetes-with-sysdig.md`
+### `d-a7ff1055bad900c97ef8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -152,7 +154,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 91:212 | master | review | Unresolved sense | unclear | — | `m-abf6673f11c3e8d1c9bd` |
 | 214:130 | master | rename | Kubernetes control plane | role | control plane | `m-640be2ba006dd965f2fc` |
 
-### `content/en/blog/_posts/2015/resource-usage-monitoring-kubernetes.md`
+### `d-8fa0c17082ed98874641`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -161,7 +163,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 53:348 | master | keep | Git branch | git-ref | — | `m-567b2cde25c31e52aec1` |
 | 57:390 | master | keep | Git branch | git-ref | — | `m-14328bca385ea1b3c616` |
 
-### `content/en/blog/_posts/2015/strong-simple-ssl-for-kubernetes.md`
+### `d-4321780dc46a495d630d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -171,49 +173,49 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 171:105 | master | keep | Git branch | git-ref | — | `m-684031997bb1e1a9e147` |
 | 224:214 | master | keep | Git branch | git-ref | — | `m-5035f829352851e5df07` |
 
-### `content/en/blog/_posts/2015/the-distributed-system-toolkit-patterns.md`
+### `d-e04a642aeeb7a8bb8749`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 35:146 | master | review | Unresolved sense | unclear | — | `m-a97726c8247f6775c9d4` |
 
-### `content/en/blog/_posts/2015/the-growing-kubernetes-ecosystem.md`
+### `d-293f78cfbb7dc895002e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 19:388 | masters | review | Unresolved sense | unclear | — | `m-e8998e65f653e3cd173f` |
 
-### `content/en/blog/_posts/2015/weekly-kubernetes-community-hangout-2015-03-27.md`
+### `d-2a060a8e7212d872a770`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 25:33 | master | keep | Recorded wording | record | — | `m-069b8968aa616a3a6147` |
+| 25:33 | master | keep | Recorded wording | dated-record | — | `m-069b8968aa616a3a6147` |
 | 47:59 | master | keep | Technical identifier | identifier | — | `m-ed005763c7ef16fcb05a` |
 
-### `content/en/blog/_posts/2015/weekly-kubernetes-community-hangout-2015-04-17.md`
+### `d-f4acbb15e3da7f0bc7b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 34:53 | master | keep | Recorded wording | record | — | `m-7f9929cf24f74f9c55aa` |
+| 34:53 | master | keep | Recorded wording | dated-record | — | `m-7f9929cf24f74f9c55aa` |
 | 82:61 | master | keep | Git branch | git-ref | — | `m-54b2638c203adef8290e` |
 
-### `content/en/blog/_posts/2015/weekly-kubernetes-community-hangout-2015-04-24.md`
+### `d-8646b9da858abbf32da6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 41:60 | master | keep | Recorded wording | record | — | `m-29efb9a1dc416b45eda6` |
+| 41:60 | master | keep | Recorded wording | dated-record | — | `m-29efb9a1dc416b45eda6` |
 
-### `content/en/blog/_posts/2015/weekly-kubernetes-community-hangout-2015-05-22.md`
+### `d-58c8638e141aa1521070`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 36:73 | master | keep | Recorded wording | record | — | `m-d2119c27def9275d319a` |
-| 38:38 | master | keep | Recorded wording | record | — | `m-0705d0fad922508dd560` |
-| 38:59 | master | keep | Recorded wording | record | — | `m-fa6eb123d7010f0d341a` |
-| 40:37 | master | keep | Recorded wording | record | — | `m-d3b9344edfea7f450467` |
-| 40:137 | master | keep | Recorded wording | record | — | `m-81733d322e337b97f60b` |
+| 36:73 | master | keep | Recorded wording | dated-record | — | `m-d2119c27def9275d319a` |
+| 38:38 | master | keep | Recorded wording | dated-record | — | `m-0705d0fad922508dd560` |
+| 38:59 | master | keep | Recorded wording | dated-record | — | `m-fa6eb123d7010f0d341a` |
+| 40:37 | master | keep | Recorded wording | dated-record | — | `m-d3b9344edfea7f450467` |
+| 40:137 | master | keep | Recorded wording | dated-record | — | `m-81733d322e337b97f60b` |
 
-### `content/en/blog/_posts/2016/1000-nodes-and-beyond-updates-to-kubernetes-performance-and-scalability-in-12.md`
+### `d-27b0bdf58815567a958e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -227,13 +229,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 172:123 | master | review | Unresolved sense | unclear | — | `m-0d169821db6a1abd6342` |
 | 172:329 | master | review | Unresolved sense | unclear | — | `m-65491b6793bb6eabf82c` |
 
-### `content/en/blog/_posts/2016/adding-support-for-kubernetes-in-rancher.md`
+### `d-b294ac1331ed9452f790`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:236 | master | keep | Git branch | git-ref | — | `m-fa01a321d3287a2c34d4` |
 
-### `content/en/blog/_posts/2016/autoscaling-in-kubernetes.md`
+### `d-5f7844f494a1c496c049`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -242,7 +244,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 300:12 | master | keep | Code literal | code | — | `m-5b012633858fd5efe6f9` |
 | 384:12 | master | keep | Code literal | code | — | `m-fa494a52b56b38f9bf7d` |
 
-### `content/en/blog/_posts/2016/bringing-end-to-end-kubernetes-testing-to-azure-2.md`
+### `d-0249d3b5059c9a607e07`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -251,7 +253,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 39:208 | master | keep | Git branch | branch | — | `m-4f06cf871bdd32db5b37` |
 | 49:382 | master | keep | Git branch | git-ref | — | `m-f4f3bff8a06d61702207` |
 
-### `content/en/blog/_posts/2016/bringing-end-to-end-testing-to-azure.md`
+### `d-963c7773179936652c07`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -265,13 +267,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 48:666 | master | review | Unresolved sense | unclear | — | `m-d1459a21acadb0b9c070` |
 | 54:8 | master | review | Unresolved sense | unclear | — | `m-e5fc4a69c9aefc01f308` |
 
-### `content/en/blog/_posts/2016/build%69ng-awesome-user-interfaces-for-kubernetes.md`
+### `d-62acd1dd05e99658b171`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:559 | master | keep | Git branch | git-ref | — | `m-1f8960d45656ccf7ebca` |
 
-### `content/en/blog/_posts/2016/build%69ng-highly-available-applications-using-kubernetes-new-multi-zone-clusters-aka-ubernetes-lite.md`
+### `d-8c9bc207f27ba8b8d258`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -287,7 +289,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 104:32 | master | keep | Code literal | code | — | `m-c67c78aae68f960b49ff` |
 | 154:189 | master | keep | Git branch | git-ref | — | `m-143f4cb2d54f2dddfee5` |
 
-### `content/en/blog/_posts/2016/challenges-remotely-managed-onpremise-kubernetes-cluster.md`
+### `d-79536c52f4854e81bc96`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -296,7 +298,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 48:694 | master | keep | Git branch | git-ref | — | `m-b6dc94e004537fed8c49` |
 | 48:993 | master | keep | Git branch | git-ref | — | `m-aa45c16f76c7701bf95e` |
 
-### `content/en/blog/_posts/2016/cluster-federation-in-kubernetes-1-5.md`
+### `d-278c7934340ccd9f2e03`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -305,13 +307,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 195:109 | master | keep | Git branch | git-ref | — | `m-c022e633b6f86b5783a7` |
 | 203:98 | master | keep | Git branch | git-ref | — | `m-e90b7664fd5d0eba0952` |
 
-### `content/en/blog/_posts/2016/configuration-management-with-containers.md`
+### `d-6c891c0174128bfff314`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 11:448 | master | keep | Git branch | git-ref | — | `m-4d152fe5eb6663f011e7` |
 
-### `content/en/blog/_posts/2016/container-runtime-interface-cri-in-kubernetes.md`
+### `d-84c5c4006ee8dbbfb3b3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -320,7 +322,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 129:79 | master | keep | Git branch | git-ref | — | `m-69565a34c3da775f1b42` |
 | 215:122 | master | keep | Git branch | git-ref | — | `m-41c64ffe118fffbf1a1d` |
 
-### `content/en/blog/_posts/2016/create-couchbase-cluster-using-kubernetes.md`
+### `d-eaae340abea25cba95ce`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -365,7 +367,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 360:11 | master | keep | Code literal | code | — | `m-70564d340ffd1d549635` |
 | 373:11 | master | keep | Code literal | code | — | `m-5e807bc44ad7ecbe86f4` |
 
-### `content/en/blog/_posts/2016/creating-postgresql-cluster-using-helm.md`
+### `d-bcce6f5a86c92feb2856`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -388,14 +390,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 105:17 | master | keep | Code literal | code | — | `m-cd399961ef36b7d2ad2c` |
 | 131:77 | master | review | Unresolved sense | unclear | — | `m-0065e7ec27181d7592f3` |
 
-### `content/en/blog/_posts/2016/cross-cluster-services.md`
+### `d-e9f7473db6876d6e8839`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 66:35 | MASTER | keep | Code literal | code | — | `m-60c8920ba587388c1263` |
 | 66:52 | MASTER | keep | Code literal | code | — | `m-3eb4e77a9f519f9333b7` |
 
-### `content/en/blog/_posts/2016/deploying-to-multiple-kubernetes-with-kit.md`
+### `d-86feb4a9aa14bc50bd48`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -404,28 +406,28 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 38:612 | master | keep | Git branch | branch | — | `m-ea163fdba327f2709896` |
 | 55:530 | master | unrelated | Source repository | repository | — | `m-abbefc585ab60609ff3f` |
 
-### `content/en/blog/_posts/2016/dynamic-provisioning-and-storage-in-kubernetes.md`
+### `d-5842033739ae09717afa`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 152:79 | master | keep | Git branch | git-ref | — | `m-e07464c12778bf8b8206` |
 | 180:195 | master | keep | Git branch | git-ref | — | `m-f73bafc2a61e73627fab` |
 
-### `content/en/blog/_posts/2016/from-network-policies-to-security-policies.md`
+### `d-279d85c411f6b9bcce8e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 31:61 | master | rename | Kubernetes control plane | role | control plane | `m-d045cd108993c47d163a` |
 | 39:303 | master | keep | Git branch | git-ref | — | `m-186644de0c7592bf4a95` |
 
-### `content/en/blog/_posts/2016/globally-distributed-services-kubernetes-cluster-federation.md`
+### `d-04e34bc36fb0297e1578`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 15:541 | master | keep | Git branch | git-ref | — | `m-89bc84db594a1ce0b03f` |
 | 431:93 | master | keep | Git branch | git-ref | — | `m-8995d1b351d627a3b708` |
 
-### `content/en/blog/_posts/2016/helm-charts-making-it-simple-to-package-and-deploy-apps-on-kubernetes.md`
+### `d-9bceda0cf9d411857daa`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -456,20 +458,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 56:23 | master | keep | Git branch | branch | — | `m-c0b78dc6c996b618e6c4` |
 | 115:76 | master | keep | Git branch | git-ref | — | `m-b808fb99d5817341c197` |
 
-### `content/en/blog/_posts/2016/how-we-made-kubernetes-easy-to-install.md`
+### `d-754107ccdd5339c35840`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 10:83 | master | keep | Git branch | git-ref | — | `m-04ba04805686c72cf775` |
 | 28:12 | master | rename | Kubernetes control plane | role | control plane | `m-2d8581a2a11f90f5fe5e` |
 
-### `content/en/blog/_posts/2016/hypernetes-security-and-multi-tenancy-in-kubernetes.md`
+### `d-62dc9f9d99ad3b55944b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:408 | master | keep | Git branch | git-ref | — | `m-248757938dcb73433092` |
 
-### `content/en/blog/_posts/2016/kompose-tool-go-from-docker-compose-to-kubernetes.md`
+### `d-57db9e77f3c1ed5a4d6e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -483,7 +485,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 157:7 | master | keep | Code literal | code | — | `m-f1ea542f55628d38f551` |
 | 169:7 | master | keep | Code literal | code | — | `m-698ba4bca02f390bf71e` |
 
-### `content/en/blog/_posts/2016/kubernetes-1-2-and-simplifying-advanced-networking-with-ingress.md`
+### `d-f13273cce7976adf1ff9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -492,20 +494,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 26:179 | master | keep | Git branch | git-ref | — | `m-25d4df1ec727c1cd46bd` |
 | 44:161 | master | keep | Git branch | git-ref | — | `m-6b79705070fd050d116a` |
 
-### `content/en/blog/_posts/2016/kubernetes-1-3-bridging-cloud-native-and-enterprise-workloads.md`
+### `d-0c48bfd0385089fca0c7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 42:226 | master | keep | Git branch | git-ref | — | `m-a498499576c5b1bb59a5` |
 
-### `content/en/blog/_posts/2016/kubernetes-1-4-making-it-easy-to-run-on-kuberentes-anywhere.md`
+### `d-cef56389d0fcfc3acdf0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:213 | master | review | Unresolved sense | unclear | — | `m-087766d4ed65fc348726` |
 | 27:106 | master | keep | Link destination | url | — | `m-ce3cfff3055e070d746b` |
 
-### `content/en/blog/_posts/2016/kubernetes-1-5-supporting-production-workloads.md`
+### `d-1944436a3aebeb281866`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -517,7 +519,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 30:316 | master | unrelated | Elected leader | election | — | `m-4bdf2d9741bbc8b291ec` |
 | 38:172 | master | keep | Git branch | git-ref | — | `m-ccaecbc202a080ad9e16` |
 
-### `content/en/blog/_posts/2016/kubernetes-and-openstack-at-yahoo-japan.md`
+### `d-6a281e11f916d488ff7d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -525,33 +527,33 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 78:22 | master | unrelated | Application controller or primary | other | — | `m-2b5ecc1760ba8890b9ac` |
 | 94:22 | master | unrelated | Application controller or primary | other | — | `m-2d4c2114faf8a742683d` |
 
-### `content/en/blog/_posts/2016/kubernetes-community-meeting-notes-2016-01-14.md`
+### `d-3ec966ec55e4bc98e681`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 31:170 | master | keep | Recorded wording | record | — | `m-e4d3721950431242f3b9` |
-| 39:75 | master | keep | Recorded wording | record | — | `m-ecc9379a3be63e7f0d24` |
+| 31:170 | master | keep | Recorded wording | dated-record | — | `m-e4d3721950431242f3b9` |
+| 39:75 | master | keep | Recorded wording | dated-record | — | `m-ecc9379a3be63e7f0d24` |
 
-### `content/en/blog/_posts/2016/kubernetes-community-meeting-notes-2016-01-21.md`
+### `d-216c0b47ba95a61e64a1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 31:42 | master | keep | Recorded wording | record | — | `m-812b204c16988167ff4d` |
+| 31:42 | master | keep | Recorded wording | dated-record | — | `m-812b204c16988167ff4d` |
 
-### `content/en/blog/_posts/2016/kubernetes-containers-logging-monitoring-with-sematext.md`
+### `d-246fdb5ee33508786cd2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:518 | Master | rename | Kubernetes control plane | role | control plane | `m-60c7d76cc90f8dc3f953` |
 
-### `content/en/blog/_posts/2016/kubernetes-in-rancher-further-evolution.md`
+### `d-ebd32a3a3e53593f1dd1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 158:92 | master | keep | Git branch | git-ref | — | `m-95bd63c6cb66b28d376c` |
 | 160:92 | master | keep | Git branch | git-ref | — | `m-f50e942887fb10cfa14c` |
 
-### `content/en/blog/_posts/2016/kubernetes-supports-openapi.md`
+### `d-7822a54e2dda962442cc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -561,27 +563,27 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 180:150 | master | keep | Git branch | git-ref | — | `m-a49ba2a9953b6343e46c` |
 | 186:204 | master | keep | Git branch | git-ref | — | `m-9b9191fca39ab56a5dc3` |
 
-### `content/en/blog/_posts/2016/minikube-easily-run-kubernetes-locally.md`
+### `d-43fc5f0418089109d15e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 91:95 | master | keep | Git branch | git-ref | — | `m-cac4340cf582fcf528af` |
 | 96:299 | master | rename | Kubernetes control plane | role | control plane | `m-865bce78bb848f2ec67e` |
 
-### `content/en/blog/_posts/2016/production-kubernetes-dashboard-ui-1-4-improvements_3.md`
+### `d-1100bd1a5a26a052929e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 72:222 | master | keep | Git branch | git-ref | — | `m-c90d0e6870eb28fa3506` |
 
-### `content/en/blog/_posts/2016/scaling-neural-network-image-classification-using-kubernetes-with-tensorflow-serving.md`
+### `d-2de7082911e741a741a9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:85 | master | keep | Git branch | git-ref | — | `m-38d35b4c2e0944291dfa` |
 | 32:498 | master | keep | Git branch | git-ref | — | `m-9dc77ce3ace6524e4581` |
 
-### `content/en/blog/_posts/2016/sig-apps-running-apps-in-kubernetes.md`
+### `d-e24dad6f53e7078479a1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -589,7 +591,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 15:230 | master | keep | Git branch | git-ref | — | `m-2de1b83add9e46c9fec5` |
 | 41:124 | master | keep | Git branch | git-ref | — | `m-3ee6c68e32eeebaebe6d` |
 
-### `content/en/blog/_posts/2016/simple-leader-election-with-kubernetes.md`
+### `d-3b8d5021d9db133bc768`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -603,32 +605,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 106:33 | master | keep | Code literal | code | — | `m-f15d48c35b82bcf4ae61` |
 | 113:37 | master | keep | Code literal | code | — | `m-3e0105b93d61c36e616f` |
 
-### `content/en/blog/_posts/2016/skytap-modernizing-microservice-architecture-with-kubernetes.md`
+### `d-c7e04fe2804dce8442dc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 99:233 | master | keep | Technical identifier | identifier | — | `m-13f115c2a580707c9564` |
 
-### `content/en/blog/_posts/2016/stateful-applications-in-containers-kubernetes.md`
+### `d-31ba492666e43d2aef8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 18:219 | master | review | Unresolved sense | unclear | — | `m-bdfe577367e3480ff947` |
 
-### `content/en/blog/_posts/2016/statefulset-run-scale-stateful-applications-in-kubernetes.md`
+### `d-3bfb63286a0d3a76e059`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 47:154 | master | keep | Git branch | git-ref | — | `m-069f7ac3c7f01b1578ed` |
 | 311:154 | master | keep | Git branch | git-ref | — | `m-218e4822927ed501ea1d` |
 
-### `content/en/blog/_posts/2016/the-bet-on-kubernetes.md`
+### `d-9cbaae440682ba778b42`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:360 | master | keep | Git branch | git-ref | — | `m-802c8593920b2077ee98` |
 
-### `content/en/blog/_posts/2016/thousand-instances-of-cassandra-using-kubernetes-pet-set.md`
+### `d-5e66d2986afb31ac1268`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -637,7 +639,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 351:58 | Master | review | Unresolved sense | unclear | — | `m-a79a49e8f5534e116cf7` |
 | 352:54 | master | review | Unresolved sense | unclear | — | `m-64be89e8c2c7970f82e2` |
 
-### `content/en/blog/_posts/2016/update-on-kubernetes-for-windows-server-containers.md`
+### `d-1a8bf65cc837af91799d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -647,13 +649,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 73:45 | master | rename | Kubernetes control plane | role | control plane | `m-8efb3bfb2d3e9dbae170` |
 | 102:97 | master | keep | Git branch | git-ref | — | `m-2a277c7de0cf600eb0fa` |
 
-### `content/en/blog/_posts/2016/using-deployment-objects-with.md`
+### `d-8ae0b2b1e0dd1e135086`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 31:100 | master | keep | Git branch | git-ref | — | `m-40e3679bd36ea8f93a58` |
 
-### `content/en/blog/_posts/2016/using-spark-and-zeppelin-to-process-big-data-on-kubernetes.md`
+### `d-7c8ec80b5e6b9613db8e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -662,7 +664,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 97:314 | master | rename | Kubernetes control plane | role | control plane | `m-49a95e01b5196e2fd8a3` |
 | 97:454 | master | unrelated | Application controller or primary | other | — | `m-f3ca0bad0ce7e6cf80d9` |
 
-### `content/en/blog/_posts/2016/visualize-kubelet-performance-with-node-dashboard.md`
+### `d-16ecd47237717d249efb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -671,14 +673,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 19:695 | master | keep | Git branch | git-ref | — | `m-c55ca2892b5222a2f5ed` |
 | 118:373 | master | keep | Git branch | git-ref | — | `m-97d79d4c79a958453aba` |
 
-### `content/en/blog/_posts/2016/why-kubernetes-doesnt-use-libnetwork.md`
+### `d-43216b014761da8b1cdd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 9:258 | master | keep | Git branch | git-ref | — | `m-9ca5305ff10e37dbc33c` |
 | 13:193 | master | keep | Git branch | git-ref | — | `m-449a52a8065777fe7292` |
 
-### `content/en/blog/_posts/2016/windows-server-support-kubernetes.md`
+### `d-baa3a3fc138bac175016`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -686,7 +688,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 61:395 | master | keep | Git branch | git-ref | — | `m-148e56b0e447caf204e2` |
 | 69:145 | master | keep | Git branch | git-ref | — | `m-825ce96276107ea62fa5` |
 
-### `content/en/blog/_posts/2017/advanced-scheduling-in-kubernetes.md`
+### `d-6134091d4e4fb41f2529`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -694,13 +696,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 208:82 | master | keep | Git branch | git-ref | — | `m-c2948b6283e2d87b7c8c` |
 | 224:97 | master | keep | Git branch | git-ref | — | `m-01df7d851cbb7c972633` |
 
-### `content/en/blog/_posts/2017/caas-the-foundation-for-next-gen-paas.md`
+### `d-e4997b77ed3663e02cb3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:388 | master | keep | Git branch | git-ref | — | `m-71ee3f9ca5db89623a08` |
 
-### `content/en/blog/_posts/2017/containerd-container-runtime-options-kubernetes.md`
+### `d-cdb74c3914c099373af0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -713,7 +715,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 115:102 | master | keep | Git branch | git-ref | — | `m-305fda2af577c9bdcbc8` |
 | 134:74 | master | keep | Git branch | git-ref | — | `m-b98ebca1260fcc2c1d31` |
 
-### `content/en/blog/_posts/2017/draft-kubernetes-container-development.md`
+### `d-17535d0cf05c186c7976`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -721,26 +723,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 21:118 | master | keep | Git branch | git-ref | — | `m-8a944f7b932720e9509b` |
 | 21:242 | master | keep | Git branch | git-ref | — | `m-2a93a2a7e0697c363d5a` |
 
-### `content/en/blog/_posts/2017/fission-serverless-functions-as-service-for-kubernetes.md`
+### `d-d2bc08f871e1d6e9d3c2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 98:274 | master | keep | Git branch | git-ref | — | `m-dce51d00eb5ca5ff1b6b` |
 
-### `content/en/blog/_posts/2017/five-days-of-kubernetes-18.md`
+### `d-944f2cdd76aa3e414ffb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 11:428 | master | keep | Git branch | git-ref | — | `m-b34aeef7caa02347ce35` |
 | 11:548 | master | keep | Git branch | git-ref | — | `m-937b76576bb2f40cf1c3` |
 
-### `content/en/blog/_posts/2017/happy-second-birthday-kubernetes.md`
+### `d-6b14b2e09db1791cc0d4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 15:107 | master | keep | Git branch | git-ref | — | `m-9759a509e9133117412a` |
 
-### `content/en/blog/_posts/2017/highly-available-kubernetes-clusters.md`
+### `d-688bec00a4fb25996ea5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -771,28 +773,28 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 306:45 | master | review | Unresolved sense | unclear | — | `m-c13b2987a6df668799b9` |
 | 321:52 | master | review | Unresolved sense | unclear | — | `m-a4418a0a9552ecd6b727` |
 
-### `content/en/blog/_posts/2017/how-watson-health-cloud-deploys.md`
+### `d-eeec14f243be13451b87`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 48:187 | master | rename | Kubernetes control plane | role | control plane | `m-ea4a40a504bfbef86e5e` |
 | 48:246 | master | rename | Kubernetes control plane | role | control plane | `m-21dbda7cadf1bd20f4fc` |
 
-### `content/en/blog/_posts/2017/how-we-run-kubernetes-in-kubernetes-kubeception.md`
+### `d-2eb7222bd0bf2d653b18`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 68:203 | master | keep | Git branch | git-ref | — | `m-6b41d3cad4d2a7cf2b7c` |
 | 79:311 | master | review | Unresolved sense | unclear | — | `m-277224878ee96eb6c002` |
 
-### `content/en/blog/_posts/2017/inside-jd-com-shift-to-kubernetes-from-openstack.md`
+### `d-8c951a960266edab1303`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 69:31 | master | unrelated | Application controller or primary | other | — | `m-be85e901f728364f9a8d` |
 | 70:14 | master | unrelated | Application controller or primary | other | — | `m-19055dd0e4da4c72d39a` |
 
-### `content/en/blog/_posts/2017/introducing-kubeflow-composable.md`
+### `d-d35c3463cceb18ea041d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -800,7 +802,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 96:423 | master | keep | Git branch | git-ref | — | `m-dddb9b6cbeb5c48b6b03` |
 | 141:176 | master | keep | Git branch | git-ref | — | `m-c7b4e22485bafa1a0750` |
 
-### `content/en/blog/_posts/2017/introducing-resource-management-working.md`
+### `d-d2f3548a223753421118`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -811,13 +813,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 84:82 | master | keep | Git branch | git-ref | — | `m-f1936fbbf0d8ade697b0` |
 | 92:91 | master | keep | Git branch | git-ref | — | `m-e60020f60ba722e85431` |
 
-### `content/en/blog/_posts/2017/it-takes-village-to-raise-kubernetes.md`
+### `d-14258849d8b11d9ae119`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 29:84 | master | keep | Git branch | git-ref | — | `m-33e97d6d7777c86f7382` |
 
-### `content/en/blog/_posts/2017/kompose-helps-developers-move-docker.md`
+### `d-c8f1573199860afba8ef`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -834,7 +836,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 146:74 | master | keep | Git branch | git-ref | — | `m-531a23fa8c5bb864fe5d` |
 | 148:70 | master | keep | Git branch | git-ref | — | `m-93932f3696bdc24d2415` |
 
-### `content/en/blog/_posts/2017/kubeadm-v18-released.md`
+### `d-c5ec2be558f9f480d840`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -847,7 +849,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:138 | master | keep | Git branch | git-ref | — | `m-b4d64cf7c83e1c7f2702` |
 | 102:164 | master | keep | Git branch | git-ref | — | `m-c2e712456197a8d53cd9` |
 
-### `content/en/blog/_posts/2017/kubernetes-1-6-multi-user-multi-workloads-at-scale.md`
+### `d-6054e9c235eff2aab536`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -855,7 +857,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 81:89 | master | keep | Git branch | git-ref | — | `m-f78a41b0a2dfbf8ad055` |
 | 106:97 | master | keep | Git branch | git-ref | — | `m-3e74229dadb8829f0778` |
 
-### `content/en/blog/_posts/2017/kubernetes-1-7-security-hardening-stateful-application-extensibility-updates.md`
+### `d-b60910a70469dabd6c73`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -866,7 +868,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 76:132 | master | keep | Git branch | git-ref | — | `m-1091aaf588d61525148b` |
 | 76:355 | master | keep | Git branch | git-ref | — | `m-ddc81fe454a28d420545` |
 
-### `content/en/blog/_posts/2017/kubernetes-18-security-workloads-and.md`
+### `d-74e32681c3f737b2233c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -878,7 +880,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 88:151 | master | keep | Git branch | git-ref | — | `m-a99a846f1d85ebc3cb4e` |
 | 88:374 | master | keep | Git branch | git-ref | — | `m-983a8f98bba52ed93976` |
 
-### `content/en/blog/_posts/2017/kubernetes-19-workloads-expanded-ecosystem.md`
+### `d-14b8753434108eb06c99`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -891,21 +893,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:151 | master | keep | Git branch | git-ref | — | `m-0fa535f1fb2dd374ef95` |
 | 100:374 | master | keep | Git branch | git-ref | — | `m-6187b0e87699f6469ea0` |
 
-### `content/en/blog/_posts/2017/kubernetes-community-steering-committee-election-results.md`
+### `d-a30d1ccad837aaec8756`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 9:410 | master | keep | Git branch | git-ref | — | `m-513b5aa9f670463213dd` |
 | 21:94 | master | keep | Git branch | git-ref | — | `m-bfa77c673d5f822b9766` |
 
-### `content/en/blog/_posts/2017/kubernetes-security-process-explained.md`
+### `d-a837aff26079068c665d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 16:163 | master | keep | Git branch | git-ref | — | `m-d6259633408d5e6b6426` |
 | 25:729 | master | keep | Git branch | git-ref | — | `m-a0992a3bd988c8f7c11f` |
 
-### `content/en/blog/_posts/2017/kubespray-ansible-collaborative-kubernetes-ops.md`
+### `d-21ec9784b41043d5c1f6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -915,21 +917,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 83:108 | master | keep | Git branch | git-ref | — | `m-1c2c653e7e66e8b20417` |
 | 108:117 | master | keep | Git branch | git-ref | — | `m-e3d4e072c130ad5904dd` |
 
-### `content/en/blog/_posts/2017/managing-microservices-with-istio-service-mesh.md`
+### `d-2a3f496b101a05fbe5fe`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 117:402 | master | keep | Git branch | git-ref | — | `m-c8439e304cbda8eaeadf` |
 | 168:134 | master | keep | Git branch | git-ref | — | `m-6740ffc355b48a483bb4` |
 
-### `content/en/blog/_posts/2017/paddle-paddle-fluid-elastic-learning.md`
+### `d-6bbfae3e5ce3f3d76bf0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:91 | master | keep | Git branch | git-ref | — | `m-88a34e9f4055d061cfa0` |
 | 29:154 | master | review | Unresolved sense | unclear | — | `m-8e0ab566db3715fcdd77` |
 
-### `content/en/blog/_posts/2017/postgresql-clusters-kubernetes-statefulsets.md`
+### `d-b08ac4cc2ef0ececbd74`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -952,7 +954,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 229:15 | master | keep | Code literal | code | — | `m-da248981ca4283956525` |
 | 234:115 | master | review | Unresolved sense | unclear | — | `m-3e20f3166adc93e90d75` |
 
-### `content/en/blog/_posts/2017/rbac-support-in-kubernetes.md`
+### `d-e245aa706ffc0cb5e1a2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -960,7 +962,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 24:264 | master | rename | Kubernetes control plane | role | control plane | `m-b65153b70a534f06686c` |
 | 117:86 | master | keep | Git branch | git-ref | — | `m-90701322a84d676e1172` |
 
-### `content/en/blog/_posts/2017/request-routin%67-and-policy-management.md`
+### `d-aa5f6142c1b736231360`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -968,7 +970,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 101:243 | master | keep | Git branch | git-ref | — | `m-f5540331315e63e2354f` |
 | 158:92 | master | keep | Git branch | git-ref | — | `m-ddc24f7398af0ca58d21` |
 
-### `content/en/blog/_posts/2017/run-deep-learning-with-paddlepaddle-on-kubernetes.md`
+### `d-efb43c00b0f756b172d8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -977,7 +979,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 155:341 | master | review | Unresolved sense | unclear | — | `m-19d4dde7eac908e622b1` |
 | 155:409 | master | review | Unresolved sense | unclear | — | `m-c1e10dbebb974315704b` |
 
-### `content/en/blog/_posts/2017/scalability-updates-in-kubernetes-1-6.md`
+### `d-f0d03cca505a32aba7b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -987,14 +989,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 86:187 | master | review | Unresolved sense | unclear | — | `m-f73a45aba7f544505c27` |
 | 86:234 | master | review | Unresolved sense | unclear | — | `m-3a289df32d7c4bdd64e4` |
 
-### `content/en/blog/_posts/2017/securing-software-supply-chain-grafeas.md`
+### `d-f792fd0c98a6d1ccc90d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 13:493 | master | keep | Git branch | git-ref | — | `m-505463aa83c854e25812` |
 | 219:473 | master | keep | Git branch | git-ref | — | `m-582412c5a8b67498c52e` |
 
-### `content/en/blog/_posts/2017/software-conformance-certification.md`
+### `d-ca7a2bbe430f49827954`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1002,7 +1004,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 16:399 | master | keep | Git branch | git-ref | — | `m-83b83c56c4ce8e140826` |
 | 16:561 | master | keep | Git branch | git-ref | — | `m-18dc9ab3c8e76de9a101` |
 
-### `content/en/blog/_posts/2017/stronger-foundation-for-creating-and-managing-kubernetes-clusters.md`
+### `d-2ccd5a53b94b7c2d9bac`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1014,14 +1016,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 76:112 | master | keep | Git branch | git-ref | — | `m-3d3d1dcbfdf2cd135638` |
 | 85:46 | masters | review | Unresolved sense | unclear | — | `m-966895a39e1853a449dd` |
 
-### `content/en/blog/_posts/2017/using-rbac-generally-available-18.md`
+### `d-981fb8941460b5b69a94`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 265:140 | master | keep | Git branch | git-ref | — | `m-411f7291732bbfef5903` |
 | 265:236 | master | keep | Git branch | git-ref | — | `m-4ec751d22053d6b87fcb` |
 
-### `content/en/blog/_posts/2018/11-ways-not-to-get-hacked.md`
+### `d-6a8fed79fc2716e2910d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1030,7 +1032,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 91:103 | master | keep | Git branch | git-ref | — | `m-e1a19be57a44b51aabd2` |
 | 99:270 | Master | review | Unresolved sense | unclear | — | `m-bc6f8ccb5c9a64587de0` |
 
-### `content/en/blog/_posts/2018/2018-steering-committee-election-cycle-kicks-off.md`
+### `d-c36069cbc3a635dc91db`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1038,14 +1040,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 19:317 | master | keep | Git branch | git-ref | — | `m-efd4f4aeac798230b614` |
 | 27:235 | master | keep | Git branch | git-ref | — | `m-9de66628dd3a2076e6f0` |
 
-### `content/en/blog/_posts/2018/airflow-kubernetes-operator.md`
+### `d-919aff9a9261017d7608`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 113:128 | master | keep | Git branch | branch | — | `m-cb8b9b2f2885b5f1fa5f` |
 | 164:34 | master | unrelated | Application controller or primary | other | — | `m-ae01c2d49ac1984b443f` |
 
-### `content/en/blog/_posts/2018/announcing-kubeflow-0-1.md`
+### `d-4d13c882de906f88399a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1054,7 +1056,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 98:217 | master | keep | Git branch | git-ref | — | `m-f32b754abf4f7c5d7ed5` |
 | 98:303 | master | keep | Git branch | git-ref | — | `m-0280e2b8f23eddd22aa1` |
 
-### `content/en/blog/_posts/2018/announcing-kustomize.md`
+### `d-cbd6a18ef646934cdc8b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1062,14 +1064,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 14:63 | master | keep | Git branch | git-ref | — | `m-1cca3cd161f814f41741` |
 | 15:57 | master | keep | Git branch | git-ref | — | `m-7723b066921b5855ffcf` |
 
-### `content/en/blog/_posts/2018/apache-spark-23-with-native-kubernetes.md`
+### `d-c75637366f083d12da28`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 37:12 | master | keep | Code literal | code | — | `m-b3cffd04e72872d72bab` |
 | 41:6 | master | keep | --master option | master-flag | — | `m-1e3feed65b07009a2c08` |
 
-### `content/en/blog/_posts/2018/container-storage-interface-beta.md`
+### `d-6cf184808c035097c3d6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1083,20 +1085,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 198:475 | master | keep | Git branch | git-ref | — | `m-c04b7ba3105356ed7b37` |
 | 223:225 | master | keep | Git branch | git-ref | — | `m-8f73b47611e69fd4fb7f` |
 
-### `content/en/blog/_posts/2018/core-workloads-api-ga.md`
+### `d-7afab19ca46c1f04b27e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 95:680 | master | keep | Git branch | git-ref | — | `m-5355b9210de57931e8cd` |
 
-### `content/en/blog/_posts/2018/coredns-ga.md`
+### `d-113d41d3c9352e05922d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:144 | master | keep | Git branch | git-ref | — | `m-d2d8156735174ce46682` |
 | 74:90 | master | keep | Git branch | git-ref | — | `m-70d8a8a12cbc1ae7bfae` |
 
-### `content/en/blog/_posts/2018/cpu-manager.md`
+### `d-579386d4a489c88cb65d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1105,13 +1107,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 113:305 | master | keep | Git branch | git-ref | — | `m-4fb70be3222b981db4c0` |
 | 113:390 | master | keep | Git branch | git-ref | — | `m-1eee285734d8c76c5c30` |
 
-### `content/en/blog/_posts/2018/current-status-and-future-roadmap.md`
+### `d-bfe8c31db985c45f9f67`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 16:78 | master | review | Unresolved sense | unclear | — | `m-f5355d3507aa8bd99dc9` |
 
-### `content/en/blog/_posts/2018/developing-on-kubernetes.md`
+### `d-6c1f363eb69eb875d923`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1121,25 +1123,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 184:70 | master | keep | Git branch | git-ref | — | `m-2a980aab29e4fb2a23e1` |
 | 186:70 | master | keep | Git branch | git-ref | — | `m-6ddbf3d9549009ab5d4e` |
 
-### `content/en/blog/_posts/2018/dynamically-expand-volume-csi.md`
+### `d-af505a4c4ce6cf0fd399`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 49:90 | master | keep | Git branch | git-ref | — | `m-4c7ba4e2b9bfd308ca39` |
 
-### `content/en/blog/_posts/2018/expanding-user-support-with-office-hours.md`
+### `d-ef710109148dba9e6d27`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 42:51 | master | keep | Git branch | git-ref | — | `m-78791681008076e046d9` |
 
-### `content/en/blog/_posts/2018/extensible-admission-is-beta.md`
+### `d-9703c9d302d5c8643486`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 133:151 | master | keep | Git branch | git-ref | — | `m-0663033fa83b277e2211` |
 
-### `content/en/blog/_posts/2018/gardener-the-kubernetes-botanist.md`
+### `d-b8650fc101021855e088`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1148,13 +1150,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:581 | master | keep | Git branch | git-ref | — | `m-ae7942d766a79cb93a42` |
 | 100:931 | master | keep | Git branch | git-ref | — | `m-c343e38599def7534e9f` |
 
-### `content/en/blog/_posts/2018/getting-to-know-kubevirt.md`
+### `d-6366e40d1b3f088550fc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 64:69 | master | keep | Git branch | git-ref | — | `m-36e1d6247ccd1ea6aa27` |
 
-### `content/en/blog/_posts/2018/how-to-integrate-rollingupdate-strategy.md`
+### `d-cdf2f03190ab376631d8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1163,7 +1165,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 64:11 | master | keep | Code literal | code | — | `m-95ce43a9462db3b14aa3` |
 | 145:10 | master | keep | Code literal | code | — | `m-261ac16353053bfb5540` |
 
-### `content/en/blog/_posts/2018/introducing-client-go-version-6.md`
+### `d-936621cef6c7a82cd62c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1176,7 +1178,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 282:306 | master | keep | Git branch | branch | — | `m-b979dd1632c40a39001b` |
 | 284:82 | master | keep | Git branch | git-ref | — | `m-c2d356700a1cdc40a746` |
 
-### `content/en/blog/_posts/2018/introducing-container-storage-interface.md`
+### `d-087ecddf5cd3efd0d543`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1190,20 +1192,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 218:71 | master | keep | Git branch | git-ref | — | `m-7e762908df92e4c29660` |
 | 244:225 | master | keep | Git branch | git-ref | — | `m-72ffac3169979adfd392` |
 
-### `content/en/blog/_posts/2018/introducing-kubebuilder.md`
+### `d-5fc1451542e61e87eccc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:66 | master | keep | Git branch | git-ref | — | `m-eaa01eac548dab3462c3` |
 
-### `content/en/blog/_posts/2018/ipvs-in-cluster-load-balancing.md`
+### `d-704c2a62b603f090674b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 176:151 | master | keep | Git branch | git-ref | — | `m-471795a31a71ea019db4` |
 | 176:374 | master | keep | Git branch | git-ref | — | `m-b10d48fa3cb14e75b2f4` |
 
-### `content/en/blog/_posts/2018/kubeadm-ga-release.md`
+### `d-4a8efdf9eedfd2a6065f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1211,13 +1213,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 11:437 | master | keep | Git branch | git-ref | — | `m-33ceab5af0d25f49f388` |
 | 37:383 | master | keep | Git branch | git-ref | — | `m-6148f664497918b1b7ca` |
 
-### `content/en/blog/_posts/2018/kubedirector.md`
+### `d-15c8f2c71aa86cf9f96e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 140:58 | Master | unrelated | Application controller or primary | other | — | `m-8125ad58b5f76dbc82a0` |
 
-### `content/en/blog/_posts/2018/kubernetes-1-10-stabilizing-storage-security-networking.md`
+### `d-e8008d535fbc93eb30b5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1229,7 +1231,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 193:54 | master | keep | Git branch | git-ref | — | `m-6a0e143804604b3da826` |
 | 196:55 | master | keep | Git branch | git-ref | — | `m-ca781a0dea17fdba1ea0` |
 
-### `content/en/blog/_posts/2018/kubernetes-1-11-release-announcement.md`
+### `d-99a674942f208ff22aaf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1240,7 +1242,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 108:151 | master | keep | Git branch | git-ref | — | `m-1df9372c3a1bb95fbbc8` |
 | 108:374 | master | keep | Git branch | git-ref | — | `m-1e642ffb40270fb45826` |
 
-### `content/en/blog/_posts/2018/kubernetes-1-11-release-interview.md`
+### `d-8ff6c83403774b71a050`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1254,7 +1256,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 95:241 | master | keep | Git branch | git-ref | — | `m-246b192e7ed4482a635d` |
 | 133:81 | master | keep | Git branch | git-ref | — | `m-b8029bea2a494446d5ed` |
 
-### `content/en/blog/_posts/2018/kubernetes-1-12-release-announcement.md`
+### `d-bf0a01e4ab3e3448ae1d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1264,7 +1266,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 113:151 | master | keep | Git branch | git-ref | — | `m-34eb19c3149fc8f68186` |
 | 113:374 | master | keep | Git branch | git-ref | — | `m-e1078efdaca2fd7c48f1` |
 
-### `content/en/blog/_posts/2018/kubernetes-1-13-release-announcement.md`
+### `d-9eec1c2a0b91f0e221a8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1274,13 +1276,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 108:151 | master | keep | Git branch | git-ref | — | `m-6126f4097e74d2a62f05` |
 | 108:374 | master | keep | Git branch | git-ref | — | `m-c7f978aeff80a65df7ac` |
 
-### `content/en/blog/_posts/2018/kubernetes-application-survey-results-2018.md`
+### `d-c34d4508d7d81605e655`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 46:92 | master | keep | Git branch | git-ref | — | `m-2e170cc3f0f46716fbbe` |
 
-### `content/en/blog/_posts/2018/kubernetes-containerd-integration-goes-ga.md`
+### `d-8ac17b0ce68f7c738bb4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1290,7 +1292,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 117:99 | master | keep | Git branch | git-ref | — | `m-9d1359bcb1b83b891712` |
 | 125:76 | master | keep | Git branch | git-ref | — | `m-bd3d7a6e12c677d13da3` |
 
-### `content/en/blog/_posts/2018/kubernetes-docs-update-i18n.md`
+### `d-2d22291907229145f547`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1298,7 +1300,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 54:245 | master | keep | Git branch | git-ref | — | `m-396778f88078ed9298ee` |
 | 58:132 | master | keep | Git branch | git-ref | — | `m-17fdee6a6ef3fd611619` |
 
-### `content/en/blog/_posts/2018/kubernetes-federation-evolution.md`
+### `d-0ed33cec1b9b6c83a21c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1308,7 +1310,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 90:405 | master | keep | Git branch | git-ref | — | `m-6fa76e7765f335786aae` |
 | 92:622 | master | keep | Git branch | git-ref | — | `m-ab14c0f5410de598b85d` |
 
-### `content/en/blog/_posts/2018/kubernetes-testing-ci-automating-contributor-experience.md`
+### `d-e37326b4ecf04230fa3a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1323,7 +1325,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 69:62 | master | keep | Git branch | git-ref | — | `m-d95e23d297e98b7acd14` |
 | 70:58 | master | keep | Git branch | git-ref | — | `m-07c7575849ceb038354c` |
 
-### `content/en/blog/_posts/2018/kubernetes-v19-beta-windows-support.md`
+### `d-aa6a7181588a1a27064e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1331,14 +1333,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 63:70 | master | keep | Git branch | git-ref | — | `m-c454ccbb27c9ed8a8ba8` |
 | 63:135 | master | keep | Git branch | git-ref | — | `m-df6d6a060dc991592003` |
 
-### `content/en/blog/_posts/2018/local-persistent-volumes-beta.md`
+### `d-a21b8e77dab09eceb5ee`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 85:270 | master | keep | Git branch | git-ref | — | `m-fd4af86c89f9b3457651` |
 | 151:208 | master | keep | Git branch | git-ref | — | `m-4014b4fedb15ec9a8a71` |
 
-### `content/en/blog/_posts/2018/make-kubernetes-production-grade-anywhere.md`
+### `d-039fabc26bfa4b0a3621`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1350,25 +1352,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 145:179 | master | rename | Kubernetes control plane | role | control plane | `m-e687dfa56ed2a47ae605` |
 | 194:430 | master | keep | Git branch | git-ref | — | `m-88bf251984e17e775f6d` |
 
-### `content/en/blog/_posts/2018/meet-our-contributors-youtube-mentoring-series.md`
+### `d-797d6d5323f5130aa1e3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 13:70 | master | keep | Git branch | git-ref | — | `m-104b4b72850b9bfc2a09` |
 
-### `content/en/blog/_posts/2018/migrating-the-kubernetes-blog.md`
+### `d-3624aab3cecb3db822ea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:99 | master | keep | Git branch | git-ref | — | `m-f7e0fb146ca16f3f7bd9` |
 
-### `content/en/blog/_posts/2018/network-bootable-farm-with-ltsp.md`
+### `d-a978166a6e7e04541f41`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 372:131 | master | keep | Git branch | git-ref | — | `m-026edb6900531a4b1d80` |
 
-### `content/en/blog/_posts/2018/non-code-contributors-guide.md`
+### `d-5cf872ed37c9639605f0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1379,7 +1381,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 33:134 | master | keep | Git branch | git-ref | — | `m-cfd901b877fbebf81e5a` |
 | 33:318 | master | keep | Git branch | git-ref | — | `m-51401358e76f696ca678` |
 
-### `content/en/blog/_posts/2018/open-source-charts-2017.md`
+### `d-d87e657ccf626a7012ec`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1389,21 +1391,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 47:224 | master | keep | Git branch | git-ref | — | `m-9610b5c7b6be75a1d559` |
 | 47:243 | master | keep | Link destination | url | — | `m-bf5cb71ba53a89a56a2c` |
 
-### `content/en/blog/_posts/2018/reporting-errors-using-kubernetes-events.md`
+### `d-3d9f0148e8ecbe3e0d88`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:112 | master | keep | Git branch | git-ref | — | `m-ffbbd8da87c6d689a399` |
 | 53:115 | master | keep | Git branch | git-ref | — | `m-08309d8c89d453228c03` |
 
-### `content/en/blog/_posts/2018/runtimeclass.md`
+### `d-91730024ac7e93f2aeee`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 45:112 | master | keep | Git branch | git-ref | — | `m-529c26e038579824f4be` |
 | 47:141 | master | keep | Git branch | git-ref | — | `m-6314ed8e045be0400f8f` |
 
-### `content/en/blog/_posts/2018/support-for-azure-vmss.md`
+### `d-13e15804e3ba15cdfda2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1426,19 +1428,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 336:46 | master | keep | Git branch | git-ref | — | `m-9b4ddaf00d07166b2f5f` |
 | 340:46 | master | keep | Git branch | git-ref | — | `m-8bc376b4712d041f8ef5` |
 
-### `content/en/blog/_posts/2018/tips-for-first-kubecon-presentation-part-1.md`
+### `d-d39830f7209ea922939e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:22 | Masters | review | Unresolved sense | unclear | — | `m-32f097cd69201f21cb05` |
 
-### `content/en/blog/_posts/2018/topology-aware-volume-provisioning.md`
+### `d-51b1d57c34cbdae91f9a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 155:208 | master | keep | Git branch | git-ref | — | `m-b5cc97307984c732c763` |
 
-### `content/en/blog/_posts/2018/volume-snapshot-alpha.md`
+### `d-2a2e9be08db1f03990d5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1452,14 +1454,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 237:354 | master | keep | Git branch | git-ref | — | `m-b2383445925e145d0d34` |
 | 294:225 | master | keep | Git branch | git-ref | — | `m-daf1757feb91e94991c0` |
 
-### `content/en/blog/_posts/2018/zero-downtime-deployment-kubernetes-jenkins.md`
+### `d-1dec5123f0cae76fe7d1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 198:13 | master | unrelated | Application controller or primary | other | — | `m-5aeab64a066abcae7e63` |
 | 210:77 | master | keep | Git branch | git-ref | — | `m-be75cc2a9a533fde8e43` |
 
-### `content/en/blog/_posts/2019/1-14-release-announcement.md`
+### `d-987180b9615d2dcb1f1a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1467,13 +1469,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 120:151 | master | keep | Git branch | git-ref | — | `m-e41c7177d86b51aab326` |
 | 120:374 | master | keep | Git branch | git-ref | — | `m-921e057485caee197de0` |
 
-### `content/en/blog/_posts/2019/2019-sig-docs-survey.md`
+### `d-e88bfe5432df2c5bbb6d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 132:149 | master | keep | Git branch | git-ref | — | `m-0c39caf1e6e984b6d544` |
 
-### `content/en/blog/_posts/2019/a-guide-to-kubernetes-admission-controllers.md`
+### `d-5246a9918388a1eeb210`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1483,7 +1485,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 161:306 | master | keep | Git branch | git-ref | — | `m-a3430e090c6c9d2d5dd1` |
 | 182:366 | master | keep | Git branch | git-ref | — | `m-a3d96b1415e489e1809f` |
 
-### `content/en/blog/_posts/2019/a-look-back-and-whats-in-store-for-kubernetes-contributor-summits.md`
+### `d-fadacab1c717cd9b6aea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1494,7 +1496,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 98:72 | master | keep | Git branch | git-ref | — | `m-6dde496399b8f12024ef` |
 | 99:76 | master | keep | Git branch | git-ref | — | `m-49cda9e24735f36a8e2b` |
 
-### `content/en/blog/_posts/2019/announcing-etcd-3.4.md`
+### `d-83524888a15b0cbdb711`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1504,7 +1506,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 56:328 | master | keep | Git branch | git-ref | — | `m-9aca1d3c03e7730649ea` |
 | 66:88 | master | keep | Git branch | git-ref | — | `m-92353ac21fa2ade1852a` |
 
-### `content/en/blog/_posts/2019/automate-operations-on-your-cluster-with-operatorhub.md`
+### `d-e4a4e92057591116a81a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1512,19 +1514,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 47:383 | master | keep | Git branch | git-ref | — | `m-8a41e98fd3345bf18d2a` |
 | 57:647 | master | keep | Git branch | git-ref | — | `m-68c4592aae88e6120e36` |
 
-### `content/en/blog/_posts/2019/build%69ng-a-kubernetes-edge-control-plane-for-envoy-v2.md`
+### `d-33d4f30803b7f927d923`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 69:146 | master | keep | Git branch | git-ref | — | `m-c3e628085db2d97c2978` |
 
-### `content/en/blog/_posts/2019/cloud-native-java-controller-sdk.md`
+### `d-25ea3730204354034118`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 61:99 | master | keep | Git branch | git-ref | — | `m-876bb129aaa5491671e4` |
 
-### `content/en/blog/_posts/2019/container-storage-interface-ga.md`
+### `d-e6d5559f75048f4571cc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1534,20 +1536,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 192:334 | master | keep | Git branch | git-ref | — | `m-2d3ba3bac6035e26652b` |
 | 208:225 | master | keep | Git branch | git-ref | — | `m-901a7885d0879adb3d78` |
 
-### `content/en/blog/_posts/2019/contributor-summit-shanghai.md`
+### `d-85e8d96736205fbf1680`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:91 | master | keep | Git branch | git-ref | — | `m-8421b4aa89dfa3233bbe` |
 
-### `content/en/blog/_posts/2019/csi-volume-migration-beta.md`
+### `d-a98949bbce9296c9a849`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:300 | master | review | Unresolved sense | unclear | — | `m-29b5271ccab9e97831f1` |
 | 144:157 | master | keep | Git branch | git-ref | — | `m-91951f7b844e6843f32f` |
 
-### `content/en/blog/_posts/2019/e2e-testing-for-everyone.md`
+### `d-b115670af43752fa27fb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1556,7 +1558,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 332:61 | master | keep | Git branch | git-ref | — | `m-9165081641e8f5f37935` |
 | 348:60 | master | keep | Git branch | git-ref | — | `m-efe9cd6cb19305b6c41e` |
 
-### `content/en/blog/_posts/2019/future-of-cloud-providers.md`
+### `d-407cdeda9df43c7033c6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1564,7 +1566,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 23:146 | master | keep | Git branch | git-ref | — | `m-13f53764e948c337138b` |
 | 38:1100 | master | keep | Git branch | git-ref | — | `m-7537c56e684d74a89de7` |
 
-### `content/en/blog/_posts/2019/gardener-project-update.md`
+### `d-2e305a07372f6929beed`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1576,7 +1578,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 478:61 | master | keep | Git branch | git-ref | — | `m-11233901b6194564a7c7` |
 | 482:60 | master | keep | Git branch | git-ref | — | `m-626082bf61bf3f8e3cdf` |
 
-### `content/en/blog/_posts/2019/grokkin-the-docs.md`
+### `d-f3031c68a401aabef17b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1590,7 +1592,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 187:59 | master | keep | Git branch | git-ref | — | `m-14eb808027d750f527d8` |
 | 202:89 | master | keep | Git branch | git-ref | — | `m-71d6aaab5036264f65d8` |
 
-### `content/en/blog/_posts/2019/hardware-accelerated-ssltls-termination-in-ingress-controllers-using-kubernetes-device-plugins-and-runtimeclass.md`
+### `d-52d779f86dde1b4ce2bc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1598,7 +1600,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 141:91 | master | keep | Git branch | git-ref | — | `m-9c310c3e91a208ecca42` |
 | 156:61 | master | keep | Git branch | git-ref | — | `m-c67a31b42493fb23dffd` |
 
-### `content/en/blog/_posts/2019/kubeadm-ha-v115.md`
+### `d-61cf89c188a7d5af9e64`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1608,7 +1610,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 182:70 | master | keep | Git branch | git-ref | — | `m-fd248ba7995a7bdb6dd0` |
 | 208:117 | master | keep | Git branch | git-ref | — | `m-33a43e3f870edfee4206` |
 
-### `content/en/blog/_posts/2019/kubernetes-1-14-release-interview.md`
+### `d-ad07bf974624c2fd39ea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1621,7 +1623,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 189:417 | master | keep | Git branch | git-ref | — | `m-8c0b442d638897878f3d` |
 | 207:306 | master | keep | Git branch | git-ref | — | `m-2c22d9c1a98c8062c744` |
 
-### `content/en/blog/_posts/2019/kubernetes-1-15-release-announcement.md`
+### `d-92a360c2a4521c884e60`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1630,7 +1632,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 149:151 | master | keep | Git branch | git-ref | — | `m-a007322b5564ab839056` |
 | 149:374 | master | keep | Git branch | git-ref | — | `m-3107d34976dd94d479af` |
 
-### `content/en/blog/_posts/2019/kubernetes-1-16-release-announcement.md`
+### `d-9d8ab95d06d15b191500`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1639,7 +1641,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 210:151 | master | keep | Git branch | git-ref | — | `m-937b395f2ff3de70cf49` |
 | 210:374 | master | keep | Git branch | git-ref | — | `m-e9a2e883905a2da4c60c` |
 
-### `content/en/blog/_posts/2019/kubernetes-1-16-release-interview.md`
+### `d-fb23b8a77fb3e6321288`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1650,7 +1652,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 217:159 | master | keep | Git branch | git-ref | — | `m-d5a7f8399dbf3f844ef2` |
 | 225:248 | master | keep | Git branch | git-ref | — | `m-6773a0d5b1da1bedbb1e` |
 
-### `content/en/blog/_posts/2019/kubernetes-1.17-release-announcement.md`
+### `d-eb5d970fbc783f9f746d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1659,7 +1661,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 129:151 | master | keep | Git branch | git-ref | — | `m-ea13882ea44b2a017ab7` |
 | 129:374 | master | keep | Git branch | git-ref | — | `m-1404b364658c97c4069d` |
 
-### `content/en/blog/_posts/2019/kubernetes-setup-using-ansible-and-vagrant.md`
+### `d-7c30b6b4a654a49dbd7e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1684,7 +1686,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 264:5 | master | keep | Code literal | code | — | `m-a8c0ca17747653d7cf82` |
 | 264:23 | master | keep | Code literal | code | — | `m-09ba41671593bb8044ae` |
 
-### `content/en/blog/_posts/2019/kubernetes-v1-14-delivers-production-level-support-for-nodes-and-windows-containers.md`
+### `d-8604140416469cbb6a5a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1692,53 +1694,53 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 50:19 | master | rename | Kubernetes control plane | role | control plane | `m-43871ce9beffde4715e9` |
 | 60:167 | master | keep | Git branch | git-ref | — | `m-c54ee14d254bd6f011d7` |
 
-### `content/en/blog/_posts/2019/kyma-extend-and-build-on-kubernetes-with-ease.md`
+### `d-9ae7e3e571ef1da2438b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 61:216 | master | keep | Git branch | git-ref | — | `m-9e7d1ba274f69530da15` |
 | 125:48 | master | keep | Git branch | git-ref | — | `m-d424f786e1bfebd83bb8` |
 
-### `content/en/blog/_posts/2019/latest-on-localization.md`
+### `d-3f229b7b840788fe6bea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 17:324 | master | keep | Git branch | git-ref | — | `m-d2d81e7f39a9282aa0b1` |
 | 54:294 | master | keep | Git branch | git-ref | — | `m-f826176976151f2d3c6d` |
 
-### `content/en/blog/_posts/2019/local-persistent-volumes-ga.md`
+### `d-7c590fa2dc3c0e52cff8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 259:89 | master | keep | Git branch | git-ref | — | `m-84932a107ae45e023725` |
 | 332:70 | master | keep | Git branch | git-ref | — | `m-72dee25f64db9ac717a6` |
 
-### `content/en/blog/_posts/2019/opa-gatekeeper-policy-and-governance-for-kubernetes.md`
+### `d-024b28a8e2da3c33c372`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 42:150 | master | keep | Git branch | git-ref | — | `m-1bf10064f03848d191d4` |
 
-### `content/en/blog/_posts/2019/pid-limiting.md`
+### `d-33f41e7817a682f2d184`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:194 | master | keep | Git branch | git-ref | — | `m-87159335bdc08d44caba` |
 
-### `content/en/blog/_posts/2019/pod-priority-and-preemption-in-kubernetes.md`
+### `d-8931803c521efa09e030`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 35:200 | master | keep | Git branch | git-ref | — | `m-ef1ab149f930486b8087` |
 
-### `content/en/blog/_posts/2019/poseidon-firmament-scheduler-announcement.md`
+### `d-5a6032cf75ef3c06fdc6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 29:537 | master | keep | Git branch | git-ref | — | `m-e8c36e421ac821a1c0d7` |
 | 56:121 | master | keep | Git branch | git-ref | — | `m-73b6c5c9cd96a0b73995` |
 
-### `content/en/blog/_posts/2019/raw-block-volume-support-to-beta.md`
+### `d-031e8e2b1f4d6cd24263`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1746,7 +1748,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 119:46 | master | keep | Git branch | git-ref | — | `m-d369e4c7e8af53de70b0` |
 | 120:63 | master | keep | Git branch | git-ref | — | `m-3c4382c7525df39f932c` |
 
-### `content/en/blog/_posts/2019/runc-cve-2019-5736.md`
+### `d-333865beda0d19cd2cc4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1754,20 +1756,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 89:71 | master | keep | Git branch | git-ref | — | `m-1f6eca9db67e328d1ba3` |
 | 101:101 | master | keep | Git branch | git-ref | — | `m-1f0129f8d2aa6b6f5103` |
 
-### `content/en/blog/_posts/2019/san-diego-contributor-summit.md`
+### `d-4f0083c6d4c2b543654c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 80:87 | master | keep | Git branch | git-ref | — | `m-d927a9a58c2278f74b10` |
 
-### `content/en/blog/_posts/2019/some-apis-are-being-deprecated.md`
+### `d-2febea6d624c6bca7bba`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 87:54 | master | keep | Git branch | git-ref | — | `m-9c813fe32f314e41c5ed` |
 | 88:58 | master | keep | Git branch | git-ref | — | `m-fcf3851fd6a3acb7a3fb` |
 
-### `content/en/blog/_posts/2019/update-volume-snapshot-alpha.md`
+### `d-97ee20de7db4232480cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1777,7 +1779,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 148:83 | master | keep | Git branch | git-ref | — | `m-e5f90983ac4c488fac17` |
 | 170:221 | master | keep | Git branch | git-ref | — | `m-9fecb6ef84938f2d0aef` |
 
-### `content/en/blog/_posts/2019/volume-cloning-alpha.md`
+### `d-eb346cff615cbf7cb1a6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1786,7 +1788,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 36:261 | master | keep | Git branch | git-ref | — | `m-4fb03913256b5571c86a` |
 | 112:225 | master | keep | Git branch | git-ref | — | `m-51a9504aa1b3a40282ba` |
 
-### `content/en/blog/_posts/2019/volume-snapshot-beta.md`
+### `d-d2f7f035966e409506a5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1799,31 +1801,31 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 406:340 | master | keep | Git branch | git-ref | — | `m-5036f974800f5dce6506` |
 | 453:227 | master | keep | Git branch | git-ref | — | `m-7492a967b06e59ca5651` |
 
-### `content/en/blog/_posts/2020/bring-your-ideas-to-world-with-kubectl-plugins.md`
+### `d-ad5882b832cd47ce9eb0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 57:55 | master | keep | Git branch | git-ref | — | `m-bd33122d09afad2c663c` |
 
-### `content/en/blog/_posts/2020/cloud-native-security-for-your-clusters/index.md`
+### `d-ad7970d417fb400b6199`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 10:533 | master | keep | Git branch | git-ref | — | `m-cd8e4ff130f38a987e5a` |
 
-### `content/en/blog/_posts/2020/cluster-api-v1alpha3-delivers-new-features-and-an-improved-user-experience.md`
+### `d-2591821bdb115393ebd7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 203:243 | master | keep | Git branch | git-ref | — | `m-bed85ebf8c1354a11c9f` |
 
-### `content/en/blog/_posts/2020/contributing-to-the-development-guide/index.md`
+### `d-bbdfae5936d93bb9d5d7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 44:66 | master | keep | Git branch | git-ref | — | `m-0d8f071778302b5d97fd` |
 
-### `content/en/blog/_posts/2020/contributor-communication-upstream-marketing.md`
+### `d-eb719ef112187a1fa383`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1837,13 +1839,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 121:109 | master | keep | Git branch | git-ref | — | `m-579eb80938883f3dd1e2` |
 | 127:57 | master | keep | Git branch | git-ref | — | `m-76077f1abb125e53ddc4` |
 
-### `content/en/blog/_posts/2020/contributor-summit-amsterdam-schedule-announced.md`
+### `d-eddec645af798f2d7de8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 26:107 | master | keep | Git branch | git-ref | — | `m-c7a7a5efaeaed3ea6dde` |
 
-### `content/en/blog/_posts/2020/csi-driver-testing.md`
+### `d-30ac4fdc67f95014c68c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1857,7 +1859,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 216:54 | master | keep | Git branch | git-ref | — | `m-7fe38ca9ea8fc9a11bce` |
 | 224:54 | master | keep | Git branch | git-ref | — | `m-b497ff3184cb8d5263b0` |
 
-### `content/en/blog/_posts/2020/csi-ephemeral-inline-volumes.md`
+### `d-8870d65eabb2d67d603b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1867,7 +1869,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 249:57 | master | keep | Git branch | git-ref | — | `m-fe175a4464cafe5023b4` |
 | 251:52 | master | keep | Git branch | git-ref | — | `m-26d4277a3992a75aff5b` |
 
-### `content/en/blog/_posts/2020/deploying-external-openstack-cloud-provider-with-kubeadm.md`
+### `d-8bb44b012196e5bd7731`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1880,7 +1882,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 357:45 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-dec971d68097165bac41` |
 | 415:168 | master | keep | Git branch | git-ref | — | `m-36526173acdae29004d4` |
 
-### `content/en/blog/_posts/2020/dockershim-faq.md`
+### `d-b50c7c855bc9beee326a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1889,19 +1891,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 102:47 | master | keep | Git branch | git-ref | — | `m-ed1040470b0bfaa06f53` |
 | 171:57 | master | keep | Git branch | git-ref | — | `m-460f52696e8c06c1cc94` |
 
-### `content/en/blog/_posts/2020/docs-review-2019.md`
+### `d-2de6173a645c4b2b84cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 77:250 | master | keep | Git branch | git-ref | — | `m-fe648c386e17dfe95dbf` |
 
-### `content/en/blog/_posts/2020/dont-panic-kubernetes-and-docker.md`
+### `d-311c3ef77a20855822ed`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:55 | master | keep | Git branch | git-ref | — | `m-be2b7912f646bcd6be56` |
 
-### `content/en/blog/_posts/2020/gamified-chaos-engineering-tool-for-kubernetes.md`
+### `d-467c386cfa21033659c3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1911,7 +1913,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 40:58 | master | keep | Git branch | git-ref | — | `m-6b38dc662655b3a5fb68` |
 | 40:143 | master | keep | Git branch | git-ref | — | `m-102834f19395c4e67f07` |
 
-### `content/en/blog/_posts/2020/generic-ephemeral-volumes.md`
+### `d-f7d11fef5236106888a7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1921,14 +1923,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 392:57 | master | keep | Git branch | git-ref | — | `m-467820a12a6d269b3eb6` |
 | 394:52 | master | keep | Git branch | git-ref | — | `m-cf4f44d403a387193f15` |
 
-### `content/en/blog/_posts/2020/granular-control-of-volume-permission-changes.md`
+### `d-6c6da7fd969f6bc54768`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 58:186 | master | keep | Git branch | git-ref | — | `m-5942bdfebf636c7f2404` |
 | 60:227 | master | keep | Git branch | git-ref | — | `m-e5ce5cf66e5dbc2a174a` |
 
-### `content/en/blog/_posts/2020/gsoc20-build%69ng-operators-for-cluster-addons.md`
+### `d-0b4b267be773d7895708`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1943,14 +1945,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:88 | master | keep | Git branch | git-ref | — | `m-b61741ec30d1e2e4bd0a` |
 | 105:371 | master | keep | Git branch | git-ref | — | `m-3559d2439fa5b87a72da` |
 
-### `content/en/blog/_posts/2020/gsod-2020-improving-api-reference-experience.md`
+### `d-4a9aaf6a5c8a5830bc5c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 70:267 | master | keep | Git branch | git-ref | — | `m-ae3e2b707b88687d8da2` |
 | 75:151 | master | keep | Git branch | git-ref | — | `m-2aded1875234cc4c6f1a` |
 
-### `content/en/blog/_posts/2020/introducing-hierarchical-namespaces.md`
+### `d-966287d6c0c60afde36c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1959,13 +1961,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 77:85 | master | keep | Git branch | git-ref | — | `m-fd3786dcbc0cae4daf23` |
 | 164:72 | master | keep | Git branch | git-ref | — | `m-992f3d55079a6fd9c04b` |
 
-### `content/en/blog/_posts/2020/introducing-structured-logs.md`
+### `d-c4085066da7ccdb61f88`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 57:296 | master | keep | Git branch | git-ref | — | `m-eab8ec7c2bc0520ed50a` |
 
-### `content/en/blog/_posts/2020/introducing-windows-csi-support-alpha-for-kubernetes.md`
+### `d-f47ae8fbec8b8ac1d846`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1975,7 +1977,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 85:60 | master | keep | Git branch | git-ref | — | `m-7df7646a797c00967cac` |
 | 86:53 | master | keep | Git branch | git-ref | — | `m-ca656f625b96b9f9a1ab` |
 
-### `content/en/blog/_posts/2020/k8s-kpis-with-kuberhealthy.md`
+### `d-809098198a9c37af5dd4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -1991,7 +1993,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 171:111 | master | keep | Git branch | git-ref | — | `m-d5f2f0f52b927a702804` |
 | 189:221 | master | keep | Git branch | git-ref | — | `m-1059b9390dbff2be4239` |
 
-### `content/en/blog/_posts/2020/kubernetes-1-17-release-interview.md`
+### `d-a9104b668f336873be86`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2001,7 +2003,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 169:201 | master | keep | Git branch | git-ref | — | `m-ef48017bc7eeb16861d3` |
 | 203:365 | master | keep | Git branch | git-ref | — | `m-e3c2b58697dd2f1f0881` |
 
-### `content/en/blog/_posts/2020/kubernetes-1-18-release-interview.md`
+### `d-1fe63e4f730e020c6beb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2009,7 +2011,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 113:326 | master | keep | Git branch | git-ref | — | `m-e0e1d6faf4686eac8b1e` |
 | 121:270 | master | keep | Git branch | git-ref | — | `m-f061f106897336435b24` |
 
-### `content/en/blog/_posts/2020/kubernetes-1.18-release-announcement.md`
+### `d-27c0961bdd44c4895668`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2021,7 +2023,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 133:374 | master | keep | Git branch | git-ref | — | `m-cb2e1cfea5219695fa3c` |
 | 141:97 | master | keep | Git branch | git-ref | — | `m-e035ed384153de5ff631` |
 
-### `content/en/blog/_posts/2020/kubernetes-bug-bounty-announcement.md`
+### `d-6bb24eb387cfff6b6ebd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2031,13 +2033,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 15:714 | master | keep | Git branch | git-ref | — | `m-f8c1bce214cbfa1e4e2b` |
 | 27:87 | master | keep | Git branch | git-ref | — | `m-72a268ff50e32efc3eda` |
 
-### `content/en/blog/_posts/2020/kubernetes-on-mips.md`
+### `d-05c7801072f29cd96c77`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 88:231 | master | keep | Git branch | git-ref | — | `m-ac533e6c954b961ede0c` |
 
-### `content/en/blog/_posts/2020/kubernetes-release-1.19.md`
+### `d-10096cf40cb44f277bb3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2049,7 +2051,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 124:375 | master | keep | Git branch | git-ref | — | `m-64a1048a590db8cbe866` |
 | 132:97 | master | keep | Git branch | git-ref | — | `m-6b63a93d53e395d339c0` |
 
-### `content/en/blog/_posts/2020/kubernetes-release-1.20.md`
+### `d-c0346f5340d620b5cc5f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2058,14 +2060,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 109:350 | master | keep | Git branch | git-ref | — | `m-b173ced74a11d9b60407` |
 | 149:97 | master | keep | Git branch | git-ref | — | `m-2dff0c354d33b6bb8959` |
 
-### `content/en/blog/_posts/2020/kubernetes-the-hard-way.md`
+### `d-210397418b9e63ebef49`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 10:203 | master | keep | Git branch | git-ref | — | `m-644f067dc0a5e6712d2e` |
 | 42:76 | master | keep | Git branch | git-ref | — | `m-9b0b60f9b054c9267bf6` |
 
-### `content/en/blog/_posts/2020/kubernetes-volume-snapshot-moves-to-ga.md`
+### `d-f19a6e62202dd87e1189`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2078,13 +2080,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 177:77 | master | keep | Git branch | git-ref | — | `m-7d765abc9da97d663b30` |
 | 223:225 | master | keep | Git branch | git-ref | — | `m-7c8ac906fb418004b95e` |
 
-### `content/en/blog/_posts/2020/moving-forward-from-beta/index.md`
+### `d-53b59d6d6618d160f73f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 22:83 | master | keep | Git branch | git-ref | — | `m-14634e4eca6839065782` |
 
-### `content/en/blog/_posts/2020/my-exciting-journey-into-kubernetes-history.md`
+### `d-0d5a864205ba303cbb98`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2107,7 +2109,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 581:54 | master | keep | Git branch | git-ref | — | `m-617351e4f11f6fd17823` |
 | 592:72 | master | keep | Git branch | git-ref | — | `m-7abd1a83b9d50b32c69f` |
 
-### `content/en/blog/_posts/2020/pod-impersonation-and-short-lived-volumes-in-csi-drivers.md`
+### `d-db6523928bdd912cbece`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2118,26 +2120,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 53:78 | master | keep | Git branch | git-ref | — | `m-306e3e3fb4b681d88022` |
 | 53:204 | master | keep | Git branch | git-ref | — | `m-2426c26ef054342a109d` |
 
-### `content/en/blog/_posts/2020/remembering-brad-childs.md`
+### `d-59bd4c33233e78a531bb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 18:58 | master | keep | Git branch | git-ref | — | `m-9aec8bab29cd0fcd727c` |
 
-### `content/en/blog/_posts/2020/remembering-dan-kohn.md`
+### `d-235c40be1994d883d44d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 17:148 | master | keep | Git branch | git-ref | — | `m-d391a41c5af0d6d8db2c` |
 
-### `content/en/blog/_posts/2020/sig-windows-spotlight/index.md`
+### `d-1ffa3b13ed6eeb66c33b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 91:620 | master | keep | Git branch | git-ref | — | `m-1594cf3c3f483ae06050` |
 | 97:382 | master | keep | Git branch | git-ref | — | `m-3bdd24f8136f7d09d1fd` |
 
-### `content/en/blog/_posts/2020/steering-committee-results.md`
+### `d-bfb02d08152d2743768c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2145,26 +2147,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 12:271 | master | keep | Git branch | git-ref | — | `m-c31d6a755e2a69289125` |
 | 43:111 | master | keep | Git branch | git-ref | — | `m-3abc73c57a8ddac19800` |
 
-### `content/en/blog/_posts/2020/third-party-device-metrics-hits-ga.md`
+### `d-b155f2dd48f70a842b66`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 21:149 | master | keep | Git branch | git-ref | — | `m-b5714efcba807fa92d9f` |
 
-### `content/en/blog/_posts/2020/third-party-dual-sourced-content.md`
+### `d-31ad777a1013a524ab18`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:237 | master | keep | Git branch | git-ref | — | `m-40d0d1383c637bcba8c7` |
 
-### `content/en/blog/_posts/2020/topology-manager-beta.md`
+### `d-2e762d72176db3c28359`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 457:177 | master | keep | Git branch | git-ref | — | `m-fee67fdc7c1a1e5774d1` |
 | 478:145 | master | keep | Git branch | git-ref | — | `m-9aced61378e065e333ee` |
 
-### `content/en/blog/_posts/2020/warning-helpful-warnings-ahead/index.md`
+### `d-813b284bf8795b20a09c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2172,7 +2174,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 30:77 | master | keep | Git branch | git-ref | — | `m-ff350457f8a5554aa442` |
 | 35:96 | master | keep | Git branch | git-ref | — | `m-fffabb86c41b5388f239` |
 
-### `content/en/blog/_posts/2020/wsl2-dockerdesktop-k8s.md`
+### `d-358c213fe0831dbacc5a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2187,7 +2189,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 518:23 | master | keep | Technical identifier | identifier | — | `m-8c49ebc5ff517a11fd3a` |
 | 518:113 | master | keep | Link destination | url | — | `m-c7641a560dcb7163f7ec` |
 
-### `content/en/blog/_posts/2021/alpha-swap-support.md`
+### `d-3546be421b09393ccd23`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2196,7 +2198,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 137:106 | master | keep | Git branch | git-ref | — | `m-fe8b9c2e1a75c90c027b` |
 | 138:67 | master | keep | Git branch | git-ref | — | `m-869b3a54ef758cb31af8` |
 
-### `content/en/blog/_posts/2021/api-server-tracing.md`
+### `d-b6e5128cbf0f0f23ca9d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2204,19 +2206,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 62:97 | master | keep | Git branch | git-ref | — | `m-8142e152269ef3e890cf` |
 | 72:315 | master | keep | Git branch | git-ref | — | `m-64ebe4c7b3c4f9882cd7` |
 
-### `content/en/blog/_posts/2021/are-you-ready-for-dockershim-removal/index.md`
+### `d-a383dc233b0a2d906c73`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 58:46 | master | keep | Git branch | git-ref | — | `m-2a84cffcae569696e19e` |
 
-### `content/en/blog/_posts/2021/cronjob-reaches-ga/index.md`
+### `d-1855f889e7b08ae96ab7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 52:81 | master | keep | Git branch | git-ref | — | `m-9a0c5ae73f717572b4b5` |
 
-### `content/en/blog/_posts/2021/csi-migration-status.md`
+### `d-6d2caed77d85d994a7a8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2224,7 +2226,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 111:213 | master | keep | Git branch | git-ref | — | `m-54d117f42b0ec8ea86b7` |
 | 135:227 | master | keep | Git branch | git-ref | — | `m-0930436a017d4d8e0be9` |
 
-### `content/en/blog/_posts/2021/csi-windows-support-with-csi-proxy-reaches-ga.md`
+### `d-e1dc7eea2070170aae24`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2236,7 +2238,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 38:638 | master | keep | Git branch | git-ref | — | `m-1b7ad09ee0fb00de1812` |
 | 38:728 | master | keep | Git branch | git-ref | — | `m-fcf1e97729eae914ec01` |
 
-### `content/en/blog/_posts/2021/defining-networkpolicy-conformance-for-cnis.md`
+### `d-8b2aa45a198ae4b65b12`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2245,21 +2247,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 475:140 | master | keep | Git branch | git-ref | — | `m-c2bba901461b251b3266` |
 | 476:159 | master | keep | Git branch | git-ref | — | `m-e32ee9d7631ae6e9afec` |
 
-### `content/en/blog/_posts/2021/dual-stack-networking-ga.md`
+### `d-c715532b10a5a3388881`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 10:376 | master | keep | Git branch | git-ref | — | `m-2c1d48b6324eac3fad58` |
 | 51:69 | master | keep | Git branch | git-ref | — | `m-83f1dfa46e971bdb6e6c` |
 
-### `content/en/blog/_posts/2021/graceful-node-shutdown-beta.md`
+### `d-200afe2e5daaf892666d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 78:93 | master | keep | Git branch | git-ref | — | `m-343a858c72442e5e1b21` |
 | 82:208 | master | keep | Git branch | git-ref | — | `m-888147d355c0eb5df0fb` |
 
-### `content/en/blog/_posts/2021/introducing-suspended-jobs.md`
+### `d-48bbbd1f248a81f93a30`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2267,7 +2269,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 107:92 | master | keep | Git branch | git-ref | — | `m-bbbf469994add548c785` |
 | 108:101 | master | keep | Git branch | git-ref | — | `m-fc1f6eb04047a7bcdca0` |
 
-### `content/en/blog/_posts/2021/kpng-specialized-proxiers.md`
+### `d-8d1da67f8efac207d67b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2275,7 +2277,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 227:66 | master | keep | Git branch | git-ref | — | `m-64855ad970ee7ac2971f` |
 | 227:138 | master | keep | Git branch | git-ref | — | `m-6e8f1d1f8a92e3dbcdab` |
 
-### `content/en/blog/_posts/2021/kube-state-metrics-goes-v-2-0.md`
+### `d-ee8cad81a511749bf6cf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2284,7 +2286,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 44:178 | master | keep | Git branch | git-ref | — | `m-0230ab8000eb16c8679a` |
 | 48:249 | master | keep | Git branch | git-ref | — | `m-008f5cb2c231483de625` |
 
-### `content/en/blog/_posts/2021/kubernetes-1-21-release-interview.md`
+### `d-9697ff1d3e6c018e913d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2293,7 +2295,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 177:223 | master | keep | Git branch | git-ref | — | `m-33bae4139892f9368b6a` |
 | 179:146 | master | keep | Git branch | git-ref | — | `m-dabcff8bdbfa25375f6d` |
 
-### `content/en/blog/_posts/2021/kubernetes-release-1.21.md`
+### `d-e374554e10c37fd9f102`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2304,7 +2306,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 131:73 | master | keep | Git branch | git-ref | — | `m-d3ca78e5e290dc741b58` |
 | 133:97 | master | keep | Git branch | git-ref | — | `m-a8b2494b31c6fbc8eb33` |
 
-### `content/en/blog/_posts/2021/kubernetes-release-1.22.md`
+### `d-fc1f6b07a088e9dac4cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2312,7 +2314,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:125 | master | keep | Git branch | git-ref | — | `m-76fa4a1b4b50c339755b` |
 | 160:97 | master | keep | Git branch | git-ref | — | `m-d503962545c5767e06bd` |
 
-### `content/en/blog/_posts/2021/kubernetes-release-1.23.md`
+### `d-4be39d288596a5824495`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2325,7 +2327,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 183:374 | master | keep | Git branch | git-ref | — | `m-2122528f91aa15ee5c40` |
 | 192:97 | master | keep | Git branch | git-ref | — | `m-b7e2cd824db76fe196b0` |
 
-### `content/en/blog/_posts/2021/kubernetes-release-cadence/index.md`
+### `d-e27eeb75a81bdc893fd3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2333,7 +2335,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 74:637 | master | keep | Git branch | git-ref | — | `m-5fbe68510f8b74cb2946` |
 | 84:72 | master | keep | Git branch | git-ref | — | `m-72a4a62bde999298ef37` |
 
-### `content/en/blog/_posts/2021/local-storage-features-go-beta.md`
+### `d-3d5b0453e75e9640b4c8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2342,7 +2344,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 201:55 | master | keep | Git branch | git-ref | — | `m-01ed0b6316bbf79cce8e` |
 | 207:55 | master | keep | Git branch | git-ref | — | `m-b9d5038fda0fc136cc41` |
 
-### `content/en/blog/_posts/2021/memory-qos-cgroups-v2/index.md`
+### `d-18fea1afb76da3bc51fb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2351,26 +2353,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 107:87 | master | keep | Git branch | git-ref | — | `m-f1803980dad0f60a3a2e` |
 | 108:63 | master | keep | Git branch | git-ref | — | `m-feca74df032a46f7beee` |
 
-### `content/en/blog/_posts/2021/metrics-stability-ga/index.md`
+### `d-c909b3bcce12e0ea2287`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 13:96 | master | keep | Git branch | git-ref | — | `m-a5fb2bec73844737da02` |
 | 81:251 | master | keep | Git branch | git-ref | — | `m-f22f61982ee8124de3af` |
 
-### `content/en/blog/_posts/2021/minreadysecond-statefulsets.md`
+### `d-9b0f24feb7f57e35ed0b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 42:100 | master | keep | Git branch | git-ref | — | `m-ad653a8dc3c61871556a` |
 
-### `content/en/blog/_posts/2021/non-root-containers-and-devices.md`
+### `d-fb8a407a9d24dda3ba3b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 31:110 | master | keep | Git branch | git-ref | — | `m-ab937c1f8604f0f5185b` |
 
-### `content/en/blog/_posts/2021/pod-security-admission-beta.md`
+### `d-ddc9cc06b41967928e81`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2380,7 +2382,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 768:225 | master | keep | Git branch | git-ref | — | `m-d20120765374ac656081` |
 | 781:94 | master | keep | Git branch | git-ref | — | `m-ecbad515f90425d1cf4a` |
 
-### `content/en/blog/_posts/2021/prevent-persistentvolume-leaks-when-deleting-out-of-order.md`
+### `d-1e55cdd37464a7e50ada`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2388,7 +2390,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 191:112 | master | keep | Git branch | git-ref | — | `m-c32ea5295993622b6b2a` |
 | 199:227 | master | keep | Git branch | git-ref | — | `m-c1eeb5c6be116a663212` |
 
-### `content/en/blog/_posts/2021/read-write-once-pod-access-mode-alpha.md`
+### `d-e1fa3430423e90dab55d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2397,20 +2399,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 267:186 | master | keep | Git branch | git-ref | — | `m-a3d655d53104c10b2384` |
 | 286:225 | master | keep | Git branch | git-ref | — | `m-5f19032d276d7e43bc94` |
 
-### `content/en/blog/_posts/2021/server-side-apply-ga.md`
+### `d-9acbde7908b1cded588c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 165:97 | master | keep | Git branch | git-ref | — | `m-c7a6fcd25ba11da440eb` |
 
-### `content/en/blog/_posts/2021/sig-node-spotlight/index.md`
+### `d-5a609221f55b3ad43081`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:138 | master | keep | Git branch | git-ref | — | `m-b85701720dbab014ec42` |
 | 68:300 | master | keep | Git branch | git-ref | — | `m-7593a9dcc7c9fbd64add` |
 
-### `content/en/blog/_posts/2021/sig-usability-spotlight/index.md`
+### `d-575ace888f7bac1e36bc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2418,7 +2420,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 23:104 | master | keep | Git branch | git-ref | — | `m-1664a1cafae67fafb54b` |
 | 68:57 | master | keep | Git branch | git-ref | — | `m-bdc24393457cba0c80ad` |
 
-### `content/en/blog/_posts/2021/steering-committee-results-2021.md`
+### `d-bc5ac6993c6f45a5e591`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2426,14 +2428,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 12:271 | master | keep | Git branch | git-ref | — | `m-b7d375babd60252e0769` |
 | 56:111 | master | keep | Git branch | git-ref | — | `m-6a463c858c976c4d3acc` |
 
-### `content/en/blog/_posts/2021/support-for-hostprocess-containers/index.md`
+### `d-44036ed930787f114d89`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 73:138 | master | keep | Git branch | git-ref | — | `m-4aca5264e57c6ddeec50` |
 | 78:78 | master | keep | Git branch | git-ref | — | `m-86c423a8243bf5c2b167` |
 
-### `content/en/blog/_posts/2021/three-tenancy-models-for-kubernetes.md`
+### `d-978222be11b30a3b2696`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2444,7 +2446,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 81:515 | master | keep | Git branch | git-ref | — | `m-2bfe874f2419ac063db1` |
 | 83:182 | master | keep | Git branch | git-ref | — | `m-90441be739c26ee4d3d7` |
 
-### `content/en/blog/_posts/2021/upcoming-changes-in-kubernetes-1-22/index.md`
+### `d-eeb8ecf21fb0c99a4f58`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2452,14 +2454,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 272:54 | master | keep | Git branch | git-ref | — | `m-56bb19c3427fb8ff23d8` |
 | 273:58 | master | keep | Git branch | git-ref | — | `m-d04c224f407bb80157e1` |
 
-### `content/en/blog/_posts/2021/update-with-ingress-nginx.md`
+### `d-6899ae267a725932b416`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:78 | master | keep | Git branch | git-ref | — | `m-9411fbafb0f0bb6ff0d3` |
 | 72:71 | master | keep | Git branch | git-ref | — | `m-f7fb0d159ec4013bba46` |
 
-### `content/en/blog/_posts/2021/volume-health-monitoring-alpha.md`
+### `d-fcef06536c351c1802ba`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2468,7 +2470,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 91:186 | master | keep | Git branch | git-ref | — | `m-58c331458ac05d7d6010` |
 | 95:221 | master | keep | Git branch | git-ref | — | `m-90045aea6ec6877fbe8e` |
 
-### `content/en/blog/_posts/2021/volume-populators-alpha.md`
+### `d-37b32e1054b08a32a521`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2479,27 +2481,27 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 107:88 | master | keep | Git branch | git-ref | — | `m-bcca5f08f9323b7e0117` |
 | 211:69 | master | keep | Git branch | git-ref | — | `m-70b7d0915c0238db6126` |
 
-### `content/en/blog/_posts/2022/advancements-in-traffic-engineering/index.md`
+### `d-8ca1d391931e578aca1c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 117:68 | master | keep | Git branch | git-ref | — | `m-8bdd00901d64c6318ff8` |
 
-### `content/en/blog/_posts/2022/annual-report-2021.md`
+### `d-9e4e215a23811a973faf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:518 | master | keep | Git branch | git-ref | — | `m-0cedd6795295ff5b02da` |
 | 19:76 | master | keep | Git branch | git-ref | — | `m-491764e0bff7736193eb` |
 
-### `content/en/blog/_posts/2022/cgroupv2-ga.md`
+### `d-7c46deaf708856d36738`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 128:93 | master | keep | Git branch | git-ref | — | `m-07d0867e23c161e7f509` |
 | 138:75 | master | keep | Git branch | git-ref | — | `m-48c29ebeb0b4811cc3bc` |
 
-### `content/en/blog/_posts/2022/contextual-logging/index.md`
+### `d-16e6c4db9c6ccea69cd9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2509,32 +2511,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 105:120 | master | keep | Git branch | git-ref | — | `m-925186edb8b3180a0b2c` |
 | 246:74 | master | keep | Git branch | git-ref | — | `m-8096aef471fec487295c` |
 
-### `content/en/blog/_posts/2022/cosi-kubernetes-object-storage-management.md`
+### `d-6ef3b97a165ede7e8c99`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 55:368 | master | keep | Git branch | git-ref | — | `m-b05a33fed89846c5fad6` |
 
-### `content/en/blog/_posts/2022/cpumanager-goes-ga.md`
+### `d-30b03422ba1e66a5163a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 36:150 | master | keep | Git branch | git-ref | — | `m-26e1ef75bd0bf8c97a54` |
 | 68:87 | master | keep | Git branch | git-ref | — | `m-9da451651b12d5833cfa` |
 
-### `content/en/blog/_posts/2022/crd-validation-rules-graduate-to-beta.md`
+### `d-3834a653c87414c486b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 143:340 | master | keep | Git branch | git-ref | — | `m-f2da5debf1b908546d65` |
 
-### `content/en/blog/_posts/2022/csi-inline-volumes-ga.md`
+### `d-55a8d0c4560bf65d7dae`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 100:61 | master | keep | Git branch | git-ref | — | `m-ba566b05180e2cfde7c5` |
 
-### `content/en/blog/_posts/2022/csi-migration-status.md`
+### `d-12eecc982ead5e3a05ac`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2542,13 +2544,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 89:213 | master | keep | Git branch | git-ref | — | `m-87ca667b9275b9980b1d` |
 | 111:227 | master | keep | Git branch | git-ref | — | `m-e43bdbd3f38ddeb45ad2` |
 
-### `content/en/blog/_posts/2022/csi-nodeexpandsecret.md`
+### `d-83e1d9989b86d8291e8f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 199:60 | master | keep | Git branch | git-ref | — | `m-ebf7734f338bae5f5941` |
 
-### `content/en/blog/_posts/2022/current-state-2019-third-party-audit.md`
+### `d-3b46de109738de1ac819`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2556,13 +2558,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 93:56 | master | keep | Git branch | git-ref | — | `m-1fecc2ad0f2ca6ce3d4c` |
 | 140:56 | master | keep | Git branch | git-ref | — | `m-b7428594975af1312d0f` |
 
-### `content/en/blog/_posts/2022/dockershim-historical-context.md`
+### `d-2fdcca3eb37160fd47a0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 18:595 | master | keep | Git branch | git-ref | — | `m-0df228ba489524229d51` |
 
-### `content/en/blog/_posts/2022/dynamic-resource-allocation-alpha/index.md`
+### `d-6a61d0ad05d5a692a3dd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2572,7 +2574,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 328:59 | master | keep | Git branch | git-ref | — | `m-1dd72711803b0d39332a` |
 | 329:108 | master | keep | Git branch | git-ref | — | `m-964681fcd1eac7fa73c1` |
 
-### `content/en/blog/_posts/2022/enhancing-kubernetes-one-kep-at-a-time/index.md`
+### `d-2d049935840cd6710d55`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2584,14 +2586,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 47:130 | master | keep | Git branch | git-ref | — | `m-5d75b1decd7bfda80d86` |
 | 53:79 | master | keep | Git branch | git-ref | — | `m-bb40598791534894e6fa` |
 
-### `content/en/blog/_posts/2022/fsgroup-on-mount.md`
+### `d-5e169b50be82597e90b4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:81 | master | keep | Git branch | git-ref | — | `m-e01e9b28cbd39c488fbc` |
 | 51:72 | master | keep | Git branch | git-ref | — | `m-1489fe6d56237ef3903f` |
 
-### `content/en/blog/_posts/2022/host-process-containers-ga/index.md`
+### `d-a6f89bdd106fef6b1fd7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2602,13 +2604,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 116:138 | master | keep | Git branch | git-ref | — | `m-ff5b26dba646370328a3` |
 | 122:78 | master | keep | Git branch | git-ref | — | `m-b42ec12188a5e4cf278f` |
 
-### `content/en/blog/_posts/2022/introducing-kueue.md`
+### `d-aa393e280a7225f0c5c2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 80:79 | master | keep | Git branch | git-ref | — | `m-9371fa9e60846f65fbe6` |
 
-### `content/en/blog/_posts/2022/kms-v2-alpha.md`
+### `d-5a92aa6c26cf65060e9e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2619,13 +2621,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 51:221 | master | keep | Git branch | git-ref | — | `m-8f03a7e07e3c4a77a29d` |
 | 56:109 | master | keep | Git branch | git-ref | — | `m-1fcfdc08e475e523a1b9` |
 
-### `content/en/blog/_posts/2022/kubelet-credential-providers/index.md`
+### `d-a4666c6bb9c92edae225`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 130:68 | master | keep | Git branch | git-ref | — | `m-d18774ed093a8367df24` |
 
-### `content/en/blog/_posts/2022/kubernetes-1-24-removals-and-deprecations.md`
+### `d-d4c98cc2604bac29fa8f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2647,7 +2649,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 128:67 | master | keep | Git branch | git-ref | — | `m-b1f96557d0bf5c78104e` |
 | 129:125 | master | keep | Git branch | git-ref | — | `m-47cd2859dd0dbae85bc4` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.23-release-interview`
+### `d-9d21bc8bd386a380c8ba`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2656,13 +2658,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 123:139 | master | keep | Git branch | git-ref | — | `m-e76e2adc805e4dabfa64` |
 | 205:394 | master | keep | Git branch | git-ref | — | `m-191c8a7401e3c58402a2` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.24-release-interview`
+### `d-872a070d46f512193c87`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 312:129 | master | keep | Git branch | git-ref | — | `m-7bdeb15f57bc98d67886` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.25-blog.md`
+### `d-57a7adc5965a1d8210f1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2677,7 +2679,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 171:165 | master | keep | Git branch | git-ref | — | `m-be94b5fc681a9283b3f4` |
 | 180:97 | master | keep | Git branch | git-ref | — | `m-9445264742209b7db972` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.25-deprecations-and-removals.md`
+### `d-a21437a04ada5f048193`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2687,7 +2689,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 74:67 | master | keep | Git branch | git-ref | — | `m-28bfb7f69016d00afc64` |
 | 75:125 | master | keep | Git branch | git-ref | — | `m-0480f49a8f8b4d812091` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.26-blog.md`
+### `d-fe310cdda34b79d22317`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2701,7 +2703,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 336:66 | master | keep | Git branch | git-ref | — | `m-c7637d9d5af9bde79cb1` |
 | 349:56 | master | keep | Git branch | git-ref | — | `m-6e9067522df50bc949e5` |
 
-### `content/en/blog/_posts/2022/kubernetes-1.26-deprecations-and-removals.md`
+### `d-b89043ffe2cdca67450f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2713,13 +2715,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 133:67 | master | keep | Git branch | git-ref | — | `m-dccaa2c4426926b68c04` |
 | 135:123 | master | keep | Git branch | git-ref | — | `m-620ef80e8db15ccd0b09` |
 
-### `content/en/blog/_posts/2022/kubernetes-is-moving-on-from-dockershim.md`
+### `d-bd42f364581190a2860e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 38:47 | master | keep | Git branch | git-ref | — | `m-2915f87e5d74d6895989` |
 
-### `content/en/blog/_posts/2022/kubernetes-release-1.24.md`
+### `d-9285015c25c816f47a59`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2731,31 +2733,31 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 236:165 | master | keep | Git branch | git-ref | — | `m-60c6d9e76a8bd35141ee` |
 | 245:97 | master | keep | Git branch | git-ref | — | `m-538a61f4ba1214ee6ba3` |
 
-### `content/en/blog/_posts/2022/local-storage-capacity-isolation-ga.md`
+### `d-deef2428b22e74e9b905`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 108:124 | master | keep | Git branch | git-ref | — | `m-627a6f95135685ddaafd` |
 
-### `content/en/blog/_posts/2022/maxunavailable-for-statefulset.md`
+### `d-eab9b6f0a6d365d19f21`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 147:92 | master | keep | Git branch | git-ref | — | `m-e5063bc492d3ad1e9fb2` |
 
-### `content/en/blog/_posts/2022/meet-our-contributors-apac-china-region-03.md`
+### `d-8398f94159cee631e9c5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 36:202 | master | keep | Git branch | git-ref | — | `m-9c5d051da378267996f0` |
 
-### `content/en/blog/_posts/2022/non-graceful-node-shutdown-to-beta.md`
+### `d-d91ac02b0d34c2bf9f4f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 126:258 | master | keep | Git branch | git-ref | — | `m-22e385bb1fad3e1ca54b` |
 
-### `content/en/blog/_posts/2022/non-graceful-node-shutdown.md`
+### `d-20875f91e2c428689314`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2763,13 +2765,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 97:284 | master | keep | Git branch | git-ref | — | `m-601cda1926e9522d881a` |
 | 97:552 | master | keep | Git branch | git-ref | — | `m-30f1f93d54f00ce30a06` |
 
-### `content/en/blog/_posts/2022/pod-scheduling-readiness.md`
+### `d-1ed6c371c19d0f86f767`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 129:85 | master | keep | Git branch | git-ref | — | `m-d439c6dff142a8a690e8` |
 
-### `content/en/blog/_posts/2022/scalable-job-tracking-ga/index.md`
+### `d-3d52aaa4636b29348874`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2778,38 +2780,38 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 49:110 | master | keep | Git branch | git-ref | — | `m-e4aadec9a6ff19f82302` |
 | 146:105 | master | keep | Git branch | git-ref | — | `m-273cba11d7fb49e9d5a6` |
 
-### `content/en/blog/_posts/2022/securing-admission-controllers.md`
+### `d-ff82c49898bb89f7657c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:374 | master | keep | Git branch | git-ref | — | `m-8c639615152821e95b90` |
 
-### `content/en/blog/_posts/2022/service-ip-dynamic-and-static-allocation.md`
+### `d-cf5cc5f7a7237a59a98d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 134:69 | master | keep | Git branch | git-ref | — | `m-6e5706a1ff00f1b1ce7c` |
 
-### `content/en/blog/_posts/2022/sig-docs-spotlight/index.md`
+### `d-3b3516f9766cff938889`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 113:72 | master | keep | Git branch | git-ref | — | `m-0e0a990c57bff736534d` |
 
-### `content/en/blog/_posts/2022/sig-multicluster-spotlight/index.md`
+### `d-b67f5f2b0319dd7f76dc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:65 | master | keep | Git branch | git-ref | — | `m-3c0ac96d8c3620fa8b3f` |
 | 64:118 | master | keep | Git branch | git-ref | — | `m-adc942c638aee106858c` |
 
-### `content/en/blog/_posts/2022/sig-node-ci-subproject-celebrates/index.md`
+### `d-00f2ea61f256b2ed9f53`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 189:57 | master | keep | Git branch | git-ref | — | `m-4cd448793f32e221266e` |
 
-### `content/en/blog/_posts/2022/sig-storage-spotlight.md`
+### `d-63932b82df51298fdedb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2822,7 +2824,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 82:249 | master | keep | Git branch | git-ref | — | `m-afe415b57b8f7812f767` |
 | 84:89 | master | keep | Git branch | git-ref | — | `m-1fa34a7099aa31e2009c` |
 
-### `content/en/blog/_posts/2022/storage-capacity-ga/index.md`
+### `d-11a59427c6c7293bf6fd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2831,7 +2833,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 77:59 | master | keep | Git branch | git-ref | — | `m-370a527214e161e08867` |
 | 79:55 | master | keep | Git branch | git-ref | — | `m-58538eb9c6f1e6ee15e5` |
 
-### `content/en/blog/_posts/2022/updated-dockershim-faq.md`
+### `d-de8b0348a3fb375642b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2840,32 +2842,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 134:47 | master | keep | Git branch | git-ref | — | `m-8d6c5c69e79bc3e93f13` |
 | 192:57 | master | keep | Git branch | git-ref | — | `m-6ca63d35aa42b5e09874` |
 
-### `content/en/blog/_posts/2022/validating-admission-policies-alpha/index.md`
+### `d-4f6846719b4536e8b2ef`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 161:66 | master | keep | Git branch | git-ref | — | `m-9cc722cf8ab1bdeb66a5` |
 
-### `content/en/blog/_posts/2022/volume-populators-beta.md`
+### `d-4d9ed03965536b08c993`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 153:69 | master | keep | Git branch | git-ref | — | `m-35c7e613721d6f2ccfa4` |
 
-### `content/en/blog/_posts/2023/a-new-alpha-mechanism-for-safer-cluster-upgrades.md`
+### `d-a7923d29e7e798d46f5f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 46:107 | master | keep | Git branch | git-ref | — | `m-88e5920ffce239f0655f` |
 
-### `content/en/blog/_posts/2023/bootstrap-an-air-gapped-cluster-with-kubeadm/index.md`
+### `d-377dad4b6b7af65da87f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 218:64 | master | keep | Git branch | git-ref | — | `m-e5b5a05e8dcf90c3c516` |
 | 467:32 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-dfc92d47ab3bd8bc9465` |
 
-### `content/en/blog/_posts/2023/contextual-logging-in-kubernetes-1-29.md`
+### `d-14892376c292cebcb61a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2875,40 +2877,40 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 110:91 | master | keep | Git branch | git-ref | — | `m-603bbb4db38ecd7c0068` |
 | 116:81 | master | keep | Git branch | git-ref | — | `m-6c1ea892fd6de8925dbf` |
 
-### `content/en/blog/_posts/2023/cross-namespace-data-sources-alpha.md`
+### `d-c57cf3f5e33afdf7974a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 137:100 | master | keep | Git branch | git-ref | — | `m-5583d84f47d50edef738` |
 | 139:131 | master | keep | Git branch | git-ref | — | `m-6add10153ad1a29a0884` |
 
-### `content/en/blog/_posts/2023/disabling-in-tree-cloud-provider-goes-beta.md`
+### `d-117aa41bc0de1961de7b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 208:60 | master | keep | Git branch | git-ref | — | `m-686bc7ceed2177a86b68` |
 | 216:53 | master | keep | Git branch | git-ref | — | `m-0ee62c2a361fe9419aaa` |
 
-### `content/en/blog/_posts/2023/efficient-selinux-relabeling-beta.md`
+### `d-9c73705793cb9e84556f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 124:113 | master | keep | Git branch | git-ref | — | `m-df94f73b3057cf2f1d16` |
 
-### `content/en/blog/_posts/2023/hpa-container-resource-metric.md`
+### `d-96fbae7bad58e45481df`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 102:91 | master | keep | Git branch | git-ref | — | `m-d7ff92fbabdf84dacd95` |
 | 108:100 | master | keep | Git branch | git-ref | — | `m-ad062c6c78212de47921` |
 
-### `content/en/blog/_posts/2023/image-registry-change.md`
+### `d-140d8733f4d484ec513f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 128:64 | master | keep | Git branch | git-ref | — | `m-314b62db790354e58afc` |
 
-### `content/en/blog/_posts/2023/introducing-sig-etcd.md`
+### `d-c0a5d357ab7b9e921d95`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2919,7 +2921,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 33:220 | master | keep | Git branch | git-ref | — | `m-384681ccc5d1bf3770f4` |
 | 37:307 | master | keep | Git branch | git-ref | — | `m-326b108846b9e303020a` |
 
-### `content/en/blog/_posts/2023/job-update-post.md`
+### `d-70668d6c5de6d2201846`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2929,27 +2931,27 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 214:90 | master | keep | Git branch | git-ref | — | `m-20ba7d26a35db1871e1d` |
 | 216:68 | master | keep | Git branch | git-ref | — | `m-c7055f6a038aba733604` |
 
-### `content/en/blog/_posts/2023/kcs-shanghai/index.md`
+### `d-5c2f56f0744bb895d186`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 50:68 | master | keep | Git branch | git-ref | — | `m-b79824368a1f73f4d332` |
 | 60:65 | master | keep | Git branch | git-ref | — | `m-665da76ca5942565e951` |
 
-### `content/en/blog/_posts/2023/keeping-kubernetes-secure-with-updated-go-versions.md`
+### `d-b4721b2f1a14c322f298`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 25:115 | master | keep | Git branch | git-ref | — | `m-4cb1a3044ff923b429b6` |
 
-### `content/en/blog/_posts/2023/kmsv2-beta.md`
+### `d-07766955648853c5be0e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 213:55 | master | keep | Git branch | git-ref | — | `m-16f5edd0826ce817dda6` |
 | 231:56 | master | keep | Git branch | git-ref | — | `m-9e5d22c57dd559d72de7` |
 
-### `content/en/blog/_posts/2023/kubelet-podresources-api-ga.md`
+### `d-f55799a28a3413392feb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2959,7 +2961,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 118:67 | master | keep | Git branch | git-ref | — | `m-4f9d6b2937ac01981787` |
 | 125:83 | master | keep | Git branch | git-ref | — | `m-dcb1802355b483b14b5f` |
 
-### `content/en/blog/_posts/2023/kubernetes-1.27-deprecations-and-removals.md`
+### `d-d942d6b3e3209717196e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2973,7 +2975,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 234:68 | master | keep | Git branch | git-ref | — | `m-0673bed76976033d95dd` |
 | 237:66 | master | keep | Git branch | git-ref | — | `m-01ee645ea80c91015bcd` |
 
-### `content/en/blog/_posts/2023/kubernetes-1.27-release.md`
+### `d-39ade7802601ee0761fc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -2990,7 +2992,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 211:165 | master | keep | Git branch | git-ref | — | `m-32a1b9655f28e191365e` |
 | 227:97 | master | keep | Git branch | git-ref | — | `m-07d8b35d6a8ed35a0d1c` |
 
-### `content/en/blog/_posts/2023/kubernetes-1.28-blog.md`
+### `d-df44dc6ccbb8466d3b98`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3001,13 +3003,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 299:165 | master | keep | Git branch | git-ref | — | `m-2928097d39781712fba1` |
 | 315:97 | master | keep | Git branch | git-ref | — | `m-9236750d24e31bad5e57` |
 
-### `content/en/blog/_posts/2023/kubernetes-1.28-release-interview.md`
+### `d-278fdd98473b9f694b8b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 211:180 | master | keep | Git branch | git-ref | — | `m-093b0d9b2c9a9f4ae2ba` |
 
-### `content/en/blog/_posts/2023/kubernetes-1.29.md`
+### `d-0b8f84cbd685471a7061`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3031,20 +3033,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 232:374 | master | keep | Git branch | git-ref | — | `m-6a315a7d15c803e6012f` |
 | 240:97 | master | keep | Git branch | git-ref | — | `m-1a08f06c1b34770838ad` |
 
-### `content/en/blog/_posts/2023/kubescape-validating-admission-policy-library.md`
+### `d-2b4cf4198ae4fb056652`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 235:54 | master | keep | Git branch | git-ref | — | `m-d76bad7322936f383004` |
 
-### `content/en/blog/_posts/2023/memory-qos-cgroups-v2/index.md`
+### `d-181e158f0d471428f02e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:63 | master | keep | Git branch | git-ref | — | `m-b1f14ad43dcade39346c` |
 | 193:84 | master | keep | Git branch | git-ref | — | `m-4fb609c3777cf27a7413` |
 
-### `content/en/blog/_posts/2023/mid-cycle-1.29.md`
+### `d-eb61154b272029ab51e8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3054,25 +3056,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 71:68 | master | keep | Git branch | git-ref | — | `m-b21d27e93941c201a4f0` |
 | 73:124 | master | keep | Git branch | git-ref | — | `m-4e04a3a1309a28bea93e` |
 
-### `content/en/blog/_posts/2023/native-sidecar-containers.md`
+### `d-a969917964cc03250db3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 118:74 | master | keep | Git branch | git-ref | — | `m-e52d84de02d3e7975191` |
 
-### `content/en/blog/_posts/2023/non-graceful-node-shutdown-to-ga.md`
+### `d-a54a5a6bb15d4e67f51d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 13:57 | master | keep | Git branch | git-ref | — | `m-5e9bd302fb1458d73dce` |
 
-### `content/en/blog/_posts/2023/pv-last-phase-transtition-time.md`
+### `d-e7f9c51aa110a60da289`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 89:99 | master | keep | Git branch | git-ref | — | `m-fdd5ba3873c34d004415` |
 
-### `content/en/blog/_posts/2023/read-write-once-pod-access-mode-beta.md`
+### `d-4fe4c7c4286497551913`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3080,7 +3082,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 86:83 | master | keep | Git branch | git-ref | — | `m-cb484d9a90656f43b667` |
 | 104:90 | master | keep | Git branch | git-ref | — | `m-56782e19380cae9399f6` |
 
-### `content/en/blog/_posts/2023/read-write-once-pod-access-mode-ga.md`
+### `d-7c8c5bded17079764efb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3088,19 +3090,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 80:83 | master | keep | Git branch | git-ref | — | `m-d31e2dc054fdeb1af2ea` |
 | 98:90 | master | keep | Git branch | git-ref | — | `m-a5c2981d9674a791db11` |
 
-### `content/en/blog/_posts/2023/retroactive-default-storage-class-ga.md`
+### `d-bff0f37cf8cc660d0fd0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 38:120 | master | keep | Git branch | git-ref | — | `m-fc5d6cee89ae70a9952e` |
 
-### `content/en/blog/_posts/2023/retroactive-default-storage-class.md`
+### `d-9a2f4aec82bdecba6ba2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 192:99 | master | keep | Git branch | git-ref | — | `m-9fadae2c881611b54610` |
 
-### `content/en/blog/_posts/2023/sig-architecture-conformance-spotlight.md`
+### `d-87996a4807979dbbbad2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3109,7 +3111,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 70:53 | master | keep | Git branch | git-ref | — | `m-4b5f1ea23e225e4b839a` |
 | 96:75 | master | keep | Git branch | git-ref | — | `m-bfc22b9b9b5e18c9b5d9` |
 
-### `content/en/blog/_posts/2023/sig-architecture-prod-readiness-spotlight.md`
+### `d-c4db722d0a1a084ad865`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3118,7 +3120,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 82:154 | master | keep | Git branch | git-ref | — | `m-bdc176492c41a5ddc45e` |
 | 108:72 | master | keep | Git branch | git-ref | — | `m-69ee68dd4c184bfa9935` |
 
-### `content/en/blog/_posts/2023/sig-cli-spotlight.md`
+### `d-9078d55574aad504ad78`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3128,7 +3130,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 73:66 | master | keep | Git branch | git-ref | — | `m-615938525aaa2ec5f519` |
 | 98:53 | master | keep | Git branch | git-ref | — | `m-64ce86bd75162d263e19` |
 
-### `content/en/blog/_posts/2023/sig-contribex-spotlight.md`
+### `d-4362f884d8e9269ddb2c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3137,7 +3139,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 214:54 | master | keep | Git branch | git-ref | — | `m-5bd9b31e48fb07ea4ff3` |
 | 285:57 | master | keep | Git branch | git-ref | — | `m-2f12784052abcafcda7a` |
 
-### `content/en/blog/_posts/2023/sig-instrumentation-spotlight.md`
+### `d-7d2d33fbc3338551fb85`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3146,7 +3148,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 90:84 | master | keep | Git branch | git-ref | — | `m-d44904ddb9ce4d9b3fb8` |
 | 134:57 | master | keep | Git branch | git-ref | — | `m-1fd68b4b7442316911c8` |
 
-### `content/en/blog/_posts/2023/sig-testing-spotlight.md`
+### `d-0aaa4637e30ce848bc52`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3155,7 +3157,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 129:73 | master | keep | Git branch | git-ref | — | `m-86e5788b005331a59c2c` |
 | 200:100 | master | keep | Git branch | git-ref | — | `m-f4da77097502c21160d8` |
 
-### `content/en/blog/_posts/2023/statefulset-migration.md`
+### `d-e34e69575dd2d2706dcb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3167,7 +3169,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 201:68 | master | keep | Code literal | code | — | `m-650fa430cee0d5352eda` |
 | 222:65 | master | keep | Git branch | git-ref | — | `m-46d389548ccac271a5fb` |
 
-### `content/en/blog/_posts/2023/steering-committee-results-2023.md`
+### `d-1ea7e90a34db264ec973`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3175,7 +3177,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 13:271 | master | keep | Git branch | git-ref | — | `m-29cdd26600cebc8f7d6a` |
 | 60:107 | master | keep | Git branch | git-ref | — | `m-2234169f8817d9c952ca` |
 
-### `content/en/blog/_posts/2023/swap-beta1-graduation.md`
+### `d-00a3ba13d7b02d4801ff`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3184,7 +3186,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 239:106 | master | keep | Git branch | git-ref | — | `m-91036bf3d6ffc9e542e6` |
 | 240:67 | master | keep | Git branch | git-ref | — | `m-e3ce3b889dd31a821188` |
 
-### `content/en/blog/_posts/2023/topology-spread-features.md`
+### `d-df1c7b8259925644d487`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3193,20 +3195,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 152:146 | master | keep | Git branch | git-ref | — | `m-01fe188b2439b36cc610` |
 | 153:112 | master | keep | Git branch | git-ref | — | `m-186df2ac56551e110fdb` |
 
-### `content/en/blog/_posts/2023/unhealthy-pod-eviction-policy-for-pdb.md`
+### `d-20f246ea06ed00d5e85c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 100:106 | master | keep | Git branch | git-ref | — | `m-b7c68935cea7d418bd9a` |
 
-### `content/en/blog/_posts/2023/volume-attributes-class/index.md`
+### `d-1358822ad780c1d2460f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:89 | master | keep | Git branch | git-ref | — | `m-32cc05aee96f7d794f54` |
 | 162:182 | master | keep | Git branch | git-ref | — | `m-f08a8187363225dbe74a` |
 
-### `content/en/blog/_posts/2023/volume-group-snapshot-alpha.md`
+### `d-40f505d115462bc983b9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3216,14 +3218,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 247:69 | master | keep | Git branch | git-ref | — | `m-7c8cc105150d81b85e9a` |
 | 281:90 | master | keep | Git branch | git-ref | — | `m-77663f36ce3bcf182d78` |
 
-### `content/en/blog/_posts/2024/10-years-of-kubernetes/index.md`
+### `d-99fd0fce586c6e7125cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 114:373 | master | keep | Git branch | git-ref | — | `m-fe838b569b26d6fc479d` |
 | 179:70 | master | keep | Git branch | git-ref | — | `m-68c08304cc364f8ec838` |
 
-### `content/en/blog/_posts/2024/cloud-provider-migration.md`
+### `d-0e486f9e6826f0837b97`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3234,32 +3236,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 27:217 | master | keep | Git branch | git-ref | — | `m-f3b40908799b30248e19` |
 | 88:123 | master | keep | Git branch | git-ref | — | `m-43c3a89f8fdfc7486fb2` |
 
-### `content/en/blog/_posts/2024/cncf-dhhwg-spotlight/index.md`
+### `d-569d4033307c9c147d61`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 9:568 | master | keep | Git branch | git-ref | — | `m-24a05d79cf06474022f6` |
 | 11:242 | master | keep | Git branch | git-ref | — | `m-46b13f7d96bff617216e` |
 
-### `content/en/blog/_posts/2024/cpumanager-static-policy-distributed-cpu-across-cores/index.md`
+### `d-d377d4d2247857b10858`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 54:87 | master | keep | Git branch | git-ref | — | `m-8060b89d2181a6c69d65` |
 
-### `content/en/blog/_posts/2024/cpumanager-strict-cpu-reservation.md`
+### `d-ff03d9eb52c8733943a4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 91:87 | master | keep | Git branch | git-ref | — | `m-4655c8b14d3d7704a30d` |
 
-### `content/en/blog/_posts/2024/gateway-api-v1-2/index.md`
+### `d-161873a590b588d8ae27`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 143:60 | master | keep | Git branch | git-ref | — | `m-0d124adc0b92ad83c44d` |
 
-### `content/en/blog/_posts/2024/honor-pv-reclaim-policy-beta.md`
+### `d-4b8c18345d4607aa7106`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3267,25 +3269,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 187:112 | master | keep | Git branch | git-ref | — | `m-46aa05133ee1cb72905f` |
 | 196:105 | master | keep | Git branch | git-ref | — | `m-f1269c6ad54969cb39ee` |
 
-### `content/en/blog/_posts/2024/image-filesystem.md`
+### `d-6d48ba73a2ac112f54f1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 202:92 | master | keep | Git branch | git-ref | — | `m-7a0c6d165c684c80ab39` |
 
-### `content/en/blog/_posts/2024/k8s-upstream-training-japan-spotlight/index.md`
+### `d-679e960c8399f434a61c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:125 | master | keep | Git branch | git-ref | — | `m-b4690b1fcc44bcdc2c5d` |
 
-### `content/en/blog/_posts/2024/kubeadm-v1beta4.md`
+### `d-2f2da024d62872bd8fdb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 100:99 | master | keep | Git branch | git-ref | — | `m-0d631575048164c668f6` |
 
-### `content/en/blog/_posts/2024/kubernetes-1-31-deprecations-and-removals.md`
+### `d-73fdd3a9a3ba1bacb947`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3296,7 +3298,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 133:68 | master | keep | Git branch | git-ref | — | `m-f0f1285e5b164199af5c` |
 | 135:68 | master | keep | Git branch | git-ref | — | `m-deb1cd00ee866d388585` |
 
-### `content/en/blog/_posts/2024/kubernetes-1-32-sneak-peek.md`
+### `d-2dcedb8710d840523222`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3306,7 +3308,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 150:68 | master | keep | Git branch | git-ref | — | `m-c395a0849b2ce8535fa5` |
 | 152:68 | master | keep | Git branch | git-ref | — | `m-2d2cf495952df3dfe78e` |
 
-### `content/en/blog/_posts/2024/kubernetes-v1-30-release.md`
+### `d-3b8277f7192392c384f7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3339,7 +3341,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 398:77 | master | keep | Git branch | git-ref | — | `m-e991b44e4df52bf0b5de` |
 | 410:56 | master | keep | Git branch | git-ref | — | `m-bc13b293809e64651060` |
 
-### `content/en/blog/_posts/2024/kubernetes-v1-31-release.md`
+### `d-88ab2ab7b52ff186538e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3368,7 +3370,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 438:97 | master | keep | Git branch | git-ref | — | `m-268917fda22808dcb077` |
 | 447:97 | master | keep | Git branch | git-ref | — | `m-68f755ce00cfb2a352b2` |
 
-### `content/en/blog/_posts/2024/kubernetes-v1-32-release/index.md`
+### `d-eb4671b1cc265cf1b027`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3404,26 +3406,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 498:97 | master | keep | Git branch | git-ref | — | `m-8c669a600a8f06cd2dd0` |
 | 509:97 | master | keep | Git branch | git-ref | — | `m-dfb849bd90084203507c` |
 
-### `content/en/blog/_posts/2024/matchlabelkeys-podaffinity.md`
+### `d-2341aa3b0c941f27f5fa`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 149:104 | master | keep | Git branch | git-ref | — | `m-4e4ac829ed6f201306dd` |
 | 156:145 | master | keep | Git branch | git-ref | — | `m-06f5aae79364aae910b5` |
 
-### `content/en/blog/_posts/2024/memory-manager-moves-to-ga/index.md`
+### `d-8fbe6445d45cb0e253ff`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 66:87 | master | keep | Git branch | git-ref | — | `m-8b35f9d0408b2222f339` |
 
-### `content/en/blog/_posts/2024/moving-cgroup-v1-support-maintenance-mode-kubernetes-1-31.md`
+### `d-9a1d4f40aeced87b5d01`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 61:68 | master | keep | Git branch | git-ref | — | `m-c4bd06c83dd5937a9a40` |
 
-### `content/en/blog/_posts/2024/pod-failure-policy-for-jobs-goes-ga.md`
+### `d-545418956699ca6d0ead`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3433,27 +3435,27 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 154:61 | master | keep | Git branch | git-ref | — | `m-15516001395366f60eaa` |
 | 155:67 | master | keep | Git branch | git-ref | — | `m-6c1bac7e7f6e33152977` |
 
-### `content/en/blog/_posts/2024/pv-last-phase-transition-time-ga.md`
+### `d-bb932f6952db53a7a2f0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 33:120 | master | keep | Git branch | git-ref | — | `m-230bf546f8c97f808ab1` |
 
-### `content/en/blog/_posts/2024/scheduler-queueinghint/index.md`
+### `d-dffc6b458abab1e61ae0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 124:104 | master | keep | Git branch | git-ref | — | `m-0ba6715ed535265bae26` |
 | 130:142 | master | keep | Git branch | git-ref | — | `m-701f5694303d7f8d8217` |
 
-### `content/en/blog/_posts/2024/sig-api-machinery-spotlight/index.md`
+### `d-da76ad15f1da11514066`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 75:51 | master | keep | Git branch | git-ref | — | `m-d4e0eac07b6c657d19f0` |
 | 152:72 | master | keep | Git branch | git-ref | — | `m-e84c7a411eb41c39a1df` |
 
-### `content/en/blog/_posts/2024/sig-architecture-codeorg-spotlight/index.md`
+### `d-3773416d947646621761`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3464,7 +3466,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 111:60 | master | keep | Git branch | git-ref | — | `m-d4e53a70b90978618c52` |
 | 133:53 | master | keep | Git branch | git-ref | — | `m-d571bee5d536cb09d729` |
 
-### `content/en/blog/_posts/2024/sig-cloud-provider-spotlight/index.md`
+### `d-f4c0d35257470cbe3674`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3476,13 +3478,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 133:47 | master | keep | Git branch | git-ref | — | `m-b047eee3b51e357bedff` |
 | 148:53 | master | keep | Git branch | git-ref | — | `m-6a05ebb05c40d347918f` |
 
-### `content/en/blog/_posts/2024/sig-node-spotlight/index.md`
+### `d-cbe2aab331dbf29aae52`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 20:52 | master | keep | Git branch | git-ref | — | `m-97c79b09fcf4c0e19a1c` |
 
-### `content/en/blog/_posts/2024/sig-release-spotlight/index.md`
+### `d-199425f59e8f13dbb599`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3490,7 +3492,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 120:91 | master | keep | Git branch | git-ref | — | `m-5a1027adfde1f7a6c607` |
 | 173:114 | master | keep | Git branch | git-ref | — | `m-93163a496dd110963ae3` |
 
-### `content/en/blog/_posts/2024/sig-scheduling-spotlight/index.md`
+### `d-a5ac82cd4697fdefaef9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3501,7 +3503,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 185:65 | master | keep | Git branch | git-ref | — | `m-df537f9e2cdb2f45cd32` |
 | 220:57 | master | keep | Git branch | git-ref | — | `m-8236f521106ae22ec2a2` |
 
-### `content/en/blog/_posts/2024/steering-committee-results-2024.md`
+### `d-916c952cd92522c23820`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3509,19 +3511,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 14:271 | master | keep | Git branch | git-ref | — | `m-3f422772cee81d776d51` |
 | 62:124 | master | keep | Git branch | git-ref | — | `m-b900105656c617f52946` |
 
-### `content/en/blog/_posts/2024/structured-authentication-configuration-beta.md`
+### `d-55bcb5fd3b3c5ae6a9e3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 222:56 | master | keep | Git branch | git-ref | — | `m-1915dead5d7e94fe08d6` |
 
-### `content/en/blog/_posts/2024/structured-authz-beta.md`
+### `d-7a01836cd494a4f56261`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 328:56 | master | keep | Git branch | git-ref | — | `m-97acfb873d61aea3eda0` |
 
-### `content/en/blog/_posts/2024/volume-attributes-class.md`
+### `d-5cfa67b152be45f29437`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3529,7 +3531,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 94:55 | master | keep | Git branch | git-ref | — | `m-9713afedf2e3f8de9051` |
 | 96:60 | master | keep | Git branch | git-ref | — | `m-c4762f619b97e4245c0f` |
 
-### `content/en/blog/_posts/2024/volume-group-snapshot-beta.md`
+### `d-a53515f025b92f83119c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3538,26 +3540,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 377:90 | master | keep | Git branch | git-ref | — | `m-1af9b11ca4f168d21940` |
 | 380:108 | master | keep | Git branch | git-ref | — | `m-b2f7b40d7625b049f3e4` |
 
-### `content/en/blog/_posts/2024/websocket-transition.md`
+### `d-61e658f9d234a74f5187`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 113:102 | master | keep | Git branch | git-ref | — | `m-95588aba886d55875e6c` |
 
-### `content/en/blog/_posts/2025/announcing-etcd-3-6/index.md`
+### `d-aeb60c579434e882090d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 388:66 | master | keep | Git branch | git-ref | — | `m-8386a70363c840408f37` |
 
-### `content/en/blog/_posts/2025/change-to-kubernetes-slack.md`
+### `d-5caea1fc7cc73ba44b66`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 19:157 | master | keep | Git branch | git-ref | — | `m-99cbace7bef2c2e47b8a` |
 | 23:67 | master | keep | Git branch | git-ref | — | `m-0f227ea2fc17b6916204` |
 
-### `content/en/blog/_posts/2025/cloud-controller-manager-chicken-egg-problem/index.md`
+### `d-59ab15ee5fdc25700cfd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3568,13 +3570,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 237:60 | master | keep | Git branch | git-ref | — | `m-ff78c7be6ed9ae9e9248` |
 | 239:59 | master | keep | Git branch | git-ref | — | `m-499637cc3297cfa832b6` |
 
-### `content/en/blog/_posts/2025/container-stop-signals.md`
+### `d-bda963c752a022dda53e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 68:87 | master | keep | Git branch | git-ref | — | `m-2756efc720960d6ab319` |
 
-### `content/en/blog/_posts/2025/csi-changed-block-tracking.md`
+### `d-ce4b2ef1b73316044aa7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3585,7 +3587,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 142:132 | master | keep | Git branch | git-ref | — | `m-be3053ca967ee6148466` |
 | 165:99 | master | keep | Git branch | git-ref | — | `m-77802f421f0f11f1e814` |
 
-### `content/en/blog/_posts/2025/dra-consumable-capacity.md`
+### `d-b9ec3ed766a680686e25`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3593,39 +3595,39 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 198:79 | master | keep | Git branch | git-ref | — | `m-8928f5cac623d06e81c4` |
 | 199:85 | master | keep | Git branch | git-ref | — | `m-a9cd32f72e0076d991d0` |
 
-### `content/en/blog/_posts/2025/endpoints-deprecation.md`
+### `d-a2beac76fff28c1d9370`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 36:60 | master | keep | Git branch | git-ref | — | `m-92fdbe665b0d2e264586` |
 | 40:61 | master | keep | Git branch | git-ref | — | `m-c745b5b93f40a1f34077` |
 
-### `content/en/blog/_posts/2025/ensure-secret-pulled-images/index.md`
+### `d-52f0dcf10f5293305f90`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 135:109 | master | keep | Git branch | git-ref | — | `m-7d6eee3b2059a117f0a9` |
 
-### `content/en/blog/_posts/2025/fine-grained-supplementalgroups-control-beta/index.md`
+### `d-7d75ae82a198a9939d2b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 191:87 | master | keep | Git branch | git-ref | — | `m-38c82ca7b906a3d389ee` |
 
-### `content/en/blog/_posts/2025/fine-grained-supplementalgroups-control-ga.md`
+### `d-32d679fd3195474a5f46`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 178:92 | master | keep | Git branch | git-ref | — | `m-f7ea3e553098e08bad7c` |
 
-### `content/en/blog/_posts/2025/gang-scheduling.md`
+### `d-433ff751843432877df0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 180:86 | master | keep | Git branch | git-ref | — | `m-28df1801f9f151b15d00` |
 | 181:76 | master | keep | Git branch | git-ref | — | `m-64da2e090e052203293c` |
 
-### `content/en/blog/_posts/2025/honor-persistent-volume-reclaim-policy-graduate-to-ga.md`
+### `d-985c5c544cc24b376a4e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3633,26 +3635,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 118:112 | master | keep | Git branch | git-ref | — | `m-ed9b1df2f7c4e21bf8cc` |
 | 127:105 | master | keep | Git branch | git-ref | — | `m-6467afee1330ca2ae74a` |
 
-### `content/en/blog/_posts/2025/hpa-configurable-tolerance.md`
+### `d-5ff6ea8a882a9901704c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 89:60 | master | keep | Git branch | git-ref | — | `m-70d034ebad3bbd9942f8` |
 
-### `content/en/blog/_posts/2025/in-place-pod-resize-beta.md`
+### `d-ce11dac8681d55ef6384`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 74:324 | master | keep | Git branch | git-ref | — | `m-5d256226c378ad72034f` |
 
-### `content/en/blog/_posts/2025/ippr-goes-ga.md`
+### `d-28b1312bd6e07561bd73`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 52:66 | master | keep | Git branch | git-ref | — | `m-00ae4d75d1211a584bf2` |
 | 90:83 | master | keep | Git branch | git-ref | — | `m-e10303deb9a488f1dd2e` |
 
-### `content/en/blog/_posts/2025/jobs-backofflimitperindex-goes-ga.md`
+### `d-2ddb006b8a0bf0ad217e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3660,7 +3662,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 101:68 | master | keep | Git branch | git-ref | — | `m-bb4c71747beb7416d952` |
 | 103:57 | master | keep | Git branch | git-ref | — | `m-a9a2a65857623d9f4349` |
 
-### `content/en/blog/_posts/2025/jobs-managedby-goes-ga.md`
+### `d-c39023ec332e5de71268`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3669,7 +3671,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 86:57 | master | keep | Git branch | git-ref | — | `m-a1422a37c64001b3b0dc` |
 | 88:63 | master | keep | Git branch | git-ref | — | `m-c80938a545215e32f12c` |
 
-### `content/en/blog/_posts/2025/jobs-podreplacementpolicy-goes-ga.md`
+### `d-88acf66a1810f7941d85`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3679,7 +3681,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 143:68 | master | keep | Git branch | git-ref | — | `m-e2bc2fdee8fd7658807f` |
 | 145:57 | master | keep | Git branch | git-ref | — | `m-5b7e819fcb8540bd366d` |
 
-### `content/en/blog/_posts/2025/jobs-successpolicy-goes-ga.md`
+### `d-70b5eee903444fba70a6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3687,14 +3689,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 77:68 | master | keep | Git branch | git-ref | — | `m-34e4775f4c503244dbc8` |
 | 79:57 | master | keep | Git branch | git-ref | — | `m-09d57f1f5f53ce94b011` |
 
-### `content/en/blog/_posts/2025/kube-scheduler-simulator/index.md`
+### `d-7c9a5993b3dd7fbc6041`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 181:102 | master | keep | Git branch | git-ref | — | `m-8126ca302f377f91692b` |
 | 209:114 | master | keep | Git branch | git-ref | — | `m-ae6c0fbeb212f8b062f9` |
 
-### `content/en/blog/_posts/2025/kubelet-config-drop-in-directory-ga.md`
+### `d-6a5f02a5144b7a9023f8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3702,26 +3704,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 118:133 | master | keep | Git branch | git-ref | — | `m-7c78a2d7d2193c58139c` |
 | 124:74 | master | keep | Git branch | git-ref | — | `m-a32a68f47b3941a164bf` |
 
-### `content/en/blog/_posts/2025/kubernetes-1-33-mutable-csi-node-allocatable-count.md`
+### `d-b1dc55df19ac444de08f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 74:128 | master | keep | Git branch | git-ref | — | `m-4be45df45aa5d8a0687e` |
 
-### `content/en/blog/_posts/2025/kubernetes-1-33-wi-for-image-pulls.md`
+### `d-45d9b54b40d473eac773`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 116:81 | master | keep | Git branch | git-ref | — | `m-4154b0d1c1097f41a2e0` |
 | 161:66 | master | keep | Git branch | git-ref | — | `m-aaa93779a19aa5ec65bd` |
 
-### `content/en/blog/_posts/2025/kubernetes-1-34-sa-tokens-image-pulls-beta.md`
+### `d-dedf2f7d03577415a68b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 269:109 | master | keep | Git branch | git-ref | — | `m-99abb36d609f33459153` |
 
-### `content/en/blog/_posts/2025/kubernetes-1.33-sneak-peek.md`
+### `d-53ddada7d2c928affbb7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3733,14 +3735,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 115:374 | master | keep | Git branch | git-ref | — | `m-61f57503e37e7b7dce73` |
 | 123:97 | master | keep | Git branch | git-ref | — | `m-6a113e0930ebd73c4760` |
 
-### `content/en/blog/_posts/2025/kubernetes-configuration-best-practices/index.md`
+### `d-29b4eebdfe1d16379438`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 46:81 | master | keep | Git branch | git-ref | — | `m-1273d14c9c9e85ef9e63` |
 | 151:65 | master | keep | Git branch | git-ref | — | `m-c718a99d5c5deff087f0` |
 
-### `content/en/blog/_posts/2025/kubernetes-v1-33-release/index.md`
+### `d-32b960e1b0aa85608a4f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3751,7 +3753,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 803:66 | master | keep | Git branch | git-ref | — | `m-1eba1c12c48760d67a29` |
 | 817:76 | master | keep | Git branch | git-ref | — | `m-753650b13ad86e0bc31f` |
 
-### `content/en/blog/_posts/2025/kubernetes-v1-34-release/index.md`
+### `d-1e616fbeacc548d5db86`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3762,7 +3764,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 582:374 | master | keep | Git branch | git-ref | — | `m-5f2066196ecf9e5c6f2d` |
 | 590:97 | master | keep | Git branch | git-ref | — | `m-69473d468c4630abc643` |
 
-### `content/en/blog/_posts/2025/kubernetes-v1-35-release/index.md`
+### `d-4ce320acd6e75dc2cc92`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3773,7 +3775,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 476:374 | master | keep | Git branch | git-ref | — | `m-42be042edc5305a40c8c` |
 | 484:97 | master | keep | Git branch | git-ref | — | `m-091f1536bc46ed5fd51a` |
 
-### `content/en/blog/_posts/2025/kubernetes-v1-35-sneak-peek.md`
+### `d-21a987129b03924ae554`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3787,7 +3789,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 130:374 | master | keep | Git branch | git-ref | — | `m-df3d9ded59157262ef89` |
 | 138:97 | master | keep | Git branch | git-ref | — | `m-992a4e533619c43e195a` |
 
-### `content/en/blog/_posts/2025/kubernetes-v1.34-sneak-peek.md`
+### `d-84a1007288aeba149710`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3796,40 +3798,40 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 157:165 | master | keep | Git branch | git-ref | — | `m-9d3ca3204492affd4ea3` |
 | 166:97 | master | keep | Git branch | git-ref | — | `m-adc2bfff0a6bae6fc4aa` |
 
-### `content/en/blog/_posts/2025/mutable-csi-node-allocatable.md`
+### `d-d539967bfa29e0f5eccf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 70:128 | master | keep | Git branch | git-ref | — | `m-dd90c7b800944f744bdb` |
 
-### `content/en/blog/_posts/2025/nftables-kube-proxy/index.md`
+### `d-d1a625a184394626bca2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 249:103 | master | keep | Git branch | git-ref | — | `m-7d7fb5c6d4d0151c6d94` |
 
-### `content/en/blog/_posts/2025/per-container-restart-policy.md`
+### `d-46651211940067a4f5af`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 182:77 | master | keep | Git branch | git-ref | — | `m-67cca5d3fbe0378584c6` |
 | 195:57 | master | keep | Git branch | git-ref | — | `m-12e6655ecddadfdaf5b7` |
 
-### `content/en/blog/_posts/2025/pods-report-dra-resource-health.md`
+### `d-ed90153441a729fd5d57`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:99 | master | keep | Git branch | git-ref | — | `m-75a341bb19958ac97ac4` |
 | 70:98 | master | keep | Git branch | git-ref | — | `m-5382d1279aa5809d777b` |
 
-### `content/en/blog/_posts/2025/prefer-align-cpus-by-uncore-cache-beta/index.md`
+### `d-df655b8e162a2a67cdec`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 94:98 | master | keep | Git branch | git-ref | — | `m-da9d1ab5201bdb398a11` |
 | 97:83 | master | keep | Git branch | git-ref | — | `m-669543f90303164c0131` |
 
-### `content/en/blog/_posts/2025/sig-apps-spotlight.md`
+### `d-06b56d9628035f318d18`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3842,7 +3844,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 154:54 | master | keep | Git branch | git-ref | — | `m-d8416926a8920df85770` |
 | 154:152 | master | keep | Git branch | git-ref | — | `m-9761f9ef43df5ffe934d` |
 
-### `content/en/blog/_posts/2025/sig-arch-enhancements-spotlight.md`
+### `d-a14e09483b6f3d287190`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3852,7 +3854,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 37:59 | master | keep | Git branch | git-ref | — | `m-e6edfbfeece79ce112c2` |
 | 55:59 | master | keep | Git branch | git-ref | — | `m-577b5f4ae212fbc2ce75` |
 
-### `content/en/blog/_posts/2025/sig-etcd-spotlight/index.md`
+### `d-e7971813cfa648f7f155`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3867,7 +3869,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 93:108 | master | keep | Git branch | git-ref | — | `m-f3ab8d45ee5cdccfc7f8` |
 | 149:66 | master | keep | Git branch | git-ref | — | `m-3b0cadb13e1e79a94002` |
 
-### `content/en/blog/_posts/2025/steering-committee-results-2025.md`
+### `d-8ec6c18eb5c5ac44356b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3875,13 +3877,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 13:250 | master | keep | Git branch | git-ref | — | `m-531fc6d8d52b0bd49504` |
 | 57:124 | master | keep | Git branch | git-ref | — | `m-b9fd54aaad5352e60b0f` |
 
-### `content/en/blog/_posts/2025/storage-capacity-scoring.md`
+### `d-96516a20621ae4bcbae2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 60:122 | master | keep | Git branch | git-ref | — | `m-30a13cf570fccedcc4e9` |
 
-### `content/en/blog/_posts/2025/swap-fresh-improvements.md`
+### `d-8368c8b563e1995c0f51`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3890,13 +3892,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 395:106 | master | keep | Git branch | git-ref | — | `m-0c55e5fa3a8b55e42028` |
 | 396:67 | master | keep | Git branch | git-ref | — | `m-d644b251396bd1b25fa2` |
 
-### `content/en/blog/_posts/2025/volume-attributes-class-ga/index.md`
+### `d-18d5f60ad3bfdc8edeea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 50:168 | master | keep | Git branch | git-ref | — | `m-668ca727b1528517aa0c` |
 
-### `content/en/blog/_posts/2025/volume-group-snapshot-beta-2.md`
+### `d-35e2748ae66f13de8997`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3904,20 +3906,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 68:90 | master | keep | Git branch | git-ref | — | `m-2cf6592a33a1e2447037` |
 | 71:108 | master | keep | Git branch | git-ref | — | `m-fb85fff0e16e828aa3bd` |
 
-### `content/en/blog/_posts/2025/volume-populators-ga/index.md`
+### `d-cdaaf284a9bc2149b344`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 44:123 | master | keep | Git branch | git-ref | — | `m-456e3e5814bfdccd9f48` |
 | 79:163 | master | keep | Git branch | git-ref | — | `m-b279eb5710692faec5aa` |
 
-### `content/en/blog/_posts/2025/watch-based-route-reconciliation-in-ccm.md`
+### `d-bf64dccc1a35c512a868`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 20:169 | master | keep | Git branch | git-ref | — | `m-e06a2500d17ee7263733` |
 
-### `content/en/blog/_posts/2025/wg-policy-spotlight.md`
+### `d-591c4a50c384ef414243`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3925,7 +3927,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 73:597 | master | keep | Git branch | git-ref | — | `m-e739da2ed12ace82f309` |
 | 102:307 | master | keep | Git branch | git-ref | — | `m-808f9cb245c63d5e1c6f` |
 
-### `content/en/blog/_posts/2025/zpages-for-kubernetes.md`
+### `d-b728bd8189c2397173d8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -3933,103 +3935,103 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 209:79 | master | keep | Git branch | git-ref | — | `m-7b32a063c9185c730188` |
 | 216:207 | master | keep | Git branch | git-ref | — | `m-8a5259db664850d6b719` |
 
-### `content/en/blog/_posts/2026-03-20-etcd-370-beta.md`
+### `d-221a3dfc3f5fa9c4f145`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 25:300 | master | keep | Git branch | git-ref | — | `m-3210dfcde0b5e718bf72` |
 
-### `content/en/blog/_posts/2026/announcing-ai-gateway-wg.md`
+### `d-0ec434ff8c657ef30589`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 25:108 | master | keep | Git branch | git-ref | — | `m-b399fe5a517a1a7d5d84` |
 | 90:83 | master | keep | Git branch | git-ref | — | `m-d5caac799dd692ba38c6` |
 
-### `content/en/blog/_posts/2026/announcing-checkpoint-restore-wg.md`
+### `d-60757fff167723e70a1b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 13:308 | master | keep | Git branch | git-ref | — | `m-44ca57598dcc0ebcd541` |
 
-### `content/en/blog/_posts/2026/breaking-changes-in-selinux-volume-labeling.md`
+### `d-43169395bf303d0ece8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 199:78 | master | keep | Git branch | git-ref | — | `m-d14e497f4f8b685a70b4` |
 
-### `content/en/blog/_posts/2026/csi-changed-block-tracking-beta.md`
+### `d-de88f397da21979aadd5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 64:87 | master | keep | Git branch | git-ref | — | `m-1112b06d96175f4630ba` |
 | 106:60 | master | keep | Git branch | git-ref | — | `m-07b30228c7559289ac4b` |
 
-### `content/en/blog/_posts/2026/csi-sa-tokens-secrets-field-beta.md`
+### `d-94ab6aa975f48597020c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 34:84 | master | keep | Git branch | git-ref | — | `m-bd1026fa9b23244df275` |
 
-### `content/en/blog/_posts/2026/declarative-validation.md`
+### `d-22e2762a46e4235d9982`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 80:626 | master | keep | Git branch | git-ref | — | `m-88d87c20f7930242e149` |
 
-### `content/en/blog/_posts/2026/etcd-3-7.md`
+### `d-f716a35952318904864d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 40:317 | master | keep | Git branch | git-ref | — | `m-02014646dced19fecdc8` |
 | 136:325 | master | keep | Git branch | git-ref | — | `m-524d047f2463e7b1715a` |
 
-### `content/en/blog/_posts/2026/extend-toleration-operators.md`
+### `d-b66b963184024e1c6b69`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 293:93 | master | keep | Git branch | git-ref | — | `m-260eb1c482a03e87f151` |
 
-### `content/en/blog/_posts/2026/fine-grained-kubelet-authz.md`
+### `d-56b4335f8502adf48886`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 294:59 | master | keep | Git branch | git-ref | — | `m-43ed742e9e3c6e21d63f` |
 | 295:59 | master | keep | Git branch | git-ref | — | `m-e95d42d6d771c7073882` |
 
-### `content/en/blog/_posts/2026/headlamp-in-2025/index.md`
+### `d-8a9035db5337dcb50c35`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 20:151 | master | keep | Git branch | git-ref | — | `m-18df12f114234386da69` |
 
-### `content/en/blog/_posts/2026/image-promoter-rewrite.md`
+### `d-87fcba8c91609d7bf96d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:66 | master | keep | Git branch | git-ref | — | `m-1e08d332d25d0d2c86b5` |
 | 56:77 | master | keep | Git branch | git-ref | — | `m-3f34a99753b0976d9951` |
 
-### `content/en/blog/_posts/2026/ipvs-removal/index.md`
+### `d-760115d30405c0228a83`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 199:61 | master | keep | Git branch | git-ref | — | `m-0db98a780ad9c1695706` |
 | 222:61 | master | keep | Git branch | git-ref | — | `m-0549a73c75c98206a209` |
 
-### `content/en/blog/_posts/2026/kuberc-plugin-allowlist.md`
+### `d-2bcb2acc280a7fcb8493`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 26:93 | master | keep | Git branch | git-ref | — | `m-f36c18f6bc5d424a5183` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-36-manifest-based-admission-control.md`
+### `d-3c48318a4d5de6bdd81d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 244:75 | master | keep | Git branch | git-ref | — | `m-585defb8e2ea2447ecbd` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-36-release/index.md`
+### `d-95228751e5211a307bf6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4040,7 +4042,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 682:165 | master | keep | Git branch | git-ref | — | `m-f57cd8b64b39fb90df72` |
 | 691:97 | master | keep | Git branch | git-ref | — | `m-432dd94f2dfa1ae93c04` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-36-sneak-peak.md`
+### `d-8abb0cd36957b77dabbb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4055,19 +4057,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 148:66 | master | keep | Git branch | git-ref | — | `m-5a093ed9be8efc7f93a7` |
 | 156:97 | master | keep | Git branch | git-ref | — | `m-28ce1f1153ce447af165` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-37-advancing-workload-aware-scheduling.md`
+### `d-9ebee107deff4474dffc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 490:334 | master | keep | Git branch | git-ref | — | `m-e4992644bad53552b8bf` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-37-etcd-range-stream.md`
+### `d-bdb90cbc07f576c70291`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 79:59 | master | keep | Git branch | git-ref | — | `m-c8716d20b5c6e1a2f5d7` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-37-release/index.md`
+### `d-bcc4f05b59035baf5e90`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4079,13 +4081,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 737:97 | master | keep | Git branch | git-ref | — | `m-1c4dac26c90fc7393849` |
 | 838:97 | master | keep | Git branch | git-ref | — | `m-b9c6825445182f87b5b4` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-37-rootless-beta.md`
+### `d-08d5e1f3f3f410ed170e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 160:123 | master | keep | Git branch | git-ref | — | `m-ac7d523ead49ef47dcdd` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-37-sneak-peek.md`
+### `d-b0dd2b5bcbe73f6fcc17`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4098,7 +4100,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 130:68 | master | keep | Git branch | git-ref | — | `m-e2d378d0383313379670` |
 | 148:97 | master | keep | Git branch | git-ref | — | `m-a28b5c6a6b737cc98c0f` |
 
-### `content/en/blog/_posts/2026/kubernetes-v1-38-sneak-peek.md`
+### `d-d6ebe3e26ecd5692ec51`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4108,40 +4110,40 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 190:68 | master | keep | Git branch | git-ref | — | `m-66058c05a8a6b436e101` |
 | 213:97 | master | keep | Git branch | git-ref | — | `m-aaf13c91782aebe6c9a3` |
 
-### `content/en/blog/_posts/2026/kueue-karpenter-capacitybuffers.md`
+### `d-c9c83e676a3719522d3d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 17:64 | master | keep | Git branch | git-ref | — | `m-e7655ecff6b73fd59baa` |
 | 31:98 | master | keep | Git branch | git-ref | — | `m-4b61239021ede5e0f1d9` |
 
-### `content/en/blog/_posts/2026/memory-qos-tiered-protection.md`
+### `d-664da1e8aae1dcb55386`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 197:83 | master | keep | Git branch | git-ref | — | `m-0627581dbaebc71e1eef` |
 | 202:66 | master | keep | Git branch | git-ref | — | `m-646a847262f16098d7a2` |
 
-### `content/en/blog/_posts/2026/mixed-version-proxy.md`
+### `d-c3e56fecbec83a6f88b5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 88:26 | master | rename | Kubernetes control plane | role | control plane | `m-9377463f9cfc4d411700` |
 | 92:274 | master | keep | Git branch | git-ref | — | `m-f69c271217bade946dfe` |
 
-### `content/en/blog/_posts/2026/mutable-pod-resources-for-suspended-jobs.md`
+### `d-0338d15cd0ea2923288d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 173:87 | master | keep | Git branch | git-ref | — | `m-788e120ee4eaddde82e4` |
 
-### `content/en/blog/_posts/2026/mutable-pv-affinity-alpha/index.md`
+### `d-33a513494a240d9f558b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 146:159 | master | keep | Git branch | git-ref | — | `m-ecf28df2a2ca7db65279` |
 
-### `content/en/blog/_posts/2026/new-cgroup-v1-to-v2-conversion-formula/index.md`
+### `d-f4d434fd7cbf845ad158`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4149,7 +4151,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 175:73 | master | keep | Git branch | git-ref | — | `m-34da824470657665b8fd` |
 | 183:106 | master | keep | Git branch | git-ref | — | `m-f2eab520ba8bf75ab825` |
 
-### `content/en/blog/_posts/2026/psi-metrics-ga.md`
+### `d-31f3d858628c64d80fc0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4157,19 +4159,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 83:133 | master | keep | Git branch | git-ref | — | `m-0758d62580a1c38c0dba` |
 | 89:74 | master | keep | Git branch | git-ref | — | `m-54f843926608c2e32a34` |
 
-### `content/en/blog/_posts/2026/restart-all-containers.md`
+### `d-0c5536939fe8676b5976`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 112:211 | master | keep | Git branch | git-ref | — | `m-ff55d094d93040289f5f` |
 
-### `content/en/blog/_posts/2026/server-side-sharded-list-and-watch.md`
+### `d-0efc76e19e83fdef9c46`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 129:68 | master | keep | Git branch | git-ref | — | `m-8abab9901ab903cd1191` |
 
-### `content/en/blog/_posts/2026/sig-arch-api-spotlight.md`
+### `d-da3a47974853783bf161`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4178,7 +4180,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 74:156 | master | keep | Git branch | git-ref | — | `m-bcba0dc666e14f636127` |
 | 81:72 | master | keep | Git branch | git-ref | — | `m-fec724039cff3c04aaf8` |
 
-### `content/en/blog/_posts/2026/sig-storage-spotlight-2026.md`
+### `d-55b7d5360eba77d45c2f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4187,13 +4189,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 194:56 | master | keep | Git branch | git-ref | — | `m-44f069a8be9cb297c498` |
 | 200:69 | master | keep | Git branch | git-ref | — | `m-79b78b4a39b2fd42674b` |
 
-### `content/en/blog/_posts/2026/user-namespaces-goes-ga.md`
+### `d-f127126a2a7091c15afc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 94:59 | master | keep | Git branch | git-ref | — | `m-3087df6dd62a1c7bc318` |
 
-### `content/en/blog/_posts/2026/volume-group-snapshot-ga.md`
+### `d-7a8bd577d52a2408d7db`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4202,25 +4204,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 151:225 | master | keep | Git branch | git-ref | — | `m-06e39b57546db2912faf` |
 | 153:108 | master | keep | Git branch | git-ref | — | `m-bc73919e2746affbcc2b` |
 
-### `content/en/docs/concepts/architecture/control-plane-node-communication.md`
+### `d-082f6c01f302eada16cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 9:3 | master | keep | Technical identifier | metadata | — | `m-33da810467c1267addfb` |
 
-### `content/en/docs/concepts/architecture/leases.md`
+### `d-8bd0e46c6b100f5c2724`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 89:29 | master | keep | Code literal | code | — | `m-6eb7cbd134981eba3194` |
 
-### `content/en/docs/concepts/cluster-administration/admission-webhooks-good-practices.md`
+### `d-6396f8cb6641c4297bb1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 644:70 | master | keep | Git branch | git-ref | — | `m-a151c306cdc7d2c3a393` |
 
-### `content/en/docs/concepts/cluster-administration/flow-control.md`
+### `d-d09fb2839ddac3621360`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4228,26 +4230,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 369:29 | masters | keep | system:masters | group | — | `m-de1b0509d0d4f865bc28` |
 | 825:78 | master | keep | Git branch | git-ref | — | `m-46b2d38570344980a774` |
 
-### `content/en/docs/concepts/cluster-administration/networking.md`
+### `d-200ffad4f0804d5d77b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 81:56 | master | keep | Git branch | git-ref | — | `m-6e7338e85082e786b58b` |
 
-### `content/en/docs/concepts/cluster-administration/node-shutdown.md`
+### `d-27be8c84fc3e7c62754b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 302:78 | master | keep | Git branch | git-ref | — | `m-21209753f48b8683bd3c` |
 
-### `content/en/docs/concepts/cluster-administration/swap-memory-management.md`
+### `d-7fdc44c9165fd3dbcba7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 393:119 | master | keep | Git branch | git-ref | — | `m-862626b1295e8f6bfbc2` |
 | 394:66 | master | keep | Git branch | git-ref | — | `m-7e7e366d1b45aec81fbf` |
 
-### `content/en/docs/concepts/cluster-administration/system-logs.md`
+### `d-92ac85b687f08b38a9f0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4257,7 +4259,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 313:83 | master | keep | Git branch | git-ref | — | `m-1668f9c38fbd8e5c6899` |
 | 314:90 | master | keep | Git branch | git-ref | — | `m-32b7cb3ed7ec769199fd` |
 
-### `content/en/docs/concepts/configuration/manage-resources-containers.md`
+### `d-e3e26b5538768aae5118`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4265,7 +4267,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 488:9 | master | keep | Code literal | code | — | `m-69768d650e1bee3d4d4f` |
 | 494:12 | master | keep | Link destination | url | — | `m-08451bf5dcc4db057569` |
 
-### `content/en/docs/concepts/containers/images.md`
+### `d-0b7b790c4dec9baf77da`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4274,7 +4276,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 248:75 | master | keep | Git branch | git-ref | — | `m-5df1f072212daa963eb4` |
 | 249:106 | master | keep | Git branch | git-ref | — | `m-567a436291354002b276` |
 
-### `content/en/docs/concepts/containers/runtime-class.md`
+### `d-fe103dff36d751349069`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4284,20 +4286,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 172:84 | master | keep | Git branch | git-ref | — | `m-cd39a3ac377e016f81f1` |
 | 175:80 | master | keep | Git branch | git-ref | — | `m-3ea8471e62bea34e5307` |
 
-### `content/en/docs/concepts/extend-kubernetes/api-extension/custom-resources.md`
+### `d-338923e658671ac57905`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 207:104 | Master | rename | Kubernetes control plane | role | control plane | `m-94b06ed2189a0bafd1bf` |
 
-### `content/en/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins.md`
+### `d-9dd72e549bab44403317`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 492:135 | master | keep | Git branch | git-ref | — | `m-d0846c4e92821ba6087b` |
 | 497:85 | master | keep | Git branch | git-ref | — | `m-45217fb763e0e6f39d63` |
 
-### `content/en/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins.md`
+### `d-697563c0a60f8673b6e2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4305,7 +4307,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 71:63 | master | keep | Git branch | git-ref | — | `m-b5fb0c1620db434c1166` |
 | 112:74 | master | keep | Git branch | git-ref | — | `m-edd3de817f9fc1d6a653` |
 
-### `content/en/docs/concepts/overview/working-with-objects/labels.md`
+### `d-f2a840a9147e55ed3921`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4315,44 +4317,44 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 359:17 | master | keep | Code literal | code | — | `m-483902a3efd0899a5215` |
 | 359:89 | master | keep | Code literal | code | — | `m-564205e3282ba0a971a7` |
 
-### `content/en/docs/concepts/resource-management/dynamic-resource-allocation/_index.md`
+### `d-243fc8a48ce7b707670f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 99:108 | master | keep | Git branch | git-ref | — | `m-d1dabfe7bdb8cc60258b` |
 
-### `content/en/docs/concepts/scheduling-eviction/pod-overhead.md`
+### `d-4b09e919d1701388f213`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 155:62 | master | keep | Git branch | git-ref | — | `m-6e4a8c94d53ccf732d73` |
 | 204:81 | master | keep | Git branch | git-ref | — | `m-0fd9a4f6fa1a33057f7a` |
 
-### `content/en/docs/concepts/scheduling-eviction/pod-scheduling-readiness.md`
+### `d-ed792324ac6506de4d01`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 118:89 | master | keep | Git branch | git-ref | — | `m-88dc0902703f881f39da` |
 
-### `content/en/docs/concepts/scheduling-eviction/scheduling-framework.md`
+### `d-b17bf0e45b5fc8cb7056`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 20:56 | master | keep | Git branch | git-ref | — | `m-17712344835837a792c3` |
 
-### `content/en/docs/concepts/scheduling-eviction/topology-spread-constraints.md`
+### `d-113fa430ff0d59a939f7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 620:62 | master | keep | Git branch | git-ref | — | `m-8b807f73438cf4f75bd2` |
 
-### `content/en/docs/concepts/security/rbac-good-practices.md`
+### `d-570f37f56919ab0d8bb7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:37 | masters | keep | system:masters | group | — | `m-83c98ee15cc7f327007f` |
 
-### `content/en/docs/concepts/security/security-checklist.md`
+### `d-14667107dc94b35c738f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4362,20 +4364,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 49:9 | masters | keep | system:masters | group | — | `m-6c44e9844be63ae22eef` |
 | 349:24 | masters | keep | system:masters | group | — | `m-d14a90e3243e3e6bbbdc` |
 
-### `content/en/docs/concepts/services-networking/dns-pod-service.md`
+### `d-5733a6d671b7133268af`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 68:81 | master | keep | Git branch | git-ref | — | `m-ea6a7256a9e82b9a1f3b` |
 | 104:60 | master | keep | Git branch | git-ref | — | `m-e5243e7a2e71e617866e` |
 
-### `content/en/docs/concepts/services-networking/topology-aware-routin%67.md`
+### `d-155745e7345839184f0e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 160:71 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-1f2eef356674b23bec0c` |
 
-### `content/en/docs/concepts/services-networking/windows-networking.md`
+### `d-36392086ab81ddbd785c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4392,26 +4394,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 159:62 | master | keep | Git branch | git-ref | — | `m-a63f65b134b857147f56` |
 | 164:60 | master | keep | Git branch | git-ref | — | `m-e1eab3dd59d7317b8967` |
 
-### `content/en/docs/concepts/storage/ephemeral-volumes.md`
+### `d-17750d8ef3d974d7e60f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 278:90 | master | keep | Git branch | git-ref | — | `m-f50984bc6d61258eef39` |
 
-### `content/en/docs/concepts/storage/storage-capacity.md`
+### `d-85f82c8388f40ebb994f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 109:103 | master | keep | Git branch | git-ref | — | `m-1c73a5da49a0be6d81bf` |
 
-### `content/en/docs/concepts/storage/storage-classes.md`
+### `d-453166cfb5f36de407eb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 263:133 | master | keep | Git branch | git-ref | — | `m-3dfd4ebc01fea6489b65` |
 | 300:114 | master | keep | Git branch | git-ref | — | `m-3c09921ffae870c96e8f` |
 
-### `content/en/docs/concepts/storage/storage-limits.md`
+### `d-451cda2092914cdcb50f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4419,13 +4421,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 111:73 | master | keep | Git branch | git-ref | — | `m-61b7188ef60d98414fe1` |
 | 127:68 | master | keep | Git branch | git-ref | — | `m-e447b4e6416a2c9d5179` |
 
-### `content/en/docs/concepts/storage/volume-health-monitoring.md`
+### `d-163aa894d8aeade003c2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 193:67 | master | keep | Git branch | git-ref | — | `m-8b2c2bbe3b8fd7928a64` |
 
-### `content/en/docs/concepts/storage/volumes.md`
+### `d-2df95f03de1488e6ae8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4437,67 +4439,67 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 509:63 | master | keep | Git branch | git-ref | — | `m-4ebcc44f5ec0d81c3384` |
 | 510:65 | master | keep | Git branch | git-ref | — | `m-8b1f957a387693a9c828` |
 
-### `content/en/docs/concepts/windows/intro.md`
+### `d-b0bc535b57dac768f5b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 290:65 | master | keep | Git branch | git-ref | — | `m-9a9801ef82574f504274` |
 
-### `content/en/docs/concepts/windows/user-guide.md`
+### `d-578c396133d1d361f128`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 134:72 | master | keep | Git branch | git-ref | — | `m-4276d9814f475ea2acc1` |
 
-### `content/en/docs/concepts/workloads/autoscaling/vertical-pod-autoscale.md`
+### `d-bad3a486e1f3910ad76f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 46:198 | master | keep | Git branch | git-ref | — | `m-b2ff8d1e277c033a612b` |
 
-### `content/en/docs/concepts/workloads/controllers/replicationcontroller.md`
+### `d-e12e77cfa9591dfd074f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 249:290 | master | unrelated | Elected leader | election | — | `m-636a9ba5127421f21a5d` |
 
-### `content/en/docs/concepts/workloads/controllers/ttlafterfinished.md`
+### `d-c9666c91c63ca401f593`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 86:98 | master | keep | Git branch | git-ref | — | `m-fb1a746bb94199dec25f` |
 
-### `content/en/docs/concepts/workloads/pods/pod-hostname.md`
+### `d-6cb75bbf4f4a0d8aafc6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 123:96 | master | keep | Git branch | git-ref | — | `m-a337d14562d5af6629f2` |
 
-### `content/en/docs/concepts/workloads/pods/probes.md`
+### `d-a37c0c06925c23f3d137`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 449:67 | master | keep | Git branch | git-ref | — | `m-5f996a17baa14b0f2747` |
 
-### `content/en/docs/contribute/blog/guidelines.md`
+### `d-68f3188a6acedb449b35`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 79:98 | master | keep | Git branch | git-ref | — | `m-32ef5babdf860b9da977` |
 
-### `content/en/docs/contribute/blog/release-comms.md`
+### `d-769a48e7d9fe59bf3eff`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 10:60 | master | keep | Git branch | git-ref | — | `m-0bedd58224942a4693d4` |
 
-### `content/en/docs/contribute/blog/submission.md`
+### `d-33053e9c6adf4c8ff691`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 141:65 | master | keep | Git branch | git-ref | — | `m-e2217b986a982b777098` |
 
-### `content/en/docs/contribute/generate-ref-docs/contribute-upstream.md`
+### `d-91f4a332b8ad77204491`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4517,7 +4519,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 214:40 | master | keep | Git branch | branch | — | `m-022b7e06d13fe0511a34` |
 | 215:101 | master | keep | Git branch | branch | — | `m-85891349ab7bfc8eb3fb` |
 
-### `content/en/docs/contribute/generate-ref-docs/kubectl.md`
+### `d-8cea34658a32973a1525`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4525,21 +4527,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 115:27 | master | keep | Git branch | branch | — | `m-db634419bb43d1ae1f57` |
 | 120:26 | master | keep | Git branch | branch | — | `m-b7e179d783f6afe1e05e` |
 
-### `content/en/docs/contribute/generate-ref-docs/kubernetes-api.md`
+### `d-8fecdae4b9667f86eb9d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 12:73 | master | keep | Git branch | git-ref | — | `m-b08f84253af494e2eee3` |
 | 161:110 | master | keep | Git branch | git-ref | — | `m-4c2bd03513b37ec21e16` |
 
-### `content/en/docs/contribute/generate-ref-docs/release-generation.md`
+### `d-f2d6cfbabf3fec8abf22`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 22:69 | master | keep | Git branch | git-ref | — | `m-acf8bdd440efb4d3d9c5` |
 | 535:71 | master | keep | Git branch | git-ref | — | `m-691d9612d6f93641019e` |
 
-### `content/en/docs/contribute/new-content/new-features.md`
+### `d-92a5a70a2a63c08c0520`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4548,112 +4550,112 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 73:108 | master | keep | Git branch | git-ref | — | `m-3a6e86edf2b31728af81` |
 | 96:79 | master | keep | Git branch | git-ref | — | `m-362cd022341769e494ca` |
 
-### `content/en/docs/contribute/participate/pr-wranglers.md`
+### `d-e2896e212c0265e610e7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 82:73 | master | keep | Git branch | git-ref | — | `m-9ce29dde2da92a275161` |
 
-### `content/en/docs/contribute/participate/roles-and-responsibilities.md`
+### `d-f3a72838ba4c0163a241`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 161:62 | master | keep | Git branch | git-ref | — | `m-79f1103abfd11c25b78d` |
 | 232:63 | master | keep | Git branch | git-ref | — | `m-8aeed6efb51119ee8cc6` |
 
-### `content/en/docs/contribute/review/for-approvers.md`
+### `d-b4ce92002acf01610afd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 78:54 | master | keep | Git branch | git-ref | — | `m-9ef754cf67cb854d5b95` |
 
-### `content/en/docs/reference/access-authn-authz/admission-controllers.md`
+### `d-11b28d6fd9d201a1f834`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 193:12 | masters | keep | system:masters | group | — | `m-c57219df2e19acf6a52b` |
 
-### `content/en/docs/reference/access-authn-authz/authentication.md`
+### `d-ea5cc2fcef0b65621d16`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 64:34 | masters | keep | system:masters | group | — | `m-fc88577f55708bfd8b07` |
 
-### `content/en/docs/reference/access-authn-authz/authorization.md`
+### `d-b5ff3da1cd85e50523bc`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 160:16 | masters | keep | system:masters | group | — | `m-d742ca70a98267617e32` |
 | 162:13 | masters | keep | system:masters | group | — | `m-05abbb7c1392c617599e` |
 
-### `content/en/docs/reference/access-authn-authz/certificate-signing-requests.md`
+### `d-02c8350f4e1a26533365`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 166:102 | masters | keep | system:masters | group | — | `m-ef3427dab0a9854bc807` |
 
-### `content/en/docs/reference/access-authn-authz/manifest-admission-control.md`
+### `d-79834f34b92966594dea`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 341:71 | master | keep | Git branch | git-ref | — | `m-c1070861f63b86e2085e` |
 
-### `content/en/docs/reference/access-authn-authz/rbac.md`
+### `d-f75f267c885a32de6268`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 657:15 | masters | keep | system:masters | group | — | `m-f1e9c7d18bb16bab207e` |
 | 920:37 | masters | keep | system:masters | group | — | `m-db927161f3dc0477e5b2` |
 
-### `content/en/docs/reference/access-authn-authz/user-impersonation.md`
+### `d-ae33d9ce082990202283`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 84:54 | masters | keep | system:masters | group | — | `m-7d8e2feafd15af8c30f1` |
 
-### `content/en/docs/reference/access-authn-authz/webhook.md`
+### `d-3932debb01463afce9de`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 218:75 | master | keep | Git branch | git-ref | — | `m-ff459ddc8259168dbdab` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/BoundServiceAccountTokenVolume.md`
+### `d-58ef48029f13e46807e5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:86 | master | keep | Git branch | git-ref | — | `m-4bdff034fac50ef38993` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/KubeletPodResources.md`
+### `d-233927fdf59b4850776b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:77 | master | keep | Git branch | git-ref | — | `m-ed2c63aace65699512ae` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/LegacyNodeRoleBehavior.md`
+### `d-1de01cfc37f4853a07cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:58 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-c3fa64f022d90f806700` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/ProbeTerminationGracePeriod.md`
+### `d-55056548a4f8da517be7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:89 | master | keep | Git branch | git-ref | — | `m-5e1598f2274a070cb968` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/RootCAConfigMap.md`
+### `d-52cf142f4dd6b16b2bcb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:80 | master | keep | Git branch | git-ref | — | `m-3362b6a3b7704022f470` |
 
-### `content/en/docs/reference/command-line-tools-reference/feature-gates/index.md`
+### `d-013476bdb77ea990ac5c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 92:73 | master | keep | Git branch | git-ref | — | `m-3588e84b532bb1fc1a51` |
 
-### `content/en/docs/reference/command-line-tools-reference/kube-apiserver.md`
+### `d-ca54a9f320a31bb95168`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4663,7 +4665,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 748:95 | master | rename | Kubernetes control plane | role | control plane | `m-4bf18867749161092c81` |
 | 748:233 | master | rename | Kubernetes control plane | role | control plane | `m-2f5acdcff8c00b91d27c` |
 
-### `content/en/docs/reference/command-line-tools-reference/kube-controller-manager.md`
+### `d-59bbcbee2cce60800c8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4673,7 +4675,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 640:111 | master | unrelated | Elected leader | election | — | `m-c41f05b2d59e401bb83a` |
 | 714:19 | master | keep | --master option | master-flag | — | `m-e0454590fb2de6bcecc0` |
 
-### `content/en/docs/reference/command-line-tools-reference/kube-proxy.md`
+### `d-fa7c856156d97f356106`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4681,7 +4683,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 310:168 | master | keep | --master option | master-flag | — | `m-a0b3dab0be9acd1dc60a` |
 | 391:19 | master | keep | --master option | master-flag | — | `m-7c1385d8f720ec77d461` |
 
-### `content/en/docs/reference/command-line-tools-reference/kube-scheduler.md`
+### `d-c90f7941635705ddf2cd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4689,160 +4691,160 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 241:111 | master | unrelated | Elected leader | election | — | `m-c8488a2a14af96511e5c` |
 | 301:19 | master | keep | --master option | master-flag | — | `m-54b929836d6c9d758c54` |
 
-### `content/en/docs/reference/command-line-tools-reference/kubelet.md`
+### `d-935dc360b5926e311a42`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 658:116 | master | review | Unresolved sense | unclear | — | `m-3b7cfe521e238af4563d` |
 | 672:179 | master | review | Unresolved sense | unclear | — | `m-6da474c5912364965356` |
 
-### `content/en/docs/reference/config-api/apiserver-config.v1alpha1.md`
+### `d-b5052451bde2eed652db`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 633:64 | master | keep | API literal | key | — | `m-8c8c96cb2a2e8bb65769` |
 | 634:11 | master | keep | API literal | key | — | `m-357fc525dfe8f54e8c6e` |
 
-### `content/en/docs/reference/config-api/apiserver-config.v1beta1.md`
+### `d-cd922a6d6f5413addbb2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 566:64 | master | keep | API literal | key | — | `m-3c388194f46194a00888` |
 | 567:11 | master | keep | API literal | key | — | `m-37777ae02b6d375943bc` |
 
-### `content/en/docs/reference/config-api/kube-controller-manager-config.v1alpha1.md`
+### `d-b0c4f75bc77623abb978`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 157:68 | master | unrelated | Elected leader | election | — | `m-de790f20fe80277c9398` |
 
-### `content/en/docs/reference/config-api/kube-proxy-config.v1alpha1.md`
+### `d-c02fb23d95c48a29e958`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 456:68 | master | unrelated | Elected leader | election | — | `m-a3e4a478a6ca27b23bb4` |
 | 535:69 | master | keep | Git branch | git-ref | — | `m-3cc5875b0b380a35a005` |
 
-### `content/en/docs/reference/config-api/kube-scheduler-config.v1.md`
+### `d-7ef04c139d48ffa40964`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 157:68 | master | unrelated | Elected leader | election | — | `m-2eaee5f8ac5ddc7ca840` |
 
-### `content/en/docs/reference/config-api/kubelet-config.v1beta1.md`
+### `d-d788409f0ab33eb78557`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 1587:69 | master | keep | Git branch | git-ref | — | `m-73f7de5fde3cf171536a` |
 
-### `content/en/docs/reference/debug-cluster/flow-control.md`
+### `d-8aae5f142748efd9006e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 180:76 | master | keep | Git branch | git-ref | — | `m-f00be95288dd3e8ca233` |
 
-### `content/en/docs/reference/deprecation-policy.md`
+### `d-0d44fdf5a09decfa4249`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 51:22 | master | keep | Git branch | branch | — | `m-45488c6abc96b554ac1b` |
 
-### `content/en/docs/reference/glossary/control-plane.md`
+### `d-9a283310c02586c2e8f7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:186 | masters | keep | Kubernetes control plane | history | — | `m-486b8b1da751a383a623` |
 | 24:204 | master | keep | Technical identifier | lookup | — | `m-7a8f2ea2e54ed3f3674c` |
 
-### `content/en/docs/reference/glossary/master.md`
+### `d-abf6ee4049453fbb62e8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 2:8 | Master | keep | Kubernetes control plane | glossary | — | `m-81bbdb2263df02427602` |
 | 3:5 | master | keep | Technical identifier | lookup | — | `m-0854326f06bc620bf57d` |
 
-### `content/en/docs/reference/glossary/wg.md`
+### `d-23e3a49e3e996789dfb6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 4:74 | master | keep | Link destination | url | — | `m-caf3f35783f5998e980a` |
 
-### `content/en/docs/reference/instrumentation/metrics.md`
+### `d-5120e4a00111de28d300`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 3417:63 | master | unrelated | Elected leader | election | — | `m-be1f51c06a5eff3e3259` |
 | 3417:125 | master | review | Unresolved sense | unclear | — | `m-492d7fde9e51a330dcff` |
 
-### `content/en/docs/reference/issues-security/security.md`
+### `d-64d32b16a7368c41b34d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:76 | master | keep | Git branch | git-ref | — | `m-2a19318e8a5dec391080` |
 
-### `content/en/docs/reference/kubectl/_index.md`
+### `d-b20bbf282c3aab35adad`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 144:93 | master | review | Unresolved sense | unclear | — | `m-5f07d367d2e3fa9ecc5c` |
 
-### `content/en/docs/reference/kubectl/docker-cli-to-kubectl.md`
+### `d-f1251fbf6a223ce18150`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 362:12 | master | keep | Code literal | code | — | `m-bb079b4dbed079556977` |
 
-### `content/en/docs/reference/kubectl/generated/kubectl_top/_index.md`
+### `d-a3eda49e0b350403f9da`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 33:81 | master | keep | Git branch | git-ref | — | `m-72f12d4a086f487dd11d` |
 
-### `content/en/docs/reference/kubectl/quick-reference.md`
+### `d-b2b0a0c35f6d603687ac`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 421:98 | master | keep | Code literal | code | — | `m-5ad2f7023691ec5724b2` |
 
-### `content/en/docs/reference/kubernetes-api/apiextensions/custom-resource-definition-v1.md`
+### `d-189c7dcca4c95b1a5e89`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 172:252 | master | keep | Git branch | git-ref | — | `m-669b270e13bfcaa8309f` |
 | 188:117 | master | keep | Git branch | git-ref | — | `m-c0b295851e0e176c615a` |
 
-### `content/en/docs/reference/kubernetes-api/core/node-v1.md`
+### `d-ca449ce1de49d8f01632`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 178:73 | master | review | Unresolved sense | unclear | — | `m-bec822864d0a50b7c161` |
 
-### `content/en/docs/reference/kubernetes-api/core/pod-v1.md`
+### `d-8ce3818eca7f25dd5072`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 1508:125 | master | keep | Git branch | git-ref | — | `m-94b8b19f3c169d6bb3c2` |
 | 2284:220 | master | keep | Git branch | git-ref | — | `m-942cad9446baff1df962` |
 
-### `content/en/docs/reference/kubernetes-api/definitions/api-group-v1-meta.md`
+### `d-2da1bd414016aaf13dd7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 56:410 | master | review | Unresolved sense | unclear | — | `m-4b9296bfccdb80aba796` |
 
-### `content/en/docs/reference/kubernetes-api/definitions/api-versions-v1-meta.md`
+### `d-9cd3c8282eb6fbdcf47a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 48:410 | master | review | Unresolved sense | unclear | — | `m-0880c880f4f6fb24636b` |
 
-### `content/en/docs/reference/kubernetes-api/flowcontrol/flow-schema-v1.md`
+### `d-2638a9010b9ba66a810a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 198:130 | master | keep | Git branch | git-ref | — | `m-95504ded71c8cb7c96fd` |
 
-### `content/en/docs/reference/labels-annotations-taints/_index.md`
+### `d-16097d7892cdc818e773`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4856,50 +4858,50 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 2995:75 | master | keep | Technical identifier | identifier | — | `m-326adc0a8b7c9717b1e2` |
 | 3001:35 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-43cca36077920e78a22d` |
 
-### `content/en/docs/reference/node/device-plugin-api-versions.md`
+### `d-fa7460b4549633582813`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 8:64 | master | keep | Git branch | git-ref | — | `m-56480e024b000471979e` |
 
-### `content/en/docs/reference/node/kernel-version-requirements.md`
+### `d-258c512ba3c2e669e7cb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 83:62 | master | keep | Git branch | git-ref | — | `m-a1c6f0e7545869520f5e` |
 
-### `content/en/docs/reference/node/topics-on-dockershim-and-cri-compatible-runtimes.md`
+### `d-04c5dc59dd5c5a15cb16`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:129 | master | keep | Git branch | git-ref | — | `m-fddff32a6a9cb712c847` |
 
-### `content/en/docs/reference/setup-tools/kubeadm/implementation-details.md`
+### `d-732b373e980d63e1d0a5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 234:60 | masters | keep | system:masters | group | — | `m-b5c3b75794b8cbed5d0c` |
 | 235:9 | masters | keep | system:masters | group | — | `m-e67ae1e7f5860717c347` |
 
-### `content/en/docs/reference/setup-tools/kubeadm/kubeadm-init.md`
+### `d-09ea518347397734662e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 250:56 | master | keep | Git branch | git-ref | — | `m-8aa551a3ae0d8a059b09` |
 
-### `content/en/docs/reference/setup-tools/kubeadm/kubeadm-reset.md`
+### `d-73074c92f6051028f56a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 38:66 | master | keep | Git branch | git-ref | — | `m-11d5c33ba200f638651d` |
 
-### `content/en/docs/reference/storage/volume-types.md`
+### `d-8e01f425fa2606435e21`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 757:99 | master | keep | Git branch | git-ref | — | `m-8907b0f403f685c71101` |
 
-### `content/en/docs/reference/using-api/cel.md`
+### `d-36fa20f0963c280574ba`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4908,7 +4910,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 133:54 | master | keep | Git branch | git-ref | — | `m-54513b5bb69f553271b9` |
 | 1159:77 | master | keep | Git branch | git-ref | — | `m-d95217693b2905af8132` |
 
-### `content/en/docs/reference/using-api/client-libraries.md`
+### `d-5ad1eb9375adc3220f30`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4922,7 +4924,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 40:161 | master | keep | Git branch | git-ref | — | `m-a3bdc2682e1359b06946` |
 | 41:155 | master | keep | Git branch | git-ref | — | `m-e8e1f9256706bbc645cc` |
 
-### `content/en/docs/setup/best-practices/certificates.md`
+### `d-d1733e29c517445119c1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4933,7 +4935,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 235:9 | masters | keep | system:masters | group | — | `m-8b2844c2d898a7bedbcd` |
 | 244:64 | masters | keep | system:masters | group | — | `m-01c8e6f1e8a7f75b6302` |
 
-### `content/en/docs/setup/best-practices/cluster-large.md`
+### `d-428265afbe3c1c259ed8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4941,20 +4943,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 124:90 | master | keep | Git branch | git-ref | — | `m-0875ffb203fbae2dcb3c` |
 | 130:69 | master | keep | Git branch | git-ref | — | `m-229c2a2607e672767fc1` |
 
-### `content/en/docs/setup/production-environment/tools/_index.md`
+### `d-80127d12c3bbdb3bce96`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:65 | master | keep | Git branch | git-ref | — | `m-379e6675f64f72d29df6` |
 
-### `content/en/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md`
+### `d-e67f4701207c24f90d30`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 270:22 | masters | keep | system:masters | group | — | `m-12cde770aadbc282637b` |
 | 271:9 | masters | keep | system:masters | group | — | `m-1539a6c8011a10d5ea22` |
 
-### `content/en/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md`
+### `d-331513c9e2993d910604`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4962,32 +4964,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 303:67 | master | keep | Git branch | git-ref | — | `m-9ee01e079859e3644b59` |
 | 478:106 | master | keep | Git branch | git-ref | — | `m-55030dac9fbc937d5bbf` |
 
-### `content/en/docs/tasks/access-application-cluster/access-cluster-services.md`
+### `d-dc5bd69b305d3da45a31`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 65:12 | master | keep | Code literal | code | — | `m-019326bc27c3d2175c6e` |
 
-### `content/en/docs/tasks/access-application-cluster/access-cluster.md`
+### `d-1cf3ffa2292b6903af42`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 185:65 | master | keep | Git branch | git-ref | — | `m-1b0b31598c4276ea288a` |
 | 207:60 | master | keep | Git branch | git-ref | — | `m-34f3420287bbcd2366ab` |
 
-### `content/en/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume.md`
+### `d-33fe1fd7491d3f073bf1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:51 | master | keep | Code literal | code | — | `m-7ff39c8ec7fd104d8972` |
 
-### `content/en/docs/tasks/access-application-cluster/web-ui-dashboard.md`
+### `d-5d4a849c7f9710b0776b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 68:71 | master | keep | Git branch | git-ref | — | `m-2fe839651cd42b68b0a2` |
 
-### `content/en/docs/tasks/administer-cluster/access-cluster-api.md`
+### `d-2007b18a7b22ef06d222`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -4998,25 +5000,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 346:64 | master | keep | Git branch | git-ref | — | `m-10d3438397f62a27b319` |
 | 369:61 | master | keep | Git branch | git-ref | — | `m-e9235fd6abd0e5008e1e` |
 
-### `content/en/docs/tasks/administer-cluster/certificates.md`
+### `d-9267480e40d7d33cfd24`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:16 | master | keep | Code literal | code | — | `m-ca59251f1126850f5bac` |
 
-### `content/en/docs/tasks/administer-cluster/configure-upgrade-etcd.md`
+### `d-56bd0a03deae46d7a674`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 150:72 | master | keep | Git branch | git-ref | — | `m-627bdbcd7effc3c68dc8` |
 
-### `content/en/docs/tasks/administer-cluster/controller-manager-leader-migration.md`
+### `d-18dc2747d67fe44320bf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 255:98 | master | keep | Git branch | git-ref | — | `m-a36e431ab2264f98cf45` |
 
-### `content/en/docs/tasks/administer-cluster/coredns.md`
+### `d-9773db11a4bf135578c4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5024,7 +5026,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 41:91 | master | keep | Git branch | git-ref | — | `m-95af078a4635b53061f6` |
 | 54:79 | master | keep | Git branch | git-ref | — | `m-52e151f52e438e65d341` |
 
-### `content/en/docs/tasks/administer-cluster/developing-cloud-controller-manager.md`
+### `d-73852b60c27a576536f3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5032,14 +5034,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 34:94 | master | keep | Git branch | git-ref | — | `m-8bb227d25e0a9df915ec` |
 | 35:181 | master | keep | Git branch | git-ref | — | `m-d9db241566995953994c` |
 
-### `content/en/docs/tasks/administer-cluster/dns-custom-nameservers.md`
+### `d-e930450b0d006216c69e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 29:90 | master | keep | Git branch | git-ref | — | `m-d5cd87edd3dae727c7ba` |
 | 64:80 | master | keep | Git branch | git-ref | — | `m-360da96ab5ad989cbb0f` |
 
-### `content/en/docs/tasks/administer-cluster/dns-horizontal-autoscaling.md`
+### `d-54b6cfe236918b0a9901`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5047,40 +5049,40 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 196:34 | master | rename | Kubernetes control plane | role | control plane | `m-67d03704acbf195e0fd3` |
 | 198:16 | master | rename | Kubernetes control plane | role | control plane | `m-1412576ed7144760e1e9` |
 
-### `content/en/docs/tasks/administer-cluster/extended-resource-node.md`
+### `d-bd3df385831584b9f614`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 38:11 | master | keep | Code literal | code | — | `m-b1694a66f940cd356cfd` |
 | 152:11 | master | keep | Code literal | code | — | `m-db928c54f1fa73dfa033` |
 
-### `content/en/docs/tasks/administer-cluster/ip-masq-agent.md`
+### `d-1bb11e79f2a910944d4e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 101:82 | master | keep | Git branch | git-ref | — | `m-f71037424209ba6dd805` |
 
-### `content/en/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes.md`
+### `d-7d321bc0d221648a2203`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 43:84 | master | keep | Git branch | git-ref | — | `m-e2e9fce71d08b9965ee8` |
 | 65:84 | master | keep | Git branch | git-ref | — | `m-c63a6de599ac74d27f9a` |
 
-### `content/en/docs/tasks/administer-cluster/kubeadm/kubeadm-certs.md`
+### `d-c09e92730e94008e5e1c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 388:30 | masters | keep | system:masters | group | — | `m-00d7005fef1a234b4431` |
 | 389:10 | masters | keep | system:masters | group | — | `m-4a6dabba708eb659c193` |
 
-### `content/en/docs/tasks/administer-cluster/kubelet-credential-provider.md`
+### `d-b95066fe070f6ebbf92b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 89:74 | master | keep | Git branch | git-ref | — | `m-c4a12b06100ae2df2992` |
 
-### `content/en/docs/tasks/administer-cluster/kubelet-in-userns.md`
+### `d-b8651d4f1c3a0876cd86`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5089,20 +5091,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 85:94 | master | keep | Git branch | git-ref | — | `m-9b1672a48ee1bb83e864` |
 | 312:101 | master | keep | Git branch | git-ref | — | `m-4e69ec4b940661967d83` |
 
-### `content/en/docs/tasks/administer-cluster/memory-manager.md`
+### `d-259d1a966166ce99a626`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 319:66 | master | keep | Git branch | git-ref | — | `m-56e57e840defb65084bf` |
 
-### `content/en/docs/tasks/administer-cluster/migrating-from-dockershim/check-if-dockershim-removal-affects-you.md`
+### `d-828ffc73672acfd4c4f7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 125:96 | master | keep | Git branch | git-ref | — | `m-5d57a85d00cac69fc2ed` |
 | 128:75 | master | keep | Git branch | git-ref | — | `m-c32f31b64bbdd6be8b3a` |
 
-### `content/en/docs/tasks/administer-cluster/nodelocaldns.md`
+### `d-f1f3132856b88114bf88`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5110,7 +5112,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 159:64 | master | keep | Git branch | git-ref | — | `m-622618382dbf3848d6fa` |
 | 181:71 | master | keep | Git branch | git-ref | — | `m-fcc71ee49db64610b00c` |
 
-### `content/en/docs/tasks/administer-cluster/running-cloud-controller.md`
+### `d-a0c318cfa99f21eb10bd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5118,26 +5120,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 23:74 | master | keep | Git branch | git-ref | — | `m-f854bfd8d5f5855e5fd9` |
 | 85:93 | master | keep | Git branch | git-ref | — | `m-ccfe2f9e5a097ab3e008` |
 
-### `content/en/docs/tasks/administer-cluster/securing-a-cluster.md`
+### `d-5892b44e43e3b8cdb3b5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 210:60 | master | review | Unresolved sense | unclear | — | `m-44ea181f4b944d597442` |
 | 212:33 | master | keep | Technical identifier | identifier | — | `m-dd451a08298887865464` |
 
-### `content/en/docs/tasks/administer-cluster/verify-signed-artifacts.md`
+### `d-942ecd4a1c111345945f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 208:67 | master | keep | Git branch | git-ref | — | `m-d1412a893e61efd3e487` |
 
-### `content/en/docs/tasks/configure-pod-container/assign-resources/access-dra-device-metadata.md`
+### `d-29cba522498aae916222`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 231:62 | master | keep | Git branch | git-ref | — | `m-bfa78ca633f8b9d7d199` |
 
-### `content/en/docs/tasks/configure-pod-container/configure-gmsa.md`
+### `d-2c9fe7ad1e50ab819b09`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5146,34 +5148,34 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 62:74 | master | keep | Git branch | git-ref | — | `m-d183fb26ca3a97a5d90a` |
 | 84:74 | master | keep | Git branch | git-ref | — | `m-15a2b4410a0fc80cce85` |
 
-### `content/en/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md`
+### `d-7d731887b0c623ff1b40`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 131:59 | master | keep | Git branch | git-ref | — | `m-126eff0542511f397fa8` |
 | 233:67 | master | keep | Git branch | git-ref | — | `m-d2bf1439b68b260542ad` |
 
-### `content/en/docs/tasks/configure-pod-container/configure-service-account.md`
+### `d-711549a2c9dd5e606849`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 548:90 | master | keep | Git branch | git-ref | — | `m-5e8b87849f1a60652978` |
 
-### `content/en/docs/tasks/configure-pod-container/security-context.md`
+### `d-a5b7be819361b15f25d3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 408:110 | master | keep | Git branch | git-ref | — | `m-bc1be35c82b49843a7ff` |
 | 584:59 | master | keep | Git branch | git-ref | — | `m-259ce94b3fdda4071ba3` |
 
-### `content/en/docs/tasks/configure-pod-container/share-process-namespace.md`
+### `d-901df58c62a9a6e43efe`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 58:32 | master | keep | Code literal | code | — | `m-305928972473b19e3ef9` |
 | 78:29 | master | keep | Code literal | code | — | `m-592bca371913f01d8947` |
 
-### `content/en/docs/tasks/configure-pod-container/translate-compose-kubernetes.md`
+### `d-e22d281eaa0d5c39bcda`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5185,7 +5187,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 302:69 | master | keep | Code literal | code | — | `m-c57a4d7594bd9e4b1b07` |
 | 472:139 | master | keep | Git branch | git-ref | — | `m-07319e039b54fce8c019` |
 
-### `content/en/docs/tasks/debug/debug-application/debug-service.md`
+### `d-82a1ef8e29cb2622025d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5196,38 +5198,38 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 533:121 | master | keep | Code literal | code | — | `m-24f4706d4f66b7130b58` |
 | 539:63 | master | review | Unresolved sense | unclear | — | `m-c86d5338aa7345f452f3` |
 
-### `content/en/docs/tasks/debug/debug-cluster/_index.md`
+### `d-522f10e27cd03c19f798`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 276:21 | master | rename | Kubernetes control plane | role | control plane | `m-aef7e3099827de0e5b85` |
 
-### `content/en/docs/tasks/debug/debug-cluster/audit.md`
+### `d-e30f4131059c218ae7f2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:69 | master | keep | Git branch | git-ref | — | `m-54ec1689835cf27e9df5` |
 
-### `content/en/docs/tasks/debug/debug-cluster/crictl.md`
+### `d-a6bd969215a49dcf0269`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 69:66 | master | keep | Git branch | git-ref | — | `m-94ae474c2a17b730f120` |
 
-### `content/en/docs/tasks/debug/debug-cluster/resource-metrics-pipeline.md`
+### `d-ca4cc6ab16e9accb467e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 243:79 | master | keep | Git branch | git-ref | — | `m-7f93ad1a643bf141c169` |
 | 244:88 | master | keep | Git branch | git-ref | — | `m-8bec2ed401f928c7a429` |
 
-### `content/en/docs/tasks/debug/debug-cluster/resource-usage-monitoring.md`
+### `d-54d8098c5fb746df82c4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 40:67 | master | rename | Kubernetes control plane | role | control plane | `m-408d0cc52754e015f059` |
 
-### `content/en/docs/tasks/debug/debug-cluster/windows.md`
+### `d-a19a2e18bab9bbf698c2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5237,44 +5239,44 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 119:59 | master | keep | Git branch | git-ref | — | `m-e956489b553385a0a784` |
 | 158:48 | master | rename | Kubernetes control plane | role | control plane | `m-944923b152eeae5ad21a` |
 
-### `content/en/docs/tasks/extend-kubernetes/configure-multiple-schedulers.md`
+### `d-b12b7a8a4247cb51a9a9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 21:63 | master | keep | Git branch | git-ref | — | `m-71b658a54e93fc2b84a9` |
 
-### `content/en/docs/tasks/extend-kubernetes/custom-resources/custom-resource-definitions.md`
+### `d-9764b5c655b0b41fd206`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 1646:75 | master | keep | Git branch | git-ref | — | `m-b38a41ef4b3373c280b8` |
 
-### `content/en/docs/tasks/extend-kubernetes/setup-extension-api-server.md`
+### `d-391def02f0f2786ff45c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:401 | master | keep | Git branch | git-ref | — | `m-3ceac3ef53fd8a403523` |
 | 32:152 | master | keep | Git branch | git-ref | — | `m-bfaa7608dcf302f8fb56` |
 
-### `content/en/docs/tasks/job/fine-parallel-processing-work-queue.md`
+### `d-bd693cb92bd25e10eed6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 50:69 | master | keep | Git branch | git-ref | — | `m-ec4549023f5ae8604b43` |
 
-### `content/en/docs/tasks/manage-daemon/update-daemon-set.md`
+### `d-1bbe45e6b1ebd37edfc8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 181:1 | master | review | Unresolved sense | unclear | — | `m-f6ac9b1cbbe4979d2c99` |
 
-### `content/en/docs/tasks/manage-gpus/scheduling-gpus.md`
+### `d-321e30f2ae669b931ff7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 91:101 | master | keep | Link destination | url | — | `m-89de40ac3aa6ddb4ecd7` |
 
-### `content/en/docs/tasks/manage-kubernetes-objects/kustomization.md`
+### `d-40c67a1b0ba54f75a1e0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5287,105 +5289,105 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 1039:86 | master | keep | Git branch | git-ref | — | `m-def79df9f3aa21ffc088` |
 | 1040:68 | master | keep | Git branch | git-ref | — | `m-be5093b2e16b6b8347ca` |
 
-### `content/en/docs/tasks/manage-kubernetes-objects/update-api-object-kubectl-patch.md`
+### `d-d1c972e1e65d03ae7337`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 152:72 | master | keep | Git branch | git-ref | — | `m-57ce21aa70a900f18eff` |
 | 377:122 | master | keep | Git branch | git-ref | — | `m-25bc232c28ccd93e661d` |
 
-### `content/en/docs/tasks/run-application/access-api-from-pod.md`
+### `d-84fedc2aad772cc0ec06`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 38:74 | master | keep | Git branch | git-ref | — | `m-33f8bc42974d2f512b55` |
 
-### `content/en/docs/tasks/run-application/run-replicated-stateful-application.md`
+### `d-9bb43f167ce1bbda0064`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 209:9 | MASTER | keep | Code literal | code | — | `m-aab18c43ec4ee7e8d1a9` |
 
-### `content/en/docs/tasks/tools/included/verify-kubectl.md`
+### `d-7087c275f647bab84237`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:60 | master | keep | Git branch | git-ref | — | `m-1f27bd6686149620b0bb` |
 
-### `content/en/docs/tutorials/configuration/configure-redis-using-configmap.md`
+### `d-73dad9572e704566793b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 67:50 | master | keep | Link destination | url | — | `m-1fddfa981fbde6589213` |
 | 70:28 | master | keep | Link destination | url | — | `m-54fecf8592e5761a5fa4` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_01_cluster.svg`
+### `d-5328065e3f2ba8c35915`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 221:12 | master | keep | Technical identifier | lookup | — | `m-4b78c9cdea430456e162` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_02_first_app.svg`
+### `d-a8d8ec8c481ebb7c96c8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 227:12 | master | keep | Technical identifier | lookup | — | `m-4ea5ec4aa1b8284746d4` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_03_nodes.svg`
+### `d-e6bd6c9052dd7770c43d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-9a472bdd705481191343` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_03_pods.svg`
+### `d-0a6385ac21b7d3fb5098`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-62a7f54cd66df6986b72` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_04_services.svg`
+### `d-d8b5df0a71e55797e7da`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 88:10 | master | keep | Technical identifier | lookup | — | `m-66da081f302e87c9ebd2` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_05_scaling1.svg`
+### `d-d27b0167d84f07528a4f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-1ccfcae68a18843a77bb` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_05_scaling2.svg`
+### `d-100bec69c4484428b813`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-5b042f9ca8bf1bf2f416` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_06_rollingupdates1.svg`
+### `d-de49ee41f4bcbd58ea0f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-0f016c5f07ecd20c4440` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_06_rollingupdates2.svg`
+### `d-721be151fad63fecb6d1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-1de312378cab49554c99` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_06_rollingupdates3.svg`
+### `d-85fe8853d72a8263bcb3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-328db8a930707849e626` |
 
-### `content/en/docs/tutorials/kubernetes-basics/public/images/module_06_rollingupdates4.svg`
+### `d-c1869fb10eed4b217209`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:8 | master | keep | Technical identifier | lookup | — | `m-a9016eb0b6aaf8e2e858` |
 
-### `content/en/docs/tutorials/services/connect-applications-service.md`
+### `d-f93e9a58429ff00c1822`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5393,7 +5395,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 273:67 | master | keep | Git branch | git-ref | — | `m-ac4758c5a8d1a247219e` |
 | 396:66 | master | keep | Git branch | git-ref | — | `m-d6bd7cb5e4acc11ed8c9` |
 
-### `content/en/docs/tutorials/stateful-application/cassandra.md`
+### `d-702d45db96c9a97dc2c9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5402,13 +5404,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 287:95 | master | keep | Git branch | git-ref | — | `m-9cd2a12d2f89f45c42a0` |
 | 288:94 | master | keep | Git branch | git-ref | — | `m-c9c6cdfd45275eb85b98` |
 
-### `content/en/docs/tutorials/stateful-application/mysql-wordpress-persistent-volume.md`
+### `d-75f46636d012d9f5ae92`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:63 | master | keep | Git branch | git-ref | — | `m-eb6217c4d2eda403b81d` |
 
-### `content/en/examples/admin/cloud/ccm-example.yaml`
+### `d-59909343c8e6bcda8508`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5418,13 +5420,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 70:48 | master | rename | Kubernetes control plane | role | control plane | `m-7d759cc33ef4df665f42` |
 | 73:33 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-8c45c40db487537a46d1` |
 
-### `content/en/examples/admin/konnectivity/konnectivity-agent.yaml`
+### `d-817f89122420934f6a0b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:51 | master | review | Unresolved sense | unclear | — | `m-af90018974ce073dd04e` |
 
-### `content/en/examples/application/job/redis/redis-pod.yaml`
+### `d-4cb4675cfe7ecddeab2b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5432,32 +5434,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 9:13 | master | keep | Code literal | code | — | `m-7255130ebfad8e0e0700` |
 | 12:17 | MASTER | keep | Code literal | code | — | `m-1c0916fd424d728537d1` |
 
-### `content/en/examples/application/mysql/mysql-statefulset.yaml`
+### `d-5c3bb819fba7f1be9ca8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 112:62 | MASTER | unrelated | Application controller or primary | other | — | `m-c6f44424336e94e41150` |
+| 112:62 | MASTER | unrelated | Application controller or primary | application-page | — | `m-c6f44424336e94e41150` |
 | 121:26 | MASTER | keep | Code literal | code | — | `m-3baec805780176b82043` |
 
-### `content/en/examples/controllers/daemonset.yaml`
+### `d-37d3e9c77517d8d73137`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-74c95020af49172d5594` |
 
-### `content/en/examples/controllers/fluentd-daemonset-update.yaml`
+### `d-73ba9424b935e407d580`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-286e2e77d53680065007` |
 
-### `content/en/examples/controllers/fluentd-daemonset.yaml`
+### `d-16e8242296138841b128`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-ed4652af04e54f9257bd` |
 
-### `content/en/examples/pods/config/redis-pod.yaml`
+### `d-aa2d21ae60db9060ef4b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5466,13 +5468,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 21:25 | master | keep | Link destination | url | — | `m-41cb611f8ac51bbf61b1` |
 | 23:25 | master | keep | Link destination | url | — | `m-f9e2163c48af75ec41b0` |
 
-### `content/en/examples/service/networking/vap-servicecidr-deny.yaml`
+### `d-cb61f58ba038d9ac2e48`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 18:77 | masters | keep | system:masters | group | — | `m-d11775e98d4a871feadc` |
 
-### `content/en/releases/_index.md`
+### `d-7ac6750e2f96b6c8fa95`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5480,14 +5482,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 50:83 | master | keep | Git branch | git-ref | — | `m-6626be8641610d7c91ec` |
 | 55:87 | master | keep | Git branch | git-ref | — | `m-984767055eb72e495a7f` |
 
-### `content/en/releases/notes.md`
+### `d-836be795f684cdfb5deb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 11:101 | master | keep | Git branch | git-ref | — | `m-0db07fee2983a920ec48` |
 | 13:56 | master | keep | Git branch | git-ref | — | `m-046cda45f1a92cee844c` |
 
-### `content/en/releases/release.md`
+### `d-6a19d030c03689ae0b76`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5496,7 +5498,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 201:48 | master | keep | Git branch | branch | — | `m-fe8d7e60ad1c13bb5517` |
 | 203:72 | master | keep | Git branch | branch | — | `m-f5be91a83258df98721e` |
 
-### `content/ko/README.md`
+### `d-b9343ead7f54129ef039`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5505,13 +5507,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 185:57 | master | keep | Git branch | git-ref | — | `m-6d6a94c9f9f18de2b154` |
 | 233:69 | master | keep | Git branch | git-ref | — | `m-4cfcd7cecf8ea4dbdc7d` |
 
-### `content/ko/blog/_posts/2020-12-02-dont-panic-kubernetes-and-docker.md`
+### `d-b6f54a4b45391f37af11`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:72 | master | keep | Git branch | git-ref | — | `m-8a76b9beed7e25d61788` |
 
-### `content/ko/blog/_posts/2021-08-04-kubernetes-release-1.22.md`
+### `d-b30145f819f40e115ceb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5519,7 +5521,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 100:77 | master | keep | Git branch | git-ref | — | `m-3a928d8915631cb12de5` |
 | 160:64 | master | keep | Git branch | git-ref | — | `m-64997dbd394f7d634629` |
 
-### `content/ko/blog/_posts/2025-08-27-Kubernetes-v1-34-Release/index.md`
+### `d-f66b673fa1a7d1d2411e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5530,28 +5532,28 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 580:228 | master | keep | Git branch | git-ref | — | `m-8dc02a49fd6a864e0b38` |
 | 588:64 | master | keep | Git branch | git-ref | — | `m-6a771b93d08684833b91` |
 
-### `content/ko/blog/_posts/2025-09-02-prefer-align-cpus-by-uncore-cache-beta/index.md`
+### `d-219a5d3c8082ca9bf1d9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:122 | master | keep | Git branch | git-ref | — | `m-812849cd886638872271` |
 | 99:63 | master | keep | Git branch | git-ref | — | `m-e8a12142232baa601ad2` |
 
-### `content/ko/blog/_posts/2025-11-25-kubernetes-configuration-best-practices/index.md`
+### `d-86616003c358fd0cc5d8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 48:83 | master | keep | Git branch | git-ref | — | `m-06da47985369513a8ac7` |
 | 153:70 | master | keep | Git branch | git-ref | — | `m-4ead6d7561bb7ed99201` |
 
-### `content/ko/blog/_posts/2026/etcd-3-7.md`
+### `d-47928340685e30539abb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 42:195 | master | keep | Git branch | git-ref | — | `m-d0affeb4c69c1c58ffdd` |
 | 138:218 | master | keep | Git branch | git-ref | — | `m-2d01d09555512f321999` |
 
-### `content/ko/blog/_posts/2026/kubernetes-v1-36-release/index.md`
+### `d-098f7741f164ba419fca`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5562,7 +5564,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 681:92 | master | keep | Git branch | git-ref | — | `m-03f78fbefebbdb53bd90` |
 | 690:64 | master | keep | Git branch | git-ref | — | `m-f8e84b29a1a3dc2ee03a` |
 
-### `content/ko/blog/_posts/2026/kubernetes-v1-37-release/index.md`
+### `d-f713cd27b90ddcc000f7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5574,25 +5576,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 739:111 | master | keep | Git branch | git-ref | — | `m-8c49deccba5978f319ef` |
 | 840:64 | master | keep | Git branch | git-ref | — | `m-7a9c9f1135228401aa1f` |
 
-### `content/ko/community/_index.html`
+### `d-8ea5517274cf11ddf948`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 76:237 | master | keep | Git branch | git-ref | — | `m-0101798383eafdd7e2c4` |
 
-### `content/ko/docs/concepts/architecture/control-plane-node-communication.md`
+### `d-e1f887494da24a6b77b4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 9:3 | master | keep | Technical identifier | metadata | — | `m-1aa553e342273bad008e` |
 
-### `content/ko/docs/concepts/architecture/leases.md`
+### `d-3e8d912fc58feec6b0cf`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 89:29 | master | keep | Code literal | code | — | `m-be6225317be8d077a577` |
 
-### `content/ko/docs/concepts/cluster-administration/manage-deployment.md`
+### `d-4ec1f5e8a7081f6e7838`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5603,13 +5605,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 201:96 | master | keep | Code literal | code | — | `m-0b72c7f6fa94bbafc083` |
 | 263:80 | master | keep | Git branch | git-ref | — | `m-948d871053c856d0fcf7` |
 
-### `content/ko/docs/concepts/cluster-administration/networking.md`
+### `d-0c7e57ebc909492c50a9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 81:58 | master | keep | Git branch | git-ref | — | `m-784eef5c6fef435063ee` |
 
-### `content/ko/docs/concepts/cluster-administration/node-autoscaling.md`
+### `d-fc06ad433ab3d0d1d536`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5618,13 +5620,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 180:63 | master | keep | Git branch | git-ref | — | `m-aa64c82a260d01bd890f` |
 | 181:67 | master | keep | Git branch | git-ref | — | `m-caed06694260a97d0372` |
 
-### `content/ko/docs/concepts/cluster-administration/node-shutdown.md`
+### `d-a7cf9eeef6610fc1961b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 301:67 | master | keep | Git branch | git-ref | — | `m-ca0a46440b6fa6fa60d7` |
 
-### `content/ko/docs/concepts/cluster-administration/system-logs.md`
+### `d-d09ad2d56e1d86d19e13`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5634,13 +5636,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 313:62 | master | keep | Git branch | git-ref | — | `m-8e50287c50d8180173bc` |
 | 314:68 | master | keep | Git branch | git-ref | — | `m-88204ececbb39564f458` |
 
-### `content/ko/docs/concepts/cluster-administration/system-metrics.md`
+### `d-af0b411685a8a31eb02d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 224:68 | master | keep | Git branch | git-ref | — | `m-e29788071dfae5533ec0` |
 
-### `content/ko/docs/concepts/configuration/manage-resources-containers.md`
+### `d-13d6d736e542bc68efcb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5648,14 +5650,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 539:29 | master | keep | Code literal | code | — | `m-958a4b98c9a3b3345abe` |
 | 547:12 | master | keep | Link destination | url | — | `m-4802b967db8eedaf9936` |
 
-### `content/ko/docs/concepts/configuration/overview.md`
+### `d-20c478fc2b56c665203d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:75 | master | keep | Git branch | git-ref | — | `m-1e486daced00fb8e8aa1` |
 | 103:66 | master | keep | Git branch | git-ref | — | `m-a66aeb679314d519f066` |
 
-### `content/ko/docs/concepts/containers/images.md`
+### `d-9f831dfaa5c8b199a449`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5664,7 +5666,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 244:66 | master | keep | Git branch | git-ref | — | `m-8f783d12712ad7e861a6` |
 | 245:94 | master | keep | Git branch | git-ref | — | `m-9f2c95b272f2fe4f9260` |
 
-### `content/ko/docs/concepts/containers/runtime-class.md`
+### `d-ecc3c1797e916f9173ac`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5675,26 +5677,26 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 172:68 | master | keep | Git branch | git-ref | — | `m-2fa32c5f9eb2b3d54819` |
 | 174:67 | master | keep | Git branch | git-ref | — | `m-4c256e45ce18567e61c8` |
 
-### `content/ko/docs/concepts/extend-kubernetes/_index.md`
+### `d-ad05e09664cc01d1c9c8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 275:78 | master | keep | Git branch | git-ref | — | `m-5ede7a529f3c6186c59c` |
 
-### `content/ko/docs/concepts/extend-kubernetes/api-extension/custom-resources.md`
+### `d-325389562bfb290204c9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 207:50 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-86fa41bcf3839af160da` |
 
-### `content/ko/docs/concepts/extend-kubernetes/compute-storage-net/device-plugins.md`
+### `d-2fd2de4bae31e6673904`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 492:116 | master | keep | Git branch | git-ref | — | `m-4d8b2ea84c718f464526` |
 | 497:90 | master | keep | Git branch | git-ref | — | `m-cb1f990193e7ed24d63e` |
 
-### `content/ko/docs/concepts/extend-kubernetes/compute-storage-net/network-plugins.md`
+### `d-4b1ef590b62650bf269f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5702,7 +5704,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 71:68 | master | keep | Git branch | git-ref | — | `m-df4961000fcfed3b195b` |
 | 112:73 | master | keep | Git branch | git-ref | — | `m-1e3131bd338edeb9823d` |
 
-### `content/ko/docs/concepts/overview/working-with-objects/labels.md`
+### `d-d7b5512ee8aabf4b6c91`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5712,52 +5714,52 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 350:17 | master | keep | Code literal | code | — | `m-18dfc27c41b1c3e7e74a` |
 | 350:89 | master | keep | Code literal | code | — | `m-8251d5fb33af928e6ad6` |
 
-### `content/ko/docs/concepts/resource-management/dynamic-resource-allocation/_index.md`
+### `d-cc103492d420c7d10011`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 99:79 | master | keep | Git branch | git-ref | — | `m-44344fa642537580e648` |
 
-### `content/ko/docs/concepts/scheduling-eviction/pod-overhead.md`
+### `d-5bdf5acb4cbd479130b7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 149:62 | master | keep | Git branch | git-ref | — | `m-75f185c4a4bb6e015b64` |
 | 198:64 | master | keep | Git branch | git-ref | — | `m-1815c746f43c61cd1f07` |
 
-### `content/ko/docs/concepts/scheduling-eviction/pod-scheduling-readiness.md`
+### `d-1172b13a42d7af4fe95e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 109:88 | master | keep | Git branch | git-ref | — | `m-0ce975442a466c70fbda` |
 
-### `content/ko/docs/concepts/scheduling-eviction/topology-spread-constraints.md`
+### `d-0a9d0842bbd59834dcce`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 596:66 | master | keep | Git branch | git-ref | — | `m-f0cdb30b5ff1d59b1306` |
 
-### `content/ko/docs/concepts/security/overview.md`
+### `d-f1c86dc53322eb1fcb6b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 79:264 | master | keep | Git branch | git-ref | — | `m-3f018ac654d76d630a17` |
 | 80:150 | master | keep | Git branch | git-ref | — | `m-e07a8d76cbf21d9f9425` |
 
-### `content/ko/docs/concepts/security/rbac-good-practices.md`
+### `d-71e2c0feeb4b3f01a107`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 41:12 | masters | keep | system:masters | group | — | `m-ab9a704a0066d5f28be8` |
 
-### `content/ko/docs/concepts/services-networking/dns-pod-service.md`
+### `d-1079967598f5bf14175f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 68:65 | master | keep | Git branch | git-ref | — | `m-ad52b25961276278e88d` |
 | 103:49 | master | keep | Git branch | git-ref | — | `m-b901e6b7593906741992` |
 
-### `content/ko/docs/concepts/services-networking/windows-networking.md`
+### `d-75ad4450e54249ae58da`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5774,14 +5776,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 159:60 | master | keep | Git branch | git-ref | — | `m-9bbf483eec6888bb7790` |
 | 164:63 | master | keep | Git branch | git-ref | — | `m-7cc1f1e99e5bbe9e16b7` |
 
-### `content/ko/docs/concepts/storage/ephemeral-volumes.md`
+### `d-b8ca64064ae54c040c5d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 52:71 | master | keep | Git branch | git-ref | — | `m-751d389719f03fc3b1bb` |
 | 277:70 | master | keep | Git branch | git-ref | — | `m-023293668c17b331d486` |
 
-### `content/ko/docs/concepts/storage/persistent-volumes.md`
+### `d-bbde1d5eec3ecf10f92f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5789,20 +5791,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 564:171 | master | keep | Git branch | git-ref | — | `m-3a1d7a86432b81536992` |
 | 891:85 | master | keep | Git branch | git-ref | — | `m-63ea0981164d262fc34b` |
 
-### `content/ko/docs/concepts/storage/storage-capacity.md`
+### `d-fa51cceb1ec8e43a0b46`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 109:74 | master | keep | Git branch | git-ref | — | `m-19b2df565384f892110d` |
 
-### `content/ko/docs/concepts/storage/storage-classes.md`
+### `d-ad1747a66ab00edd29eb`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 263:98 | master | keep | Git branch | git-ref | — | `m-61e45470644d9f600835` |
 | 300:84 | master | keep | Git branch | git-ref | — | `m-43d63e77dc7f4afa7e16` |
 
-### `content/ko/docs/concepts/storage/storage-limits.md`
+### `d-feff428953486d60de62`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5810,13 +5812,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 111:61 | master | keep | Git branch | git-ref | — | `m-f7bb036f3b7eea8bf191` |
 | 127:61 | master | keep | Git branch | git-ref | — | `m-1fd2c474efca4186696d` |
 
-### `content/ko/docs/concepts/storage/volume-health-monitoring.md`
+### `d-35b04ea5fb5900d3b1a4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:385 | master | keep | Git branch | git-ref | — | `m-35bea6217d17e538b06e` |
 
-### `content/ko/docs/concepts/storage/volumes.md`
+### `d-443b545815a5a2f23258`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5836,7 +5838,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 1248:63 | master | keep | Git branch | git-ref | — | `m-6fc56bce8913d62069c9` |
 | 1249:65 | master | keep | Git branch | git-ref | — | `m-a46152e88e4d0cd4f29d` |
 
-### `content/ko/docs/concepts/windows/intro.md`
+### `d-60d406dbde50dbc86613`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5844,44 +5846,44 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 366:65 | master | keep | Git branch | git-ref | — | `m-c3052dc4134cfcebc2ed` |
 | 372:67 | master | keep | Git branch | git-ref | — | `m-acd29854e9aa79c3b312` |
 
-### `content/ko/docs/concepts/windows/user-guide.md`
+### `d-e5278ac257d971cb1288`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 130:93 | master | keep | Git branch | git-ref | — | `m-d66cd123dd3267385fdd` |
 
-### `content/ko/docs/concepts/workloads/controllers/replicationcontroller.md`
+### `d-9fb80de76a226d805d66`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 237:125 | 마스터 | unrelated | Elected leader | election | — | `m-3c7b33b9e7fadbbb9209` |
 
-### `content/ko/docs/concepts/workloads/controllers/ttlafterfinished.md`
+### `d-906376f7904079a2c4cd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 74:60 | master | keep | Git branch | git-ref | — | `m-37f0f3894440990af394` |
 
-### `content/ko/docs/concepts/workloads/pods/pod-hostname.md`
+### `d-d6a1968ed39bb0e81057`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 123:67 | master | keep | Git branch | git-ref | — | `m-8ff3c5893a85e2f560f8` |
 
-### `content/ko/docs/contribute/docs.md`
+### `d-2b01c8823c1b65139e8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 52:86 | master | keep | Git branch | git-ref | — | `m-788739403eb33150601e` |
 | 181:74 | master | keep | Git branch | git-ref | — | `m-06ff81ed95ec155abca6` |
 
-### `content/ko/docs/contribute/generate-ref-docs/quickstart.md`
+### `d-02df5c2b9352409b338a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 101:11 | master | keep | Code literal | code | — | `m-e7052a5470d45b5f4a6e` |
 
-### `content/ko/docs/contribute/localization_ko.md`
+### `d-a72df19e160a904fd78c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5889,14 +5891,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 422:1 | master | keep | Kubernetes control plane | glossary | — | `m-0ce90ddae3937140d149` |
 | 422:10 | 마스터 | keep | Kubernetes control plane | glossary | — | `m-ae7a94b429cc0fd5a5bf` |
 
-### `content/ko/docs/contribute/new-content/_index.md`
+### `d-20c45929e86023cb9db1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 83:56 | master | keep | Git branch | git-ref | — | `m-e585784e5c4c877ffdbc` |
 | 84:69 | master | keep | Git branch | git-ref | — | `m-6d80390bcf7680e0407a` |
 
-### `content/ko/docs/contribute/new-content/new-features.md`
+### `d-18b5c7325ff6fb298141`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5905,7 +5907,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 73:60 | master | keep | Git branch | git-ref | — | `m-764562e0300dc37234f0` |
 | 96:63 | master | keep | Git branch | git-ref | — | `m-3ada111c941740d336c1` |
 
-### `content/ko/docs/contribute/participate/pr-wranglers.md`
+### `d-4f1c1b30bf4b2a7837fa`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5914,7 +5916,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 82:63 | master | keep | Git branch | git-ref | — | `m-936aae1c13fa54f6edcf` |
 | 136:87 | master | keep | Git branch | git-ref | — | `m-9957a774a013ff899497` |
 
-### `content/ko/docs/contribute/participate/roles-and-responsibilities.md`
+### `d-8010f5f3e04f3307a57e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5925,7 +5927,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 214:54 | master | keep | Git branch | git-ref | — | `m-5b701d3aa766f1a37027` |
 | 232:63 | master | keep | Git branch | git-ref | — | `m-373c8c5caa871c26d939` |
 
-### `content/ko/docs/contribute/review/for-approvers.md`
+### `d-d96bf626c0a641b1a0b3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5934,13 +5936,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 104:60 | master | keep | Git branch | git-ref | — | `m-5b00af3618ad5969f6c7` |
 | 123:62 | master | keep | Git branch | git-ref | — | `m-b822a087f9b96f2768dd` |
 
-### `content/ko/docs/contribute/review/reviewing-prs.md`
+### `d-99f051a0d11f4abfc086`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:56 | master | keep | Git branch | git-ref | — | `m-dd3d70f93af4eca44ed8` |
 
-### `content/ko/docs/reference/command-line-tools-reference/feature-gates-removed/index.md`
+### `d-643970c280e5716b28f9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5948,14 +5950,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 521:28 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-dc20d60a6fcf3dcecde6` |
 | 573:67 | master | keep | Git branch | git-ref | — | `m-1d847e3af2e380bd1a91` |
 
-### `content/ko/docs/reference/command-line-tools-reference/feature-gates/index.md`
+### `d-4924eed7c7a5c7c16725`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 630:64 | master | keep | Git branch | git-ref | — | `m-3507dc8021008dd88cc9` |
 | 711:71 | master | keep | Git branch | git-ref | — | `m-984e6a8198ef20593c32` |
 
-### `content/ko/docs/reference/command-line-tools-reference/kube-proxy.md`
+### `d-2cc9b65e1fe144b685ee`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -5963,38 +5965,38 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 273:103 | 마스터 | keep | --master option | master-flag | — | `m-cfc3ffcb7c9605d3c1b1` |
 | 326:19 | master | keep | --master option | master-flag | — | `m-bfbd7d5d9096b5ee1e03` |
 
-### `content/ko/docs/reference/glossary/cla.md`
+### `d-88655d9f96815554ffb1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 4:57 | master | keep | Git branch | git-ref | — | `m-003d3311f37a7e283c45` |
 
-### `content/ko/docs/reference/glossary/code-contributor.md`
+### `d-9c5d530827c354398078`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 4:57 | master | keep | Git branch | git-ref | — | `m-090e0425d2a86fdd771f` |
 
-### `content/ko/docs/reference/glossary/container-runtime.md`
+### `d-f8cd47f5856d9886bdbd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 19:83 | master | keep | Git branch | git-ref | — | `m-a11689c073a5e76ed725` |
 
-### `content/ko/docs/reference/glossary/control-plane.md`
+### `d-a43ab34bb4ea9d821685`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 24:94 | 마스터 | review | Kubernetes control plane | tense | — | `m-81981aa983eef8a75ce4` |
 | 24:108 | master | keep | Technical identifier | lookup | — | `m-5f76d3a97618be0f9c02` |
 
-### `content/ko/docs/reference/glossary/cri.md`
+### `d-1d8f3d0510cebb45e15f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 17:68 | master | keep | Git branch | git-ref | — | `m-940085622bd0b8019c6c` |
 
-### `content/ko/docs/reference/glossary/sig.md`
+### `d-e842b8e1f9ba5c1c5680`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6002,7 +6004,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 17:66 | master | keep | Git branch | git-ref | — | `m-75995842ec32ddf4fb79` |
 | 19:143 | master | keep | Git branch | git-ref | — | `m-7a068a2edaa78ccb8344` |
 
-### `content/ko/docs/reference/glossary/wg.md`
+### `d-1a3566f4977687bb8b7b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6010,32 +6012,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 4:76 | master | keep | Link destination | url | — | `m-184653c28cdc8084146b` |
 | 19:143 | master | keep | Git branch | git-ref | — | `m-a09937726ca541d6691a` |
 
-### `content/ko/docs/reference/issues-security/security.md`
+### `d-824f7cf4e2f06731dfff`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:79 | master | keep | Git branch | git-ref | — | `m-ef7d22494d4473b97f32` |
 
-### `content/ko/docs/reference/kubectl/_index.md`
+### `d-710b6abe1239b6079075`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 127:60 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-4a86ee21b0c01297a6e0` |
 
-### `content/ko/docs/reference/kubectl/cheatsheet.md`
+### `d-54834a6e9ac7ff0de878`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 391:73 | 마스터 | keep | Code literal | code | — | `m-96e2b4c931f225d63acd` |
 | 456:148 | master | keep | Git branch | git-ref | — | `m-57d8db2840317eeb7fce` |
 
-### `content/ko/docs/reference/kubectl/docker-cli-to-kubectl.md`
+### `d-6f855e0cd70a5fa2c1a7`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 362:12 | master | keep | Code literal | code | — | `m-7ba34217b2f9bd98ae59` |
 
-### `content/ko/docs/reference/labels-annotations-taints/_index.md`
+### `d-8bc271de744e94c0a4b8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6043,19 +6045,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 838:70 | master | keep | Technical identifier | identifier | — | `m-9de3b83ab3f8c1935f34` |
 | 842:30 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-aac80989c76c45eab9f2` |
 
-### `content/ko/docs/reference/node/kernel-version-requirements.md`
+### `d-d491daf9bc8bcc30f503`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 81:62 | master | keep | Git branch | git-ref | — | `m-3ee7439885b05efa3b7a` |
 
-### `content/ko/docs/reference/node/topics-on-dockershim-and-cri-compatible-runtimes.md`
+### `d-0cac9dd5502659e954a9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 28:98 | master | keep | Git branch | git-ref | — | `m-d0cca81c42320b7d89ee` |
 
-### `content/ko/docs/reference/using-api/client-libraries.md`
+### `d-c495deba7e0093397cff`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6070,7 +6072,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 40:159 | master | keep | Git branch | git-ref | — | `m-5e0b2d22a3a102665d66` |
 | 41:153 | master | keep | Git branch | git-ref | — | `m-a799bb5059820b214586` |
 
-### `content/ko/docs/setup/best-practices/certificates.md`
+### `d-605aeb705fab6757ca2a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6081,7 +6083,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 234:46 | masters | keep | system:masters | group | — | `m-d9722d92c79d7af7181d` |
 | 244:54 | masters | keep | system:masters | group | — | `m-9c3db33fc0b6c73e8502` |
 
-### `content/ko/docs/setup/best-practices/cluster-large.md`
+### `d-9daa8f7665e1b71ec5b6`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6089,7 +6091,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 124:73 | master | keep | Git branch | git-ref | — | `m-d901f60460b79eef7348` |
 | 130:60 | master | keep | Git branch | git-ref | — | `m-b5c99ae80842def1ea84` |
 
-### `content/ko/docs/setup/production-environment/_index.md`
+### `d-d0c60a1fb6cb4f2a34de`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6097,20 +6099,20 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 189:60 | master | keep | Git branch | git-ref | — | `m-e86a3c575813d9533a6b` |
 | 191:54 | master | keep | Git branch | git-ref | — | `m-d14ddc1dd6b073c13c54` |
 
-### `content/ko/docs/setup/production-environment/tools/_index.md`
+### `d-215cbe43df8095ac1d6c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:66 | master | keep | Git branch | git-ref | — | `m-20559825a5f4ec06c1ad` |
 
-### `content/ko/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md`
+### `d-cfd7fec7bd7943c117b4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 269:38 | masters | keep | system:masters | group | — | `m-42182d7b2216b62900cb` |
 | 271:9 | masters | keep | system:masters | group | — | `m-76e0fe2410a77266efba` |
 
-### `content/ko/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md`
+### `d-ce703da1ab390a68e3c3`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6118,32 +6120,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 304:52 | master | keep | Git branch | git-ref | — | `m-e7a9aeb52b0d6ddbeab4` |
 | 478:90 | master | keep | Git branch | git-ref | — | `m-c3a0f8a23dc51b9e23fe` |
 
-### `content/ko/docs/tasks/access-application-cluster/access-cluster-services.md`
+### `d-f7f7fca87f45908af08e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 67:12 | master | keep | Code literal | code | — | `m-40131ea5e4f1d303a088` |
 
-### `content/ko/docs/tasks/access-application-cluster/access-cluster.md`
+### `d-fa0bf565ccab672deb38`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 185:150 | master | keep | Git branch | git-ref | — | `m-5b4b2462da431d6e74f5` |
 | 198:55 | master | keep | Git branch | git-ref | — | `m-22a165c175a65d0cad87` |
 
-### `content/ko/docs/tasks/access-application-cluster/communicate-containers-same-pod-shared-volume.md`
+### `d-78397562292a0d2af82c`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:51 | master | keep | Code literal | code | — | `m-112a524ebaa421329ba7` |
 
-### `content/ko/docs/tasks/access-application-cluster/web-ui-dashboard.md`
+### `d-0a68e59efac23528a7a1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 48:59 | master | keep | Git branch | git-ref | — | `m-d72fc56a67c9332e8283` |
 
-### `content/ko/docs/tasks/administer-cluster/access-cluster-api.md`
+### `d-03f79affca0824c453d0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6154,13 +6156,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 319:71 | master | keep | Git branch | git-ref | — | `m-49014a934460da12fe3a` |
 | 339:68 | master | keep | Git branch | git-ref | — | `m-a87c267fc380499cea7a` |
 
-### `content/ko/docs/tasks/administer-cluster/certificates.md`
+### `d-419e7437baa47138e4b5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:16 | master | keep | Code literal | code | — | `m-eacc59cf85b4be4f39aa` |
 
-### `content/ko/docs/tasks/administer-cluster/coredns.md`
+### `d-726130b7316f9961a0a1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6169,14 +6171,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 57:60 | master | keep | Git branch | git-ref | — | `m-e7e1f53ac6e133336ab8` |
 | 70:77 | master | keep | Git branch | git-ref | — | `m-a74935c836d5048e652e` |
 
-### `content/ko/docs/tasks/administer-cluster/dns-custom-nameservers.md`
+### `d-9072ae3fc4236496af7f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:53 | master | keep | Link destination | url | — | `m-f30351b5204c87028b91` |
 | 62:58 | master | keep | Git branch | git-ref | — | `m-2c882f1a79508128c6b1` |
 
-### `content/ko/docs/tasks/administer-cluster/dns-horizontal-autoscaling.md`
+### `d-76f41f638e787652ff2d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6184,14 +6186,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 195:10 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-5e812f49faad6463be43` |
 | 197:1 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-fcdf582d0c67020e883a` |
 
-### `content/ko/docs/tasks/administer-cluster/extended-resource-node.md`
+### `d-f4039ed0d2094b4462e8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 45:11 | master | keep | Code literal | code | — | `m-d8b5a93383f51f4a9bd7` |
 | 159:11 | master | keep | Code literal | code | — | `m-7dd2dab29f5211edf6f1` |
 
-### `content/ko/docs/tasks/administer-cluster/kubeadm/kubeadm-certs.md`
+### `d-8f216cb6aaaef2e27c19`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6199,21 +6201,21 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 298:22 | masters | keep | system:masters | group | — | `m-8cb066525a131ba0f6d7` |
 | 299:10 | masters | keep | system:masters | group | — | `m-c73cd65b6c380638d054` |
 
-### `content/ko/docs/tasks/administer-cluster/network-policy-provider/romana-network-policy.md`
+### `d-b567b7003be408ed8e8b`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:67 | master | keep | Git branch | git-ref | — | `m-bf78305ee1b47ccb643d` |
 | 30:64 | master | keep | Git branch | git-ref | — | `m-0abeeed27f170f21347a` |
 
-### `content/ko/docs/tasks/administer-cluster/network-policy-provider/weave-network-policy.md`
+### `d-d91b97623c7a3ab83183`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 22:63 | master | keep | Git branch | git-ref | — | `m-25a5e301a0d714680557` |
 | 27:58 | master | keep | Git branch | git-ref | — | `m-7b7aa23ba6746043f6d2` |
 
-### `content/ko/docs/tasks/configure-pod-container/configure-gmsa.md`
+### `d-24b6572a7c4fafda5cca`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6222,14 +6224,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 44:77 | master | keep | Git branch | git-ref | — | `m-f27060c9d96b56bbfbae` |
 | 54:269 | master | keep | Git branch | git-ref | — | `m-28d355f91e642e15eaa6` |
 
-### `content/ko/docs/tasks/configure-pod-container/configure-liveness-readiness-startup-probes.md`
+### `d-55a6a842fe5ef3a8442a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 165:59 | master | keep | Git branch | git-ref | — | `m-9cc92967a74b29736411` |
 | 245:67 | master | keep | Git branch | git-ref | — | `m-d0c00797cb3750b5bd82` |
 
-### `content/ko/docs/tasks/configure-pod-container/translate-compose-kubernetes.md`
+### `d-4c65cafcd77cf44302b1`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6252,7 +6254,7 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 318:69 | master | keep | Code literal | code | — | `m-6df1a74978fdd43f5a9d` |
 | 488:102 | master | keep | Git branch | git-ref | — | `m-f509bed351a70e3ea012` |
 
-### `content/ko/docs/tasks/debug/debug-application/debug-service.md`
+### `d-8ff5808da5bef9d335d9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6263,25 +6265,25 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 533:121 | master | keep | Code literal | code | — | `m-51dab238255094b15c80` |
 | 539:1 | 마스터 | review | Unresolved sense | unclear | — | `m-dc39f86591cf8e5ec5b7` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/_index.md`
+### `d-ce57afda44f68dfa3747`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 266:69 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-23ac1963badf5af5367b` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/audit.md`
+### `d-098427befd94b1a21aef`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 96:84 | master | keep | Git branch | git-ref | — | `m-50d0db0798b29350a857` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/crictl.md`
+### `d-a2ad8183b716325919b4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 69:65 | master | keep | Git branch | git-ref | — | `m-25117ac958eb90b8dbe7` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/resource-metrics-pipeline.md`
+### `d-acb6649c740916ab57c8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6290,13 +6292,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 243:84 | master | keep | Git branch | git-ref | — | `m-71fa0517c4aa9c6f6cd8` |
 | 244:82 | master | keep | Git branch | git-ref | — | `m-564746e94b01a4a51b97` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/resource-usage-monitoring.md`
+### `d-e18087a93804cd94e8d2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 40:16 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-c4427223b1e2fb5793b7` |
 
-### `content/ko/docs/tasks/debug/debug-cluster/windows.md`
+### `d-c7c92a76fb36f6e88c9e`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6306,44 +6308,44 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 119:59 | master | keep | Git branch | git-ref | — | `m-02a6cdffe87ba6fd34ed` |
 | 158:10 | 마스터 | rename | Kubernetes control plane | role | 컨트롤 플레인 | `m-69d54395cb2371346d2f` |
 
-### `content/ko/docs/tasks/extend-kubectl/kubectl-plugins.md`
+### `d-be924da91c0bec886ba9`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 388:60 | master | keep | Git branch | git-ref | — | `m-4debb0f9bc306665f7be` |
 
-### `content/ko/docs/tasks/extend-kubernetes/configure-multiple-schedulers.md`
+### `d-22a87b68170a3a537480`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 21:63 | master | keep | Git branch | git-ref | — | `m-ff2cf55593d383a3455a` |
 
-### `content/ko/docs/tasks/extend-kubernetes/setup-extension-api-server.md`
+### `d-df533110f6131a5b30e0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:243 | master | keep | Git branch | git-ref | — | `m-10d9fbd8373961da1bd7` |
 | 32:89 | master | keep | Git branch | git-ref | — | `m-a94bda44c56647c67e74` |
 
-### `content/ko/docs/tasks/job/fine-parallel-processing-work-queue.md`
+### `d-14887636c4649be62766`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 44:56 | master | keep | Git branch | git-ref | — | `m-9ac663e1b9d72dd3b7d0` |
 
-### `content/ko/docs/tasks/manage-daemon/update-daemon-set.md`
+### `d-84f7ffae37b09be510c2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 180:40 | 마스터 | review | Unresolved sense | unclear | — | `m-680af70e72f9f16a26fd` |
 
-### `content/ko/docs/tasks/manage-gpus/scheduling-gpus.md`
+### `d-aa469aa3436ed4d42b53`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 87:58 | master | keep | Git branch | git-ref | — | `m-355aa48b7b0e86b634bf` |
 
-### `content/ko/docs/tasks/manage-kubernetes-objects/kustomization.md`
+### `d-3d6afd6280dd67d9bf1d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6356,32 +6358,32 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 1001:87 | master | keep | Git branch | git-ref | — | `m-c1d650f87c4d158c3813` |
 | 1002:222 | master | keep | Git branch | git-ref | — | `m-71899670bd1a395ad0a9` |
 
-### `content/ko/docs/tasks/run-application/access-api-from-pod.md`
+### `d-733c66022ac09f72feb2`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 36:62 | master | keep | Git branch | git-ref | — | `m-122449c5d091ce9bb256` |
 
-### `content/ko/docs/tasks/run-application/run-replicated-stateful-application.md`
+### `d-5ca6de112897ef3a578f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 213:42 | MASTER | keep | Code literal | code | — | `m-b2a7eeaadef45b09098e` |
 
-### `content/ko/docs/tasks/tools/included/verify-kubectl.md`
+### `d-d4931dd7f9764e403bb8`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 14:60 | master | keep | Git branch | git-ref | — | `m-b8c21ad02fd8b0f68b46` |
 
-### `content/ko/docs/tutorials/configuration/configure-redis-using-configmap.md`
+### `d-03a8dc71dbaa6846ceba`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 66:71 | master | keep | Link destination | url | — | `m-02559774bb7da161cd8f` |
 | 69:9 | master | keep | Link destination | url | — | `m-60cc1cb200c5219343f5` |
 
-### `content/ko/docs/tutorials/services/connect-applications-service.md`
+### `d-0e8dff6ef68602eb1ccd`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6389,13 +6391,13 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 236:62 | master | keep | Git branch | git-ref | — | `m-fe48803eee903b5032fa` |
 | 307:58 | master | keep | Git branch | git-ref | — | `m-99f0342c47d4e71203bc` |
 
-### `content/ko/docs/tutorials/stateful-application/basic-stateful-set.md`
+### `d-8a76a12005b7f8d46015`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 29:62 | master | keep | Git branch | git-ref | — | `m-c61f46e38ce0dc7a3834` |
 
-### `content/ko/docs/tutorials/stateful-application/cassandra.md`
+### `d-e9fb6e881ca613cc35d0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6404,50 +6406,50 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 287:62 | master | keep | Git branch | git-ref | — | `m-5076b94556eae7320c7a` |
 | 288:63 | master | keep | Git branch | git-ref | — | `m-ca301a6f808555756e58` |
 
-### `content/ko/docs/tutorials/stateful-application/mysql-wordpress-persistent-volume.md`
+### `d-7d7ba0cd09f0b40d5729`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 21:139 | master | keep | Git branch | git-ref | — | `m-a4320c37958b43c824c5` |
 
-### `content/ko/docs/tutorials/stateful-application/zookeeper.md`
+### `d-aab26ad5d600c4c831ae`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 30:63 | master | keep | Git branch | git-ref | — | `m-b59be2a7584b23ff7243` |
 
-### `content/ko/examples/admin/konnectivity/konnectivity-agent.yaml`
+### `d-b84b8cdca344714dfee0`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 32:25 | 마스터 | review | Unresolved sense | unclear | — | `m-2bbd9108217ca18e985c` |
 
-### `content/ko/examples/application/mysql/mysql-statefulset.yaml`
+### `d-885a83381b0d1279de60`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
-| 113:26 | MASTER | unrelated | Application controller or primary | other | — | `m-4674956d92bffd6a3125` |
+| 113:26 | MASTER | unrelated | Application controller or primary | application-page | — | `m-4674956d92bffd6a3125` |
 | 121:26 | MASTER | keep | Code literal | code | — | `m-0b45d0d6f3c486f15822` |
 
-### `content/ko/examples/controllers/daemonset.yaml`
+### `d-8043edd1f9b13b4f5c64`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 23:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-3267b3f2711a0686d475` |
 
-### `content/ko/examples/controllers/fluentd-daemonset-update.yaml`
+### `d-8df557aab91d027c0425`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-b6565c40c84bd452de34` |
 
-### `content/ko/examples/controllers/fluentd-daemonset.yaml`
+### `d-0bc04c815d10c133cd35`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 27:38 | master | keep | node-role.kubernetes.io/master | node-key | — | `m-b02f0794b5bf61f38ef6` |
 
-### `content/ko/examples/pods/config/redis-pod.yaml`
+### `d-91ff7c1b1db7bbeac7c5`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6456,19 +6458,19 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 21:25 | master | keep | Link destination | url | — | `m-58969f9e5d5d8002e055` |
 | 23:25 | master | keep | Link destination | url | — | `m-ca8f84b6f5eff8cfce3d` |
 
-### `content/ko/examples/security/kind-with-namespace-level-baseline-pod-security.sh`
+### `d-cf587af6839ce8c8e4a4`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 2:32 | 마스터 | keep | Git branch | branch | — | `m-9e441830b3191578d02f` |
 
-### `content/ko/includes/federation-deprecation-warning-note.md`
+### `d-1992ce7530ae75dedb8d`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 1:282 | master | keep | Git branch | git-ref | — | `m-05c65ff11e28ca8f9b32` |
 
-### `content/ko/releases/_index.md`
+### `d-d6153b9d98925d34203a`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
@@ -6476,14 +6478,14 @@ Revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`
 | 50:75 | master | keep | Git branch | git-ref | — | `m-29c2e249468a70826f52` |
 | 56:62 | master | keep | Git branch | git-ref | — | `m-db27b3220d7e6445ddb1` |
 
-### `content/ko/releases/notes.md`
+### `d-9a5ba1f1dce64b45301f`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|
 | 11:93 | master | keep | Git branch | git-ref | — | `m-6c759ac4aa00ec010be9` |
 | 11:224 | master | keep | Git branch | git-ref | — | `m-ee338b77fac3dbb26440` |
 
-### `content/ko/releases/version-skew-policy.md`
+### `d-52f322ac208c681b9d69`
 
 | Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |
 |---|---|---|---|---|---|---|

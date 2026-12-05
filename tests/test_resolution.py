@@ -1,14 +1,19 @@
 import pytest
 
-from termline.graph import glossary
+from termline.ingest import Scanner
 from termline.markdown import Block, blocks
-from termline.resolve import OLD, RULES, classify
+from termline.project import Project, compile_vocab, markdown_table
 
 
 def decisions(text, path="content/en/docs/page.md", english=None):
+    project = Project("packs/kubernetes")
+    graph = compile_vocab(project)
+    engine = Scanner(graph, project.config["corpus"][0])
     peer = Block(1, "paragraph", english) if english else None
-    return [classify(path, b, line, m, peer, line_index=i) for b in blocks(path, text)
-            for i, line in enumerate(b.text.splitlines()) for m in OLD.finditer(line)]
+    return [engine.policies["role"].decide(path, b, line, m.span(), i, peer=peer,
+                                          old=engine.old["role"], new=engine.new["role"])["id"]
+            for b in blocks(path, text) for i, line in enumerate(b.text.splitlines())
+            for m in engine.old["role"].finditer(line)]
 
 
 @pytest.mark.parametrize(("text", "rules"), [
@@ -43,12 +48,11 @@ def test_context_and_alignment_rules():
     assert decisions("마스터가 동작한다.", english="Read [the page](/docs/control-plane).") == ["unclear"]
     assert decisions("마스터가 동작한다.", english="The master and the control plane communicate.") == ["unclear"]
     assert decisions("마스터라 한다.", english="These were historically called masters.") == ["tense"]
-    assert decisions("* Added HA to master", "content/en/blog/kubernetes-release-abc.md") == ["record"]
+    assert decisions("* Added HA to master", "content/en/blog/kubernetes-release-abc.md") == ["dated-record"]
     assert decisions("Use a multi-master cluster.", "content/en/blog/today.md") == ["role"]
     assert decisions("image: master", "content/en/examples/pod.yaml") == ["code"]
-    assert RULES["tense"].action == "review"
 
 
 def test_glossary_uses_only_terminology_table():
     body = "A | B |\n\nEnglish | 한글 | 비고\n--- | --- | ---\nmaster | 마스터 |\n\nOther | table |"
-    assert list(glossary(body)) == [(5, "master", "마스터")]
+    assert list(markdown_table(body, ["English", "한글"])) == [(5, ["master", "마스터"])]

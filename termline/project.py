@@ -1,0 +1,273 @@
+"""Read a project, import term tables, and compile the vocabulary into Relate."""
+
+import csv
+import json
+import os
+import re
+from collections import defaultdict
+from pathlib import Path
+from tempfile import NamedTemporaryFile
+
+try:
+    import tomllib
+except ImportError:  # Python 3.10
+    from ._vendor import tomli as tomllib
+
+from .graph import Graph, connect, uid, writer
+from .similarity import concept_vector, normalize
+
+HEADERS = {
+    "concepts": "id,name,definition,status",
+    "terms": "concept_id,lang,text,status,note,source_id",
+    "rules": "id,action,kind,pattern,concept_id,rationale,source_id",
+    "sources": "id,url,rev,license",
+    "changes": "id,from_concept,to_term,decided_by,date,note",
+}
+
+
+class Project:
+    def __init__(self, root, store=None):
+        self.root = Path(root)
+        with (self.root / "termline.toml").open("rb") as f:
+            self.config = tomllib.load(f)
+        self.store = Path(store) if store else self.root / self.config.get("store", "termline.rl")
+        self.vocab = self.root / self.config.get("vocab", "vocab")
+
+    def read(self, name):
+        with (self.vocab / f"{name}.csv").open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            if not set(HEADERS[name].split(",")) <= set(reader.fieldnames or []):
+                raise ValueError(f"{name}.csv needs columns {HEADERS[name]}")
+            rows = list(reader)
+            if any(None in r or None in r.values() for r in rows):
+                raise ValueError(f"Malformed record in {name}.csv")
+            return rows
+
+    def save(self, name, rows):
+        path = self.vocab / f"{name}.csv"
+        fields = HEADERS[name].split(",")
+        extra = sorted({k for row in rows for k in row} - set(fields))
+        with NamedTemporaryFile("w", dir=path.parent, encoding="utf-8", newline="", delete=False) as f:
+            temp = Path(f.name)
+            try:
+                out = csv.DictWriter(f, fields + extra, lineterminator="\n")
+                out.writeheader()
+                out.writerows(rows)
+            except BaseException:
+                temp.unlink(missing_ok=True)
+                raise
+        os.replace(temp, path)
+
+
+def init(root, store=None):
+    root = Path(root)
+    root.mkdir(parents=True, exist_ok=True)
+    path = root / "termline.toml"
+    if not path.exists():
+        store_name = os.path.relpath(store, root) if store else "termline.rl"
+        path.write_text(
+            f'store = {json.dumps(store_name)}\nvocab = "vocab"\n\n[[corpus]]\nroot = "docs"\n'
+            'include = ["**/*.md"]\nlang = "en"\n',
+            encoding="utf-8",
+        )
+        (root / "docs").mkdir(exist_ok=True)
+    project = Project(root)
+    project.vocab.mkdir(parents=True, exist_ok=True)
+    for name in HEADERS:
+        if not (project.vocab / f"{name}.csv").exists():
+            project.save(name, [])
+    return {"project": str(root)}
+
+
+def markdown_table(body, columns):
+    """Yield source line and selected cells for every matching Markdown table."""
+
+    def cells(line):
+        return [s.strip().replace(r"\|", "|") for s in re.split(r"(?<!\\)\|", line.strip().strip("|"))]
+
+    lines = body.splitlines()
+    for i, line in enumerate(lines[:-1]):
+        header = cells(line)
+        if not set(columns) <= set(header):
+            continue
+        sep = cells(lines[i + 1])
+        if not all(re.fullmatch(r":?-{3,}:?", s) for s in sep):
+            continue
+        indices = [header.index(c) for c in columns]
+        for j in range(i + 2, len(lines)):
+            if "|" not in lines[j]:
+                break
+            row = cells(lines[j])
+            if len(row) > max(indices) and all(row[k] for k in indices):
+                yield j + 1, [row[k] for k in indices]
+
+
+def import_table(project, file, columns, kind, source_id=None):
+    with writer(project.store):
+        return _merge_table(project, Path(file), columns, kind, source_id)
+
+
+def _merge_table(project, file, columns, kind, source_id):
+    concepts, terms, sources = (project.read(k) for k in ("concepts", "terms", "sources"))
+    source_id = source_id or uid("source", file.name)
+    known = {(t["lang"], normalize(t["text"])): t["concept_id"] for t in terms}
+    concept_ids = {c["id"] for c in concepts}
+    seen = {(t["concept_id"], t["lang"], normalize(t["text"])) for t in terms}
+    preferred = {(t["concept_id"], t["lang"]) for t in terms if t["status"] == "preferred"}
+    with file.open(encoding="utf-8-sig", newline="") as f:
+        if kind == "markdown-table":
+            rows = list(markdown_table(f.read(), columns))
+        else:
+            reader = csv.DictReader(f)
+            if not set(columns) <= set(reader.fieldnames or []):
+                raise ValueError("Dictionary headers must include the requested columns")
+            rows = [
+                (reader.line_num, [r[k].strip() for k in columns])
+                for r in reader
+                if all(r.get(k) and r[k].strip() for k in columns)
+            ]
+    if not rows:
+        raise ValueError("No complete term rows matched the requested columns")
+    langs = list(columns.values())
+    if len(set(langs)) != len(langs):
+        raise ValueError("Use distinct languages for the term columns")
+    if not any(s["id"] == source_id for s in sources):
+        sources.append(dict(id=source_id, url=file.name, rev="", license=""))
+    added = 0
+    for line, words in rows:
+        cid = known.get((langs[0], normalize(words[0])))
+        if not cid:
+            cid = uid("c", langs[0], normalize(words[0]))
+            if cid not in concept_ids:
+                concepts.append(dict(id=cid, name=words[0], definition="", status="active"))
+                concept_ids.add(cid)
+            known[langs[0], normalize(words[0])] = cid
+        for lang, word in zip(langs, words):
+            key = cid, lang, normalize(word)
+            if key in seen:
+                continue
+            status = "allowed" if (cid, lang) in preferred else "preferred"
+            terms.append(
+                dict(
+                    concept_id=cid,
+                    lang=lang,
+                    text=word,
+                    status=status,
+                    note=f"line {line}",
+                    source_id=source_id,
+                )
+            )
+            seen.add(key)
+            preferred.add((cid, lang))
+            added += 1
+    for name, records in (("sources", sources), ("concepts", concepts), ("terms", terms)):
+        project.save(name, records)
+    return {"rows": len(rows), "terms_added": added, "source_id": source_id}
+
+
+def compile_vocab(project):
+    from .resolve import rules_for
+
+    g = Graph()
+    concepts = g.nodes["Concept"]
+    for label, filename in (("Concept", "concepts"), ("Source", "sources"), ("Change", "changes")):
+        for row in project.read(filename):
+            if not row["id"] or row["id"] in g.nodes[label]:
+                raise ValueError(f"Missing or duplicate {label} id: {row['id']}")
+            g.node(label, **row)
+    for c in concepts.values():
+        if not c["name"].strip() or c["status"] not in {"active", "retired"}:
+            raise ValueError(f"Invalid concept: {c['id']}")
+
+    def source(label, key, sid):
+        if sid:
+            if sid not in g.nodes["Source"]:
+                raise ValueError(f"Unknown source: {sid}")
+            g.edge(label, "FROM", "Source", key, sid)
+
+    groups = defaultdict(list)
+    for t in project.read("terms"):
+        cid, lang, word = t["concept_id"], t["lang"], t["text"]
+        if cid not in concepts or not lang or not word.strip():
+            raise ValueError(f"Invalid term: {word}")
+        if t["status"] not in {"preferred", "allowed", "deprecated", "forbidden"}:
+            raise ValueError(f"Unknown status for term: {word}")
+        tid = uid("t", cid, lang, normalize(word))
+        if tid in g.nodes["Term"]:
+            raise ValueError(f"Duplicate term: {word}")
+        g.node("Term", tid, **t)
+        groups[cid, lang].append(g.nodes["Term"][tid])
+        source("Term", tid, t["source_id"])
+        g.edge("Term", "NAMES", "Concept", tid, cid)
+
+    # A table can already reflect a decision, or list the incoming term as allowed.
+    for change in g.nodes["Change"].values():
+        for (cid, lang), terms in groups.items():
+            if cid != change["from_concept"]:
+                continue
+            target = next((t for t in terms if t["text"] == change["to_term"]), None)
+            if target and target["status"] == "allowed":
+                former = [t for t in terms if t["status"] == "preferred"]
+                if len(former) != 1:
+                    raise ValueError(f"Cannot identify the retiring term for {cid}/{lang}")
+                former[0]["status"] = "deprecated"
+                target["status"] = "preferred"
+    by_concept = defaultdict(list)
+    for (cid, lang), terms in groups.items():
+        pref = [t for t in terms if t["status"] == "preferred"]
+        if len(pref) != 1:
+            raise ValueError(f"Expected exactly one preferred term for {cid}/{lang}")
+        by_concept[cid].extend(terms)
+        for t in terms:
+            if t["status"] in {"deprecated", "forbidden"}:
+                g.edge("Term", "REPLACED_BY", "Term", t["id"], pref[0]["id"])
+    for cid, c in concepts.items():
+        terms = by_concept[cid]
+        c["vector"] = concept_vector(c, (t["text"] for t in terms))
+        # One direction per language pair. Connect matching statuses (or preferred
+        # counterparts when no term in that status is registered).
+        for t in terms:
+            for lang in sorted({u["lang"] for u in terms if u["lang"] < t["lang"]}):
+                options = groups[cid, lang]
+                peers = [u for u in options if u["status"] == t["status"]]
+                for u in peers or [u for u in options if u["status"] == "preferred"]:
+                    g.edge("Term", "TRANSLATES", "Term", t["id"], u["id"])
+    for r in rules_for(project.read("rules")):
+        cid = r["concept_id"]
+        if any(k and k not in concepts for k in (cid, r.get("referent_id"))):
+            raise ValueError(f"Unknown concept on rule {r['id']}")
+        if cid:
+            g.edge("Rule", "APPLIES_TO", "Concept", r["id"], cid)
+        source("Rule", r["id"], r["source_id"])
+        g.node("Rule", **r)
+    for change in g.nodes["Change"].values():
+        cid = change["from_concept"]
+        terms = by_concept[cid]
+        targets = [t for t in terms if t["status"] == "preferred" and t["text"] == change["to_term"]]
+        old = [t for t in terms if t["status"] == "deprecated"]
+        if not targets or not old:
+            raise ValueError(f"Change {change['id']} needs a preferred target and deprecated forms")
+        change["rev"] = ""
+        for rel, forms in (("ADOPTS", targets), ("RETIRES", old)):
+            for t in forms:
+                g.edge("Change", rel, "Term", change["id"], t["id"])
+        bases = {t["source_id"] for t in targets + old if t["source_id"]}
+        for sid in project.config.get("change_sources", {}).get(change["id"], sorted(bases)):
+            source("Change", change["id"], sid)
+    return g
+
+
+def build(project):
+    with writer(project.store):
+        graph = compile_vocab(project)
+        if project.store.exists():
+            from .proposals import restore
+
+            with connect(project.store) as db:
+                restore(db, graph)
+        graph.publish(project.store)
+    return {
+        "store": str(project.store),
+        "concepts": len(graph.nodes["Concept"]),
+        "terms": len(graph.nodes["Term"]),
+    }
