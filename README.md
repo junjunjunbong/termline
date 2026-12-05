@@ -1,38 +1,37 @@
 # termline
 
-**Rename Symbol, for human language.** Change a term once, and every document, every translation and every AI agent follows. Links, command-line flags, label keys and quotations that must stay are left alone.
+**One vocabulary for your agents and your docs.** termline keeps a shared vocabulary graph in one Relate store. Agents look up the agreed term before they write, must register a new term instead of inventing one, and get their drafts checked. When people change a term, termline finds every place in every language that should follow, and every place that must stay, with the evidence for each.
 
 Built for the Relate by Neo4j Hackathon (deadline 2026-12-11 18:00 PST).
 
-## The goal
+## The problem
 
-Within one hour of an organization deciding a new term, every document in every language and every agent that writes for it uses the new term, and nothing that must stay is broken.
+- Agents invent words. Several agents on one project name the same metric, component or concept in different ways, coin abbreviations, and drift between synonyms. Nobody notices until the report, the paper or the docs disagree with themselves.
+- Renames break things. Find-and-replace also changes links, command-line flags, label keys, product names and quotations that must stay. Translations fall behind the source for months or years.
 
-Today it takes much longer. In kubernetes/website the Korean docs replaced "master" a median of 29 days after the English docs, and the Korean NetworkPolicy page took 2,287 days to drop "whitelist", from June 2020 to September 2026 ([check B](docs/data_checks/B.md)). When Microsoft renamed Azure AD to Microsoft Entra ID, a bulk replacement also renamed retired product names, and writers restored them by hand ([check A](docs/data_checks/A.md)).
+## How termline works
 
-## Why it needs a graph
+A code editor can rename a symbol safely because it resolves each occurrence to its definition. termline does the same for words. Every term, in every language, names a concept; every mention in a document is resolved to the concept it refers to, through rules the organization writes down.
 
-A code editor can rename a symbol safely because it resolves each occurrence to its definition. termline does the same for words: every mention, in every language, is resolved to the concept it refers to.
+| Feature | What it does |
+| --- | --- |
+| Vocabulary | People edit one term table (concepts, terms per language with preferred, allowed, deprecated or forbidden status, keep rules, sources). termline builds the store from it and imports existing glossaries. |
+| Lookup | Before writing, an agent asks for the agreed term for a concept or a phrase, in its language, and the strings that must not change. |
+| Propose | To use a new term, an agent files a proposal. The store compares it with existing concepts by graph and vector search and answers "this already exists as X", or queues it for a person to approve. |
+| Check | A finished draft is checked for deprecated or forbidden terms, unregistered coined terms, synonym drift and undefined abbreviations. |
+| Plan and apply a change | One command lists, per language, what to rename, keep and review, with the evidence path for each mention, then writes the change set. Agents can split the work per language through the shared store. |
+| Connect | A tool server and a usage guide install into coding agents in one line. A GitHub check comments on pull requests. A viewer shows the graph and every decision's path. |
 
-"master" can be a node role (rename), a Git branch inside a URL (keep), the `--master` flag (keep), the `node-role.kubernetes.io/master` label (keep), or something unrelated. A Korean 마스터 links to the English sentence it translates, and through the Korean localization team's glossary to 컨트롤 플레인. The plan and its evidence come from following these links in one Relate store.
+## Validation
 
-## What it does
+termline is tested on data and answer keys written by other people. These are test sets, not the product.
 
-1. **Resolve.** Link every mention in every language to its concept, using the organization's own glossary and rules.
-2. **Plan.** One command lists, per language, what to rename, keep and review, with the evidence path for each passage. Nothing changes yet.
-3. **Apply with an agent team.** One agent per language claims passages in the shared store and writes the change in its language from that language's glossary. People approve only the review items. The output is one change set per language.
-4. **Guide agents while they write.** Any agent can ask the store for the agreed term and the strings that must not change, and its draft is checked against the store. A term change reaches every agent like a software update.
-5. **Backtest on history.** Replay the 2020 Kubernetes rename and score the plan against what people actually changed later, against find-and-replace, and against one long-context model call.
-
-## Answer keys written by others
-
-| Question | Dataset | Answer key | Status |
+| Test | Data | Answer key | Status |
 | --- | --- | --- | --- |
-| Rename vs keep across translations | kubernetes/website, master to control plane | 85 Korean passages in 28 files that Korean contributors fixed after the English change | Frozen ([freeze](docs/EVAL_FREEZE.md)) |
-| Other languages | kubernetes/website localizations | Later fixes in each localization | Being checked |
-| Rename vs keep against written rules | Microsoft Azure AD to Microsoft Entra ID | Correction and undo commits by writers | Needs mining ([check A](docs/data_checks/A.md)) |
-| Agents keep the agreed term | WMT 2025 terminology task, English to Russian | Task term lists and official scorer | Ready ([check C](docs/data_checks/C.md)) |
+| Safe rename across translations | kubernetes/website, master to control plane | Passages that Korean contributors fixed after the English change | Frozen ([freeze](docs/EVAL_FREEZE.md)) |
+| Agents keep the agreed term | Kubernetes Korean localization glossary; WMT 2025 terminology task, English to Russian | The glossary written by the Korean team; the task's term lists and official scorer | Planned |
+| Rename against written rules | Microsoft Azure AD to Microsoft Entra ID | Correction and undo commits by writers | Optional ([check A](docs/data_checks/A.md)) |
 
 ## Status
 
-Vision fixed on 2026-12-05. Plan and cut order: [docs/PLAN.md](docs/PLAN.md). Data checks: [docs/data_checks/README.md](docs/data_checks/README.md).
+Engine slice working (resolve, plan, why) on English and Korean Kubernetes docs: [docs/ENGINE.md](docs/ENGINE.md). Plan for today: [docs/PLAN.md](docs/PLAN.md). Interfaces shared by all parts: [docs/CONTRACT.md](docs/CONTRACT.md).
