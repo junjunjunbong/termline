@@ -34,3 +34,11 @@ termline is the product. These tests check it against decisions other people mad
 ## Test 4. Term adherence on an external benchmark (optional)
 
 WMT 2025 terminology, English to Russian, the 200 seeded rows in `data/checks/C/selection.json`, official scorer, with and without the termline lookup tool. Run only if time allows; the data stays uncommitted under its CC BY-NC 4.0 license.
+
+## Amendment 1 (2026-12-05, before any scored run)
+
+Written before any answer-key file was opened or scored.
+
+1. **Method.** The scored run uses the code at the commit that adds this amendment; `eval/results/run.json` records it. That code resolves translation evidence in Cypher after the scan, and `termline plan --without translation-links` is the ablation named in Test 1.
+2. **Vocabulary.** For every language, the registered vocabulary is the team's own glossary entries (`data/checks/D/guide_entries.csv`; the Korean guide for Korean) plus the change's own from-term `master`, which defines the change rather than coming from any team. Spanish has no team entry for the successor; its rows stay in the denominator. Files: `eval/k8s_history/vocab/`.
+3. **Sensitivity analysis.** The same run also scores a broader vocabulary (`eval/k8s_history/vocab_observed/`) that adds spellings recorded in `data/checks/D/form_evidence.csv`. Some were found in contributor history, which overlaps the key source, so this result is reported after the registered one and is never the headline.
