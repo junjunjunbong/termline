@@ -20,6 +20,8 @@ uv run termline apply --project "$Q" --change name-the-batch --lang ko
 
 The complete quickstart also looks up a synonym, proposes a term, checks clean and drifting drafts and exports the viewer file. [Quickstart commands](../examples/quickstart/README.md)
 
+The text plan gives the reason for each decision. Use `why --format graph` or **Show graph path** on the review page to inspect the underlying nodes, relationships and rule IDs.
+
 ## Project files
 
 `termline init --project DIR` creates `termline.toml`, a docs folder and CSV headers. Paths for `store`, `vocab` and each corpus `root` are relative to the project file. Each corpus uses `include` globs, a fixed `lang` or a `langs` prefix map, and optionally a Git `rev` and translation pairing. A working-tree scan reads UTF-8 text. A revision scan resolves the revision once and reads Git blobs. Both skip binary files and symlinks.
@@ -53,6 +55,14 @@ A scoped CSV rule can specialize a context kind. Authored rules for the kind rep
 
 Translation pairing removes the language prefix and joins matching suffixes. Within a document pair, unique anchors include heading IDs, URLs, inline literals and technical names. The aligner keeps mutually strongest anchors in order, then pairs a gap by position only when the entire sequence of block kinds agrees. Renamed files, reordered sections and paraphrases can leave passages unpaired. Alignment accuracy across the full corpus has yet to be measured.
 
+### Language and paragraph checks
+
+A Korean term can stand alone or take a particle, as in 창을 or 창에서는. The draft checker skips joined forms. The scanner skips a single syllable inside a compound such as 창고, and sends a longer joined form such as 마스터 in 마스터노드 to review. A rename can adjust the particle to agree with the replacement.
+
+Within a positional gap, the scanner compares each translation with every source block using registered concepts, numbers, inline code and link destinations. It also compares each pair’s length ratio with the other pairs. When another source fits better or the length ratio is unusually far from the typical ratio, the link remains visible and the passage needs review for possible reordering. The link records the check in `why`. A single block between anchors has only one possible partner.
+
+Regional Chinese, Japanese and Korean codes select the matching rules for their base language. The store retains the configured code. Automatic detection uses a configured directory language first. Otherwise the scanner counts Latin, Hangul, Han and kana letters. Predominantly Latin prose stays English when it quotes a Korean word. Kana in predominantly Japanese text distinguishes it from Chinese text written in Han alone.
+
 ### The cross-language decision
 
 Python records local context, the aligned passage pairs and the terms used by each source passage. An adopted form in prose produces a `USES` edge. URLs, flags, code, quotes and source passages that still use the former term cannot supply that evidence. The scanner also records historical uses of deprecated forms.
@@ -71,8 +81,8 @@ The Cypher update replaces the local decision with the applicable translation ru
 ## Vocabulary operations
 
 - `lookup` resolves a form, name or concept ID to preferred forms by language and known protected spellings. Unknown text returns ranked candidates.
-- `propose` keys a proposal by NFKC-normalized, case-folded, whitespace-normalized text and language. The first submission supplies the saved author and definition. Replays return the original ID, including IDs from older stores. Approving creates a concept or attaches an alias to a human-selected concept. A repeated approval returns the saved term ID.
-- A normalized concept name or registered form belonging to one active concept resolves to that concept, even with a paraphrased definition. A name shared by active concepts stays pending. A unique name also goes to review when the proposed definition matches another active concept's definition exactly or has strong character n-gram agreement with it and a clear lead over the named concept. The response includes both candidates. Approval and vocabulary rebuilds use the same matching rule.
+- `propose` groups submissions by normalized term, language and definition. Authors who submit the same meaning share a row. A different definition gets its own proposal and decision. Replays retain the original ID, including IDs from older stores. Approving creates a concept or attaches an alias to a human-selected concept.
+- A name shared by active concepts stays pending. For a unique active owner, an empty definition or a compatible paraphrase can resolve to the existing term. An unrelated definition, a different stated denominator, or stronger definition evidence for another concept sends the proposal to review with the owner first. Approval and vocabulary rebuilds use the same matching rule.
 - For non-exact names, Relate searches a signed character n-gram vector of each concept's name, definition and terms. Ranking also uses spelling overlap and translation neighbors. A supplied definition contributes to the proposal score. The top candidate needs a high score and a clear margin over the runner-up.
 - Run `uv run python -c 'from termline.similarity import DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD; print(DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD)'` to inspect the settings. The vector has 256 dimensions. The coined-name threshold is 0.56. A non-exact proposal needs a score of 0.92 and a lead of 0.12. To challenge a unique exact name with a similar definition, the other definition needs at least 0.75 agreement and the same 0.12 lead. [Relate vector search](https://relatedb.ai/docs/guides/cypher/vector-search/)
 - `check` accepts a file, stdin or a Git diff. It checks complete text for context and can filter findings to changed lines. Findings are advisory and include character offsets, rule and suggestion.
@@ -109,6 +119,8 @@ uv run termline why --project "$P" m-6d2369ba901337a3118c
 ```
 
 The comparison command checked 2,572 committed IDs. There were zero additions, removals, action changes or rule changes. The second command gives the third row below.
+
+The comparison reads decisions already in the shipped store. To rerun the engine on its retained passages, use `uv run --with pytest pytest -q -s tests/test_store.py::test_resolve_shipped_passages`. The Korean compound 마스터노드 changes from rename to review in the DNS autoscaling guide. The test checks the verdicts with positional links enabled and withheld because the sparse store omits some neighboring blocks.
 
 | Snapshot | Rename | Keep | Review | Unrelated |
 |---|---:|---:|---:|---:|

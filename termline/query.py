@@ -33,7 +33,7 @@ def plan(db, change, lang=None, *, translation_links=True):
         "OPTIONAL MATCH (m)-[:SUGGESTS]->(t:Term) "
         "RETURN m.id AS id, d.lang AS lang, d.path AS path, m.line AS line, m.col AS col, "
         "m.surface AS surface, m.scope AS scope, p.digest AS passage_hash, "
-        "CASE WHEN d.lang='ko' THEN substring(p.text,m.end,3) END AS tail, "
+        "substring(p.text,m.end,12) AS tail, "
         "CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text, "
         "CASE WHEN $local THEN coalesce(decision.local_action,r.action) ELSE r.action END AS action, "
         "CASE WHEN $local THEN coalesce(decision.local_concept,c.name) ELSE c.name END AS concept, "

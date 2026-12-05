@@ -58,6 +58,63 @@ def lexical(left, right):
     return 2 * overlap / max(1, sum(left.values()) + sum(right.values()))
 
 
+_FUNCTION_WORDS = set("a an the of to in on by for as with at from that is are one which be and".split())
+_EQUIVALENTS = {
+    "mark": "score", "marks": "score", "marking": "score", "scoring": "score", "scored": "score", "graded": "score",
+    "handbook": "guide", "manual": "guide", "collection": "group", "set": "group",
+    "grouped": "group", "grouping": "group", "samples": "example", "sample": "example",
+    "evaluated": "assessed", "assessment": "evaluation",
+}
+
+
+def content_words(text):
+    words = re.findall(r"[^\W_]+", normalize(text))
+    return {_EQUIVALENTS.get(w, w.removesuffix("s") if len(w) > 3 else w)
+            for w in words if w not in _FUNCTION_WORDS}
+
+
+def denominator(text):
+    text = normalize(text)
+    # An explicit divisor takes precedence over the population in a numerator.
+    marker = re.search(r"\bdivided by\b|/", text) or re.search(r"\b(?:per|out of|over)\b", text)
+    population = re.search(r"\b(?:share|fraction) of\b", text)
+    if marker or population:
+        phrase = text[(marker or population).end():]
+        phrase = re.split(r"[,.;!?()]|\b(?:that|who|which|in which|during)\b", phrase, maxsplit=1)[0]
+        # In compressed wording ("share of photos flagged"), the unit before
+        # the trailing predicate is clear even when its modifiers are ambiguous.
+        reduced = not marker and re.search(r"\s+\w+(?:ed|ing)\s*$", phrase)
+        if reduced:
+            unit = phrase[:reduced.start()].split()
+            if unit:
+                return content_words(unit[-1]), False
+        return content_words(phrase) - {"number", "count", "total", "all"}, True
+    marker = re.search(r"(?:으?로\s*나[눈눠]|당(?=\s|\d|$)|중(?:에서)?(?=\s|$))", text)
+    if marker:
+        phrase = re.split(r"(?:[을를]\s+|[,.;])", text[:marker.start()])[-1]
+        return content_words(phrase) - {"수", "전체"}, True
+    return set(), False
+
+
+def definitions_disagree(original, proposed):
+    if not original.strip() or not proposed.strip() or normalize(original) == normalize(proposed):
+        return False
+    # Lack of shared wording across scripts provides no evidence of disagreement.
+    def scripts(text):
+        return {unicodedata.name(c, "").split(" ")[0] for c in text if c.isalpha()}
+    if scripts(original).isdisjoint(scripts(proposed)):
+        return False
+    old_base, old_complete = denominator(original)
+    new_base, new_complete = denominator(proposed)
+    if old_base and new_base:
+        if old_complete and new_complete and old_base != new_base:
+            return True
+        if old_base.isdisjoint(new_base):
+            return True
+    shared = content_words(original) & content_words(proposed)
+    return not shared - {"group", "number", "count"}
+
+
 class Catalog:
     def __init__(self, db):
         self.db = db
@@ -67,6 +124,7 @@ class Catalog:
                 "MATCH (c:Concept) RETURN c.id AS id, c.name AS name, c.definition AS definition, c.status AS status"
             )
         }
+        self.active_ids = {cid for cid, c in self.concepts.items() if c["status"] == "active"}
         self.terms = defaultdict(list)
         self.exact = defaultdict(list)
         self.preferred = defaultdict(dict)
@@ -104,12 +162,15 @@ class Catalog:
                 best, best_score = cid, score
         return best
 
+    def active_owners(self, text):
+        form = normalize(text)
+        owners = self.active_ids.intersection(cid for cid, _ in self.exact.get(form, ()))
+        owners.update(cid for cid in self.active_ids if normalize(self.concepts[cid]["name"]) == form)
+        return owners
+
     def proposal_match(self, text, definition):
         definition = definition or ""
-        form = normalize(text)
-        active = {cid for cid, c in self.concepts.items() if c["status"] == "active"}
-        owners = active.intersection(cid for cid, _ in self.exact.get(form, ()))
-        owners.update(cid for cid in active if normalize(self.concepts[cid]["name"]) == form)
+        owners = self.active_owners(text)
         if not owners:
             ranked = self.rank(text, definition)
             return ("existing" if unambiguous(ranked) else "pending"), ranked
@@ -120,15 +181,19 @@ class Catalog:
         for cid in owners:
             scores.setdefault(cid, 1.0)
         required = sorted(owners, key=lambda cid: (-scores[cid], cid))
+        differs = False
         if len(required) == 1:
-            challenger = self._definition_challenger(required[0], definition, active)
+            owner = self.concepts[required[0]]
+            differs = definitions_disagree(owner["definition"], definition)
+            challenger = self._definition_challenger(required[0], definition, self.active_ids)
             if challenger is not None:
                 required.append(challenger)
                 if challenger not in scores:
                     scores[challenger] = lexical(grams(definition), grams(self.concepts[challenger]["definition"]))
         ranked = [(cid, scores[cid]) for cid in required]
         others = [(cid, score) for cid, score in scores.items() if cid not in required]
-        return ("existing" if len(required) == 1 else "pending"), ranked + others[:max(0, 5 - len(ranked))]
+        status = "existing" if len(required) == 1 and not differs else "pending"
+        return status, ranked + others[:max(0, 5 - len(ranked))]
 
     def rank(self, text, definition="", limit=5):
         if not self.concepts or not normalize(text):

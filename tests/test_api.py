@@ -187,8 +187,71 @@ def test_legacy_proposal_id_survives_normalized_replay(project):
     with connect(project.store, False) as db:
         db.execute("CREATE (:Proposal {id:'prior', text:'Pause  interval', lang:'en', "
                    "definition:'Original meaning', proposed_by:'alice', status:'pending'})")
-    result = api.propose(project.store, "ＰＡＵＳＥ interval", "Another definition", " EN ", "bob")
+    result = api.propose(project.store, "ＰＡＵＳＥ interval", "Original meaning", " EN ", "bob")
     assert result["proposal_id"] == "prior" and result["status"] == "pending"
+    other = api.propose(project.store, "pause interval", "Another definition", "en", "bob")
+    assert other["proposal_id"] != "prior" and "same name" in other["message"]
     assert api.approve(project.store, "prior")["term_id"]
     assert api.propose(project.store, "pause interval", "", "en", "carol")["status"] == "existing"
     assert api.propose(project.store, "pause interval", "", "fr", "carol")["proposal_id"] != "prior"
+
+
+@pytest.mark.parametrize(("definition", "expected"), [
+    ("Share of all submitted photos, including blurry ones, divided by the number of sessions.", "pending"),
+    ("A collection of examples evaluated together.", "existing"),
+    ("", "existing"),
+])
+def test_exact_batch_definition(project, definition, expected):
+    reply = api.propose(project.store, "evaluation batch", definition, "en", "writer")
+    assert reply["status"] == expected and reply["similar"][0]["concept_id"] == "batch"
+    if expected == "pending":
+        assert "name already exists" in reply["message"] and "definition differs" in reply["message"]
+
+
+@pytest.mark.parametrize(("original", "proposed"), [
+    ("Errors divided by all requests", "Errors divided by attempted requests"),
+    ("Errors per session", "Errors out of all requests"),
+    ("Errors / requests", "Errors over sessions"),
+    ("Share of submitted requests that failed", "Fraction of completed requests that failed"),
+    ("Share of requests flagged", "Share of sessions flagged"),
+    ("오류 수를 전체 요청 수로 나눈 값", "오류 수를 전체 세션 수로 나눈 값"),
+    ("세션당 오류", "요청당 오류"),
+    ("전체 요청 중 오류 비율", "완료 요청 중 오류 비율"),
+])
+def test_same_name_different_rate_base(project, original, proposed):
+    concepts = project.read("concepts")
+    next(c for c in concepts if c["id"] == "batch")["definition"] = original
+    project.save("concepts", concepts)
+    build(project)
+    result = api.propose(project.store, "evaluation batch", proposed, "en", "agent")
+    assert result["status"] == "pending" and result["similar"][0]["concept_id"] == "batch"
+
+
+def test_each_proposed_definition_and_author_survives_rebuild(project):
+    def submit(definition, author):
+        return api.propose(project.store, "speed bucket", definition, "en", author)
+
+    first = submit("Requests grouped by latency.", "agent-a")
+    second = submit("Hosts grouped by CPU speed.", "agent-b")
+    assert second["proposal_id"] != first["proposal_id"]
+    assert "another proposal with the same name is waiting" in second["message"].lower()
+    assert submit(" requests  GROUPED by latency. ", "agent-b")["proposal_id"] == first["proposal_id"]
+    rows = project.read("proposals")
+    assert [(r["definition"], r["proposed_by"]) for r in rows] == [
+        ("Requests grouped by latency.", "agent-a; agent-b"), ("Hosts grouped by CPU speed.", "agent-b")]
+    build(project)
+    before = {p: p.read_bytes() for p in project.vocab.glob("*.csv")}
+    assert submit("Requests grouped by latency.", "agent-a")["proposal_id"] == first["proposal_id"]
+    assert submit("Hosts grouped by CPU speed.", "agent-b") == second
+    assert before == {p: p.read_bytes() for p in before}
+
+
+def test_reviewers_can_adopt_each_meaning(project):
+    first = api.propose(project.store, "speed bucket", "Requests grouped by latency.", "en", "agent-a")
+    second = api.propose(project.store, "speed bucket", "Hosts grouped by CPU speed.", "en", "agent-b")
+    latency = api.approve(project.store, first["proposal_id"])
+    hosts = api.approve(project.store, second["proposal_id"])
+    assert latency["concept_id"] != hosts["concept_id"]
+    build(project)
+    assert api.approve(project.store, first["proposal_id"]) == latency
+    assert api.approve(project.store, second["proposal_id"]) == hosts

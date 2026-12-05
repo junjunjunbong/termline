@@ -3,6 +3,8 @@
 import re
 from collections import defaultdict
 
+from .korean import HANGUL, RIGHT_BOUNDARY, base_language
+
 FLAGS = re.IGNORECASE | re.ASCII
 URL = re.compile(
     r"""(?:https?|ftp)://[^\s()<>"'\]]+|(?:\]\(|(?:href|src)=["']|^\s*\[[^\]]+\]:\s*)[^\s)<>"']+|(?:^|[\s\x60"(=\[])(?:\.\.?/|/)[\w./#%?-]+""",
@@ -84,10 +86,16 @@ def rules_for(rows):
         )
 
 
-def spelling(text, lang=None, *, plural=False):
+def spelling(text, lang=None, *, plural=False, compounds=False):
     """Allow Korean particles and adjacent Latin literals in mixed-script docs."""
+    lang = base_language(lang)
     words = [re.escape(w) for w in text.split()]
     pattern = (r"\s*" if lang == "ko" else r"(?:\s+|-)").join(words)
+    if lang == "ko" and (not compounds or len(text.strip()) == 1):
+        if re.match(HANGUL, text[0]):
+            pattern = rf"(?<!{HANGUL})" + pattern
+        if re.match(HANGUL, text[-1]):
+            pattern += RIGHT_BOUNDARY
     unicode_words = not text.isascii() and lang not in {"ko", "ja", "zh"}
     flags = re.UNICODE if unicode_words else re.ASCII
     if re.match(r"\w", text[0], flags):

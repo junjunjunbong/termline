@@ -111,6 +111,16 @@ def json_text(value):
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"))
 
 
+def add_plan_reasons(db, mentions):
+    from .review import human_reason
+
+    reasons = {r["id"]: r["reason"] for r in db.execute("MATCH (r:Rule) RETURN r.id AS id, r.rationale AS reason")}
+    for mention in mentions:
+        rule = mention["rule"]
+        mention["reason"] = (human_reason(mention["action"], mention["replacement"])
+                             if rule.startswith("human/") else reasons.get(rule) or "Project vocabulary rule.")
+
+
 def print_plan(result, fmt):
     if fmt == "json":
         # Keep the file diffable without pretty-printing every field on its own line.
@@ -130,7 +140,7 @@ def print_plan(result, fmt):
         if path != r["path"]:
             path = r["path"]
             print(f"\n### `{path}`\n")
-            print("| Line:col | Surface | Action | Concept | Rule | Suggested term | Mention |")
+            print("| Line:col | Surface | Action | Concept | Reason | Suggested term | Mention |")
             print("|---|---|---|---|---|---|---|")
         edit = r.get("edit", r)
         cells = [
@@ -138,14 +148,14 @@ def print_plan(result, fmt):
             edit["surface"],
             r["action"],
             r["concept"],
-            r["rule"],
+            r["reason"],
             edit["replacement"] or "—",
             f"`{r['id']}`",
         ]
         print("| " + " | ".join("<br>".join(c.splitlines()).replace("|", r"\|") for c in cells) + " |")
 
 
-def print_evidence(result):
+def evidence_text(result, *, graph=True):
     nodes = {(n["label"], n["id"]): n for n in result["nodes"]}
     mention = result["nodes"][0]
     outgoing = {(tuple(e["from"]), e["rel"]): tuple(e["to"]) for e in result["edges"]}
@@ -154,17 +164,36 @@ def print_evidence(result):
     passage = outgoing[root, "IN"]
     document = nodes[outgoing[passage, "IN"]]
     suggestion = outgoing.get((root, "SUGGESTS"))
-    change = f" → {nodes[suggestion]['text']}" if suggestion else ""
-    print(f"{rule['action']}  {mention['surface']}{change}")
-    print(f"{document['path']}:{mention['line']}:{mention['col']}")
-    print(f"{rule['id']}  {rule['rationale']}\n")
+    choice = nodes.get(outgoing.get((root, "REVIEWED_BY")))
+    action, reason = rule["action"], rule["rationale"]
+    replacement = nodes[suggestion]["text"] if suggestion else None
+    if choice:
+        from .review import human_reason
+        action, replacement = choice["action"], choice.get("replacement")
+        reason = human_reason(action, replacement)
+    change = f" → {replacement}" if replacement else ""
+    lines = [f"{action.capitalize()}  {mention['surface']}{change}",
+             f"{document['path']}:{mention['line']}:{mention['col']}",
+             nodes[passage]["text"], reason]
+    for link in result["edges"]:
+        if tuple(link["from"]) == passage and link["rel"] == "TRANSLATION_OF":
+            source = tuple(link["to"])
+            source_doc = nodes[outgoing[source, "IN"]]
+            lines.extend([f"Source passage ({source_doc['path']}:{nodes[source]['line']})", nodes[source]["text"]])
+            pairing = " — ".join(filter(None, (link.get("method"), link.get("basis"), link.get("check"))))
+            if pairing:
+                lines.append("Paired by " + pairing)
+    if not graph:
+        return "\n".join(lines)
+    lines.append("")
     for e in result["edges"]:
         props = {k: v for k, v in e.items() if k not in ("from", "to", "rel")}
         extra = " " + json_text(props) if props else ""
-        print(f"{':'.join(e['from'])} -[{e['rel']}{extra}]-> {':'.join(e['to'])}")
+        lines.append(f"{':'.join(e['from'])} -[{e['rel']}{extra}]-> {':'.join(e['to'])}")
     for n in result["nodes"]:
         props = {k: v for k, v in n.items() if k not in ("label", "id")}
-        print(f"\n{n['label']}:{n['id']}  {json_text(props)}")
+        lines.append(f"\n{n['label']}:{n['id']}  {json_text(props)}")
+    return "\n".join(lines)
 
 
 def changed_draft(store, project, base, lang):
@@ -251,7 +280,7 @@ def render(result, fmt, cmd):
     elif fmt == "json":
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif cmd == "why":
-        print_evidence(result)
+        print(evidence_text(result, graph=fmt == "graph"))
     elif cmd == "apply":
         for p in result["patches"]:
             print(p["diff"], end="")
@@ -260,7 +289,7 @@ def render(result, fmt, cmd):
         if not result["findings"]:
             print("No findings.")
         for f in result["findings"]:
-            print(f"- {f['kind']} [{f['start']},{f['end']}): {f['surface']} — {f['message']}")
+            print(f"- {f['surface']} [{f['start']},{f['end']}): {f['message']}")
     elif cmd == "lookup":
         for m in result["matches"]:
             print(
@@ -328,7 +357,11 @@ def main(argv=None):
     for p in parsers.values():
         p.add_argument("--project", type=Path)
         p.add_argument("--store", type=Path)
-        formats = ("md", "table", "json") if p is parsers["query"] else ("md", "json")
+        formats = ("md", "json")
+        if p is parsers["query"]:
+            formats += ("table",)
+        elif p is parsers["why"]:
+            formats += ("graph",)
         p.add_argument("--format", choices=formats, default="md")
     imp = parsers["import"]
     imp.add_argument("kind", choices=("markdown-table", "csv-dictionary"))
@@ -398,16 +431,18 @@ def main(argv=None):
         else:
             store = args.store or Project(args.project).store
             if cmd == "plan":
-                result = api.plan(store, args.change, args.lang, translation_links=not args.without)
-                if args.document_ids:
-                    with connect(store) as db:
+                with connect(store) as db:
+                    result = api.plan(db, args.change, args.lang, translation_links=not args.without)
+                    if args.format != "json":
+                        add_plan_reasons(db, result["mentions"])
+                    if args.document_ids:
                         ids = {
                             r["path"]: r["id"]
                             for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.id AS id")
                         }
-                    result["path_format"] = "document-id"
-                    for m in result["mentions"]:
-                        m["path"] = ids[m["path"]]
+                        result["path_format"] = "document-id"
+                        for m in result["mentions"]:
+                            m["path"] = ids[m["path"]]
             elif cmd == "why":
                 result = api.why(store, args.mention_id)
             elif cmd == "lookup":

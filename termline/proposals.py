@@ -52,27 +52,31 @@ def propose(store, text, definition, lang, proposed_by):
     key = uid("proposal", form, lang)
     with edit(store) as (project, db, save):
         catalog = Catalog(db)
-        prior = db.execute(
-            "MATCH (p:Proposal {key:$key}) RETURN properties(p) AS p", {"key": key}
-        ).fetchone()
-        if prior:
-            proposal = prior["p"]
+        rows = db.execute("MATCH (p:Proposal) WHERE p.key=$key OR p.key IS NULL "
+                          "RETURN properties(p) AS p ORDER BY p.id", {"key": key})
+        siblings = [r["p"] for r in rows if normalize(r["p"]["lang"]) == lang
+                    and normalize(r["p"]["text"]) == form]
+        meaning = normalize(definition or "")
+        proposal = next((p for p in siblings if normalize(p["definition"] or "") == meaning), None)
+        # A name-only inquiry can retrieve a unique, already reviewed decision.
+        if not meaning and proposal is None and len(siblings) == 1 and siblings[0]["status"] in {"approved", "rejected"}:
+            proposal = siblings[0]
+        if proposal is None:
+            # Public IDs reproduce the first submission in saved transcripts.
+            proposal = dict(id=submission_id, text=text.strip(), definition=definition or "",
+                            proposed_by=proposed_by.strip(), lang=lang, status="pending", key=key)
+            db.execute("CREATE (p:Proposal) SET p += $props", {"props": proposal})
         else:
-            # Preserve older author-specific IDs so outstanding approvals still work.
-            legacy = db.execute("MATCH (p:Proposal) WHERE p.key IS NULL "
-                                "RETURN properties(p) AS p ORDER BY p.id")
-            proposal = next((r["p"] for r in legacy if normalize(r["p"]["lang"]) == lang
-                             and normalize(r["p"]["text"]) == form), None)
-            if proposal is None:
-                # Public IDs reproduce the first submission in saved transcripts.
-                # The separate key makes later authors reuse that same record.
-                proposal = dict(id=submission_id, text=text.strip(), definition=definition, proposed_by=proposed_by,
-                                lang=lang, status="pending", key=key)
-                db.execute("CREATE (p:Proposal) SET p += $props", {"props": proposal})
-            else:
-                db.execute("MATCH (p:Proposal {id:$id}) SET p.key=$key", {"id": proposal["id"], "key": key})
+            authors = (proposal["proposed_by"] or "").split("; ")
+            additions = [author for author in proposed_by.strip().split("; ") if author not in authors]
+            if additions and normalize(proposal["definition"] or "") == meaning:
+                proposal["proposed_by"] = "; ".join(filter(None, [*authors, *additions]))
+                db.execute("MATCH (p:Proposal {id:$id}) SET p.proposed_by=$authors",
+                           {"id": proposal["id"], "authors": proposal["proposed_by"]})
         pid = proposal["id"]
+        waiting = any(p["id"] != pid and p["status"] == "pending" for p in siblings)
         if proposal["status"] == "rejected":
+            persist(project, db, save, pid)
             return {"proposal_id": pid, "status": "rejected", "similar": [], "message": "Rejected by a reviewer."}
         if proposal["status"] == "approved":
             row = db.execute(
@@ -94,13 +98,16 @@ def propose(store, text, definition, lang, proposed_by):
             }
             for cid, score in ranked
         ]
-        if proposal["status"] != "approved":
-            persist(project, db, save, pid)
+        persist(project, db, save, pid)
     message = (
         "This already exists as " + similar[0]["preferred"] + "."
         if status == "existing" and similar
         else "Queued for vocabulary review."
     )
+    if status == "pending" and len(catalog.active_owners(text)) == 1:
+        message = "The name already exists, but the definition differs. Queued for vocabulary review."
+    if waiting:
+        message += " Another proposal with the same name is waiting for review."
     return {"proposal_id": pid, "status": status, "similar": similar, "message": message}
 
 
@@ -149,6 +156,9 @@ def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, 
             if status == "existing":
                 concept_id = ranked[0][0]
         cid = concept_id or uid("c", p["lang"], normalize(p["text"]))
+        if not concept_id and cid in catalog.concepts and p["status"] == "pending":
+            # A reviewer can adopt independent definitions of a homonym.
+            cid = uid("c", p["lang"], normalize(p["text"]), normalize(p["definition"]))
         if cid not in catalog.concepts:
             concept = dict(
                 id=cid, name=p["text"], definition=p["definition"], status="active", proposal_id=p["id"]

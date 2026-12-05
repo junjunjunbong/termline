@@ -21,7 +21,7 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
 
     run("init")
     assert run("build")["concepts"] == 4
-    assert run("scan")["documents"] == 4
+    assert run("scan")["documents"] == 6
     assert run("lookup", "score guide", "--lang", "en")["matches"][0]["use"]["ko"] == "채점 지침"
     proposal = run(
         "propose",
@@ -47,7 +47,7 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
     evidence = run("why", first["id"])
     assert "TRANSLATION_OF" in {e["rel"] for e in evidence["edges"]}
     preview = run("apply", "--change", "name-the-batch")
-    assert len(preview["patches"]) == 2 and len(preview["review"]) == 2
+    assert len(preview["patches"]) == 3 and len(preview["review"]) == 2
     dest = tmp_path / "quickstart.json.gz"
     assert run("export", "--out", str(dest))["bytes"] == dest.stat().st_size
     data = json.loads(gzip.decompress(dest.read_bytes()))
@@ -68,10 +68,29 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
     assert data["evidence"][first["id"]] == evidence
     assert all(set(d) == {"id", "lang", "path"} for d in data["documents"])
     assert set(data["meta"]) == {"name", "rev", "built_at", "store"}
-    assert data["meta"]["name"] == "quickstart" and data["proposals"][0]["status"] == "approved"
+    assert data["meta"]["name"] == "quickstart"
+    assert {p["definition"]: p["status"] for p in data["proposals"]} == {
+        "Time between evaluation runs.": "existing", "Pause between runs.": "approved"}
     for item in data["checks"]:
         assert item["findings"] == run("check", str(root / item["path"]), "--lang", item["lang"])["findings"]
     assert [len(item["findings"]) for item in data["checks"]] == [0, 4]
+
+
+def test_plan_and_why_explain_decisions_in_plain_text(project, capsys):
+    args = ["--project", str(project.root)]
+    main(["plan", *args, "--change", "name-the-batch"])
+    plan = capsys.readouterr().out
+    assert "External fixture names are stable." in plan and "The pilot owner must confirm the scope." in plan
+    assert "owner-review" not in plan and "builtin/" not in plan
+
+    args = ["why", *args, "m-df3a3c59c732cb4acbc1"]
+    main(args)
+    explanation = capsys.readouterr().out
+    assert all(word in explanation for word in ("시험 묶음", "평가 묶음", "evaluation batch", "Paired by block order"))
+    assert "builtin/" not in explanation and "DECIDED_BY" not in explanation
+    main([*args, "--format", "graph"])
+    graph = capsys.readouterr().out
+    assert explanation in graph and "DECIDED_BY" in graph and "TRANSLATION_OF" in graph
 
 
 def test_apply_preserves_literals_reviews_crlf_and_final_line(project):
@@ -236,3 +255,31 @@ def test_apply_detects_edit_while_another_file_is_published(project, monkeypatch
         api.apply(project.store, "name-the-batch", root, write=True)
     assert error.value.stale == {"ko/evaluation.md": ["m-df3a3c59c732cb4acbc1"]}
     assert first.read_bytes() == original and second.read_bytes() == external
+
+
+def test_japanese_rename_uses_english_passage(project):
+    linked = api.plan(project.store, "name-the-batch", "ja")
+    row, = [r for r in linked["mentions"] if r["action"] == "rename"]
+    assert (row["path"], row["surface"], row["replacement"]) == ("ja/evaluation.md", "テストバッチ", "評価バッチ")
+    evidence = api.why(project.store, row["id"])
+    link = next(e for e in evidence["edges"] if e["rel"] == "TRANSLATION_OF")
+    source = next(n for n in evidence["nodes"] if n["id"] == link["to"][1])
+    assert link["consistent"] and source["lang"] == "en" and "evaluation batch" in source["text"]
+    local = api.plan(project.store, "name-the-batch", "ja", translation_links=False)
+    assert next(r for r in local["mentions"] if r["id"] == row["id"])["action"] == "review"
+
+
+def test_unregistered_japanese_needs_supplied_finding(project):
+    from termline import findings
+    from termline.project import build
+
+    project.save("terms", [r for r in project.read("terms") if r["text"] != "テストバッチ"])
+    build(project)
+    assert findings.submit(project, []) == []
+    assert "テストバッチ" not in {m["surface"] for m in api.plan(project.store, "name-the-batch", "ja")["mentions"]}
+    assert findings.submit(project, [{
+        "kind": "variants", "definition": "A group scored together.",
+        "forms": [{"lang": "ja", "text": text} for text in ("テストバッチ", "評価バッチ")],
+    }])
+    card, = findings.cards(project)
+    assert any(f["text"] == "テストバッチ" and f["counts"] == {"ja": 1} for f in card["forms"])

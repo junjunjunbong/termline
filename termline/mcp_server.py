@@ -3,10 +3,86 @@
 from .errors import plain_error
 import argparse
 import os
-from contextlib import ExitStack
+import json
+import secrets
+import socket
+from contextlib import ExitStack, asynccontextmanager, closing, contextmanager
+from http.client import HTTPConnection, HTTPException
+from ipaddress import ip_address
 from importlib import import_module
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
+
+from .atomic import atomic_open
+
+
+def announcement_file(store):
+    return Path(str(store) + ".termline-server.json")
+
+
+@contextmanager
+def announce(store, endpoint, instance):
+    path = announcement_file(store)
+    with atomic_open(path, "w", encoding="utf-8") as out:
+        json.dump({"url": endpoint, "instance": instance}, out)
+    try:
+        yield
+    finally:
+        path.unlink(missing_ok=True)
+
+
+def live_endpoint(store):
+    """Check the local writer's identity before handing a draft to its endpoint."""
+    try:
+        path = announcement_file(store)
+        if path.is_symlink() or not path.is_file() or path.stat().st_size > 1024:
+            return None
+        record = json.loads(path.read_bytes())
+        url = urlsplit(record["url"])
+        host = ip_address(url.hostname)
+        if url.scheme != "http" or not url.port or url.path != "/mcp" or url.username or url.query or url.fragment:
+            return None
+        with closing(HTTPConnection(str(host), url.port, timeout=.15)) as http:
+            http.connect()
+            if not host.is_loopback and host != ip_address(http.sock.getsockname()[0]):
+                return None
+            http.request("GET", "/termline-health")
+            reply = http.getresponse()
+            if reply.status == 200 and reply.read(128).decode() == record["instance"]:
+                return record["url"]
+    except (OSError, HTTPException, KeyError, TypeError, ValueError):
+        pass
+    return None
+
+
+def serve_http(app, store, host, port):
+    import uvicorn
+    from starlette.responses import PlainTextResponse
+
+    instance = secrets.token_hex(24)
+    # Advertise an address usable on the machine that owns the store.
+    address = ip_address(socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)[0][4][0])
+    if address.is_unspecified:
+        address = ip_address("127.0.0.1" if address.version == 4 else "::1")
+    authority = f"[{address}]" if address.version == 6 else str(address)
+    endpoint = f"http://{authority}:{port}/mcp"
+
+    @app.custom_route("/termline-health", methods=["GET"])
+    async def health(request):
+        return PlainTextResponse(instance)
+
+    web = app.streamable_http_app()
+    original_lifespan = web.router.lifespan_context
+
+    @asynccontextmanager
+    async def lifespan(application):
+        async with original_lifespan(application):
+            with announce(store, endpoint, instance):
+                yield
+
+    web.router.lifespan_context = lifespan
+    uvicorn.run(web, host=host, port=port, log_level=app.settings.log_level.lower())
 
 
 def create_server(store=None, *, project_root=None, follow_setup=False, **settings):
@@ -124,7 +200,7 @@ def main(argv=None):
                 project = project_for(store) if args.store else Project(root / args.project)
                 resources.enter_context(using_project(project))
                 app = create_server(db, host=host.strip("[]"), port=int(port))
-                app.run(transport="streamable-http")
+                serve_http(app, store, host.strip("[]"), int(port))
     except ModuleNotFoundError as exc:
         if exc.name not in {"mcp", "tomli"}:
             raise

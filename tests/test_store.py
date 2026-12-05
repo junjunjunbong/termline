@@ -75,3 +75,46 @@ def test_documented_queries_match_shipped_stores(capsys):
         args[2] = stores[args[2].removeprefix("$")]
         assert main(args) == 0
         assert capsys.readouterr().out == table
+
+
+def test_resolve_shipped_passages(tmp_path):
+    """Rescore the published current passages without requiring a website checkout."""
+    from termline import api
+    from termline.graph import Graph, LABELS, connect
+    from termline.ingest import Scanner, add_scan_rules, resolve_translation_links
+    from termline.markdown import Block
+    from termline.passages import Sentences
+
+    with connect(STORE) as db:
+        graph = Graph.read(db, set(LABELS) - {"Mention"})
+    graph.edges["Passage", "USES", "Term"].clear()
+    add_scan_rules(graph)
+    scanner = Scanner(graph, PACK.config["corpus"][0])
+    for pid, did in graph.edges["Passage", "IN", "Document"]:
+        p = graph.nodes["Passage"][pid]
+        d = graph.nodes["Document"][did]
+        block = Block(p["line"], p["kind"], p["text"])
+        # The published pack contains sparse blocks. Preserve original line numbers.
+        # There are no human sentence decisions to carry over.
+        scanner.project_path = d["path"]
+        scanner.sentences = Sentences("\n" * (p["line"] - 1) + p["text"])
+        if d["lang"] == "en":
+            scanner.source_facts(pid, block)
+        scanner.mentions(did, pid, d["path"], d["lang"], block, d["lang"] != "en")
+
+    with open("data/plans/current_master_control-plane.json") as stream:
+        baseline = {r["id"]: r for r in json.load(stream)["mentions"]}
+    # Omitted blocks may carry content signals. Check both extremes for every
+    # positional link. Shared anchors stay eligible in both runs.
+    for allow_positional in (False, True):
+        for link in graph.edges["Passage", "TRANSLATION_OF", "Passage"].values():
+            link["consistent"] = allow_positional or link["method"] == "shared anchor"
+        store = tmp_path / "rechecked.rl"
+        graph.publish(store, after_write=resolve_translation_links)
+        result = {r["id"]: r for r in api.plan(store, CHANGE)["mentions"]}
+        assert result.keys() == baseline.keys()
+        changed = [(r["lang"], baseline[k]["action"], r["action"], r["rule"], r["path"], r["line"], r["col"])
+                   for k, r in result.items() if r["action"] != baseline[k]["action"]]
+        print("Positional links eligible:", allow_positional, "compared:", len(result), "changes:", changed)
+        assert changed == [("ko", "rename", "review", "builtin/joined",
+                            "content/ko/docs/tasks/administer-cluster/dns-horizontal-autoscaling.md", 191, 11)]

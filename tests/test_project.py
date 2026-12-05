@@ -133,3 +133,53 @@ def test_multiple_corpora_working_paths_and_raw_percent_text(project):
     assert row["action"] == "review" and row["replacement"] is None
     evidence = api.why(project.store, row["id"])
     assert any(n.get("text") == doc.read_bytes().decode() for n in evidence["nodes"])
+
+
+@pytest.mark.parametrize("name", ["concepts", "terms", "proposals", "changes", "passages", "findings"])
+def test_merge_rows_report_physical_lines_and_drop_identical_duplicates(tmp_path, name):
+    init(tmp_path)
+    project = Project(tmp_path)
+    fields = HEADERS[name].split(",")
+    first = dict.fromkeys(fields, "some value")
+    value = next(k for k in ("definition", "note", "sentence") if k in fields)
+    first[value] = "First line\nsecond line"
+    project.save(name, [first, first])
+    assert project.read(name) == [first]
+    project.save(name, [first, first, {**first, value: "different"}])
+    with pytest.raises(ValueError, match=rf"{name}\.csv.*lines 2 and 6.*build again"):
+        project.read(name)
+
+
+def test_legacy_passage_without_reviewer_loads(tmp_path):
+    init(tmp_path)
+    project = Project(tmp_path)
+    header = HEADERS["passages"].removesuffix(",decided_by")
+    record = "keep-a,change,scope,guide.md,en,An old name.,1,1,3,old,keep,,2026-12-01"
+    (project.vocab / "passages.csv").write_text(f"{header}\n{record}\n")
+    assert project.read("passages") == [
+        {**dict(zip(header.split(","), record.split(","))), "decided_by": ""}
+    ]
+
+
+def test_merge_markers_cli_and_identical_union_build(project, capsys):
+    path = project.vocab / "terms.csv"
+    lines = path.read_text().splitlines(keepends=True)
+    path.write_text("".join([*lines, lines[1]]))
+    assert build(project)["terms"] == len(lines) - 1
+    path.write_text("<<<<<<< HEAD\n" + lines[0] + "=======\n>>>>>>> branch\n")
+    with pytest.raises(SystemExit):
+        main(["build", "--project", str(project.root)])
+    error = capsys.readouterr().err.strip()
+    assert len(error.splitlines()) == 1
+    assert "terms.csv" in error and "lines 1, 3, 4" in error and "remove the markers" in error
+
+
+def test_multilingual_change_retains_distinct_spellings_and_rejects_conflicting_target(project):
+    from termline.project import explicit_changes
+
+    changes = explicit_changes(project, "batch", project.read("terms"), project.read("changes"))
+    project.save("changes", changes)
+    build(project)
+    project.save("changes", [*changes, {**changes[0], "to_term": "different name"}])
+    with pytest.raises(ValueError, match=rf"changes\.csv.*lines 2 and {len(changes) + 2}"):
+        build(project)

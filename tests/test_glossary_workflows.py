@@ -1,11 +1,9 @@
 import json
 import os
-import secrets
+import sys
 import shutil
 import subprocess
-from http.server import HTTPServer
 from pathlib import Path
-from threading import Thread
 
 import pytest
 
@@ -14,7 +12,7 @@ from termline.cli import record_rename
 from termline.graph import connect
 from termline.project import build
 from termline.review import Review, prepare
-from termline.review_server import Handler, ReviewPage, main
+from termline.review_server import ReviewPage, main
 
 
 @pytest.fixture
@@ -144,11 +142,16 @@ def test_review_records_session_reviewer(project, evidence, monkeypatch, use_git
     assert next(r for r in project.read("findings") if r["id"] == item["id"])["decided_by"] == person
 
 
-def test_review_page_suggested_inputs_and_existing_name_notice(project, evidence, monkeypatch):
-    """Exercise the shipped page with a DOM when Node and jsdom are available."""
+def exercise_forms(review, mode):
     node = shutil.which("node")
     if not node or subprocess.run([node, "-e", "require.resolve('jsdom')"], capture_output=True).returncode:
         pytest.skip("Install jsdom and expose it through NODE_PATH to run the review form test.")
+    subprocess.run([node, "tests/review_forms.cjs", sys.executable, str(review.project.root),
+                    review.directory.name, mode], check=True, timeout=30)
+
+
+def test_review_page_suggested_inputs_and_existing_name_notice(project, evidence, monkeypatch):
+    """Exercise the shipped page with a DOM when Node and jsdom are available."""
     monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     subprocess.run(["git", "init", "-q", str(project.root)], check=True)
@@ -164,21 +167,8 @@ def test_review_page_suggested_inputs_and_existing_name_notice(project, evidence
             choice, values = "Split", {"names":["evaluation batch", "alert display"]}
         suggestions.append(dict(id=item["id"], choice=choice, values=values, reason="See the examples."))
     review.suggestions(suggestions)
-    try:
-        server = HTTPServer(("127.0.0.1", 0), Handler)
-    except PermissionError:
-        pytest.skip("Loopback bind unavailable on this host.")
-    with server:
-        page = ReviewPage(review, f"127.0.0.1:{server.server_port}", secrets.token_urlsafe(32))
-        server.page = page
-        thread = Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        before = files(project.vocab, "*.csv")
-        try:
-            subprocess.run([node, "tests/review_forms.cjs", page.origin + page.prefix], check=True, timeout=30)
-        finally:
-            server.shutdown()
-            thread.join()
+    before = files(project.vocab, "*.csv")
+    exercise_forms(review, "start")
     assert review.reviewer() == "Page Reviewer"
     assert files(project.vocab, "*.csv") == before
 
@@ -336,3 +326,29 @@ def test_split_does_not_rematch_the_standard_names(project, evidence):
         later = batch.plan(project, db, "docs/en/metrics.md")
     assert not any(r["action"] in ("review","rename") for r in later["mentions"])
     assert any(r["rule"] == "human/keep" and r["surface"] == "window" for r in later["mentions"])
+    keeps = [r for r in project.read("passages") if r["action"] == "keep"]
+    assert keeps and all(r["decided_by"] == "Test Reviewer" for r in keeps)
+
+def test_apply_form_disclosures_and_defer(project):
+    exercise_forms(Review(project, prepare(project, batch.ALL)["session"]), "apply")
+
+
+def test_same_name_proposal_cards(project):
+    pid = api.propose(project.store, "score rubric", "A scoring guide for evaluating answers.", "en", "author")["proposal_id"]
+    # Seed the other pending submission independently of the engine's matching policy.
+    with connect(project.store, False) as db:
+        db.execute("MATCH (p:Proposal {id:$id}) CREATE (q:Proposal) SET q += properties(p), "
+                   "q.id='other-proposal', q.definition='A guide to scoring a performance.'", {"id": pid})
+        db.execute("MATCH (p:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept), "
+                   "(q:Proposal {id:'other-proposal'}) CREATE (q)-[:SIMILAR_TO {score:s.score}]->(c)", {"id": pid})
+    review = Review(project, prepare(project)["session"])
+    for item in review.items.values():
+        other, = item["other_definitions"]
+        assert other != item["definition"]
+    exercise_forms(review, "proposals")
+
+
+def test_cards_ordered_by_attested_places(project, evidence):
+    review = start(project, evidence)
+    places = [item["places"] for item in review.items.values()]
+    assert places == sorted(places, reverse=True) and places[0] > places[-1]

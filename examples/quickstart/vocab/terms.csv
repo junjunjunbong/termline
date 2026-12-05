@@ -13,3 +13,8 @@ reference,en,truth blob,forbidden,,handbook
 reference,ko,기준 답안,preferred,,handbook
 gate,en,release gate,preferred,,handbook
 gate,ko,배포 기준,preferred,,handbook
+batch,ja,評価バッチ,preferred,,handbook
+batch,ja,テストバッチ,deprecated,Former team name.,handbook
+guide,ja,採点ガイド,preferred,,handbook
+reference,ja,模範解答,preferred,,handbook
+gate,ja,リリース判定,preferred,,handbook

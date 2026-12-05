@@ -14,10 +14,43 @@ from .markdown import blocks
 from .passages import Sentences
 from .project import ALL_DECISIONS as ALL
 from .resolve import FLAGS, spelling
+from .review_undo import read
+from .project import REVIEW_DIR
 
 
 class DocumentsChanged(ValueError):
     pass
+
+
+def deferred_file(project):
+    return project.root / REVIEW_DIR / "deferred.json"
+
+
+def preserve_pending(project, db, plan):
+    path = deferred_file(project)
+    if not path.is_file():
+        return plan
+    pending = {(r["change_id"], r["scope"]) for r in read(path)}
+    scopes = {}
+    if plan["change"] != ALL:
+        scopes = {r["id"]: r["scope"] for r in db.execute(
+            "MATCH (m:Mention)-[:FOR_CHANGE]->(:Change {id:$id}) RETURN m.id AS id,m.scope AS scope",
+            {"id": plan["change"]})}
+    for row in plan["mentions"]:
+        key = row.get("change_id", plan["change"]), row.get("scope") or scopes.get(row["id"])
+        if key in pending and row["action"] == "rename" and not row["rule"].startswith("human/"):
+            count = plan["counts"][row["lang"]]
+            count["rename"] -= 1
+            count["review"] += 1
+            row.update(action="review", deferred=True)
+            row.pop("edit", None)
+    return plan
+
+
+def review_plan(project, db, change, limit=None):
+    if change == ALL:
+        return plan(project, db, limit)
+    return preserve_pending(project, db, query.plan(db, change))
 
 
 def limit_path(project, path):
@@ -86,7 +119,8 @@ def plan(project, db, limit=None):
                 hashes[line] = digest
         candidates = []
 
-        def add(offset, surface, action, rule, reason, replacement, change, *, names=None, meanings=None, graph=None):
+        def add(offset, surface, action, rule, reason, replacement, change, *, names=None, meanings=None, graph=None,
+                finding=None):
             where = sentences.location(file.as_posix(), lang, offset, surface)
             decision = kept.get(where["scope"]) or saved.get((change, where["scope"]))
             if decision:
@@ -104,6 +138,8 @@ def plan(project, db, limit=None):
                 row["meanings"] = meanings
             if graph:
                 row["mention_id"] = graph
+            if finding:
+                row["finding"] = finding
             if replacement and action == "rename":
                 old, new = agree(surface, replacement, forms)
                 if old != surface:
@@ -115,7 +151,7 @@ def plan(project, db, limit=None):
         for m in rows[path]:
             offset = sentences.lines[m["line"]-1] + m["col"]-1
             choice = m["replacement"] if m["rule"].startswith("human/") else m["standard"] or m["replacement"]
-            add(offset, m["surface"], m["action"], m["rule"], "", choice, m["change_id"], graph=m["id"])
+            add(offset, m["surface"], m["action"], m["rule"], m.get("reason", ""), choice, m["change_id"], graph=m["id"])
         for split, names, meanings, matcher in splits:
             for hit in matcher.finditer(body):
                 if hit.lastgroup != "shared":
@@ -124,7 +160,7 @@ def plan(project, db, limit=None):
                     names[1], split["id"], names=names, meanings=meanings)
         for f in check_draft(db, body, lang, str(file), include_kept=True)["findings"]:
             action = "rename" if f["suggest"] and f["kind"] in ("synonym_drift", "deprecated", "forbidden") else "review"
-            add(f["start"], f["surface"], action, f["rule"], f["message"], f["suggest"], "check/"+f["rule"])
+            add(f["start"], f["surface"], action, f["rule"], f["message"], f["suggest"], "check/"+f["rule"], finding=f)
         # A protected occurrence takes precedence, then a split, graph evidence, and finally a draft finding.
         def priority(entry):
             lo, hi, row = entry
@@ -138,21 +174,22 @@ def plan(project, db, limit=None):
         for _, _, row in sorted(chosen, key=lambda e: e[0]):
             mentions.append(row)
             count[row["action"]] += 1
-    return {"change": ALL, "counts": counts, "mentions": mentions, "digests": digests}
+    return preserve_pending(project, db, {"change": ALL, "counts": counts, "mentions": mentions, "digests": digests})
 
 
-def card(project, db, row, evidence):
-    from .review import rename_card
+def card(project, db, row, evidence, load_document=None):
+    from .review import human_reason, rename_card
     extra = {}
     if row.get("mention_id"):
         mid = row["mention_id"]
-        extra = rename_card(project, db, {**row, "id": mid}, row["change_id"], evidence.why(mid))
+        extra = rename_card(project, db, {**row, "id": mid}, row["change_id"], evidence.why(mid), load_document)
     elif row["lang"] != "en":
         alignment = db.execute(
             "MATCH (p:Passage)-[:IN]->(:Document {path:$path}), "
-            "(p)-[link:TRANSLATION_OF]->(s:Passage {lang:'en'}) "
+            "(p)-[link:TRANSLATION_OF]->(s:Passage {lang:'en'})-[:IN]->(d:Document) "
             "WHERE p.digest=$digest AND p.line <= $line "
-            "RETURN p.line AS line,p.text AS local,s.text AS source,link.method AS method ORDER BY line DESC LIMIT 1",
+            "RETURN p.line AS line,p.text AS local,s.text AS source,link.method AS method,link.basis AS basis, "
+            "d.project_path AS file,s.line AS source_line ORDER BY line DESC LIMIT 1",
             {"path": row["path"], "digest": row["passage_hash"], "line": row["line"]}).fetchone()
         if alignment:
             local, english = Sentences(alignment["local"]), Sentences(alignment["source"]).sentences
@@ -163,5 +200,26 @@ def card(project, db, row, evidence):
             else:
                 extra["english_passage"] = alignment["source"]
             extra["why"] = {"rule": row["rule"], "alignment": alignment}
+            extra["steps"] = [f"Translation of {alignment['file']}:{alignment['source_line']} "
+                              f"(paired by {alignment['method']}: {alignment['basis']})."]
+    if row.get("finding"):
+        finding = row["finding"]
+        raw = extra.setdefault("why", {})
+        raw["check"] = finding
+        if finding.get("concept_id"):
+            raw["concept"], _ = evidence.fetch("Concept", finding["concept_id"])
+            raw["names"] = list(db.execute(
+                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$id}) RETURN t.text AS text,t.lang AS lang,t.status AS status "
+                "ORDER BY lang,text", {"id": finding["concept_id"]}))
+        if finding["kind"] in ("deprecated", "forbidden", "synonym_drift"):
+            extra["group"] = "Preferred glossary spelling"
+            extra["reason"] = f'The glossary uses “{finding["suggest"]}” as the standard name in this language.'
+    if row.get("names"):
+        raw = extra.setdefault("why", {})
+        raw["finding"], _ = evidence.fetch("Finding", row["change_id"])
+    if row["rule"].startswith("human/"):
+        extra.update(reason=human_reason(row["action"], row["replacement"]), group="Earlier passage decision")
+    extra.setdefault("why", {"location": row["location"], "rule": row["rule"], "reason": row["reason"],
+                             "meanings": row.get("meanings"), "replacement": row["replacement"]})
     return {**extra, **row, **row["location"], "reason": extra.get("reason") or row["reason"],
             "replacement": row["replacement"] or extra.get("replacement")}

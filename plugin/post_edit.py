@@ -1,7 +1,14 @@
 """Return advisory context for a Markdown edit in a configured corpus."""
 
-import json
 import os
+import signal
+
+if __name__ == "__main__":
+    # Bound the whole advisory process, including SDK imports and teardown.
+    signal.signal(signal.SIGALRM, lambda *_: os._exit(0))
+    signal.setitimer(signal.ITIMER_REAL, 1.65)
+
+import json
 import sys
 from contextlib import closing
 from pathlib import Path
@@ -11,6 +18,7 @@ import relate
 from termline import api
 from drafts import corpus_language
 from termline.ingest import decoded
+from termline.mcp_server import live_endpoint
 from termline.project import Project, plugin_project
 
 
@@ -33,17 +41,28 @@ def main():
         return
     path = os.path.relpath(file, root)
     # The CLI retries a locked store. For edit feedback, give the writer priority.
-    with closing(relate.connect(str(project.store), read_only=True)) as db:
-        findings = api.check(db, body, lang, path)["findings"]
+    try:
+        connection = relate.connect(str(project.store), read_only=True)
+    except relate.OperationalError:
+        endpoint = live_endpoint(project.store)
+        if not endpoint:
+            return
+        from workflows import tool
+        findings = tool(project, endpoint, "check", local_endpoint=True, text=body, lang=lang, path=path)["findings"]
+    else:
+        with closing(connection) as db:
+            findings = api.check(db, body, lang, path)["findings"]
     if findings:
         lines = [f"termline check ({lang}) — {path}"]
         for finding in findings:
-            lines.append(f"- {finding['kind']} [{finding['start']},{finding['end']}): "
-                         f"{finding['surface']} — {finding['message']}")
+            lines.append(f"- {finding['surface']} [{finding['start']},{finding['end']}): {finding['message']}")
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PostToolUse", "additionalContext": "\n".join(lines),
         }}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        pass

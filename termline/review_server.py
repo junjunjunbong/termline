@@ -55,6 +55,8 @@ class ReviewPage:
                 result = self.review.state()
                 if not self.review.change:
                     result["casefold"] = casefold_exceptions()
+            elif method == "POST" and endpoint == "evidence":
+                result = {"text": self.review.evidence_text(body["id"])}
             elif method == "POST" and endpoint == "reviewer":
                 self.review.set_reviewer(body["name"])
                 result = {"reviewer": self.review.reviewer()}
@@ -66,13 +68,11 @@ class ReviewPage:
             elif method == "POST" and endpoint == "undo":
                 result = self.review.undo(body["id"])
             elif method == "POST" and endpoint == "accept-all":
-                result = self.review.accept_all()
+                result = self.review.accept_all(body.get("later", ()))
             elif method == "POST" and endpoint == "approve-new":
-                result = self.review.approve_new()
+                result = self.review.approve_new(body.get("later", ()))
             elif method == "POST" and endpoint == "finish":
                 result = self.review.summary()
-                if result["remaining"]:
-                    raise ValueError("Decide the remaining cards before finishing.")
                 self.finished = True
             else:
                 return 404, {"error": "Unknown review action."}

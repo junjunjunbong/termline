@@ -73,6 +73,26 @@ def test_git_vocabulary_reconstructs_store(project):
     assert all(str(root) not in p.read_text() for p in project.vocab.glob("*.csv"))
 
 
+def test_existing_start_proposal_with_multiple_authors(project):
+    from plugin.notice import notice
+
+    def submit(term, author):
+        reply = api.propose(project.store, term, "", "en", author)
+        assert reply["status"] == "existing"
+        return reply["proposal_id"]
+
+    pid = submit("evaluation batch", "termline:start")
+    assert submit("evaluation batch", "editor") == pid
+    submit("scoring guide", "termline:starter")
+    card, = prepare(project)["items"]
+    assert (card["id"], card["kind"], card["proposed_by"]) == (pid, "new", "termline:start; editor")
+    assert notice(project.root).startswith("1 glossary item waits for /termline:review")
+    session = review_for(project)
+    session.decide(pid, "Reject")
+    assert prepare(project)["items"] == []
+    assert "/termline:review" not in notice(project.root)
+
+
 def test_all_proposal_buttons_and_access(project):
     ids = [queue(project, text) for text in ("night relay", "review bell", "folio hour", "paper shift", "mark clock")]
     review = review_for(project)
@@ -88,7 +108,9 @@ def test_all_proposal_buttons_and_access(project):
     assert not review.state()["saved"]
     with pytest.raises(ValueError):
         review.suggestions([{"id":"missing", "choice":"B", "reason":"Choose B."}])
-    assert send("finish", {})[0] == 400
+    status, summary = send("finish", {})
+    assert status == 200 and summary["left_for_later"] == len(ids)
+    assert "Nothing in the documents changed" in summary["message"]
     assert send("decision", {"id":ids[0],"choice":"A"})[0] == 200
     assert send("decision", {"id":ids[1],"choice":"B"})[0] == 200
     assert send("decision", {"id":ids[2],"choice":"Reject"})[0] == 200
@@ -235,3 +257,117 @@ def test_local_page_socket(project):
             break
     else:
         pytest.fail("Finish did not close the socket")
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_apply_evidence_and_undo_automatic_keep(project, combined):
+    from termline import batch
+    from termline.cli import evidence_text
+
+    change = batch.ALL if combined else "name-the-batch"
+    review = Review(project, prepare(project, change)["session"])
+    page = ReviewPage(review, "localhost", "token")
+    row = next(i for i in review.rows.values() if i.get("group") == "Translation of a source using the new name")
+    source_step, uses_step = row["steps"]
+    assert "docs/en/evaluation.md:" in source_step and "paired by" in source_step
+    assert "evaluation batch" in uses_step
+    assert any(i["group"] == "Protected spelling" for i in review.rows.values())
+    code, graph = page.dispatch("POST", "/token/evidence", page.address, page.origin, {"id": row["id"]})
+    assert code == 200 and graph["text"] == evidence_text(api.why(project.store, row.get("mention_id", row["id"])))
+    before = review.summary()
+    review.decide(row["id"], "A")
+    assert review.state()["saved"][row["id"]]["action"] == "keep"
+    assert "REVIEWED_BY" in review.evidence_text(row["id"])
+    assert len(review.summary()["changes"]) == len(before["changes"]) - 1
+    with pytest.raises(ValueError):
+        review.decide(row["id"], "A")
+    review.undo(row["id"])
+    assert review.summary()["changes"] == before["changes"]
+
+
+def test_finish_partial_apply_leaves_undecided_passages(project, monkeypatch):
+    from termline import batch
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path("plugin").resolve()))
+    from notice import notice
+
+    session = Review(project, prepare(project, batch.ALL)["session"])
+    first, *later = session.items.values()
+    session.decide(first["id"], "A")
+    preview = session.summary()
+    assert preview["left_for_later"] == len(later) and preview["decided"] == 1
+    assert "/termline:apply" in preview["message"] and "confirm the preview" in preview["message"]
+    assert len(project.read("passages")) == 1
+    session.summary(preview["token"])
+    reopened = prepare(project, batch.ALL)
+    assert {(i["path"], i["sentence"]) for i in later} == {(i["path"], i["sentence"]) for i in reopened["items"]}
+    places = "place needs" if len(later) == 1 else "places need"
+    assert notice(project.root) == f"{len(later)} {places} /termline:apply"
+
+
+def test_demo_uses_disposable_quickstart(monkeypatch):
+    import runpy
+    from pathlib import Path
+
+    seen = []
+    def inspect(review, browser):
+        seen.append(review.project.root)
+        assert not browser and review.project.root.resolve() != Path("examples/quickstart").resolve()
+        assert review.project.store.is_file()
+        assert review.items and review.rows
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("termline.review_server.serve", inspect)
+    demo = runpy.run_path("examples/quickstart/review_demo.py")
+    demo["main"](["--no-browser"])
+    assert len(seen) == 1 and not seen[0].exists()
+
+
+@pytest.mark.parametrize("combined", [False, True])
+def test_review_decide_attributes_passage(project, combined, monkeypatch, capsys):
+    from termline import batch
+    from termline.review_server import main
+
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(project.root / "empty.gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    review = Review(project, prepare(project, batch.ALL if combined else "name-the-batch")["session"])
+    assert review.reviewer() == ""
+    main(["--project", str(project.root), "decide", review.directory.name,
+          "--line", "1 keep", "--decided-by", "Handbook editor"])
+    capsys.readouterr()
+    choice, = project.read("passages")
+    assert choice["decided_by"] == "Handbook editor"
+    assert (project.vocab / "passages.csv").read_text().splitlines()[0].endswith(",decided_by")
+    review.undo(next(iter(review.items)))
+    assert not project.read("passages")
+
+
+def test_no_browser_demo_stops_on_interrupt(tmp_path):
+    import os
+    import selectors
+    import signal
+
+    with socket.socket() as probe:
+        try:
+            probe.bind(("127.0.0.1", 0))
+        except PermissionError:
+            pytest.skip("Loopback bind unavailable for the no-browser review demo.")
+    env = {**os.environ, "TMPDIR": str(tmp_path)}
+    demo = subprocess.Popen([sys.executable, "examples/quickstart/review_demo.py", "--no-browser"],
+                            stdout=subprocess.PIPE, text=True, env=env)
+    try:
+        with selectors.DefaultSelector() as selector:
+            selector.register(demo.stdout, selectors.EVENT_READ)
+            assert selector.select(timeout=8), "The demo did not print a URL."
+            url = json.loads(demo.stdout.readline())["url"]
+        with urlopen(url + "state", timeout=3) as page:
+            assert json.load(page)["mode"] == "apply"
+        assert list(tmp_path.glob("termline-review-*"))
+        demo.send_signal(signal.SIGINT)
+        assert demo.wait(timeout=5) == 0
+        assert not list(tmp_path.glob("termline-review-*"))
+    finally:
+        if demo.poll() is None:
+            demo.terminate()
+            demo.wait(timeout=5)
+        demo.stdout.close()

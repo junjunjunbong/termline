@@ -23,7 +23,7 @@ article:focus, :focus-visible { outline:3px solid var(--accent); outline-offset:
 .heading, footer { justify-content:space-between }
 .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 }
 .option { border:1px solid var(--line); padding:14px; border-radius:8px; min-width:0 }
-.option > .tag, .option > strong, .rule-id { display:block }
+.option > .tag, .option > strong { display:block }
 .option p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere }
 .tag { display:inline-block; font-weight:700; color:var(--accent); font-size:.8rem; letter-spacing:.03em }
 mark { color:var(--ink); background:var(--old); border-radius:3px; padding:0 2px }
@@ -42,10 +42,16 @@ fieldset {border:1px solid var(--line);border-radius:8px;margin:.6em 0;padding:1
 label { display:grid; gap:3px }
 .saved { color:var(--accent); font-weight:700 }
 #notice { color:var(--sub); margin:12px 0 }
+details { margin:.5em 0 }
+summary { cursor:pointer }
+details details { margin-left:1em }
+.evidence-row { padding:12px 0; border-top:1px solid var(--line) }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:auto }
 @media(max-width:580px) { .grid { gap:6px } .option { padding:8px } main { padding-left:10px; padding-right:10px } }
 </style>
 <main>
 <header><div class="tag">termline</div><h1 id="title">Vocabulary review</h1>
+<p id="scope" hidden></p>
 <div id="progress"><strong id="counter"></strong><progress aria-label="Review progress"></progress></div>
 <div id="automatic" class="meta"></div>
 <p class="meta" id="reviewer" hidden></p>
@@ -62,7 +68,12 @@ label { display:grid; gap:3px }
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
+const languageNames=new Intl.DisplayNames(["en"],{type:"language"});
+function languageName(code){
+  try { return languageNames.of(code); } catch { return code; }
+}
 let state, casefold, active = 0, saving = false, finished = false;
+const later=new Set();
 function node(tag, text, cls) {
   const el = document.createElement(tag);
   if (text != null) el.textContent = text;
@@ -91,7 +102,7 @@ async function save(path, data) {
   if (saving || finished) return;
   saving = true;
   try {
-    if (!state.change && !state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path)) {
+    if (!state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path)) {
       const person=byId("person");
       if (!person.value.trim()) { person.focus(); person.reportValidity(); return; }
       state.reviewer=(await request("reviewer",{name:person.value})).reviewer;
@@ -102,9 +113,13 @@ async function save(path, data) {
     if (path === "finish") {
       finished = true;
       document.querySelectorAll("button").forEach(b => b.disabled = true);
-      notify("Review finished. Return to the chat." + (state.change ? " Confirm the diff there to edit documents." : ""));
+      notify(result.message);
+      byId("notice").scrollIntoView({block:"nearest"});
     } else {
-      state = result; render(); focusCard(active); notify(path==="undo" ? "Choose again on the reopened card." : "Saved to the project vocabulary.");
+      if(path==="decision") later.delete(data.id);
+      state = result; render();
+      if(!state.automatic_rows?.some(i=>i.id===data.id)) focusCard(active);
+      notify(path==="undo" ? "Choose again on the reopened card." : "Decision saved.");
     }
   } catch (err) { notify(err.message); } finally { saving = false; }
 }
@@ -128,8 +143,108 @@ function sentence(el,item,word,replacing=false) {
   }
   el.replaceChildren(chars.slice(0,item.start).join(""),node("mark",word),tail);
 }
+function disclosure(title){
+  const details=node("details");
+  details.append(node("summary",title));
+  return details;
+}
+function why(item){
+  const details=disclosure("Why");
+  const saved=state.saved[item.id];
+  const steps=[...(item.steps||[])];
+  if(state.change){
+    steps.unshift(languageName(item.lang)+" passage, "+item.path+":"+item.line+".");
+    if(item.reason) steps.push(item.reason);
+    if(saved?.action==="keep") steps.push("A reviewer chose to keep this passage unchanged.");
+    else if(saved?.action==="rename") steps.push("A reviewer chose “"+saved.replacement+"”.");
+    else steps.push(({rename:"Rename.",keep:"Keep unchanged.",unrelated:"Different meaning. Keep unchanged.",review:"Ask a reviewer."})[item.action]||"Ask a reviewer.");
+  }else if(item.kind==="variants"){
+    steps.push("These spellings occur in the project documents. Choose the standard name in each language.");
+  }else if(item.kind==="meanings"){
+    steps.push("The cited passages use the same spelling with the definitions shown here.");
+  }else{
+    steps.push("Proposed with the definition “"+item.definition+"”.");
+    if(item.nearest) steps.push("The closest registered concept is “"+item.nearest.name+"”.");
+  }
+  details.append(node("p",steps.join(" → ")));
+  const raw=disclosure("Show graph path"), pre=node("pre");
+  raw.append(pre); details.append(raw);
+  raw.ontoggle=async()=>{
+    if(!raw.open || pre.textContent) return;
+    try { pre.textContent=(await request("evidence",{id:item.id})).text; }
+    catch(err){ notify(err.message); }
+  };
+  return details;
+}
+const expanded=new Set(), visibleRows=new Map();
+function remember(title,key){
+  const details=disclosure(title);
+  details.open=expanded.has(key);
+  details.addEventListener("toggle",()=>{
+    if(details.isConnected) details.open?expanded.add(key):expanded.delete(key);
+  });
+  return details;
+}
+function automaticRow(item){
+  const row=node("section",null,"evidence-row"), saved=state.saved[item.id];
+  const action=saved?.action||item.action, before=node("p");
+  row.append(node("strong",item.path+" · line "+item.line));
+  sentence(before,item,item.surface);row.append(before);
+  if(action==="rename"){
+    const after=node("p");sentence(after,item,item.replacement,true);row.append(after);
+  }
+  row.append(node("p",saved?.action==="keep"?"A reviewer chose to keep this passage unchanged.":item.reason),why(item));
+  if(!saved && item.action==="rename" && !item.rule.startsWith("human/")){
+    row.append(button("Keep this one instead",()=>{
+      expanded.add("keep");expanded.add("keep/Earlier passage decision");
+      save("decision",{id:item.id,choice:"A"});
+    }));
+  }
+  if(saved) savedFooter(row,item);
+  return row;
+}
+function renderAutomatic(){
+  const container=byId("automatic");container.replaceChildren();
+  if(!state.change) return;
+  const sections={rename:new Map(),keep:new Map(),chosen:new Map()};
+  for(const item of state.automatic_rows||[]){
+    const saved=state.saved[item.id];
+    const action=saved?.action||item.action;
+    const section=sections[action==="rename"?(saved || item.rule.startsWith("human/")?"chosen":"rename"):"keep"];
+    const reason=saved?"Earlier passage decision":item.group||item.reason;
+    if(!section.has(reason)) section.set(reason,[]);
+    section.get(reason).push(item);
+  }
+  for(const [action,groups] of Object.entries(sections)){
+    const count=[...groups.values()].reduce((n,rows)=>n+rows.length,0);
+    if(action==="chosen" && !count) continue;
+    const title={rename:" renamed automatically",keep:" kept",chosen:" renamed by a reviewer"}[action];
+    const outer=remember(count+title,action);
+    for(const [reason,rows] of groups){
+      const key=action+"/"+reason, group=remember(reason+" ("+rows.length+")",key), body=node("div");
+      if(rows.length<=20) group.open=true;
+      const fill=()=>{
+        if(!outer.open || !group.open || body.childElementCount) return;
+        const end=visibleRows.get(key)||20;
+        body.append(...rows.slice(0,end).map(automaticRow));
+        if(end<rows.length) body.append(button("Show more",()=>{
+          visibleRows.set(key,end+20);body.replaceChildren();fill();
+        }));
+      };
+      group.append(body);outer.append(group);
+      outer.addEventListener("toggle",fill);group.addEventListener("toggle",fill);fill();
+    }
+    container.append(outer);
+  }
+}
+function savedFooter(article,item){
+  const person=state.saved[item.id]?.decided_by;
+  if(person) article.append(node("small","Decision by "+person));
+  article.append(node("p",state.change?"Documents are not changed until you confirm the preview":"Saved to the glossary","meta"));
+  if(state.editable.includes(item.id)) article.append(button("Edit decision",()=>save("undo",{id:item.id})));
+}
 function savedLabel(row){
-  if(row.action==="keep") return "Saved: keep";
+  if(row.action==="keep") return "Saved: keep this passage unchanged";
   if(row.action==="rename") return "Saved: change to "+row.replacement;
   if(row.status==="rejected") return "Saved: rejected";
   if(row.kind){
@@ -140,7 +255,7 @@ function savedLabel(row){
   const word=row.edited_text||row.text;
   if(row.decision.endsWith("merge")){
     const concept=state.concepts.find(c=>c.id===row.concept_id);
-    return "Saved: added "+word+" as another name of "+(concept?.preferred[row.lang]||concept?.name||row.concept_id);
+    return "Saved: added "+word+" as another name for "+(concept?.preferred[row.lang]||concept?.name||"the selected concept");
   }
   return "Saved: added "+word+" as a new term";
 }
@@ -213,11 +328,15 @@ function groupCard(article,item,saved){
       const forms=item.forms.filter(f=>f.lang===lang);
       const labels=forms.map(f=>{
         const counts=Object.entries(f.counts);
-        const breakdown=counts.length>1 || counts[0][0]!==lang ? " ("+counts.map(([l,n])=>l+" "+n).join(", ")+")" : "";
-        return [f.text,f.text+" · "+f.count+breakdown];
+        const breakdown=counts.length && (counts.length>1 || counts[0][0]!==lang) ? " ("+counts.map(([l,n])=>l+" "+n).join(", ")+")" : "";
+        const sample=disclosure(f.text+" · "+f.count+(f.count===1?" place":" places")+breakdown);
+        for(const example of f.examples||[]){
+          sample.append(node("p",example.sentence),node("small",example.file+" · line "+example.line));
+        }
+        article.append(sample);
+        return [f.text,f.text];
       });
-      if(saved) article.append(node("p",lang+" · "+labels.map(pair=>pair[1]).join(" / ")));
-      else {
+      if(!saved) {
         for(const f of forms){
           const note=existingNote(lang,f.text);
           if(note) controls.append(node("small",note));
@@ -231,7 +350,8 @@ function groupCard(article,item,saved){
   }else{
     const grid=node("div",null,"grid");
     for(const [index,m] of item.meanings.entries()){
-      const box=option(index?"B":"A","Meaning");
+      const box=node("section",null,"option");
+      box.append(node("span",index?"Second meaning":"First meaning","tag"));
       box.append(node("strong",m.definition),node("p",m.sentence),node("small",m.file+" · line "+m.line));grid.append(box);
     }
     article.append(grid);
@@ -247,12 +367,12 @@ function groupCard(article,item,saved){
     one.append(button("Save definition",()=>send("One",{definition:definition(),...(replace.checked?{edit_approved_definition:true}:{})})));
     const names=item.meanings.map((m,i)=>{
       const initial=suggested?.choice==="Split"?suggested.values.names[i]:"";
-      const control=input(two,"Name for "+(i?"B":"A")+" · "+m.definition,initial);
+      const control=input(two,"Name for the "+(i?"second":"first")+" meaning · "+m.definition,initial);
       liveNote(two,control,item.lang);return control;
     });
     two.append(button("Save both names",()=>send("Split",{names:names.map(n=>n.value)})));
-    controls.append(button("One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
-      button("Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].focus();},"b"),one,two);
+    controls.append(button("A · One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
+      button("B · Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].focus();},"b"),one,two);
   }
   suggestion(article,item);
   if(!saved) article.append(controls);
@@ -268,7 +388,8 @@ function card(item,index) {
   if(item.kind==="variants" || item.kind==="meanings"){
     heading.firstChild.textContent=(item.kind==="variants"?"Same concept, several names":"Same name, different meanings")+" · "+item.text;
     groupCard(article,item,saved);
-    if(saved && state.editable.includes(item.id)) article.append(button("Change",()=>save("undo",{id:item.id})));
+    article.append(why(item));
+    if(saved) savedFooter(article,item);
     return article;
   }
   const isNew=item.kind==="new";
@@ -286,26 +407,33 @@ function card(item,index) {
       });
     }
     sentence(old,item,item.names?item.names[0]:item.surface,Boolean(item.names)); a.append(old);
-    sentence(preview,item,(item.names && item.names.includes(saved?.replacement) ? item.names[1] : saved?.replacement) || item.replacement || "…",true); b.append(preview);
+    sentence(preview,item,item.names?.[1] || saved?.replacement || item.replacement || "…",true); b.append(preview);
   } else {
-    a.append(node("strong",item.text), node("p",item.definition), node("small",item.lang+" · "+item.proposed_by));
+    a.append(node("strong",item.text), node("p",item.definition), node("small",item.lang+" · "+(isNew?"Project glossary review":item.proposed_by)));
+    for(const definition of item.other_definitions||[]){
+      article.append(node("p","Another proposal uses the same name. Its definition: "+definition));
+    }
     const near=item.nearest;
     if(near) {
       b.append(node("strong",near.name),node("p",near.definition));
       for(const [lang,term] of Object.entries(near.preferred)) b.append(node("div",lang+" · "+term));
-      b.append(node("small","Similarity "+near.score+" · "+near.id));
+      // Quickstart comparisons: pause interval scores 0.41, score rubric 0.51,
+      // and exact registered spellings 1.0. Use 0.5 for close and 0.8 for very close.
+      const similarity=node("small",near.score>=0.8?"very close":near.score>=0.5?"close":"loosely related");
+      similarity.title="Similarity "+near.score;similarity.tabIndex=0;b.append(similarity);
     } else b.append(node("p","No existing concept."));
   }
   grid.append(a); if(!isNew) grid.append(b); article.append(grid);
   if(state.change) {
     article.append(node("div",item.path+" · line "+item.line,"meta"));
-    article.append(node("div",item.reason),node("small",item.rule,"rule-id"));
+    article.append(node("div",item.reason));
     if(item.english) article.append(node("p","English source · "+item.english));
     if(item.english_passage) article.append(node("p","Aligned English passage · "+item.english_passage));
   }
   suggestion(article,item);
+  article.append(why(item));
   if(saved) {
-    if(state.editable.includes(item.id)) article.append(button("Change",()=>save("undo",{id:item.id})));
+    savedFooter(article,item);
     return article;
   }
   const form=node("form"); form.hidden=true;
@@ -323,7 +451,7 @@ function card(item,index) {
       const matches=owners(item.lang,wording.value);
       target.replaceChildren(new Option(matches.length===1?"Join "+matches[0].name:"New concept",""));
       for(const c of state.concepts) {
-        const title=[c.name,c.id,...Object.values(c.preferred),c.status].join(" · ");
+        const title=[...new Set([c.name,...Object.values(c.preferred),c.status])].join(" · ");
         if(title.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())) target.add(new Option(title,c.id));
       }
       if(Array.from(target.options).some(o=>o.value===selected)) target.value=selected;
@@ -344,8 +472,10 @@ function card(item,index) {
     save("decision",payload);
   };
   const choose=choice=>save("decision",{id:item.id,choice});
-  const left=button(state.change?(item.names?"A, "+item.names[0]:"A, keep"):(isNew?"Approve":"A, add as a new term"),()=>choose("A"),"a");
-  const right=button(state.change?(item.names?"B, "+item.names[1]:"B, change"):"B, add as another name of B",()=>choose("B"),"b");
+  const left=button(state.change?(item.names?"A, "+item.names[0]:"A, keep"):(isNew?"A · Approve":"A, add as a new term"),()=>choose("A"),"a");
+  const near=item.nearest;
+  const right=button(state.change?(item.names?"B, "+item.names[1]:"B, change"):
+    "B · Add as another name for "+(near?.preferred[item.lang]||near?.name||"an existing concept"),()=>choose("B"),"b");
   right.disabled=!(state.change?item.replacement:item.nearest);
   actions.append(left); if(!isNew) actions.append(right);
   if(item.names) actions.append(button("Keep",()=>choose("Keep")));
@@ -354,29 +484,50 @@ function card(item,index) {
   article.append(actions,form); return article;
 }
 function showReviewer(){
-  byId("ask-name").hidden=Boolean(state.change || state.reviewer || !state.items.length);
-  byId("reviewer").hidden=Boolean(state.change || !state.reviewer);
+  const canChoose=state.items.length || state.automatic_rows?.some(i=>i.action==="rename");
+  byId("ask-name").hidden=Boolean(state.reviewer || !canChoose);
+  byId("reviewer").hidden=!state.reviewer;
   byId("reviewer").textContent=state.reviewer?"Reviewed by "+state.reviewer:"";
 }
 function render(){
   showReviewer();
-  const n=state.items.length, done=Object.keys(state.saved).length;
+  const scope=state.scope;
+  byId("scope").hidden=!scope;
+  if(scope){
+    const langs=Object.entries(scope.languages).map(([l,n])=>languageName(l)+" "+n);
+    const skips=Object.entries(scope.skipped), count=skips.reduce((n,[,v])=>n+v,0);
+    byId("scope").textContent="Read "+scope.documents+(scope.documents===1?" document":" documents")+
+      (langs.length?": "+langs.join(", "):"")+". Skipped "+count+(count===1?" file":" files")+
+      (skips.length?": "+skips.map(([reason,n])=>n+" "+reason).join(", "):"")+".";
+  }
+  const overrides=(state.automatic_rows||[]).filter(i=>state.saved[i.id] && !i.rule.startsWith("human/")).length;
+  const n=state.items.length+overrides, done=state.items.filter(i=>state.saved[i.id]).length+overrides;
   byId("title").textContent=state.mode==="start"?"Start your glossary":state.mode==="apply"?"Bring documents up to date":state.change?"Rename review":"Proposal review";
-  byId("keys").textContent="Keyboard · A or B to choose"+(state.change?"":" · R to reject")+" · E to edit · ↓ for the next card";
+  byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;
-  byId("automatic").textContent=state.change?"Automatic decisions · "+Object.entries(state.automatic).map(([k,v])=>k+" "+v).join("  ·  "):"";
+  renderAutomatic();
   byId("cards").replaceChildren();
-  let newHeading=false;
+  const hasNew=state.items.some(i=>i.kind==="new");
   for(const [i,item] of state.items.entries()){
-    if(item.kind==="new" && !newHeading){byId("cards").append(node("h2","New terms"));newHeading=true;}
-    byId("cards").append(card(item,i));
+    const article=card(item,i);
+    if(!state.saved[item.id]){
+      if(later.has(item.id)) article.append(node("small","Left for later"));
+      article.append(button("Decide later",()=>{
+        later.add(item.id);render();
+        const pending=j=>!state.saved[state.items[j].id] && !later.has(state.items[j].id);
+        const next=state.items.findIndex((_,j)=>j>i && pending(j));
+        const target=next<0?state.items.findIndex((_,j)=>pending(j)):next;
+        if(target<0) byId("finish").focus(); else focusCard(target);
+      }));
+    }
+    byId("cards").append(article);
   }
-  byId("approve-new").hidden=!newHeading;
+  byId("approve-new").hidden=!hasNew;
   byId("approve-new").disabled=!state.items.some(i=>i.kind==="new" && !state.saved[i.id]);
   byId("accept").hidden=Object.keys(state.suggestions).length===0;
-  if(!n) byId("cards").append(node("p","No items need a decision."));
-  byId("accept").disabled=done===n; byId("finish").disabled=done!==n;
+  if(!state.items.length) byId("cards").append(node("p","No items need a decision."));
+  byId("accept").disabled=done===n;
 }
 document.addEventListener("keydown",e=>{
   if(finished || saving || !state || e.altKey || e.ctrlKey || e.metaKey ||
@@ -384,13 +535,15 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"){e.preventDefault();focusCard(active+1);return;}
   const key=e.key.toLowerCase();
   if(["a","b","r","e"].includes(key)){
-    const b=byId("cards").querySelectorAll("article")[active]?.querySelector('[data-key="'+key+'"]');
+    const article=e.target.closest("#cards article");
+    if(!article) return;
+    const b=article.querySelector('[data-key="'+key+'"]');
     if(b && !b.disabled){e.preventDefault();b.click();}
   }
 });
-byId("approve-new").onclick=()=>save("approve-new",{});
+byId("approve-new").onclick=()=>save("approve-new",{later:[...later]});
 byId("ask-name").onsubmit=e=>{e.preventDefault();save("reviewer",{});};
-byId("accept").onclick=()=>save("accept-all",{});
+byId("accept").onclick=()=>save("accept-all",{later:[...later]});
 byId("finish").onclick=()=>save("finish",{});
 request("state").then(s=>{state=s;casefold=s.casefold||{};render();}).catch(err=>notify(err.message));
 </script>

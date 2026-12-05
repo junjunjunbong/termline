@@ -5,14 +5,15 @@ import os
 import subprocess
 from pathlib import Path
 
-from termline.ingest import eligible, document_language
+from termline.ingest import configured_languages, document_language, eligible
 
 MARKDOWN = {".md", ".markdown"}
 IGNORED_DIRS = {".git", ".venv", ".hf", ".uv-cache", ".cache", "__pycache__", "node_modules"}
 
 
 def corpus_language(project, file):
-    for corpus in project.config.get("corpus", []):
+    corpora = project.config.get("corpus", [])
+    for corpus in corpora:
         root = (project.root / corpus["root"]).resolve()
         if not file.is_relative_to(root):
             continue
@@ -23,12 +24,17 @@ def corpus_language(project, file):
         if not eligible(path, corpus.get("include", ["**/*.md"])):
             continue
         prefixes = corpus.get("langs", {})
-        if not prefixes:
-            lang = corpus.get("lang", "en")
-            return document_language(lang, path, file.read_text() if lang == "auto" else "")
-        for prefix in sorted(prefixes, key=len, reverse=True):
-            if path.startswith(prefix.rstrip("/") + "/"):
-                return prefixes[prefix]
+        lang = corpus.get("lang", "en")
+        if prefixes:
+            for prefix in sorted(prefixes, key=len, reverse=True):
+                if path.startswith(prefix.rstrip("/") + "/"):
+                    lang = prefixes[prefix]
+                    break
+            else:
+                continue
+        if lang == "auto":
+            return document_language(lang, path, file.read_text(encoding="utf-8"), configured_languages(corpora))
+        return lang
     return None
 
 

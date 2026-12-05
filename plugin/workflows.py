@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from contextlib import AsyncExitStack
 from pathlib import Path
 
 import relate
@@ -14,20 +15,26 @@ import relate
 import drafts
 from termline import api
 from termline.errors import plain_error
-from termline.cli import lookup_forms, reject
+from termline.cli import add_plan_reasons, lookup_forms, reject
 from termline.decisions import using_project
 from termline.graph import connect, writer
 from termline.project import PLUGIN_SELECTION, Project, build, init, local_review_dir, plugin_project
 from termline.review import pending as pending_rows
 
 
-def tool(project, url, name, **arguments):
+def tool(project, url, name, *, local_endpoint=False, **arguments):
     if url:
         from mcp import ClientSession
         from mcp.client.streamable_http import streamable_http_client
 
         async def call():
-            async with streamable_http_client(url) as (r, w, _), ClientSession(r, w) as session:
+            async with AsyncExitStack() as stack:
+                http = None
+                if local_endpoint:
+                    import httpx
+                    http = await stack.enter_async_context(httpx.AsyncClient(trust_env=False, timeout=.6))
+                r, w, _ = await stack.enter_async_context(streamable_http_client(url, http_client=http))
+                session = await stack.enter_async_context(ClientSession(r, w))
                 await session.initialize()
                 result = await session.call_tool("termline_" + name, arguments)
                 if result.isError:
@@ -77,12 +84,16 @@ def start(root):
     open_folder = Path(os.environ["CLAUDE_PROJECT_DIR"]).resolve()
     if not root.is_relative_to(open_folder):
         raise ValueError("Choose a vocabulary folder inside the open project.")
+    if not (root / "termline.toml").exists():
+        root.mkdir(parents=True, exist_ok=True)
+        ensure_line(root / ".gitattributes", "vocab/*.csv merge=union")
+        ensure_line(root / ".gitignore", "*.termline-server.json")
     init(root, corpus_root=".", language="auto")
     project = Project(root)
-    from termline.findings import documents
+    from termline.findings import documents, scope
     build(project, scan_corpus=True)
     with connect(project.store) as db:
-        paths = sorted(documents(project, db))
+        docs = documents(project, db)
     relative = os.path.relpath(root, open_folder)
     marker = open_folder / PLUGIN_SELECTION
     if root == open_folder:
@@ -90,19 +101,30 @@ def start(root):
     else:
         local_review_dir(open_folder)
         marker.write_text(relative, encoding="utf-8")
-    return {"project": relative, "markdown": paths}
+    return {"project": relative, "markdown": sorted(docs), "scope": scope(project, docs)}
+
+
+def ensure_line(path, line):
+    if path.is_symlink():
+        raise ValueError(f"Use a regular project file for {path.name}.")
+    original = path.read_bytes() if path.exists() else b""
+    if line.encode() not in original.splitlines():
+        with path.open("ab") as stream:
+            if original and not original.endswith(b"\n"):
+                stream.write(b"\n")
+            stream.write(line.encode() + b"\n")
 
 
 def plan_report(project, change):
-    plan = api.plan(project.store, change)
     corpora = project.config.get("corpus", [])
     root = project.root / corpora[0]["root"] if len(corpora) == 1 else project.root
     keeps, reviews = [], []
     with connect(project.store) as db:
-        reasons = {r["id"]: r["reason"] for r in db.execute("MATCH (r:Rule) RETURN r.id AS id, r.rationale AS reason")}
+        plan = api.plan(db, change)
+        add_plan_reasons(db, plan["mentions"])
     for m in plan["mentions"]:
         site = {"file": os.path.relpath(root / m["path"], project.root), "line": m["line"], "text": m["surface"],
-                "rule": m["rule"], "reason": reasons.get(m["rule"])}
+                "rule": m["rule"], "reason": m["reason"]}
         if m["action"] == "keep" and len(keeps) < 3:
             keeps.append(site)
         elif m["action"] == "review":

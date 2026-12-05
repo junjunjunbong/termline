@@ -11,12 +11,13 @@ import relate
 
 from termline import batch
 from termline.graph import writer
+from termline.mcp_server import live_endpoint
 from termline.project import Project, build_locked, plugin_project
+from termline.review import QUEUED_PROPOSALS
 
 
 def counts(project, db):
-    queued = db.execute("MATCH (p:Proposal) WHERE p.status='pending' OR "
-                        "(p.status='existing' AND p.proposed_by='termline:start') RETURN count(p) AS n").fetchone()["n"]
+    queued = db.execute(QUEUED_PROPOSALS + "RETURN count(p) AS n").fetchone()["n"]
     groups = sum(r["status"] == "pending" for r in project.read("findings"))
     work = sum(r["action"] in ("rename", "review") for r in batch.plan(project, db)["mentions"])
     return queued + groups, work
@@ -42,8 +43,13 @@ def current_counts(project):
 
 def notice(root):
     project = Project(plugin_project(root))
-    with writer(project.store, timeout=0):
-        proposals, work = current_counts(project)
+    try:
+        with writer(project.store, timeout=0):
+            proposals, work = current_counts(project)
+    except (relate.OperationalError, ValueError):
+        if live_endpoint(project.store):
+            return "A shared termline server is running; ask it for the glossary"
+        raise
     parts = []
     if proposals:
         parts.append(f"{proposals} glossary {'item waits' if proposals == 1 else 'items wait'} for /termline:review")

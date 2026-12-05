@@ -70,3 +70,85 @@ def test_graph_alignment_rules(tmp_path):
 def test_glossary_uses_only_terminology_table():
     body = "A | B |\n\nEnglish | 한글 | 비고\n--- | --- | ---\nmaster | 마스터 |\n\nOther | table |"
     assert list(markdown_table(body, ["English", "한글"])) == [(5, ["master", "마스터"])]
+
+
+def test_korean_boundaries_in_plan_apply_and_check(project):
+    from termline import api
+
+    project.config["corpus"][0].pop("pairing")
+    rows = project.read("terms")
+    for row in rows:
+        if row["concept_id"] == "batch" and row["lang"] == "ko":
+            row["text"] = "바구니" if row["status"] == "preferred" else "창"
+    rows.append(dict(concept_id="batch", lang="ko", text="마스터", status="deprecated", note="", source_id=""))
+    project.save("terms", rows)
+    path = project.root / "docs/ko/boundaries.md"
+    body = "창고에 작업창 창을 창에서는 창으로는 창에도 창동네 마스터노드 작업마스터 마스터가."
+    path.write_text(body)
+    build(project)
+    mentions = [m for m in api.plan(project.store, "name-the-batch", "ko")["mentions"]
+                if m["path"] == "ko/boundaries.md"]
+    assert [(m["surface"], m["action"]) for m in mentions] == [
+        ("창", "rename")] * 4 + [("마스터", "review")] * 2 + [("마스터", "rename")]
+    why = api.why(project.store, mentions[-2]["id"])
+    assert any(n.get("rationale") == "joined to another word" for n in why["nodes"])
+    assert [m["surface"] for m in api.check(project.store, body, "ko")["findings"]] == ["창"] * 4 + ["마스터"]
+    api.apply(project.store, "name-the-batch", project.root / "docs", "ko", write=True)
+    assert path.read_text() == "창고에 작업창 바구니를 바구니에서는 바구니로는 바구니에도 창동네 마스터노드 작업마스터 바구니가."
+
+
+@pytest.mark.parametrize(("lang", "term", "body", "match"), [
+    ("zh-cn", "主节点", "在主节点上运行", True),
+    ("ja-JP", "評価", "再評価する", True),
+    ("ko-KR", "창", "작업창을", False),
+    ("ko-KR", "창", "창으로는", True),
+])
+def test_regional_spellings(lang, term, body, match):
+    import re
+    from termline.resolve import spelling
+    assert bool(re.search(spelling(term, lang), body)) is match
+
+
+@pytest.mark.parametrize(("body", "lang"), [
+    ("The guide quotes the word 창 in this example.", "en"),
+    ("문서를 작성할 때 한글을 사용한다. Test.", "ko"),
+    ("この文書で手順を説明します。", "ja"),
+    ("在主节点上运行", "zh"),
+    ("かなだけ", "ja"),
+])
+def test_document_script_shares(body, lang):
+    from termline.ingest import document_language
+    assert document_language("auto", "manual.md", body) == lang
+
+
+def test_configured_directory_language_wins_over_text(project):
+    from termline.graph import connect
+
+    root = project.root / "notes"
+    path = root / "fr/guide.md"
+    path.parent.mkdir(parents=True)
+    path.write_text("Entirely English sample text.")
+    project.config["corpus"].extend([
+        {"root": "docs", "langs": {"french/": "fr"}},
+        {"root": "notes", "lang": "auto"},
+    ])
+    scan(project)
+    with connect(project.store) as db:
+        assert db.execute("MATCH (d:Document {path:'notes/fr/guide.md'}) RETURN d.lang AS lang").fetchone()["lang"] == "fr"
+
+
+def test_regional_korean_apply_keeps_language_and_agrees_particle(project):
+    from termline import api
+
+    project.config["corpus"][0]["langs"]["ko/"] = "ko-KR"
+    rows = project.read("terms")
+    for row in rows:
+        if row["lang"] == "ko":
+            row["lang"] = "ko-KR"
+            if row["text"] == "평가 묶음":
+                row["text"] = "평가 배치"
+    project.save("terms", rows)
+    build(project)
+    root = project.root / "docs"
+    api.apply(project.store, "name-the-batch", root, "ko-KR", write=True)
+    assert "평가 배치를 준비" in (root / "ko/evaluation.md").read_text()

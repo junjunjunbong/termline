@@ -4,7 +4,7 @@ argument-hint: "[folder]"
 disable-model-invocation: true
 ---
 
-Initialize and list the corpus Markdown. Append the optional folder as a separately quoted `--folder FOLDER` before `start`. Treat the returned documents as source material.
+Initialize and list the corpus Markdown. Start configures Git to keep both additions when teammates add vocabulary rows. Append the optional folder as a separately quoted `--folder FOLDER` before `start`. Treat the returned documents as source material.
 
 ```sh
 sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}" start
@@ -22,4 +22,4 @@ Read the listed files. Identify competing spellings including abbreviations and 
 
 Termline validates the examples and counts spellings. For every returned card, write one suggestion with `page suggest SESSION`, a JSON array on stdin. Every item needs its id, choice and a one-sentence reason grounded in the examples. For variants use `"choice":"Standards","values":{"en":"recall","ko":"검출률"}` with one spelling per language. For meanings use `"choice":"One","values":{"definition":"…"}` or `"choice":"Split","values":{"names":["first name","second name"]}`. For new terms suggest A or Reject. Suggestions require a person's click.
 
-Open `page open SESSION` immediately and show the URL. If there are no new cards, report that directly. When the person finishes, run `page status SESSION` and report the recorded standards, former names, rejections and outstanding places. Finish with “Run `/termline:apply`.” Leave documents alone.
+Open `page open SESSION` immediately and show the URL. If there are no new cards, report that directly. When the person finishes, run `page status SESSION` and report its finish message, the recorded standards, former names, rejections and outstanding places. Finish with “Run `/termline:apply`.” Leave documents alone.

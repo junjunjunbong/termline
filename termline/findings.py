@@ -1,12 +1,15 @@
 """File attested glossary findings and compile the person's decisions into vocabulary rows."""
 import json
+import os
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
+from bisect import bisect_right
 from datetime import date
 from pathlib import Path
 
 from .decisions import vocabulary_edit
 from .graph import connect, uid
+from .ingest import eligible
 from .markdown import blocks
 from .project import HEADERS, explicit_changes
 from .passages import Sentences
@@ -32,28 +35,82 @@ def form(value):
     return {"lang": word(value["lang"]).lower(), "text": word(value["text"])}
 
 
-def documents(project, db):
+def documents(project, db, *, existing_only=False):
     result = {}
-    for row in db.execute("MATCH (d:Document) RETURN d.project_path AS path, d.lang AS lang"):
+    for row in db.execute("MATCH (d:Document) RETURN d.project_path AS path, d.lang AS lang ORDER BY path"):
         path = row["path"]
         if path and Path(path).suffix.lower() in (".md", ".markdown"):
-            result[path] = (row["lang"], (project.root / path).read_bytes().decode())
+            try:
+                body = (project.root / path).read_bytes().decode()
+            except FileNotFoundError:
+                if existing_only:
+                    continue
+                raise
+            result[path] = (row["lang"], body)
     return result
+
+
+class SpellingExamples:
+    def __init__(self, docs):
+        self.passages = [(path, lang, block) for path, (lang, body) in docs.items()
+                         for block in blocks(path, body)]
+        self.sentences = {path: Sentences(body) for path, (_, body) in docs.items()}
+
+    def count(self, form):
+        matcher = re.compile(spelling(form["text"], form["lang"]), FLAGS)
+        counts, examples = Counter(), []
+        for path, lang, block in self.passages:
+            for hit in matcher.finditer(block.text):
+                counts[lang] += 1
+                if len(examples) < 3:
+                    sentences = self.sentences[path]
+                    offset = sentences.lines[block.line - 1] + hit.start()
+                    sentence = sentences.location(path, lang, offset, hit[0])["sentence"]
+                    example = dict(file=path, line=bisect_right(sentences.lines, offset), sentence=sentence)
+                    if example not in examples:
+                        examples.append(example)
+        return {**form, "count": sum(counts.values()), "counts": dict(counts), "examples": examples}
+
+
+def scope(project, docs):
+    languages = Counter(lang for lang, _ in docs.values())
+    skipped = Counter()
+    configs = [(project.root / c["root"], c) for c in project.config.get("corpus", [])]
+    # Inventory names only. Exclude project machinery and the same dependency/cache
+    # directories as the scanner. Never open a skipped file to classify it.
+    ignore = {".git", ".cache", ".hf", ".uv-cache", ".venv", "__pycache__", "node_modules"}
+    for base, dirs, names in os.walk(project.root):
+        base = Path(base)
+        dirs[:] = [d for d in dirs if d not in ignore and base/d != project.vocab and not (base/d).is_symlink()]
+        for name in names:
+            path = base / name
+            if (path.relative_to(project.root).as_posix() in docs or path == project.store or path.is_symlink()
+                    or name.startswith(".") or path == project.root / "termline.toml" or not path.is_file()):
+                continue
+            if path.suffix.lower() not in (".md", ".markdown"):
+                skipped["not Markdown"] += 1
+                continue
+            matched = False
+            for root, config in configs:
+                if not path.is_relative_to(root):
+                    continue
+                rel = path.relative_to(root).as_posix()
+                if config.get("langs") and not any(rel.startswith(p.rstrip("/")+"/") for p in config["langs"]):
+                    continue
+                reason = ("excluded by the file patterns" if not eligible(rel, config.get("include", ["**/*.md"]))
+                          else "absent from the scanned documents")
+                skipped[reason] += 1
+                matched = True
+                break
+            if not matched:
+                skipped["outside the configured folders"] += 1
+    return dict(documents=len(docs), languages=dict(sorted(languages.items())), skipped=dict(sorted(skipped.items())))
 
 
 def validated(entries, docs, filed, known):
     if not isinstance(entries, list):
         raise ValueError("Supply a JSON array of findings.")
-    passages = [(lang, b.text) for lang, text in docs.values() for b in blocks("draft.md", text)]
-    def counted(f):
-        matcher = re.compile(spelling(f["text"], f["lang"]), FLAGS)
-        by_language = defaultdict(int)
-        for lang, passage in passages:
-            by_language[lang] += sum(1 for _ in matcher.finditer(passage))
-        count = sum(by_language.values())
-        if not count:
-            raise ValueError("Spelling absent from the corpus: " + f["text"])
-        return {**f, "count": count, "counts": {k:v for k,v in by_language.items() if v}}
+    examples = SpellingExamples(docs)
     for entry in entries:
         if not isinstance(entry, dict):
             raise ValueError("Each finding must be an object.")
@@ -80,7 +137,10 @@ def validated(entries, docs, filed, known):
         first = forms[0]
         if group_id in filed or (kind == "new" and (first["lang"], normalize(first["text"])) in known):
             continue
-        forms = [counted(f) for f in forms]
+        forms = [examples.count(f) for f in forms]
+        for f in forms:
+            if not f["count"]:
+                raise ValueError("Spelling absent from the corpus: " + f["text"])
         if kind == "meanings":
             matcher = re.compile(spelling(first["text"], first["lang"]), FLAGS)
             if not isinstance(entry["meanings"], list) or len(entry["meanings"]) != 2:

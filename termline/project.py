@@ -13,6 +13,7 @@ try:
 except ImportError:  # Python 3.10
     from ._vendor import tomli as tomllib
 
+from .integrity import read_rows
 from .graph import Graph, connect, uid, writer
 from . import proposals
 from .atomic import atomic_open
@@ -25,7 +26,7 @@ HEADERS = {
     "sources": "id,url,rev,license",
     "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by",
     "findings": "id,kind,text,lang,definition,forms,meanings,status,decision,date,decided_by",
-    "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date",
+    "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date,decided_by",
     "changes": "id,from_concept,from_term,lang,to_term,decided_by,date,note",
 }
 
@@ -89,22 +90,7 @@ class Project:
     def read(self, name):
         if name in ("proposals", "passages", "findings") and not (self.vocab / f"{name}.csv").exists():
             return []
-        with (self.vocab / f"{name}.csv").open(encoding="utf-8-sig", newline="") as f:
-            reader = csv.DictReader(f)
-            required = set(HEADERS[name].split(","))
-            if name in ("proposals", "findings"):
-                required.discard("decided_by")
-            if name == "changes":
-                required -= {"from_term", "lang"}  # Compact legacy rows.
-            if not required <= set(reader.fieldnames or []):
-                raise ValueError(f"{name}.csv needs columns {HEADERS[name]}")
-            rows = list(reader)
-            if any(None in r or None in r.values() for r in rows):
-                raise ValueError(f"Malformed record in {name}.csv")
-            if name in ("proposals", "findings"):
-                for row in rows:
-                    row.setdefault("decided_by", "")
-            return rows
+        return read_rows(self.vocab / f"{name}.csv", name, HEADERS[name])
 
     def save(self, name, rows):
         path = self.vocab / f"{name}.csv"

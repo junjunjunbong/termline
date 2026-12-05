@@ -7,6 +7,8 @@ import re
 import subprocess
 from pathlib import Path
 from datetime import date
+from functools import lru_cache, partial
+from collections import defaultdict
 from .graph import uid
 from uuid import uuid4
 
@@ -17,7 +19,14 @@ from .korean import particle_forms
 from .passages import Sentences, save_choice
 from .project import REVIEW_DIR, apply_generation, local_review_dir
 from .query import Evidence
+from .similarity import normalize
 from .review_undo import Undo, dump, read
+
+
+QUEUED_PROPOSALS = (
+    "MATCH (p:Proposal) WHERE p.status='pending' OR "
+    f"(p.status='existing' AND '{findings.AUTHOR}' IN split(p.proposed_by, '; ')) "
+)
 
 
 def fingerprint(value):
@@ -26,7 +35,7 @@ def fingerprint(value):
 
 def pending(db):
     items = []
-    for row in db.execute("MATCH (p:Proposal) WHERE p.status='pending' OR (p.status='existing' AND p.proposed_by='termline:start') RETURN properties(p) AS p ORDER BY p.id").fetchall():
+    for row in db.execute(QUEUED_PROPOSALS + "RETURN properties(p) AS p ORDER BY p.id").fetchall():
         p = row["p"]
         similar = db.execute("MATCH (:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept) "
                              "RETURN c.id AS concept_id, c.name AS concept, s.score AS score "
@@ -70,7 +79,7 @@ def document_sentences(project, path, digest):
     return Sentences(raw.decode())
 
 
-def rename_card(project, db, mention, change, evidence):
+def rename_card(project, db, mention, change, evidence, load_document=None):
     nodes = {(n["label"], n["id"]): n for n in evidence["nodes"]}
     def target(source, relation):
         for edge in evidence["edges"]:
@@ -81,12 +90,16 @@ def rename_card(project, db, mention, change, evidence):
     passage = target(("Mention", m["id"]), "IN")
     doc = target(("Passage", passage["id"]), "IN")
     path = doc.get("project_path") or os.path.relpath(review_root(project) / doc["path"], project.root)
-    sentences = document_sentences(project, path, doc["digest"])
+    sentences = (load_document or partial(document_sentences, project))(path, doc["digest"])
     offset = sentences.lines[m["line"] - 1] + m["col"] - 1
     where = sentences.location(path, mention["lang"], offset, m["surface"])
     if m.get("scope") != where["scope"]:
         raise ValueError(f"Rescan the project before reviewing {path}.")
-    source = target(("Passage", passage["id"]), "TRANSLATION_OF")
+    decision = next(e for e in evidence["edges"] if e["from"] == ["Mention", m["id"]] and e["rel"] == "DECIDED_BY")
+    link = next((e for e in evidence["edges"] if e["from"] == ["Passage", passage["id"]]
+                 and e["rel"] == "TRANSLATION_OF" and
+                 (not decision.get("source_passage") or e["to"][1] == decision["source_passage"])), None)
+    source = nodes[tuple(link["to"])] if link else {}
     english = None
     english_passage = None
     if source.get("lang") == "en":
@@ -105,59 +118,127 @@ def rename_card(project, db, mention, change, evidence):
                 english = hits[0]
             else:
                 english_passage = source["text"]
-    replacements = db.execute(
-        "MATCH (:Change {id:$change})-[r:RETIRES]->(t:Term)<-[:HAS_FORM]-(:Mention {id:$mention}) "
-        "WHERE t.lang=$lang RETURN r.replacement AS replacement",
-        {"change": change, "mention": m["id"], "lang": mention["lang"]}).fetchone()
-    replacement = (replacements or {}).get("replacement")
-    if not replacement:
+    replacement = mention.get("replacement")
+    if not replacement and mention["action"] == "review":
+        replacements = db.execute(
+            "MATCH (:Change {id:$change})-[r:RETIRES]->(t:Term)<-[:HAS_FORM]-(:Mention {id:$mention}) "
+            "WHERE t.lang=$lang RETURN r.replacement AS replacement",
+            {"change": change, "mention": m["id"], "lang": mention["lang"]}).fetchone()
+        replacement = (replacements or {}).get("replacement")
+    if not replacement and mention["action"] == "review":
         replacement = db.execute("MATCH (:Mention {id:$id})-[:HAS_FORM]->(:Term)-[:NAMES]->(c:Concept) "
                                  "MATCH (t:Term {lang:$lang,status:'preferred'})-[:NAMES]->(c) "
                                  "RETURN t.text AS text", {"id": m["id"], "lang": mention["lang"]}).fetchone()
         replacement = replacement["text"] if replacement else None
     end = offset + len(m["surface"])
     particle = particle_forms(mention["lang"], sentences.text[end:end + 3])
+    rule = target(("Mention", m["id"]), "DECIDED_BY")
+    reason = rule["rationale"]
+    group = reason
+    steps = list(dict.fromkeys(r for r in (mention.get("reason"), m.get("reason"), decision.get("reason"))
+                               if r and r != reason))
+    if source:
+        source_doc = target(("Passage", source["id"]), "IN")
+        pairing = ": ".join(s for s in (link.get("method"), link.get("basis")) if s)
+        steps.append(f"Translation of {source_doc.get('project_path') or source_doc['path']}:{source['line']}"
+                     + (f" (paired by {pairing})." if pairing else "."))
+        if link.get("reason"):
+            steps.append(link["reason"])
+        if link.get("consistent") is False and link.get("check"):
+            steps.append(link["check"])
+        adopted = {tuple(e["to"]) for e in evidence["edges"] if e["from"] == ["Change", change] and e["rel"] == "ADOPTS"}
+        for e in evidence["edges"]:
+            if e["from"] == ["Passage", source["id"]] and e["rel"] == "USES" and tuple(e["to"]) in adopted:
+                steps.append(f'The source passage already uses “{nodes[tuple(e["to"])]["text"]}”.')
+    if mention["rule"].startswith("human/"):
+        steps.append(reason)
+        group = "Earlier passage decision"
+        reason = human_reason(mention["action"], mention.get("replacement"))
+    elif rule["kind"] == "translated":
+        group = "Translation of a source using the new name"
+    elif rule["kind"] in {"code", "flag", "git-ref", "identifier", "key", "literal", "lookup", "metadata", "url"}:
+        group = "Protected spelling"
     return {**where, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
             "english": english, "english_passage": english_passage,
-            "rule": mention["rule"], "reason": nodes["Rule", mention["rule"]]["rationale"], "why": evidence}
+            "action": mention["action"], "rule": mention["rule"], "reason": reason, "group": group,
+            "steps": steps, "why": evidence}
+
+
+def human_reason(action, replacement):
+    return ("A reviewer chose to keep this passage unchanged." if action == "keep" else
+            f"A reviewer chose the wording “{replacement}” for this passage.")
 
 
 def prepare(project, change=None, *, limit=None, submitted=None):
+    automatic_rows = []
+    scope = None
     with connect(project.store) as db:
         generation = apply_generation(project.root, change)
         if change:
-            plan = batch.plan(project, db, limit) if change == batch.ALL else api.plan(db, change)
+            plan = batch.review_plan(project, db, change, limit)
             evidence = Evidence(db)
+            load_document = lru_cache(maxsize=8)(partial(document_sentences, project))
             items = []
             automatic = dict.fromkeys(("rename", "keep", "unrelated"), 0)
             for m in plan["mentions"]:
+                item = (batch.card(project, db, m, evidence, load_document) if change == batch.ALL else
+                        rename_card(project, db, m, change, evidence.why(m["id"]), load_document))
                 if m["action"] == "review":
-                    item = (batch.card(project, db, m, evidence) if change == batch.ALL else
-                            rename_card(project, db, m, change, evidence.why(m["id"])))
+                    if m.get("deferred"):
+                        item["reason"] = "This passage was left for a reviewer. " + item["reason"]
                     items.append(item)
-                elif not m["rule"].startswith("human/"):
-                    automatic[m["action"]] += 1
+                else:
+                    automatic_rows.append(item)
+                    if not m["rule"].startswith("human/"):
+                        automatic[m["action"]] += 1
             concepts = []
         else:
             automatic = {}
             by_id = review_concepts(db)
             concepts = list(by_id.values())
             items = pending(db)
+            shared_names = defaultdict(list)
             for item in items:
+                shared_names[item["lang"], normalize(item["text"])].append(item)
+            for item in items:
+                item["other_definitions"] = [p["definition"] for p in shared_names[item["lang"], normalize(item["text"])]
+                                             if p["id"] != item["id"]]
                 near = next((s for s in item["similar"] if s["concept_id"] in by_id), None)
                 item["nearest"] = {**by_id[near["concept_id"]], "score": near["score"]} if near else None
-                if item["proposed_by"] == findings.AUTHOR:
+                if findings.AUTHOR in (item["proposed_by"] or "").split("; "):
                     item["kind"] = "new"
             items = findings.cards(project) + sorted(items, key=lambda i: i.get("kind") == "new")
             if submitted is not None:
                 items = [item for item in items if item["id"] in submitted]
+            if items or submitted is not None:
+                docs = findings.documents(project, db, existing_only=submitted is None)
+                if submitted is not None:
+                    scope = findings.scope(project, docs)
+                examples = findings.SpellingExamples(docs)
+                for item in items:
+                    if item.get("forms"):
+                        item["forms"] = [examples.count({"text": f["text"], "lang": f["lang"]}) for f in item["forms"]]
+                        item["places"] = sum(f["count"] for f in item["forms"])
+                    else:
+                        item["places"] = examples.count({"text": item["text"], "lang": item["lang"]})["count"]
+                items.sort(key=lambda i: -i["places"])
+                for number, item in enumerate(items, start=1):
+                    item["number"] = number
+            evidence = Evidence(db)
+            for item in items:
+                label = "Finding" if item.get("kind") in ("variants", "meanings") else "Proposal"
+                node, links = evidence.fetch(label, item["id"])
+                item["why"] = {"nodes": [node, *(evidence.fetch(e["label"], e["id"])[0] for e in links)],
+                               "edges": [{"from": [label, item["id"]], "rel": e["rel"], "to": [e["label"], e["id"]],
+                                          **e["props"]} for e in links]}
     directory = local_review_dir(project.root) / uuid4().hex
     directory.mkdir(mode=0o700)
     session = directory.relative_to(project.root).as_posix()
     snapshot = {"session": session, "change": change, "generation": generation,
-                "automatic": automatic, "concepts": concepts, "items": items, "limit": limit,
+                "automatic": automatic, "automatic_rows": automatic_rows, "concepts": concepts,
+                "scope": scope, "items": items, "limit": limit,
                 "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review",
-                "reviewer": "" if change else configured_reviewer(project)}
+                "reviewer": configured_reviewer(project)}
     dump(directory / "items.json", snapshot)
     return snapshot
 
@@ -178,10 +259,11 @@ class Review:
             raise ValueError("Unknown review session.")
         self.snapshot = read(self.directory / "items.json")
         self.items = {i["id"]: i for i in self.snapshot["items"]}
+        self.rows = {i["id"]: i for i in self.snapshot.get("automatic_rows", [])}
         self.change = self.snapshot["change"]
         self.configured_name = self.snapshot.get("reviewer")
         if self.configured_name is None:
-            self.configured_name = "" if self.change else configured_reviewer(project)
+            self.configured_name = configured_reviewer(project)
 
     def reviewer(self):
         path = self.directory / "reviewer.json"
@@ -238,7 +320,7 @@ class Review:
         elif self.change:
             decisions = {(r["change_id"], r["scope"]): r for r in self.project.read("passages")}
             saved = {}
-            for key, i in self.items.items():
+            for key, i in (self.items | self.rows).items():
                 row = decisions.get((i.get("change_id", self.change), i["scope"]))
                 if row:
                     saved[key] = row
@@ -247,31 +329,54 @@ class Review:
                      and r["status"] in ("approved", "rejected")}
             saved.update({r["id"]: r for r in self.project.read("findings") if r["id"] in self.items
                           and r["status"] == "approved"})
-        # Detailed graph evidence is in items.json for the agent. The browser needs only the card fields.
-        items = [{k: v for k, v in item.items() if k != "why"} for item in self.items.values()]
+        # Load the CLI transcript on disclosure. The first paint needs only the readable path.
+        def browser_fields(rows):
+            return [{k: v for k, v in item.items() if k not in ("why", "location")} for item in rows.values()]
         sealed = self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change)
-        editable = [] if sealed else [key for key in saved if Undo(self.directory, self.change, key).path.is_file()]
-        return {**self.snapshot, "items": items, "suggestions": suggestions, "saved": saved, "editable": editable,
+        editable = [] if sealed else [key for key in saved if not self.rows.get(key, {}).get("rule", "").startswith("human/")
+                                      and Undo(self.directory, self.change, key).path.is_file()]
+        return {**self.snapshot, "items": browser_fields(self.items), "automatic_rows": browser_fields(self.rows),
+                "suggestions": suggestions, "saved": saved, "editable": editable,
                 "concepts": concepts, "reviewer": self.reviewer()}
 
+    def evidence_text(self, item_id):
+        from .cli import evidence_text
+        item = self.items.get(item_id) or self.rows.get(item_id)
+        if not item:
+            raise ValueError("This item is no longer in the review.")
+        raw = item.get("why") or item
+        mention = raw.get("nodes", [{}])[0]
+        if mention.get("label") == "Mention":
+            # A Keep saved on this page adds a REVIEWED_BY edge after preparation.
+            if not self.receipt.exists():
+                with connect(self.project.store) as db:
+                    same = db.execute("MATCH (m:Mention {id:$id}) RETURN m.scope AS scope",
+                                      {"id": mention["id"]}).fetchone()
+                    if same and same["scope"] == item["scope"]:
+                        raw = Evidence(db).why(mention["id"])
+            return evidence_text(raw)
+        return json.dumps(raw, ensure_ascii=False, indent=2)
+
     def decide(self, item_id, choice, *, text=None, definition=None, concept=None, values=None):
-        if item_id not in self.items:
+        item = self.items.get(item_id) or self.rows.get(item_id)
+        if not item:
             raise ValueError("Unknown item id.")
+        if item_id in self.rows and (item["action"] != "rename" or item["rule"].startswith("human/") or choice != "A"):
+            raise ValueError("Only an automatic rename can be changed to Keep.")
         undo = Undo(self.directory, self.change, item_id)
         with writer(self.directory / "items.json", timeout=1), undo.capturing(
             self.project, self.change, self.snapshot.get("generation")
         ):
             if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
                 raise ValueError("This review has already been applied.")
-            item = self.items[item_id]
             person = self.reviewer()
-            if not self.change and not person:
+            if not person:
                 raise ValueError("Enter your name to record this decision.")
             if item.get("kind") in ("variants", "meanings"):
                 return findings.decide(self.project, item, choice, values, person)
             if self.change == batch.ALL:
                 return self.batch_choice(item, choice, text)
-            return self._decide(item_id, choice, text=text, definition=definition, concept=concept, person=person)
+            return self._decide(item, choice, text=text, definition=definition, concept=concept, person=person)
 
     def batch_choice(self, item, choice, text):
         if item.get("names"):
@@ -289,26 +394,27 @@ class Review:
         with vocabulary_edit(self.project) as save:
             with connect(self.project.store) as db:
                 current = batch.plan(self.project, db, self.snapshot["limit"])
-            if not any(r["id"] == item["id"] and r["action"] == "review" and
+            if not any(r["id"] == item["id"] and r["action"] == item.get("action", "review")
+                       and not r["rule"].startswith("human/") and
                        (r.get("names") or r["replacement"]) == (item.get("names") or item["replacement"])
                        for r in current["mentions"]):
                 raise ValueError("The passage changed or was already decided. Prepare a new review.")
             location = item["location"]
             decision = dict(location, id=uid("review", item["change_id"], item["scope"]), change_id=item["change_id"],
                             action="keep" if keep else "rename", replacement="" if keep else replacement,
-                            date=date.today().isoformat())
+                            date=date.today().isoformat(), decided_by=self.reviewer())
             save("passages", [*self.project.read("passages"), decision])
         return decision
 
-    def approve_new(self):
+    def approve_new(self, later=()):
         state = self.state()
         for item in self.items.values():
-            if item.get("kind") == "new" and item["id"] not in state["saved"]:
+            if item.get("kind") == "new" and item["id"] not in state["saved"] and item["id"] not in later:
                 self.decide(item["id"], "A")
         return self.state()
 
     def undo(self, item_id):
-        if item_id not in self.items:
+        if item_id not in self.items and item_id not in self.rows:
             raise ValueError("Unknown item id.")
         with writer(self.directory / "items.json", timeout=1):
             if self.receipt.exists():
@@ -316,8 +422,8 @@ class Review:
             Undo(self.directory, self.change, item_id).restore(self.project, self.change, self.snapshot.get("generation"))
         return self.state()
 
-    def _decide(self, item_id, choice, *, text, definition, concept, person):
-        item = self.items[item_id]
+    def _decide(self, item, choice, *, text, definition, concept, person):
+        item_id = item["id"]
         if self.change:
             if choice not in ("A", "B", "Edit"):
                 raise ValueError("Unknown passage decision.")
@@ -328,7 +434,8 @@ class Review:
                 return save_choice(self.project, self.change, item_id,
                                    {k: item[k] for k in ("scope","path","lang","sentence","occurrence",
                                                          "occurrences","start","surface")},
-                                   "keep" if choice == "A" else "rename", replacement or "")
+                                   "keep" if choice == "A" else "rename", replacement or "",
+                                   expected=item.get("action", "review"), decided_by=person)
         if item.get("kind") == "new" and (choice not in ("A", "Reject", "Edit") or concept):
             raise ValueError("Approve, reject or edit this new term.")
         with using_project(self.project):
@@ -349,10 +456,10 @@ class Review:
             return proposals.approve(self.project.store, item_id, concept, text=text, definition=definition,
                                      force_new=concept is None, pending_only=True, decided_by=person)
 
-    def accept_all(self):
+    def accept_all(self, later=()):
         state = self.state()
         for key, suggestion in state["suggestions"].items():
-            if key not in state["saved"]:
+            if key not in state["saved"] and key not in later:
                 self.decide(key, suggestion["choice"], values=suggestion.get("values"))
         return self.state()
 
@@ -427,16 +534,22 @@ class Review:
     def _summary(self, apply_token):
         state = self.state()
         remaining = [k for k in self.items if k not in state["saved"]]
-        result = {"decided": len(state["saved"]), "total": len(self.items), "remaining": remaining, "saved": state["saved"]}
+        overrides = sum(key in state["saved"] and not row["rule"].startswith("human/") for key, row in self.rows.items())
+        total = len(self.items) + overrides
+        decided = total - len(remaining)
+        documents = ("Documents change only when you confirm the preview in chat." if self.change else
+                     "Nothing in the documents changed.")
+        resume = "/termline:apply" if self.change else "/termline:review"
+        message = f"{decided} decided, {len(remaining)} left for later. {documents}"
+        if remaining:
+            message += f" Run {resume} to see the rest."
+        result = {"decided": decided, "total": total, "left_for_later": len(remaining), "message": message,
+                  "resume": resume, "remaining": remaining, "saved": state["saved"]}
         if self.change:
-            planner = None
-            if self.change == batch.ALL:
-                def planner(db):
-                    return batch.plan(self.project, db, self.snapshot["limit"])
-                with connect(self.project.store) as db:
-                    plan = planner(db)
-            else:
-                plan = api.plan(self.project.store, self.change)
+            def planner(db):
+                return batch.review_plan(self.project, db, self.change, self.snapshot["limit"])
+            with connect(self.project.store) as db:
+                plan = planner(db)
             root = review_root(self.project)
             with connect(self.project.store) as db:
                 documents = {r["path"]: r for r in db.execute(
@@ -460,10 +573,13 @@ class Review:
             result.update(counts=plan["counts"], changes=[r for r in rows if r["action"] == "rename"],
                           kept=[r for r in rows if r["action"] == "keep"], token=fingerprint(plan))
             if apply_token is not None:
-                if remaining or any(r["action"] == "review" for r in rows) or result["token"] != apply_token:
-                    raise ValueError("Finish the current review and confirm its latest preview.")
+                if result["token"] != apply_token:
+                    raise ValueError("Confirm the latest preview before applying it.")
+                deferred = [{k: self.items[key][k] for k in ("scope", "path", "lang", "surface")} |
+                            {"change_id": self.items[key].get("change_id", self.change)} for key in remaining]
                 with using_project(self.project):
-                    patches = api.apply(self.project.store, self.change, root, write=True, expected_plan=plan, planner=planner)["patches"]
+                    patches = api.apply(self.project.store, self.change, root, write=True, expected_plan=plan,
+                                        planner=planner, deferred=deferred)["patches"]
                 result["diff_summary"] = []
                 for patch in patches:
                     lines = patch["diff"].splitlines()[2:]

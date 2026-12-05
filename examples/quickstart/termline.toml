@@ -15,6 +15,7 @@ include = ["**/*.md"]
 
 [corpus.langs]
 "en/" = "en"
+"ja/" = "ja"
 "ko/" = "ko"
 
 [corpus.pairing]

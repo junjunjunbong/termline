@@ -24,7 +24,7 @@ def read(path):
 
 
 def compatible_row(table, row):
-    if row is not None and table in ("proposals", "findings"):
+    if row is not None and table in ("proposals", "findings", "passages"):
         row.setdefault("decided_by", "")
     return row
 
@@ -102,7 +102,7 @@ class Undo:
                         compatible_row(table, after)
                         k = key(table, after or before)
                         if current.get(k) != after:
-                            raise ValueError("This vocabulary row has a later decision. Change that decision first.")
+                            raise ValueError("A later decision affects this entry. Use Edit decision on that card first.")
                         if before is None:
                             del current[k]
                         else:

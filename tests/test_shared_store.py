@@ -12,13 +12,17 @@ from termline import api
 from termline.graph import connect
 
 
-def test_two_clients_share_http_writer(project, tmp_path):
+@pytest.mark.parametrize("same_definition", [True, False], ids=["same-meaning", "different-meanings"])
+def test_two_clients_share_http_writer(project, tmp_path, same_definition):
     pytest.importorskip("mcp")
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client
 
     with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
+        try:
+            sock.bind(("127.0.0.1", 0))
+        except PermissionError:
+            pytest.skip("Loopback bind unavailable for the live shared MCP writer.")
         port = sock.getsockname()[1]
     address = f"127.0.0.1:{port}"
     url = f"http://{address}/mcp"
@@ -27,7 +31,7 @@ def test_two_clients_share_http_writer(project, tmp_path):
         ready = asyncio.Event()
         clients = 0
 
-        async def agent(text, author):
+        async def agent(text, author, definition):
             nonlocal clients
             async with streamable_http_client(url) as (reader, writer, _):
                 async with ClientSession(reader, writer) as session:
@@ -37,15 +41,34 @@ def test_two_clients_share_http_writer(project, tmp_path):
                         ready.set()
                     await ready.wait()
                     reply = await session.call_tool("termline_propose", dict(
-                        text=text, definition=f"Submitted by {author}", lang="EN", proposed_by=author
+                        text=text, definition=definition, lang="EN", proposed_by=author
                     ))
                     assert not reply.isError, reply.content
                     return reply.structuredContent
 
-        a, b = await asyncio.gather(agent("Pause  interval", "alice"), agent("ＰＡＵＳＥ interval", "bob"))
-        assert a == b and a["status"] == "pending"
-        return a["proposal_id"]
+        first = "Time between review sessions."
+        second = first if same_definition else "A scheduled break during recording."
+        a, b = await asyncio.gather(agent("Pause  interval", "alice", first),
+                                    agent("ＰＡＵＳＥ interval", "bob", second))
+        assert a["status"] == b["status"] == "pending"
+        if same_definition:
+            assert a == b
+        else:
+            assert a["proposal_id"] != b["proposal_id"]
+        return {a["proposal_id"]: first, b["proposal_id"]: second}
 
+    import json
+    import os
+    from termline.mcp_server import live_endpoint, announcement_file
+
+    target = project.root / "docs/en/evaluation.md"
+    event = dict(hook_event_name="PostToolUse", tool_name="Edit", tool_input=dict(file_path=str(target)))
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project.root))
+    def hook():
+        return subprocess.run([sys.executable, "-EsB", "plugin/post_edit.py"], input=json.dumps(event), env=env,
+                              text=True, capture_output=True, timeout=2, check=True).stdout
+    local = hook()
+    assert "Use evaluation batch" in local
     log = tmp_path / "http.log"
     with ExitStack() as cleanup:
         output = cleanup.enter_context(log.open("w"))
@@ -63,11 +86,18 @@ def test_two_clients_share_http_writer(project, tmp_path):
                 time.sleep(0.05)
         with pytest.raises(relate.OperationalError, match="locked"):
             relate.connect(str(project.store), read_only=True)
-        pid = asyncio.run(asyncio.wait_for(exercise(), timeout=20))
+        assert live_endpoint(project.store) == url
+        assert hook() == local
+        notice = subprocess.run([sys.executable, "-EsB", "plugin/notice.py"], env=env, text=True,
+                                capture_output=True, timeout=2, check=True)
+        assert json.loads(notice.stdout)["systemMessage"] == "A shared termline server is running; ask it for the glossary"
+        submitted = asyncio.run(asyncio.wait_for(exercise(), timeout=20))
         with pytest.raises(ValueError, match="Store is busy.*HTTP"):
             api.lookup(project.store, "batch")
+    assert not announcement_file(project.store).exists()
     with connect(project.store) as db:
-        assert list(db.execute("MATCH (p:Proposal) RETURN p.id AS id")) == [{"id": pid}]
+        rows = db.execute("MATCH (p:Proposal) RETURN p.id AS id, p.definition AS definition")
+        assert sorted((r["id"], r["definition"]) for r in rows) == sorted(submitted.items())
 
 
 def test_stdio_retries_a_busy_store_and_releases_between_calls(project):
@@ -94,3 +124,49 @@ def test_stdio_retries_a_busy_store_and_releases_between_calls(project):
                 assert db.execute("MATCH (c:Concept) RETURN count(c) AS n").fetchone()["n"] == 4
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=20))
+
+
+def test_writer_announcement_lifetime_and_stale_record(project, monkeypatch):
+    from termline import mcp_server
+
+    def refused(*args):
+        raise ConnectionRefusedError()
+
+    monkeypatch.setattr(mcp_server.HTTPConnection, "connect", refused)
+    marker = mcp_server.announcement_file(project.store)
+    with mcp_server.announce(project.store, "http://127.0.0.1:1/mcp", "this-run"):
+        assert marker.is_file()
+        assert mcp_server.live_endpoint(project.store) is None
+    assert not marker.exists()
+
+
+def test_busy_hook_uses_mcp_check_and_shared_notice(project, monkeypatch, capsys):
+    import io
+    import json
+    from pathlib import Path
+
+    monkeypatch.syspath_prepend(str(Path("plugin").resolve()))
+    import post_edit
+    import notice
+    import workflows
+
+    path = project.root / "docs/en/evaluation.md"
+    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project.root))
+    event = {"hook_event_name":"PostToolUse", "tool_name":"Edit", "tool_input":{"file_path":str(path)}}
+    def edit():
+        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
+        post_edit.main()
+        return capsys.readouterr().out
+    local_result = edit()
+    calls = []
+    def call(project, url, name, *, local_endpoint, **args):
+        calls.append((url, name, local_endpoint, args))
+        return api.check(writer_db, **args)
+    monkeypatch.setattr(post_edit, "live_endpoint", lambda _: "http://127.0.0.1:1234/mcp")
+    monkeypatch.setattr(notice, "live_endpoint", post_edit.live_endpoint)
+    monkeypatch.setattr(workflows, "tool", call)
+    with connect(project.store, False) as writer_db:
+        assert edit() == local_result and "Use evaluation batch" in local_result
+        assert calls == [("http://127.0.0.1:1234/mcp", "check", True,
+                          {"text": path.read_text(), "lang":"en", "path":"docs/en/evaluation.md"})]
+        assert notice.notice(project.root) == "A shared termline server is running; ask it for the glossary"

@@ -218,7 +218,7 @@ def test_workflow_start_lookup_review(installed, dependencies, project, tmp_path
     assert "docs/ko/evaluation.md" in run("start")["markdown"]
     lookup = run("lookup", "test batch", "--lang", "en")["matches"][0]
     assert lookup["definition"] == "A set of examples scored together in one evaluation run."
-    assert lookup["use"] == {"en": "evaluation batch", "ko": "평가 묶음"}
+    assert lookup["use"] == {"en": "evaluation batch", "ja": "評価バッチ", "ko": "평가 묶음"}
     assert {"lang": "en", "text": "eval batch", "status": "allowed"} in lookup["forms"]
     assert {"lang": "en", "text": "test batch", "status": "deprecated"} in lookup["forms"]
     assert "test batch archive" in lookup["keep_forms"]
@@ -385,7 +385,7 @@ def test_startup_notice(installed, dependencies, project, tmp_path):
         return proc.stdout
     api.propose(project.store, "ink pulse", "A cycle marker.", "en", "writer")
     message = json.loads(invoke(project.root))
-    assert message == {"systemMessage":"1 glossary item waits for /termline:review · 4 places need /termline:apply"}
+    assert message == {"systemMessage":"1 glossary item waits for /termline:review · 5 places need /termline:apply"}
     with connect(project.store, False):
         assert invoke(project.root) == ""
     project.store.unlink()
@@ -409,3 +409,42 @@ def test_start_auto_language_keeps_hook_and_translation_links(installed, depende
     target.write_text("XYZ 결과를 확인한다.")
     payload = json.loads(edit(installed, dependencies, root, target))
     assert "termline check (ko)" in payload["hookSpecificOutput"]["additionalContext"]
+
+
+@pytest.mark.parametrize("language_config", ['lang = "auto"', '[corpus.langs]\n"drafts/" = "auto"'])
+def test_auto_hook_uses_scanned_language(installed, dependencies, project, language_config):
+    from termline.ingest import scan
+    from termline.project import Project
+
+    root = project.root
+    target = root / "notes/drafts/fr/guide.md"
+    target.parent.mkdir(parents=True)
+    target.write_text("Explain XYZ before publication.")
+    (root / "glossary").mkdir()
+    with (root / "termline.toml").open("a") as config:
+        config.write(f'\n[[corpus]]\nroot = "notes"\n{language_config}\n'
+                     '\n[[corpus]]\nroot = "glossary"\nlang = "fr"\n')
+    scan(Project(root))
+    with connect(project.store) as db:
+        document = db.execute("MATCH (d:Document {project_path:$path}) RETURN d.lang AS lang",
+                              {"path": target.relative_to(root).as_posix()}).fetchone()
+    assert document["lang"] == "fr"
+    context = json.loads(edit(installed, dependencies, root, target))["hookSpecificOutput"]["additionalContext"]
+    assert f"termline check ({document['lang']})" in context and "Define XYZ" in context
+
+
+def test_start_adds_git_settings_once(installed, dependencies, tmp_path):
+    root = tmp_path / "working"
+    root.mkdir()
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    attributes = root / ".gitattributes"
+    attributes.write_text("*.txt text")
+    ignore = root / ".gitignore"
+    ignore.write_text("scratch/")
+    for _ in range(2):
+        flow(installed, dependencies, root, "start")
+    assert attributes.read_text() == "*.txt text\nvocab/*.csv merge=union\n"
+    assert ignore.read_text() == "scratch/\n*.termline-server.json\n"
+    match = subprocess.check_output(["git", "check-attr", "merge", "--", "vocab/terms.csv"], cwd=root, text=True)
+    assert match.strip().endswith("merge: union")
+    subprocess.run(["git", "check-ignore", "termline.rl.termline-server.json"], cwd=root, check=True)

@@ -3,7 +3,10 @@ import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
 from dataclasses import dataclass
+from itertools import groupby
+from math import log
 from pathlib import PurePosixPath
+from statistics import median
 
 FENCE = re.compile(r"^\s*(`{3,}|\x7e{3,})")
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+")
@@ -161,3 +164,50 @@ def align(translation, source):
             result.append((k, e, "shared anchor", basis))
         prev_k, prev_e = k, e
     return result
+
+
+def checked_alignment(translation, source, concepts):
+    """Keep positional edges, with the result of comparing all partners in each gap."""
+    def features(block):
+        text = block.text
+        return (concepts(text), set(re.findall(r"\d+(?:\.\d+)*", text)),
+                {m[2] for m in re.finditer(r"(`+)(?!`)(.+?)\1", text)},
+                set(re.findall(r"""(?:\]\(<?|^\s*\[[^\]]+\]:\s*<?|href=["'])([^\s)>"']+)""", text, re.M)))
+
+    for method, links in groupby(align(translation, source), key=lambda link: link[2]):
+        gap = list(links)
+        if method == "shared anchor" or len(gap) == 1:
+            check = "Shared anchor." if method == "shared anchor" else "Only one possible partner in the gap."
+            for link in gap:
+                yield (*link, True, check)
+            continue
+        sources = [features(source[j]) for _, j, _, _ in gap]
+        translations = [features(translation[i]) for i, _, _, _ in gap]
+        common = [set.intersection(*group) for group in zip(*translations)]
+        ratios = []
+        for i, j, _, _ in gap:
+            left, right = translation[i].text, source[j].text
+            ratios.append(log(len(left) / len(right)) if left.strip() and right.strip() else None)
+        measured = [r for r in ratios if r is not None]
+        typical = median(measured) if measured else None
+        for n, link in enumerate(gap):
+            local = [group - shared for group, shared in zip(translations[n], common)]
+            matches = [tuple(len(a & b) for a, b in zip(local, candidate)) for candidate in sources]
+            scores = [sum(counts) for counts in matches]
+            best = max(scores)
+            comparison_ratio = ratios[1 - n] if len(gap) == 2 else typical
+            if best > scores[n]:
+                alternate = scores.index(best)
+                partner = source[gap[alternate][1]]
+                features_matched = ", ".join(label for label, a, b in zip(
+                    ("concepts", "numbers", "inline code", "link targets"), matches[alternate], matches[n]
+                ) if a > b)
+                yield (*link, False, f"More matches for {features_matched} in the source block at line {partner.line}.")
+            elif ratios[n] is None:
+                yield (*link, False, "An empty block prevents a length comparison.")
+            elif len(measured) == 1:
+                yield (*link, True, "No other pair in the gap has two nonempty blocks to compare.")
+            elif abs(ratios[n] - comparison_ratio) > log(4):
+                yield (*link, False, "The relative lengths are unusual for this gap.")
+            else:
+                yield (*link, True, "Content and relative length are consistent with block order.")

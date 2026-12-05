@@ -5,13 +5,15 @@ import hashlib
 import os
 import re
 import subprocess
+import unicodedata
 from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
+from .korean import base_language, joined_to_word
 from .passages import Sentences
-from .markdown import align, blocks, occurrences
+from .markdown import blocks, checked_alignment, occurrences
 from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
 
 MEDIA = set(
@@ -105,17 +107,44 @@ def files_at(root, config):
     return rev, {p: objects[o] for p, o in blobs.items() if objects[o] is not None}
 
 
-def document_language(language, path, body):
+def configured_languages(configs):
+    return {lang for cfg in configs for lang in (
+        cfg.get("lang"), cfg.get("pairing", {}).get("source_lang"), *cfg.get("langs", {}).values()
+    ) if lang}
+
+
+def document_language(language, path, body, languages=()):
     if language != "auto":
         return language
-    prefix = next((part for part in Path(path).parts[:-1] if part in ("ko", "en")), None)
-    return prefix or ("ko" if re.search("[가-힣]", body) else "en")
+    codes = {code.lower(): code for code in ("en", "ko", "ja", "zh", *languages) if code != "auto"}
+    for part in Path(path).parts[:-1]:
+        if part.lower() in codes:
+            return codes[part.lower()]
+    latin = kana = hangul = han = 0
+    for c in body:
+        if not c.isalpha():
+            continue
+        name = unicodedata.name(c, "")
+        if name.startswith("LATIN"):
+            latin += 1
+        elif "KATAKANA" in name or "HIRAGANA" in name:
+            kana += 1
+        elif "HANGUL" in name:
+            hangul += 1
+        elif name.startswith("CJK"):
+            han += 1
+    if latin >= hangul + kana + han:
+        return "en"
+    if kana and kana + han > hangul:
+        return "ja"
+    return "ko" if hangul >= han else "zh"
 
 
 class Scanner:
-    def __init__(self, graph, config):
+    def __init__(self, graph, config, languages=()):
         self.graph = graph
         self.config = config
+        self.languages = languages
         self.changes = defaultdict(list)
         self.retirements = defaultdict(list)
         for (change, tid), props in graph.edges["Change", "RETIRES", "Term"].items():
@@ -133,7 +162,7 @@ class Scanner:
             if term["status"] == "preferred":
                 self.preferred[cid, lang] = term
             pattern = spelling(
-                term["text"], lang, plural=config.get("english_plurals", False) and lang == "en"
+                term["text"], lang, plural=config.get("english_plurals", False) and base_language(lang) == "en"
             )
             self.patterns[term["id"]] = pattern
         self.policies = {cid: Policy(graph.nodes["Rule"].values(), cid) for cid in self.terms}
@@ -154,14 +183,32 @@ class Scanner:
             former = combined(graph.nodes["Term"][t] for t in sorted(retired[change]))
             self.adopted.append((term, re.compile(self.patterns[tid], FLAGS), former))
         flat = [t for ts in self.terms.values() for t in ts]
-        self.selection = combined(flat)
+        scan_patterns = {t["id"]: spelling(t["text"], "ko", compounds=True)
+                         if base_language(t["lang"]) == "ko" else self.patterns[t["id"]] for t in flat}
+        self.selection = re.compile("|".join(sorted(set(scan_patterns.values()))) or "(?!)", FLAGS)
         self.forms = defaultdict(list)
         for t in flat:
             if config.get("mentions") != "changes" or t["status"] == "deprecated":
-                self.forms[self.patterns[t["id"]]].append(t)
-        patterns = sorted(self.forms, key=lambda s: (-len(s), s))
+                self.forms[scan_patterns[t["id"]]].append(t)
+        patterns = sorted(self.forms, key=lambda s: (-max(len(t["text"]) for t in self.forms[s]), s))
         self.match = re.compile("|".join(f"(?P<f{i}>{p})" for i, p in enumerate(patterns)) or "(?!)", FLAGS)
         self.by_group = {f"f{i}": self.forms[p] for i, p in enumerate(patterns)}
+
+        # Alignment also uses vocabulary outside the change being scanned.
+        concept_forms = defaultdict(set)
+        for term in graph.nodes["Term"].values():
+            pattern = spelling(term["text"], term["lang"])
+            # A literal word must be present even if the spaces were reflowed.
+            # Leave Unicode case folding to the regex for Unicode word patterns.
+            literal = "" if pattern.startswith("(?u:") else max(term["text"].split(), key=len).lower()
+            concept_forms[literal, pattern].add(term["concept_id"])
+        self.concept_patterns = [(literal, re.compile(pattern, FLAGS), ids)
+                                 for (literal, pattern), ids in concept_forms.items()]
+
+    def concepts_in(self, text):
+        lower = text.lower()
+        return {cid for literal, pattern, ids in self.concept_patterns
+                if literal in lower and pattern.search(text) for cid in ids}
 
     def source_facts(self, passage, block):
         """Record what the source says, independently of any translated text."""
@@ -197,6 +244,8 @@ class Scanner:
                 used.add(cid)
                 policy = self.policies[cid]
                 rule = policy.decide(path, block, line, span, i)
+                if base_language(t["lang"]) == "ko" and joined_to_word(block.text, match.start(), match.end()):
+                    rule = g.nodes["Rule"]["builtin/joined"]
                 target = self.preferred.get((cid, lang))
                 ambiguous = not target or len({f["concept_id"] for f in candidates}) > 1
                 link_rules = {}
@@ -259,7 +308,7 @@ class Scanner:
                     lang, suffix = mapped, path[len(prefix.rstrip("/")) + 1 :]
                     break
             if lang == "auto":
-                lang = document_language(lang, path, files[path])
+                lang = document_language(lang, path, files[path], self.languages)
                 parts = Path(path).parts
                 if primary and lang in parts[:-1]:
                     i = parts.index(lang)
@@ -277,7 +326,7 @@ class Scanner:
                 continue
             docs = {lang: blocks(p, files[p]) for lang, p in paths.items()}
             pairs = {
-                lang: align(seq, docs[primary])
+                lang: list(checked_alignment(seq, docs[primary], self.concepts_in))
                 for lang, seq in docs.items()
                 if primary in docs and lang != primary
             }
@@ -287,9 +336,9 @@ class Scanner:
             }
             # Propagate via the source first, then to every available translation.
             for lang, links in pairs.items():
-                keep[primary].update(j for i, j, _, _ in links if i in keep[lang])
+                keep[primary].update(j for i, j, *_ in links if i in keep[lang])
             for lang, links in pairs.items():
-                keep[lang].update(i for i, j, _, _ in links if j in keep[primary])
+                keep[lang].update(i for i, j, *_ in links if j in keep[primary])
             passages = {}
             for lang, seq in docs.items():
                 path = path_prefix + paths[lang]
@@ -322,7 +371,7 @@ class Scanner:
                         self.source_facts(pid, b)
                     self.mentions(doc, pid, path, lang, b, bool(primary and lang != primary))
             for lang, links in pairs.items():
-                for i, j, method, basis in links:
+                for i, j, method, basis, consistent, check in links:
                     if (lang, i) in passages:
                         g.edge(
                             "Passage",
@@ -332,6 +381,8 @@ class Scanner:
                             passages[primary, j],
                             method=method,
                             basis=basis,
+                            consistent=consistent,
+                            check=check,
                         )
         return rev
 
@@ -340,7 +391,7 @@ def resolve_translation_links(db):
     # Source history has precedence over prose. Each decision records both ends
     # of the exact alignment and the local decision used for the ablation.
     base = """
-        MATCH (m:Mention)-[:IN]->(p:Passage)-[:TRANSLATION_OF]->(s:Passage)
+        MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
         MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
         MATCH (m)-[ref:REFERS_TO]->(original:Concept)
         MATCH (m)-[:HAS_FORM]->(form:Term)
@@ -356,14 +407,19 @@ def resolve_translation_links(db):
         DELETE decision, ref, suggestion
     """
     db.execute(base + """
+        MATCH (rule:Rule {id:'builtin/reordered'})
+        WHERE link.consistent=false AND m.translation_rule IS NOT NULL
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + record)
+    db.execute(base + """
         MATCH (s)-[use:USES]->(:Term)-[:NAMES]->(:Concept {id:form.concept_id})
-        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates
+        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates AND link.consistent=true
         WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
     """ + record)
     db.execute(base + """
         MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
         MATCH (rule:Rule {id:m.translation_rule})
-        WHERE decision.source_passage IS NULL
+        WHERE decision.source_passage IS NULL AND link.consistent=true
         WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
     """ + record)
     db.execute("""
@@ -387,7 +443,12 @@ def scan(project):
     }
 
 
-def populate(project, graph):
+def add_scan_rules(graph):
+    graph.node("Rule", "builtin/reordered", kind="alignment", action="review", order=-2,
+               pattern="", concept_id="", source_id="",
+               rationale="paragraphs between the shared anchors may have been reordered")
+    graph.node("Rule", "builtin/joined", kind="compound", action="review", order=-2,
+               pattern="", concept_id="", source_id="", rationale="joined to another word")
     graph.node(
         "Rule", "builtin/unconfirmed", kind="fallback", action="review", order=-2,
         pattern="", concept_id="", source_id="",
@@ -415,7 +476,12 @@ def populate(project, graph):
         source_id="",
         rationale="Registered vocabulary occurrence.",
     )
+
+
+def populate(project, graph):
+    add_scan_rules(graph)
     configs = project.config.get("corpus", [])
+    languages = configured_languages(configs)
     revisions = []
     for cfg in configs:
         root = project.root / cfg["root"]
@@ -429,7 +495,7 @@ def populate(project, graph):
                 else directory.name
             )
             prefix = mount + "/" if mount != "." else ""
-        revisions.append(Scanner(graph, cfg).scan(root, prefix, os.path.relpath(root, project.root)))
+        revisions.append(Scanner(graph, cfg, languages).scan(root, prefix, os.path.relpath(root, project.root)))
     for c in graph.nodes["Change"].values():
         c["rev"] = ", ".join(dict.fromkeys(revisions))
         c["translation_links"] = True

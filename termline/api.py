@@ -126,10 +126,12 @@ def _file_bytes(path):
         return None
 
 
-def refresh_after_apply(project, change_id, updates, offsets):
+def refresh_after_apply(project, change_id, updates, offsets, deferred=()):
     """Publish the working corpus and keep decisions together under the caller's store lock."""
     from .passages import move_kept_spans, protect_chosen_wording
     from .project import apply_marker, build_locked
+    from .batch import deferred_file
+    from .review_undo import dump, read
 
     with ExitStack() as rollback:
         marker = apply_marker(project.root, change_id)
@@ -138,10 +140,16 @@ def refresh_after_apply(project, change_id, updates, offsets):
             restore_file(marker, uuid4().hex.encode())
         if updates:
             rows = project.read("passages")
+            pending_path = deferred_file(project)
+            existing = read(pending_path) if pending_path.is_file() else []
+            pending = {(r["scope"], r["change_id"]): r for r in [*existing, *deferred]}
+            for row in rows:
+                pending.pop((row["scope"], row["change_id"]), None)
             decisions_changed = False
             for target, (old, new) in updates.items():
                 path = os.path.relpath(target, project.root)
                 before, after = old.decode(), new.decode()
+                move_kept_spans(pending.values(), path, before, after, offsets[target])
                 if move_kept_spans(rows, path, before, after, offsets[target]):
                     decisions_changed = True
                 if protect_chosen_wording(rows, path, before, after, offsets[target]):
@@ -150,6 +158,9 @@ def refresh_after_apply(project, change_id, updates, offsets):
                 file = project.vocab / "passages.csv"
                 rollback.callback(restore_file, file, file.read_bytes())
                 project.save("passages", rows)
+            if existing or pending:
+                rollback.callback(restore_file, pending_path, _file_bytes(pending_path))
+                dump(pending_path, list(pending.values()))
             # A pre-ledger store can still contain submissions from older clients.
             if not (project.vocab / "proposals.csv").exists():
                 with connect(project.store) as db:
@@ -162,7 +173,7 @@ def refresh_after_apply(project, change_id, updates, offsets):
         rollback.pop_all()
 
 
-def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None, planner=None):
+def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None, planner=None, deferred=()):
     root = Path(root).resolve()
     groups = defaultdict(list)
     review = []
@@ -265,7 +276,7 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
                     os.replace(new, target)
                     published.append(target)
                 if project:
-                    refresh_after_apply(project, change_id, updates, offsets)
+                    refresh_after_apply(project, change_id, updates, offsets, deferred)
             except BaseException:
                 for target in reversed(published):
                     if _file_bytes(target) == updates[target][1]:

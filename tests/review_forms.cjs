@@ -1,18 +1,44 @@
-// Drive the quickstart review page served by the Python test.
+// Drive the shipped HTML against the same request handler, including on hosts without sockets.
 const assert = require("node:assert/strict");
 const { JSDOM } = require("jsdom");
+const fs = require("node:fs");
+const {execFileSync} = require("node:child_process");
 
 async function exercise() {
-  const url = new URL(process.argv[2]);
+  const [python,project,session,mode]=process.argv.slice(2);
+  const url = new URL("http://localhost/session/");
+  const bridge = `
+import json, sys
+from termline.project import Project
+from termline.review import Review
+from termline.review_server import ReviewPage
+p = ReviewPage(Review(Project(sys.argv[1]),sys.argv[2]),"localhost","session")
+method, endpoint, data = json.load(sys.stdin)
+print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
+`;
   const requests = [];
-  const dom = await JSDOM.fromURL(url.href, {
-    runScripts: "dangerously",
+  let firstRenderMs, dataReady;
+  const dom = new JSDOM(fs.readFileSync("termline/review.html","utf8"), {
+    runScripts: "dangerously", url:url.href,
     beforeParse(window) {
       window.HTMLElement.prototype.scrollIntoView = () => {};
+      if(mode==="scale"){
+        const observer=new window.MutationObserver(()=>{
+          if(window.document.getElementById("automatic")?.firstElementChild){
+            firstRenderMs=performance.now()-dataReady;
+            observer.disconnect();
+          }
+        });
+        observer.observe(window.document,{childList:true,subtree:true});
+      }
       window.fetch = async (path, options) => {
         const body = options.body && JSON.parse(options.body);
         requests.push({ path, body });
-        return fetch(new URL(path,url), {...options, headers: {...options.headers, Origin:url.origin}});
+        const [code,result]=JSON.parse(execFileSync(python,["-c",bridge,project,session],{
+          input:JSON.stringify([options.method||"GET",path,body]),encoding:"utf8",maxBuffer:16*1024*1024
+        }));
+        if(path==="state") dataReady=performance.now();
+        return {ok:code===200,json:async()=>result};
       };
     },
   });
@@ -25,11 +51,58 @@ async function exercise() {
         await new Promise(resolve => setTimeout(resolve, 10));
       }
     }
+    if(mode==="scale"){
+      await until(()=>document.getElementById("automatic").textContent.includes("300 renamed automatically"));
+      assert.equal(document.querySelectorAll(".evidence-row").length,0);
+      console.log("Initial jsdom render from decoded state:",firstRenderMs.toFixed(1),"ms");
+      const outer=document.querySelector("#automatic details");
+      outer.open=true;outer.querySelector("details").open=true;
+      await until(()=>document.querySelector(".evidence-row"));
+      assert.equal(document.querySelectorAll(".evidence-row").length,20);
+      const more=[...outer.querySelectorAll("button")].find(b=>b.textContent==="Show more");
+      more.click();assert.equal(document.querySelectorAll(".evidence-row").length,40);
+      return;
+    }
     await until(() => document.querySelector("article"));
     const cards = [...document.querySelectorAll("article")];
     const button = (card, label) => [...card.querySelectorAll("button")].find(b => b.textContent === label);
+    const details=(root,label)=>[...root.querySelectorAll("details")].find(d=>d.firstChild.textContent.includes(label));
+    if(mode==="apply"){
+      const renames=details(document,"renamed automatically");renames.open=true;
+      const translated=details(renames,"Translation of a source");translated.open=true;
+      await until(()=>button(translated,"Keep this one instead"));
+      const why=details(translated,"Why");why.open=true;
+      assert.match(why.textContent,/paired by.*evaluation batch/);
+      const raw=details(why,"Show graph path");raw.open=true;
+      await until(()=>raw.textContent.includes("TRANSLATION_OF"));
+      assert.ok(renames.querySelector(".evidence-row mark"));
+      button(translated,"Keep this one instead").click();
+      await until(()=>button(document,"Edit decision"));
+      button(document,"Edit decision").click();
+      await until(()=>!button(document,"Edit decision"));
+      button(document.querySelector("#cards article"),"Decide later").click();
+      assert.equal(document.activeElement,document.querySelectorAll("#cards article")[1]);
+      button(document,"Finish").click();
+      await until(()=>document.getElementById("notice").textContent.includes("left for later"));
+      assert.match(document.getElementById("notice").textContent,/0 decided.*confirm the preview.*termline:apply/);
+      assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
+      return;
+    }
+    if(mode==="proposals"){
+      for(const c of cards){
+        assert.match(c.textContent,/Another proposal uses the same name/);
+        assert.ok(c.querySelector("small[title^=Similarity]"));
+        assert.ok(!c.textContent.includes("proposal-"));
+      }
+      const merge=cards[0].querySelector('[data-key="b"]'), name=merge.textContent.split("another name for ")[1];
+      assert.ok(name);
+      merge.click();
+      await until(()=>document.querySelector(".saved"));
+      assert.ok(document.querySelector(".saved").textContent.endsWith("another name for "+name));
+      return;
+    }
     const meanings = cards.find(c => c.querySelector("h2").textContent.includes("different meanings"));
-    button(meanings, "Two concepts").click();
+    button(meanings, "B · Two concepts").click();
     const names = [...meanings.querySelectorAll("label input:not([type])")];
     assert.deepEqual(names.map(n => n.value), ["evaluation batch", "alert display"]);
     const definition = "A set of examples scored together in one evaluation run.";
@@ -39,6 +112,10 @@ async function exercise() {
     assert.equal(names[1].parentElement.nextElementSibling.textContent, "");
 
     const variants = cards.find(c => c.querySelector("h2").textContent.includes("several names"));
+    assert.match(document.getElementById("scope").textContent,/Read .* documents: English .*Korean .*Skipped/);
+    const sample=details(variants,"hit rate · 2 places");sample.open=true;
+    assert.match(sample.textContent,/Hit rate is reported daily/);
+    assert.match(sample.textContent,/docs\/en\/metrics.md · line 1/);
     const [english, korean] = variants.querySelectorAll("fieldset");
     assert.equal(variants.querySelector(":checked"), null);
     const own = english.querySelector('input[type="text"]');
@@ -67,7 +144,7 @@ async function exercise() {
     assert.deepEqual(requests.at(-1).body.values.names, ["evaluation batch", "alert preview"]);
     assert.equal(document.getElementById("ask-name").hidden, true);
     assert.ok(document.getElementById("reviewer").textContent.includes("Page Reviewer"));
-    button(document, "Change").click();
+    button(document, "Edit decision").click();
     await until(() => !document.querySelector(".saved"));
     assert.equal(document.getElementById("ask-name").hidden, true);
   } finally {

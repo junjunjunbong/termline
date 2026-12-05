@@ -51,18 +51,19 @@ class Sentences:
                     occurrences=count, start=start, surface=surface)
 
 
-def save_choice(project, change, mention, location, action, replacement):
-    from .query import plan
+def save_choice(project, change, mention, location, action, replacement, *, expected="review", decided_by):
+    from .batch import review_plan
     if action not in ("keep", "rename") or (action == "rename" and not replacement.strip()):
         raise ValueError("Expected keep or a nonempty replacement.")
     with edit(project.store) as (_, db, save):
-        current = next((m for m in plan(db, change)["mentions"] if m["id"] == mention), None)
+        current = next((m for m in review_plan(project, db, change)["mentions"] if m["id"] == mention), None)
         row = db.execute("MATCH (m:Mention {id:$id}) RETURN m.scope AS scope", {"id": mention}).fetchone()
-        if not current or not row or row["scope"] != location["scope"] or current["action"] != "review":
+        if (not current or not row or row["scope"] != location["scope"] or current["action"] != expected
+                or current["rule"].startswith("human/") or (expected == "rename" and action != "keep")):
             raise ValueError("This passage changed or was already decided. Prepare a new review.")
         decision = {**location, "id": uid("review", change, location["scope"]), "change_id": change,
                     "action": action, "replacement": replacement if action == "rename" else "",
-                    "date": date.today().isoformat()}
+                    "date": date.today().isoformat(), "decided_by": decided_by}
         db.execute("MATCH (m:Mention {id:$mention}) CREATE (m)-[:REVIEWED_BY]->(p:PassageDecision) SET p += $props",
                    {"mention": mention, "props": decision})
         save("passages", [*project.read("passages"), decision])
@@ -71,7 +72,7 @@ def save_choice(project, change, mention, location, action, replacement):
 
 def move_kept_spans(rows, path, before, after, edits):
     """Carry a keep through known edits to its sentence or an identical sentence elsewhere."""
-    kept = [row for row in rows if row["path"] == path and row["action"] == "keep"]
+    kept = [row for row in rows if row["path"] == path and row.get("action") in (None, "keep")]
     if not kept:
         return False
     old, new = Sentences(before), Sentences(after)
@@ -114,7 +115,7 @@ def protect_chosen_wording(rows, path, before, after, edits):
                 key = uid("review", row["change_id"], where["scope"])
                 if key not in existing:
                     accepted.append(dict(where, id=key, change_id=row["change_id"], action="keep",
-                                         replacement="", date=row["date"]))
+                                         replacement="", date=row["date"], decided_by=row.get("decided_by", "")))
                     existing.add(key)
     rows.extend(accepted)
     return bool(accepted)
