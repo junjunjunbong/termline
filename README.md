@@ -23,7 +23,7 @@ From a fresh clone with an empty uv cache, this block reached the served viewer 
 Open [http://127.0.0.1:8473/](http://127.0.0.1:8473/). The viewer opens on **One rename, end to end**: a team renamed *test batch* to *evaluation batch* in an English, Japanese and Korean handbook.
 
 - **The Korean and Japanese sentences were renamed automatically.** Their English source already uses the new name. The card shows both sentences.
-- **Tick Withhold translation links.** Those sentences now need a person. The translation link in the graph made that decision, and the switch changes nothing on disk.
+- **Click Remove this link and rerun** on the Korean sentence. Relate runs the engine's Cypher in your browser, and the sentence now needs a person. **Restore the link** brings the rename back. **Withhold translation links** does the same for the whole plan. Nothing changes on disk.
 - **The `--test-batch` command flag is kept.** The pilot sentence goes to a person.
 - **Switch Dataset to Kubernetes.** The same switch works on 2,572 real verdicts. Every verdict links to its upstream line.
 
@@ -96,7 +96,7 @@ One persistent `.rl` store is built from the vocabulary files and the documents.
 How a decision is made:
 - **The rename rule.** After a scan, a Cypher step upgrades a translated mention to *rename* only when its passage is `TRANSLATION_OF` a source passage that already `USES` the adopted term.
 - **Paragraph-position links are checked first.** A link made by paragraph position is compared against content: the concepts each block names (through the terms in every language), numbers, inline code, link targets and length. If the content contradicts the link, the link stays as evidence but cannot rename anything automatically.
-- **Every decision is recorded.** It keeps the edge it used and the verdict it would have had without that edge. That is what the **Withhold translation links** switch shows.
+- **Every decision is recorded, and the viewer replays it.** Each decision keeps the edge it used and the verdict it would have had without that edge. The viewer loads the graph into Relate 1.4.0 in the browser and runs the engine's own Cypher, so the switch and **Remove this link and rerun** are computed in the page. **Cypher and returned rows** shows each statement.
 
 How to inspect a decision:
 - `termline why` explains any verdict.

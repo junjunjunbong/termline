@@ -390,44 +390,11 @@ class Scanner:
 def resolve_translation_links(db):
     # Source history has precedence over prose. Each decision records both ends
     # of the exact alignment and the local decision used for the ablation.
-    base = """
-        MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
-        MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
-        MATCH (m)-[ref:REFERS_TO]->(original:Concept)
-        MATCH (m)-[:HAS_FORM]->(form:Term)
-    """
-    record = """
-        MATCH (concept:Concept {id: CASE WHEN rule.referent_id IS NULL OR rule.referent_id=''
-                                    THEN form.concept_id ELSE rule.referent_id END})
-        OPTIONAL MATCH (m)-[suggestion:SUGGESTS]->(prev:Term)
-        CREATE (m)-[:DECIDED_BY {translated_passage:p.id, source_passage:s.id,
-                local_rule:local.id, local_action:local.action, local_concept:original.name,
-                local_replacement:prev.text}]->(rule)
-        CREATE (m)-[:REFERS_TO]->(concept)
-        DELETE decision, ref, suggestion
-    """
-    db.execute(base + """
-        MATCH (rule:Rule {id:'builtin/reordered'})
-        WHERE link.consistent=false AND m.translation_rule IS NOT NULL
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + record)
-    db.execute(base + """
-        MATCH (s)-[use:USES]->(:Term)-[:NAMES]->(:Concept {id:form.concept_id})
-        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates AND link.consistent=true
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + record)
-    db.execute(base + """
-        MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
-        MATCH (rule:Rule {id:m.translation_rule})
-        WHERE decision.source_passage IS NULL AND link.consistent=true
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + record)
-    db.execute("""
-        MATCH (m:Mention)-[decision:DECIDED_BY]->(rule:Rule {action:'rename'})
-        WHERE decision.source_passage IS NOT NULL
-        MATCH (t:Term {id:m.target_term})
-        CREATE (m)-[:SUGGESTS]->(t)
-    """)
+    # The viewer replays the same statements in Relate WebAssembly.
+    from .resolve import TRANSLATION_STATEMENTS
+
+    for statement in TRANSLATION_STATEMENTS:
+        db.execute(statement)
 
 
 def scan(project):

@@ -3,13 +3,36 @@ import {changePlan, withoutLinks} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
 import {story} from "./story.js";
+import {computedPlans, liveReport, provenance} from "./live_view.js";
+import {decodedBytes} from "./compression.js";
 
 const main = document.querySelector("main");
 const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
 const last = {};
 let data;
 let selectedChange;
-let withheld = false;
+let run = {mode: {}, busy: false};
+
+async function rerun(mode) {
+  if (run.busy) return;
+  run = {mode, busy: true, message: "Loading Relate in your browser…"};
+  render();
+  try {
+    if (!data.translation_run) throw Error("This export has no replay graph");
+    const {browserRuntime, runTranslation} = await import("./live.js");
+    const result = await runTranslation(await browserRuntime(), data.translation_run, mode, message => {
+      run.message = message;
+      const status = main.querySelector(".live-status");
+      if (status) status.textContent = message;
+    });
+    run = {mode, result, plans: computedPlans(data, result, mode.all)};
+  } catch (error) {
+    const reason = (error.message || String(error)).replace(/[.\s]+$/, "");
+    run = {mode: {all: mode.all}, message: "Showing the saved result. The live run could not start: " + reason + "."};
+  }
+  render();
+  main.querySelector(mode.trial ? ".trial-button" : "#withhold")?.focus({preventScroll: true});
+}
 
 const theme = document.querySelector("#theme");
 const system = matchMedia("(prefers-color-scheme: dark)");
@@ -45,17 +68,7 @@ async function load() {
   if (!file.endsWith(".json.gz") || /[/\\]/.test(file)) throw Error("Choose a .json.gz filename inside web/data.");
   const response = await fetch("./data/" + encodeURIComponent(file));
   if (!response.ok) throw Error(file + " could not be opened (HTTP " + response.status + ").");
-  const bytes = await response.arrayBuffer();
-  const signature = new Uint8Array(bytes, 0, Math.min(2, bytes.byteLength));
-  let json;
-  if (signature[0] === 0x1f && signature[1] === 0x8b) {
-    if (!("DecompressionStream" in window)) throw Error("Use a browser with native gzip decompression.");
-    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
-    json = await new Response(stream).json();
-  } else {
-    // Hosts with Content-Encoding: gzip already decompressed the response.
-    json = JSON.parse(new TextDecoder().decode(bytes));
-  }
+  const json = JSON.parse(new TextDecoder().decode(await decodedBytes(response)));
   for (const key of ["concepts", "terms", "rules", "sources", "changes", "proposals", "documents"]) {
     if (!Array.isArray(json[key])) throw Error("The export is missing its " + key + " list.");
   }
@@ -102,18 +115,29 @@ function render() {
   if (params.change && data.plans[params.change]) selectedChange = params.change;
   if (!selectedChange || !data.plans[selectedChange]) selectedChange = Object.keys(data.plans)[0];
   const linkedPlan = data.plans[selectedChange];
-  const plan = withheld && linkedPlan?.translation_comparison ? withoutLinks(linkedPlan, data.evidence) : linkedPlan;
+  const withheld = Boolean(run.mode.all && linkedPlan?.translation_comparison);
+  const plan = run.plans?.get(selectedChange)?.plan ||
+    (withheld ? withoutLinks(linkedPlan, data.evidence) : linkedPlan);
   const featured = exampleMention(linkedPlan, data.evidence);
   const example = plan?.mentions.find(row => row.id === featured?.id);
   if (view === "plan" && plan && !last.evidence?.startsWith(url("evidence", {change: selectedChange}) + "&")) {
     last.evidence = url("evidence", {change: selectedChange, id: example?.id});
   }
-  const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld: plan !== linkedPlan,
-    toggleLinks(value) { withheld = value; render(); document.getElementById("withhold")?.focus(); },
+  const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run,
+    rerun, toggleLinks(all) { return rerun({all}); },
     back: last.plan || url("plan", {change: selectedChange})};
   const draw = Object.hasOwn(names, view) ? {story, plan: changePlan, vocabulary, evidence, checks}[view] : null;
-  main.replaceChildren(...(typeof draw === "function" ? draw(ctx) :
-    [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")]));
+  const content = typeof draw === "function" ? draw(ctx) :
+    [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")];
+  const report = plan && ["plan", "story", "evidence"].includes(view) && liveReport(ctx);
+  if (report) {
+    const controls = content.findIndex(el => el.classList?.contains("link-control") || el.classList?.contains("decision"));
+    content.splice(controls + 1, 0, report);
+  }
+  if (selectedChange && data.translation_run && data.meta.store_sha256) {
+    content.push(provenance(data, selectedChange));
+  }
+  main.replaceChildren(...content);
   remember();
   document.title = (names[view] || "Viewer") + " · termline";
 }

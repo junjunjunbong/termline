@@ -55,6 +55,7 @@ Details:
 
 **You can switch the graph off and watch the result change.**
 - The viewer and the apply page have a **Withhold translation links** switch. It changes nothing on disk.
+- In the viewer, the switch and **Remove this link and rerun** load the graph into Relate 1.4.0 in the browser and run the engine's own Cypher. **Cypher and returned rows** shows each statement and its rows.
 - In the quickstart, flipping it moves the Japanese and Korean sentences from *renamed automatically* to *needs a person*.
 - On the Kubernetes snapshot, a Korean persistent-volumes passage flips the same way.
 - Over the historical Kubernetes translations, withholding the links cut confident renames from 69 to 25 of 202.

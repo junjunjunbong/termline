@@ -104,10 +104,11 @@ SessionStart uses the top-level `systemMessage` field for a one-line notice visi
 `export` writes `web/data/<name>.json.gz` (gzip, so large upstream text stays out of text diffs):
 
 ```json
-{"meta": {"name", "rev", "built_at", "store"}, "concepts": [], "terms": [], "rules": [], "sources": [],
+{"meta": {"name", "rev", "built_at", "store", "store_sha256"}, "concepts": [], "terms": [], "rules": [], "sources": [],
  "changes": [], "plans": {"<change_id>": <plan>}, "evidence": {"<mention_id>": <why>},
  "proposals": [], "documents": [{"id", "lang", "path"}], "stats": {},
- "checks": [{"path", "lang", "findings": []}]}
+ "checks": [{"path", "lang", "findings": []}],
+ "translation_run": {"relate_version", "statements": [], "nodes": {}, "edges": {}, "unplanned": {}}}
 ```
 
 `evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule.
@@ -117,6 +118,12 @@ A plan with `translation_comparison: true` includes the evidence needed to withh
 An aligned plan row may include `source_highlights`, keyed by source passage ID. Each pair is a half-open range of Unicode code points in that passage's text matching the adopted name for this change. An empty list means the name does not occur. The deciding edge's `source_passage`, when present, identifies the alignment used. Document paths and one-based mention and passage lines refer to the exported revision.
 
 Each check holds the findings from `check` for that draft. Store-only exports with no draft inputs use an empty list. Viewers may treat a missing list in an older export as empty.
+
+`export --live` (Python: `export(..., live=True)`) includes the optional `translation_run` section and `meta.store_sha256`, which identifies the bytes of the store read for this export. The default writes the saved-only format. `translation_run.statements` contains the ordered, unmodified Cypher updates from the translation resolver. Nodes are grouped by label and carry their store properties except similarity vectors. Edges are grouped by relationship type. Each entry contains the source and destination IDs in `src` and `dst` and the relationship properties in `props`.
+
+The replay includes all plan mentions, all mentions in aligned translations and the source passages used by those translations. It restores each upgraded mention’s local rule, referent and suggestion before exporting. Older stores treated every saved alignment as eligible. Their missing `consistent` flag becomes true in the replay graph. Explicit false flags and historical `USES` properties are preserved. Recorded human choices still take precedence in the plan.
+
+`unplanned` contains the saved verdicts for other vocabulary mentions in those translations so a passage trial can also show the terms that stay put. Each live run starts from a fresh in-memory graph, optionally deletes links, executes the updates and reads back the verdicts. The saved plans remain available when the browser cannot run Relate.
 
 ## Repository hygiene
 

@@ -23,6 +23,7 @@ from .decisions import project_for
 from .graph import connect, writer
 from .markdown import blocks
 from .similarity import Catalog, normalize
+from .viewer_export import translation_graph
 
 __all__ = ["lookup", "propose", "approve", "check", "plan", "why", "apply", "export"]
 
@@ -285,10 +286,12 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
     return {"patches": patches, "review": review}
 
 
-def export(store, out, *, drafts=()):
+def export(store, out, *, drafts=(), live=False):
     path = Path(out)
-    if path.resolve() == Path(store).resolve():
+    source = Path(store).resolve()
+    if path.resolve() == source:
         raise ValueError("Choose a viewer output distinct from the store")
+    snapshot = source.stat() if live else None
     with connect(store) as db:
         data = {}
         data["checks"] = [
@@ -345,7 +348,6 @@ def export(store, out, *, drafts=()):
         revisions = [
             r["rev"] for r in db.execute("MATCH (d:Document) RETURN DISTINCT d.rev AS rev ORDER BY rev")
         ]
-        source = Path(store).resolve()
         store_path = source.relative_to(Path.cwd()) if source.is_relative_to(Path.cwd()) else source.name
         data["meta"] = dict(
             name=path.name.removesuffix(".json.gz"),
@@ -353,6 +355,15 @@ def export(store, out, *, drafts=()):
             built_at=datetime.fromtimestamp(source.stat().st_mtime, timezone.utc).isoformat(),
             store=str(store_path),
         )
+        if live:
+            with source.open("rb") as stream:
+                if not os.path.samestat(snapshot, os.fstat(stream.fileno())):
+                    raise ValueError("The store was replaced during export. Run the export again.")
+                digest = hashlib.sha256()
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            data["meta"]["store_sha256"] = digest.hexdigest()
+            data["translation_run"] = translation_graph(db)
         data["stats"] = query.stats(db)
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_open(path) as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:

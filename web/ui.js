@@ -23,7 +23,8 @@ export function ruleReason(data, rule) {
 }
 export function localDecision(row, graph) {
   const edge = graph?.edges.find(e => e.rel === "DECIDED_BY" && e.from[1] === row.id);
-  if (!edge?.local_rule || row.rule.startsWith("human/")) return row;
+  if (!edge?.local_rule) return row;
+  if (row.rule.startsWith("human/")) return {...row, concept: edge.local_concept};
   return {...row, action: edge.local_action, rule: edge.local_rule, concept: edge.local_concept,
     replacement: edge.local_replacement ?? null};
 }
@@ -36,6 +37,9 @@ export const meanings = {
 const marks = {rename: "↗", keep: "=", review: "?", unrelated: "∅"};
 export const number = n => new Intl.NumberFormat("en").format(n);
 export const cap = s => s ? s[0].toUpperCase() + s.slice(1) : "";
+export function shellArg(s) {
+  return /^[\w./-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'";
+}
 const languages = new Intl.DisplayNames("en", {type: "language"});
 export function language(code) {
   try { return languages.of(code) || code; } catch { return code || "Unknown language"; }

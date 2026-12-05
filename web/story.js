@@ -1,14 +1,17 @@
 import {changeName, decisionLabel, empty, h, language, nodeIndex, passageText, ruleReason, table, verdict} from "./ui.js";
 import {linkControl} from "./plan.js";
+import {linkTrial} from "./live_view.js";
 
 function exampleCard(ctx, original, title) {
   const row = ctx.plan.mentions.find(m => m.id === original.id);
+  if (!row) return h("section", {class: "panel story-card"}, h("h3", {}, title),
+    h("p", {}, "No verdict returned for this mention."));
   const graph = nodeIndex(ctx.data.evidence[row.id]);
   const root = graph.get("Mention", row.id);
   const passage = graph.first(root, "IN");
   const sourceId = graph.outgoing(root, "DECIDED_BY")[0]?.edge.source_passage;
   const source = graph.get("Passage", sourceId);
-  return h("a", {class: "panel story-card", href: "#mention=" + encodeURIComponent(row.id)},
+  const card = h("a", {class: "panel story-card", href: "#mention=" + encodeURIComponent(row.id)},
     h("h3", {}, title),
     h("strong", {class: "status " + row.action}, decisionLabel(row)),
     row.action === "rename" && row.replacement && h("strong", {lang: row.lang}, row.surface + " → " + row.replacement),
@@ -16,6 +19,7 @@ function exampleCard(ctx, original, title) {
     source && h("div", {}, h("small", {}, language(source.lang) + " source"),
       h("p", {lang: source.lang}, passageText(source, row.source_highlights?.[source.id]))),
     h("p", {class: "card-reason"}, ruleReason(ctx.data, row.rule)), h("span", {class: "inspect-link"}, "Open evidence →"));
+  return source ? h("article", {class: "panel story-example"}, card, linkTrial(ctx, passage, source)) : card;
 }
 
 export function story(ctx) {
@@ -33,7 +37,7 @@ export function story(ctx) {
   const counts = Object.entries(plan.counts).map(([lang, totals]) => h("tr", {},
     h("th", {scope: "row"}, language(lang)), actions.map(action => {
       const before = linkedPlan.counts[lang][action];
-      return h("td", {}, ctx.withheld && totals[action] !== before ? before + " → " + totals[action] : totals[action]);
+      return h("td", {}, totals[action] !== before ? before + " → " + totals[action] : totals[action]);
     })));
   return [
     h("div", {class: "page-heading"}, h("h1", {}, "One rename, end to end")),

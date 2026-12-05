@@ -198,3 +198,48 @@ def prose_successor(block, old, new):
         not any(covers(p, block.text, m.span()) for p in (URL, FLAG, INLINE, QUOTED, KEY, LOOKUP, IDENT))
         for m in new.finditer(block.text)
     )
+
+
+# Source history takes precedence over an adopted term in prose.
+_TRANSLATION_BASE = """
+        MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
+        MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
+        MATCH (m)-[ref:REFERS_TO]->(original:Concept)
+        MATCH (m)-[:HAS_FORM]->(form:Term)
+    """
+
+_TRANSLATION_RECORD = """
+        MATCH (concept:Concept {id: CASE WHEN rule.referent_id IS NULL OR rule.referent_id=''
+                                    THEN form.concept_id ELSE rule.referent_id END})
+        OPTIONAL MATCH (m)-[suggestion:SUGGESTS]->(prev:Term)
+        CREATE (m)-[:DECIDED_BY {translated_passage:p.id, source_passage:s.id,
+                local_rule:local.id, local_action:local.action, local_concept:original.name,
+                local_replacement:prev.text}]->(rule)
+        CREATE (m)-[:REFERS_TO]->(concept)
+        DELETE decision, ref, suggestion
+    """
+
+TRANSLATION_STATEMENTS = (
+    _TRANSLATION_BASE + """
+        MATCH (rule:Rule {id:'builtin/reordered'})
+        WHERE link.consistent=false AND m.translation_rule IS NOT NULL
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + _TRANSLATION_RECORD,
+    _TRANSLATION_BASE + """
+        MATCH (s)-[use:USES]->(:Term)-[:NAMES]->(:Concept {id:form.concept_id})
+        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates AND link.consistent=true
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + _TRANSLATION_RECORD,
+    _TRANSLATION_BASE + """
+        MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
+        MATCH (rule:Rule {id:m.translation_rule})
+        WHERE decision.source_passage IS NULL AND link.consistent=true
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + _TRANSLATION_RECORD,
+    """
+        MATCH (m:Mention)-[decision:DECIDED_BY]->(rule:Rule {action:'rename'})
+        WHERE decision.source_passage IS NOT NULL
+        MATCH (t:Term {id:m.target_term})
+        CREATE (m)-[:SUGGESTS]->(t)
+    """,
+)

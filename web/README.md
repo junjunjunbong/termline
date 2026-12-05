@@ -7,7 +7,7 @@ export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.ca
 uv run python -m http.server 8473 --bind 127.0.0.1
 ```
 
-Quickstart opens with the Evaluation team's recorded rename, the counts for each handbook language and examples from the documents. Select **Withhold translation links** to see which automatic renames now need a person. Open a card to compare the verdicts and read the highlighted sentences.
+Quickstart opens with the Evaluation team's recorded rename, the counts for each handbook language and examples from the documents. Select **Remove this link and rerun** on the Korean sentence. Relate loads on the first click, removes that passage’s link in memory and runs the engine’s Cypher. Compare **Before · saved** with **After · computed now**, then select **Restore the link**. **Withhold translation links** repeats the trial for all links. Expand **Cypher and returned rows** to inspect the writes and the verdict readback.
 
 - **Change plan** lists the mentions in the selected plan. The switch updates totals, reasons, suggestions and filters. Switching back restores the linked plan.
 - **Evidence** shows the translated passage alongside its source. Select a graph node to inspect its properties. Kubernetes document locations open the exact file and line at the snapshot revision.
@@ -31,11 +31,17 @@ Build the Quickstart working store from its current CSV files and documents. Exp
 
 ```sh
 uv run termline build --project examples/quickstart
-uv run termline export --project examples/quickstart --out web/data/quickstart.json.gz
-uv run termline export --project packs/kubernetes --out web/data/k8s-current.json.gz
+uv run termline export --live --project examples/quickstart --out web/data/quickstart.json.gz
+uv run termline export --live --project packs/kubernetes --out web/data/k8s-current.json.gz
 ```
 
-The optional DOM check opens both shipped exports and exercises the story, verdict switch, source highlights, upstream links and navigation.
+The disk check uses the vendored WebAssembly to compare each verdict against the saved plan in both switch positions. It also removes and restores the two Korean example links.
+
+```sh
+node web/tools/check_live.mjs
+```
+
+The optional DOM check opens both shipped exports and exercises the story, verdict switch, passage trials, source highlights, upstream links and navigation.
 
 ```sh
 npm install --prefix .cache/viewer-check --cache .cache/npm --no-audit --no-fund jsdom@27

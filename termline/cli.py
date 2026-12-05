@@ -404,6 +404,8 @@ def main(argv=None):
     parsers["check"].add_argument("--diff", metavar="BASE")
     parsers["check"].add_argument("--lang", required=True)
     parsers["export"].add_argument("--out", type=Path)
+    parsers["export"].add_argument("--live", action="store_true",
+                                   help="Include the graph and Cypher for running the plan in a browser.")
     args = parser.parse_args(argv)
     use_project = args.project is not None or args.store is None
     args.project = args.project or Path(".")
@@ -479,7 +481,7 @@ def main(argv=None):
             elif cmd == "export":
                 path = args.out or Path("web/data") / (Path(store).stem + ".json.gz")
                 drafts = export_drafts(Project(args.project)) if use_project else ()
-                result = api.export(store, path, drafts=drafts)
+                result = api.export(store, path, drafts=drafts, live=args.live)
             elif cmd == "query":
                 print_query(store, args.cypher, args.format)
                 return 0

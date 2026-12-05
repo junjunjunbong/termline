@@ -244,3 +244,25 @@ mark { color: var(--spot-ink); background: var(--spot); border-radius: 2px; font
 @media (max-width: 760px) {
   .story-cards, .verdict-pair { grid-template-columns: 1fr; }
 }
+
+.live-report { background: var(--tint); color: var(--ink); border-radius: 8px; padding: 12px 16px; }
+.live-status { font-size: .91rem; font-weight: 600; }
+.live-trace { margin-top: 8px; }
+.live-trace summary { color: var(--accent); font-size: .86rem; }
+.live-trace pre { overflow: auto; max-height: 18rem; padding: .8rem; background: var(--surface); border-radius: 6px; }
+.live-trace p, .live-differences { font-size: .85rem; }
+.story-example { display: flex; flex-direction: column; min-width: 0; }
+.story-example .story-card { flex: 1; border: 0; }
+.link-trial { padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.story-example .link-trial { margin: 0 16px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0 0; }
+.trial-button { font-size: .88rem; color: var(--accent); font-weight: 600; }
+.trial-comparison { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); gap: 12px; margin-top: 12px; }
+.trial-comparison h3 { color: var(--muted); font-size: .83rem; }
+.trial-comparison p { margin-top: 6px; }
+.trial-passage { max-height: 12rem; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+.trial-verdict { display: block; font-size: .83rem; }
+.provenance { padding: 12px 16px; color: var(--muted); font-size: .86rem; }
+.provenance dt { font-weight: 650; }
+.provenance dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.provenance dl { margin-block: .8rem; }
+.provenance pre { white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }

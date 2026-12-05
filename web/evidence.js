@@ -1,5 +1,6 @@
 import {badge, changeName, decisionLabel, documentLocation, empty, h, heading, language, localDecision, nodeIndex,
-  passageText, properties, ruleReason} from "./ui.js";
+  passageText, properties, ruleReason, shellArg} from "./ui.js";
+import {linkTrial} from "./live_view.js";
 
 function shortName(n) {
   if (n.label === "Passage") return [n.lang?.toUpperCase(), n.line != null ? "line " + n.line : n.kind].filter(Boolean).join(" · ");
@@ -117,13 +118,9 @@ function graphPanel(data, graph, index, root, highlights) {
         Object.keys(props).length ? h("small", {class: "edge-props"}, Object.entries(props).map(([k, v]) => k + " = " + v).join(" · ")) : null);
     })));
   return h("section", {class: "panel graph-panel"}, h("div", {class: "section-head"},
-    h("div", {}, h("h2", {}, "Evidence path"), h("p", {}, "Select a node to inspect its stored properties."))),
+    h("div", {}, h("h2", {}, "Saved evidence path"), h("p", {}, "Select a node to inspect its stored properties."))),
     h("div", {class: "graph-grid"}, h("div", {class: "graph-scroll", tabindex: "0", "aria-label": "Decision path graph"}, diagram.board),
       inspector), complete);
-}
-
-function shellArg(s) {
-  return /^[\w./-]+$/.test(s) ? s : "'" + s.replaceAll("'", "'\\''") + "'";
 }
 
 export function evidence(ctx) {
@@ -165,8 +162,10 @@ export function evidence(ctx) {
     const linked = ctx.linkedPlan?.mentions.find(m => m.id === id) || row;
     const local = localDecision(linked, graph);
     parts.push(h("section", {class: "panel verdict-pair"},
-      h("div", {}, h("h3", {}, "With the translation link"), decisionLabel(linked), " · ", ruleReason(data, linked.rule)),
-      h("div", {}, h("h3", {}, "Without this translation link"), decisionLabel(local), " · ", ruleReason(data, local.rule))));
+      h("div", {}, h("h3", {}, "Saved with the translation link"), decisionLabel(linked), " · ", ruleReason(data, linked.rule)),
+      h("div", {}, h("h3", {}, "Saved without translation links"), decisionLabel(local), " · ", ruleReason(data, local.rule))));
+    const trial = linkTrial(ctx, passage, alignment.node);
+    if (trial) parts.push(trial);
   }
   parts.push(h("div", {class: "passage-pair"}, passageCard(data, "Mention in context", passage, index.first(passage, "IN"),
     highlights[passage?.id], null, !exact),

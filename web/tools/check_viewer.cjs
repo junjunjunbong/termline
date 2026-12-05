@@ -13,7 +13,7 @@ const quick = fs.readFileSync(path.join(web, "data", "quickstart.json.gz"));
 const entry = pathToFileURL(path.join(web, "app.js")).href;
 let boots = 0;
 
-async function boot(suffix = "", response = fixture, status = 200) {
+async function boot(suffix = "", response = fixture, status = 200, options = {}) {
   const dom = new JSDOM(fs.readFileSync(path.join(web, "index.html"), "utf8"), {
     url: "http://localhost/" + suffix, pretendToBeVisual: true,
   });
@@ -29,12 +29,16 @@ async function boot(suffix = "", response = fixture, status = 200) {
   Object.assign(global, {window: w, document: w.document, location, history: w.history,
     localStorage: w.localStorage, matchMedia: () => ({matches: false, addEventListener() {}}),
     requestAnimationFrame: w.requestAnimationFrame.bind(w)});
-  w.DecompressionStream = DecompressionStream;
+  w.DecompressionStream = options.legacyGzip ? undefined : DecompressionStream;
   w.scrollTo = () => {};
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const requests = [];
   global.fetch = async file => {
     requests.push(file);
+    if (String(file).endsWith("/relate_bg.wasm.gz")) {
+      if (options.offline) throw Error("The browser is offline");
+      return new Response(fs.readFileSync(path.join(web, "vendor/relate-1.4.0/relate_bg.wasm.gz")));
+    }
     return new Response(response, {status});
   };
   await import(entry + "?run=" + ++boots);
@@ -63,6 +67,17 @@ async function go(fn) {
 }
 const openHash = hash => go(() => { location.hash = hash; });
 
+async function compute(selector) {
+  find(selector).click();
+  const deadline = Date.now() + 20000;
+  while (document.querySelector(".live-status") && !document.querySelector(".live-trace")) {
+    assert.ok(!find(".live-status").textContent.startsWith("Showing the saved"), find(".live-status").textContent);
+    assert.ok(Date.now() < deadline, "Timed out waiting for Relate");
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.match(find(".live-status").textContent, /Computed in your browser/);
+}
+
 function checkFlag(passage, marked = true) {
   assert.ok(!passage.textContent.includes("`"), "Inline code delimiters are visible");
   const code = find("code", passage);
@@ -71,6 +86,19 @@ function checkFlag(passage, marked = true) {
 }
 
 async function check() {
+  const offline = await boot("", quick, 200, {offline: true, legacyGzip: true});
+  assert.deepEqual(offline.requests, ["./data/quickstart.json.gz"]);
+  find("#withhold").click();
+  const deadline = Date.now() + 20000;
+  while (find("#withhold").disabled) {
+    assert.ok(Date.now() < deadline, "Timed out waiting for the saved result");
+    await new Promise(resolve => setTimeout(resolve, 10));
+  }
+  assert.equal(find(".live-status").textContent, "Showing the saved result. The live run could not start: The browser is offline.");
+  assert.match(find(".numbers").textContent, /1 → 0/);
+  assert.equal(document.querySelector(".trial-comparison"), null);
+  offline.dom.window.close();
+
   const demo = await boot("", quick);
   assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
   assert.equal(find("#dataset").value, "quickstart.json.gz");
@@ -82,7 +110,20 @@ async function check() {
   const storyCounts = () => [...find(".numbers tbody").rows].map(row => [...row.cells].map(c => c.textContent));
   assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1","2","0"],["Korean","1","1","1"]]);
   console.log("Quickstart with links", JSON.stringify(storyCounts()));
-  find("#withhold").click();
+  const trial = () => find(".trial-comparison").textContent;
+  await compute(".trial-button");
+  assert.match(trial(), /Before · saved.*Renamed automatically.*After · computed now.*Needs a person/);
+  assert.deepEqual([...document.querySelectorAll(".trial-passage")].map(p => p.querySelector("mark").textContent),
+    ["평가 묶음", "시험 묶음"]);
+  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1","2","0"],["Korean","1 → 0","1","1 → 2"]]);
+  assert.equal(find(".trial-button").textContent, "Restore the link");
+  find(".live-trace summary").click();
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.match(find(".live-trace").textContent, /DELETE e.*rows returned/s);
+  await compute(".trial-button");
+  assert.match(trial(), /After · computed now.*Renamed automatically/);
+  assert.match(find(".live-status").textContent, /matches the saved plan/);
+  await compute("#withhold");
   assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
   console.log("Quickstart with links withheld", JSON.stringify(storyCounts()));
   const cards = [...document.querySelectorAll(".story-card")];
@@ -97,7 +138,7 @@ async function check() {
     assert.equal(find(".graph-node").closest("main").querySelector("h1").textContent, "Evidence");
     await openHash("story");
   }
-  find("#withhold").click();
+  await compute("#withhold");
   const quickData = JSON.parse(gunzipSync(quick));
   const flag = Object.values(quickData.plans)[0].mentions.find(m => m.lang === "ko" && m.surface === "test-batch");
   await openHash("mention=" + flag.id);
@@ -160,7 +201,7 @@ async function check() {
   }
   assert.deepEqual(screenCounts(), plan.counts);
   console.log("Viewer with links", JSON.stringify(screenCounts()));
-  find("#withhold").click();
+  await compute("#withhold");
   assert.deepEqual(screenCounts(), withheldCounts);
   console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
   field("Language", "ko");
@@ -171,7 +212,7 @@ async function check() {
   assert.match(find(".verdict-pair").textContent, /Renamed automatically.*Needs a person/);
   assert.match(find(".decision-rule").textContent, /human sense/);
   await openHash("plan");
-  find("#withhold").click();
+  await compute("#withhold");
   for (const row of rows.filter(r => ["rename", "review"].includes(r.action))) assert.ok(graphs[row.id]);
   const firstPage = find(".mention-cell").textContent;
   find(".pager button:last-child").click();
@@ -192,6 +233,10 @@ async function check() {
   assert.equal(find(".passage-card:last-child mark").textContent, "control plane");
   assert.equal(find(".passage-card:last-child .upstream").href, blob + "content/en/docs/concepts/storage/persistent-volumes.md#L95");
   assert.ok(find(".alignment").textContent.includes("ClaimRef"));
+  await compute(".trial-button");
+  assert.match(trial(), /After · computed now.*Needs a person/);
+  await compute(".trial-button");
+  assert.match(trial(), /After · computed now.*Renamed automatically/);
   const outgoing = [...document.querySelectorAll(".wire-label")].map(n => n.textContent);
   for (const rel of ["IN", "TRANSLATION_OF", "DECIDED_BY", "SUGGESTS", "TRANSLATES", "FROM"]) assert.ok(outgoing.includes(rel));
   find('.graph-node[title="Source · glossary"]').click();
@@ -293,6 +338,20 @@ async function check() {
   await openHash(links[0]);
   assert.ok(find(".graph-node"));
   old.dom.window.close();
+  const inconsistent = JSON.parse(gunzipSync(quick));
+  const wrongPlan = Object.values(inconsistent.plans)[0];
+  const wrong = wrongPlan.mentions.find(m => m.lang === "en" && m.action === "rename");
+  wrong.action = "keep";
+  wrongPlan.counts.en.rename--;
+  wrongPlan.counts.en.keep++;
+  const mismatch = await boot("#plan", JSON.stringify(inconsistent));
+  await compute("#withhold");
+  assert.match(find(".live-status").textContent, /1 mention differs from the saved plan/);
+  assert.ok(find(".live-differences").textContent.includes(wrong.path));
+  field("Language", "en");
+  field("Action", "rename");
+  assert.match(find(".count").textContent, /1 matched/);
+  mismatch.dom.window.close();
   console.log("Verified", rows.length, "mentions,", Object.keys(graphs).length, "evidence graphs and highlights");
   console.log("Passed change selection, filters, pagination, graph selection, vocabulary, proposal, theme and missing-data checks");
 }

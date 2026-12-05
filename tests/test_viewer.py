@@ -1,12 +1,43 @@
 import gzip
+import hashlib
 import json
 import shutil
 import subprocess
 
 import pytest
 
-from termline import query
+from termline import api, query
 from termline.graph import connect
+from termline.ingest import resolve_translation_links
+from termline.resolve import TRANSLATION_STATEMENTS
+
+
+def test_export_replays_the_engine_statements_in_order(project, tmp_path):
+    class Recorder:
+        def __init__(self):
+            self.statements = []
+
+        def execute(self, statement):
+            self.statements.append(statement)
+
+    db = Recorder()
+    resolve_translation_links(db)
+    assert db.statements == list(TRANSLATION_STATEMENTS)
+    fresh = tmp_path / "live.json.gz"
+    api.export(project.store, fresh, live=True)
+    for export in (fresh, "web/data/quickstart.json.gz", "web/data/k8s-current.json.gz"):
+        with gzip.open(export, "rt") as stream:
+            data = json.load(stream)
+        assert data["translation_run"]["statements"] == db.statements
+        if export == fresh:
+            assert data["meta"]["store_sha256"] == hashlib.sha256(project.store.read_bytes()).hexdigest()
+
+
+def test_live_wasm_matches_shipped_plans():
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("Node is needed to replay the shipped exports through Relate WebAssembly.")
+    subprocess.run([node, "web/tools/check_live.mjs"], check=True, timeout=120)
 
 
 def test_viewer_dom():
