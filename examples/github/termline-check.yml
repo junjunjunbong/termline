@@ -1,0 +1,17 @@
+name: termline
+on: pull_request
+permissions:
+  contents: read
+  pull-requests: write
+concurrency:
+  group: termline-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: junjunjunbong/termline@main

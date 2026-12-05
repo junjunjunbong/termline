@@ -1,0 +1,22 @@
+{
+  "check": {
+    "counts": {"deprecated": 1, "undefined_abbreviation": 1},
+    "findings": [
+      {
+        "path": "docs/overview.md", "line": 4, "start": 37, "end": 43,
+        "surface": "master", "kind": "deprecated", "concept_id": "control-plane",
+        "suggest": "control plane", "rule": "preferred-term",
+        "message": "Use the preferred term for the cluster management components."
+      },
+      {
+        "path": "docs/storage.md", "line": 12, "start": 81, "end": 84,
+        "surface": "PVC", "kind": "undefined_abbreviation", "concept_id": "volume-claim",
+        "suggest": "persistent volume claim (PVC)", "rule": "first-use",
+        "message": "Expand the abbreviation on first use."
+      }
+    ]
+  },
+  "plans": [
+    {"change": "cluster-terms", "counts": {"en": {"rename": 2, "keep": 3, "review": 1, "unrelated": 0}}}
+  ]
+}

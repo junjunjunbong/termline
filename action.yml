@@ -1,0 +1,35 @@
+name: termline vocabulary check
+description: Check changed Markdown and plan newly registered term changes.
+outputs:
+  markdown-report:
+    description: Path to the full Markdown check report on the runner.
+    value: ${{ steps.report.outputs.dir }}/check.md
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install termline from the action checkout
+      shell: bash
+      working-directory: ${{ runner.temp }}
+      run: python -I -m pip install "$GITHUB_ACTION_PATH"
+    - name: Check changed Markdown and plan vocabulary changes
+      id: report
+      shell: bash
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      run: |
+        dir=$(mktemp -d "$RUNNER_TEMP/termline.XXXXXXXX")
+        scripts="$GITHUB_ACTION_PATH/examples/github"
+        python -I "$scripts/pr_check.py" "$BASE_SHA" "$dir"
+        python -I "$scripts/render_comment.py" "$dir/report.json" > "$dir/comment.md"
+        cat "$dir/comment.md" >> "$GITHUB_STEP_SUMMARY"
+        echo "dir=$dir" >> "$GITHUB_OUTPUT"
+    - name: Post or update the termline comment
+      shell: bash
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        COMMENT_FILE: ${{ steps.report.outputs.dir }}/comment.md
+        GITHUB_TOKEN: ${{ github.token }}
+      run: bash "$GITHUB_ACTION_PATH/examples/github/post_comment.sh"
