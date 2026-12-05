@@ -1,4 +1,5 @@
-import {badge, cap, empty, h, heading, language, nodeIndex, properties, url} from "./ui.js";
+import {badge, changeName, decisionLabel, documentLocation, empty, h, heading, language, localDecision, nodeIndex,
+  passageText, properties, ruleReason} from "./ui.js";
 
 function shortName(n) {
   if (n.label === "Passage") return [n.lang?.toUpperCase(), n.line != null ? "line " + n.line : n.kind].filter(Boolean).join(" · ");
@@ -6,22 +7,12 @@ function shortName(n) {
   return n.surface || n.text || n.name || n.id;
 }
 
-function excerpt(p, mention) {
-  if (!mention) return p.text;
-  // Offsets count Unicode code points, including characters outside the BMP.
-  const chars = Array.from(p.text);
-  const {start, end, surface} = mention;
-  const exact = Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= chars.length
-    && chars.slice(start, end).join("") === surface;
-  if (!exact) return [p.text, h("small", {class: "hint"}, "The exported offsets do not identify the mention in this passage.")];
-  return [chars.slice(0, start).join(""), h("mark", {}, surface), chars.slice(end).join("")];
-}
-
-function passageCard(title, p, doc, mention, alignment) {
+function passageCard(data, title, p, doc, spans, alignment, missingOffset = false) {
   if (!p) return h("section", {class: "panel passage-card"}, h("h2", {}, title),
     empty("No aligned passage", "This evidence record has no source-language alignment."));
-  const text = h("div", {class: "excerpt", lang: p.lang, tabindex: "0"}, excerpt(p, mention));
-  if (mention) requestAnimationFrame(() => {
+  const text = h("div", {class: "excerpt", lang: p.lang, tabindex: "0"}, passageText(p, spans),
+    missingOffset && h("small", {class: "hint"}, "The exported offsets do not identify the mention in this passage."));
+  if (spans?.length) requestAnimationFrame(() => {
     const mark = text.querySelector("mark");
     if (mark && text.scrollHeight > text.clientHeight) {
       const offset = mark.getBoundingClientRect().top - text.getBoundingClientRect().top;
@@ -30,7 +21,7 @@ function passageCard(title, p, doc, mention, alignment) {
   });
   return h("section", {class: "panel passage-card"}, h("div", {class: "detail-title"},
     h("h2", {}, title), h("span", {class: "lang-tag"}, language(p.lang))),
-    h("small", {class: "path"}, [doc?.path, mention?.line ?? p.line, mention?.col].filter(x => x != null).join(":")),
+    h("small", {class: "path"}, documentLocation(data, doc?.path, p.line)),
     text, alignment && h("small", {class: "alignment"}, ["Alignment", alignment.method, alignment.basis].filter(Boolean).join(" · ")));
 }
 
@@ -101,11 +92,14 @@ function pathDiagram(index, root, inspect) {
   }};
 }
 
-function graphPanel(graph, index, root) {
+function graphPanel(data, graph, index, root, highlights) {
   const inspector = h("aside", {class: "inspector", "aria-label": "Selected node properties"});
   function inspect(n) {
+    const passage = n.label === "Mention" ? index.first(n, "IN") : n.label === "Passage" ? n : null;
+    const doc = index.first(passage, "IN");
     inspector.replaceChildren(h("div", {class: "inspector-title"}, h("h3", {}, "Node properties"), h("span", {class: "status"}, n.label)),
-      properties(n));
+      properties(n, highlights[n.id]));
+    if (doc) inspector.append(documentLocation(data, doc.path, n.line, n.col));
     diagram.mark(n);
   }
   const diagram = pathDiagram(index, root, inspect);
@@ -117,7 +111,7 @@ function graphPanel(graph, index, root) {
         const n = index.get(...ref);
         return n ? h("button", {class: "text-button", title: n.id, onclick: () => {
           inspect(n); inspector.scrollIntoView({block: "nearest"});
-        }}, n.label + " · " + shortName(n)) : ref.join(" · ");
+        }}, n.label + " · " + (n.label === "Change" ? changeName(n, data) : shortName(n))) : ref.join(" · ");
       };
       return h("div", {}, nodeButton(e.from), h("code", {}, e.rel + " →"), nodeButton(e.to),
         Object.keys(props).length ? h("small", {class: "edge-props"}, Object.entries(props).map(([k, v]) => k + " = " + v).join(" · ")) : null);
@@ -142,14 +136,13 @@ export function evidence(ctx) {
   const graph = data.evidence[id];
   const index = graph && nodeIndex(graph);
   const root = index?.get("Mention", id);
-  const rule = index?.first(root, "DECIDED_BY") || data.rules.find(r => r.id === row.rule);
-  const term = index?.first(root, "SUGGESTS")?.text || row.replacement;
+  const term = row.replacement;
   const summary = h("section", {class: "panel decision"},
     h("div", {class: "decision-main"}, badge(row.action), h("h2", {lang: row.lang}, row.surface),
-      h("p", {class: "path"}, row.path + ":" + row.line + ":" + row.col)),
+      h("p", {class: "path"}, documentLocation(data, row.path, row.line, row.col))),
     h("div", {}, h("h3", {}, "Suggested term"), h("strong", {lang: row.lang}, term || "None recorded")),
-    h("div", {class: "decision-rule"}, h("h3", {}, "Decision rule · ", row.rule),
-      h("p", {}, rule?.rationale || row.concept)));
+    h("div", {class: "decision-rule"}, h("h3", {}, ctx.withheld ? "Reason with links withheld" : "Reason"),
+      h("p", {}, ruleReason(data, row.rule))));
   const parts = [top, heading("Evidence", "Follow one mention from its document to the rule and source behind the decision."), summary];
   if (!root) {
     const store = data.meta.store;
@@ -159,9 +152,26 @@ export function evidence(ctx) {
     return parts;
   }
   const passage = index.first(root, "IN");
-  const alignment = index.outgoing(passage, "TRANSLATION_OF")[0];
-  parts.push(h("div", {class: "passage-pair"}, passageCard("Mention in context", passage, index.first(passage, "IN"), root),
-    passageCard("Aligned source passage", alignment?.node, index.first(alignment?.node, "IN"), null, alignment?.edge)),
-    graphPanel(graph, index, root));
+  const {start, end, surface} = root;
+  const chars = Array.from(passage?.text || "");
+  const exact = Number.isInteger(start) && Number.isInteger(end) && start >= 0 && end <= chars.length
+    && chars.slice(start, end).join("") === surface;
+  const highlights = {...row.source_highlights};
+  if (passage) highlights[passage.id] = exact ? [[start, end]] : [];
+  const decision = index.outgoing(root, "DECIDED_BY")[0]?.edge;
+  const alignment = index.outgoing(passage, "TRANSLATION_OF").find(link =>
+    !decision?.source_passage || link.node.id === decision.source_passage);
+  if (alignment && (decision?.local_action || plan.translation_comparison)) {
+    const linked = ctx.linkedPlan?.mentions.find(m => m.id === id) || row;
+    const local = localDecision(linked, graph);
+    parts.push(h("section", {class: "panel verdict-pair"},
+      h("div", {}, h("h3", {}, "With the translation link"), decisionLabel(linked), " · ", ruleReason(data, linked.rule)),
+      h("div", {}, h("h3", {}, "Without this translation link"), decisionLabel(local), " · ", ruleReason(data, local.rule))));
+  }
+  parts.push(h("div", {class: "passage-pair"}, passageCard(data, "Mention in context", passage, index.first(passage, "IN"),
+    highlights[passage?.id], null, !exact),
+    passageCard(data, "Aligned source passage", alignment?.node, index.first(alignment?.node, "IN"),
+      highlights[alignment?.node.id], alignment?.edge)),
+    graphPanel(data, graph, index, root, highlights));
   return parts;
 }

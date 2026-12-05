@@ -63,10 +63,56 @@ async function go(fn) {
 }
 const openHash = hash => go(() => { location.hash = hash; });
 
+function checkFlag(passage, marked = true) {
+  assert.ok(!passage.textContent.includes("`"), "Inline code delimiters are visible");
+  const code = find("code", passage);
+  assert.equal(code.textContent, "--test-batch");
+  if (marked) assert.equal(find("mark", code).textContent, "test-batch");
+}
+
 async function check() {
   const demo = await boot("", quick);
   assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
   assert.equal(find("#dataset").value, "quickstart.json.gz");
+  assert.equal(find("h1").textContent, "One rename, end to end");
+  assert.match(find(".story-decision").textContent, /test batch → evaluation batch.*Evaluation team.*2026-12-05/);
+  const title = find(".story-decision h2").textContent;
+  assert.ok(title.startsWith("test batch → evaluation batch"));
+  assert.ok(title.includes("시험 묶음") && title.includes("テストバッチ"));
+  const storyCounts = () => [...find(".numbers tbody").rows].map(row => [...row.cells].map(c => c.textContent));
+  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1","2","0"],["Korean","1","1","1"]]);
+  console.log("Quickstart with links", JSON.stringify(storyCounts()));
+  find("#withhold").click();
+  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
+  console.log("Quickstart with links withheld", JSON.stringify(storyCounts()));
+  const cards = [...document.querySelectorAll(".story-card")];
+  assert.deepEqual(cards.map(c => find(".status", c).textContent), ["Needs a person", "Kept", "Needs a person"]);
+  assert.equal(find("p[lang=en] mark", cards[0]).textContent, "evaluation batch");
+  checkFlag(find("p[lang=en]", cards[1]));
+  const links = cards.map(card => card.hash);
+  for (const hash of links) {
+    await openHash(hash);
+    assert.ok(find(".graph-node"));
+    if (hash === links[1]) checkFlag(find(".excerpt"));
+    assert.equal(find(".graph-node").closest("main").querySelector("h1").textContent, "Evidence");
+    await openHash("story");
+  }
+  find("#withhold").click();
+  const quickData = JSON.parse(gunzipSync(quick));
+  const flag = Object.values(quickData.plans)[0].mentions.find(m => m.lang === "ko" && m.surface === "test-batch");
+  await openHash("mention=" + flag.id);
+  checkFlag(find(".excerpt[lang=ko]"));
+  checkFlag(find(".excerpt[lang=en]"), false);
+  find('.graph-node[title^="Passage · KO"]').click();
+  checkFlag(find(".properties dd:has(code)"));
+  await openHash("plan");
+  assert.equal(find(".page-heading option:checked").textContent, title);
+  const direct = await boot(links[0], quick);
+  assert.match(find(".decision-main").textContent, /시험 묶음/);
+  direct.dom.window.close();
+  // Restore the original window for the navigation checks below.
+  demo.dom.window.close();
+  const quickNav = await boot("#story", quick);
   assert.deepEqual([...find("#dataset").options].map(o => o.textContent), ["Quickstart", "Kubernetes"]);
   await openHash("checks");
   assert.match(find("main").textContent, /No findings\./);
@@ -78,11 +124,12 @@ async function check() {
   assert.match(find("main").textContent, /Candidate concept/);
   find("#dataset").value = "k8s-current.json.gz";
   find("#dataset").dispatchEvent(new window.Event("change", {bubbles: true}));
-  assert.deepEqual(demo.navigations, ["?data=k8s-current.json.gz#plan"]);
-  demo.dom.window.close();
-  const first = await boot(demo.navigations[0]);
+  assert.deepEqual(quickNav.navigations, ["?data=k8s-current.json.gz#plan"]);
+  quickNav.dom.window.close();
+  const first = await boot(quickNav.navigations[0]);
   assert.deepEqual(first.requests, ["./data/k8s-current.json.gz"]);
   assert.equal(find("h1").textContent, "Change plan");
+  assert.equal(find(".page-heading option:checked").textContent, "master → control plane (also retires 마스터)");
   const change = data.changes[0].id;
   const plan = data.plans[change];
   const graphs = data.evidence;
@@ -101,7 +148,30 @@ async function check() {
     counts.saved += Number(!!graphs[row.id]);
     keeps.set(row.rule, counts);
   }
-  for (const {all, saved} of keeps.values()) assert.equal(saved, Math.min(all, 50));
+  for (const {all, saved} of keeps.values()) assert.ok(saved >= Math.min(all, 50));
+  const withheldCounts = {en: {rename: 57, keep: 2010, review: 125, unrelated: 37},
+    ko: {rename: 9, keep: 322, review: 8, unrelated: 4}};
+  function screenCounts() {
+    return Object.fromEntries([...find(".numbers tbody").rows].map(row => {
+      const [lang, ...cells] = [...row.cells].map(c => c.textContent);
+      return [{English: "en", Korean: "ko"}[lang], Object.fromEntries(["rename", "keep", "review", "unrelated"]
+        .map((a, i) => [a, Number(cells[i].replaceAll(",", ""))]))];
+    }));
+  }
+  assert.deepEqual(screenCounts(), plan.counts);
+  console.log("Viewer with links", JSON.stringify(screenCounts()));
+  find("#withhold").click();
+  assert.deepEqual(screenCounts(), withheldCounts);
+  console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
+  field("Language", "ko");
+  field("Action", "review");
+  field("Document path", "persistent-volumes");
+  assert.match(find(".mention-table").textContent, /마스터/);
+  await go(() => find(".inspect-link").click());
+  assert.match(find(".verdict-pair").textContent, /Renamed automatically.*Needs a person/);
+  assert.match(find(".decision-rule").textContent, /human sense/);
+  await openHash("plan");
+  find("#withhold").click();
   for (const row of rows.filter(r => ["rename", "review"].includes(r.action))) assert.ok(graphs[row.id]);
   const firstPage = find(".mention-cell").textContent;
   find(".pager button:last-child").click();
@@ -113,10 +183,14 @@ async function check() {
   field("Document path", "persistent-volumes");
   const filtered = rows.filter(r => r.lang === "ko" && r.action === "rename" && r.rule === "translated" && r.path.includes("persistent-volumes"));
   assert.ok(filtered.length);
+  const blob = "https://github.com/kubernetes/website/blob/" + data.meta.rev + "/";
+  assert.equal(find(".mention-cell .upstream").href, blob + filtered[0].path + "#L" + filtered[0].line);
   assert.equal(find(".count").textContent, filtered.length + " matched");
   const bookmark = location.hash;
   await go(() => find(".inspect-link").click());
   assert.equal(find("mark").textContent, filtered[0].surface);
+  assert.equal(find(".passage-card:last-child mark").textContent, "control plane");
+  assert.equal(find(".passage-card:last-child .upstream").href, blob + "content/en/docs/concepts/storage/persistent-volumes.md#L95");
   assert.ok(find(".alignment").textContent.includes("ClaimRef"));
   const outgoing = [...document.querySelectorAll(".wire-label")].map(n => n.textContent);
   for (const rel of ["IN", "TRANSLATION_OF", "DECIDED_BY", "SUGGESTS", "TRANSLATES", "FROM"]) assert.ok(outgoing.includes(rel));
@@ -153,8 +227,21 @@ async function check() {
   assert.equal(document.documentElement.dataset.theme, "dark");
 
   const {evidence} = await import(pathToFileURL(path.join(web, "evidence.js")));
+  const {documentLocation, passageText} = await import(pathToFileURL(path.join(web, "ui.js")));
+  const sample = document.createElement("p");
+  const prose = "😀 Use `` `x` `` or `<flag>`, then a lone `.";
+  const offset = Array.from(prose).indexOf("<");
+  sample.append(...passageText({text: prose}, [[offset, offset + 6]]));
+  assert.equal(sample.textContent, "😀 Use `x` or <flag>, then a lone `.");
+  assert.deepEqual([...sample.querySelectorAll("code")].map(c => c.textContent), ["`x`", "<flag>"]);
+  assert.equal(find("code mark", sample).textContent, "<flag>");
+  assert.equal(sample.querySelector("flag"), null);
+  sample.replaceChildren(...passageText({text: prose, kind: "code"}));
+  assert.equal(sample.textContent, prose);
   const ids = new Set(rows.map(r => r.id));
   assert.equal(ids.size, rows.length);
+  for (const row of rows) assert.equal(documentLocation(data, row.path, row.line).href,
+    blob + row.path.split("/").map(encodeURIComponent).join("/") + "#L" + row.line);
   for (const [id, graph] of Object.entries(graphs)) {
     assert.ok(ids.has(id));
     const nodes = new Set(graph.nodes.map(n => JSON.stringify([n.label, n.id])));
@@ -163,10 +250,17 @@ async function check() {
     root.append(...evidence({data, plan, params: {id}, back: "#plan"}));
     assert.equal(find("mark", root).textContent, rows.find(r => r.id === id).surface);
     assert.ok(find(".graph-node", root));
+    for (const p of graph.nodes.filter(n => n.label === "Passage")) {
+      const docId = graph.edges.find(e => e.from[1] === p.id && e.rel === "IN").to[1];
+      const doc = graph.nodes.find(n => n.id === docId);
+      const href = blob + doc.path.split("/").map(encodeURIComponent).join("/") + "#L" + p.line;
+      assert.ok([...root.querySelectorAll(".passage-card .upstream")].some(a => a.href === href));
+    }
   }
   const missing = rows.find(r => !graphs[r.id]);
   await openHash("evidence?id=" + missing.id);
   assert.match(find("main").textContent, /Plan entry only/);
+  assert.equal(find(".decision-main .upstream").href, blob + missing.path + "#L" + missing.line);
   assert.ok(find("pre").textContent.endsWith(missing.id));
   first.dom.window.close();
 
@@ -188,6 +282,17 @@ async function check() {
   const failed = await boot("?data=absent.json.gz", "", 404);
   assert.ok(find("main").textContent.includes("HTTP 404"));
   failed.dom.window.close();
+  const legacy = JSON.parse(gunzipSync(quick));
+  for (const plan of Object.values(legacy.plans)) {
+    delete plan.translation_comparison;
+    for (const m of plan.mentions) delete m.source_highlights;
+  }
+  const old = await boot("#plan", JSON.stringify(legacy));
+  assert.ok(find("#withhold").disabled);
+  assert.match(find(".numbers").textContent, /English/);
+  await openHash(links[0]);
+  assert.ok(find(".graph-node"));
+  old.dom.window.close();
   console.log("Verified", rows.length, "mentions,", Object.keys(graphs).length, "evidence graphs and highlights");
   console.log("Passed change selection, filters, pagination, graph selection, vocabulary, proposal, theme and missing-data checks");
 }

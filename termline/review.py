@@ -18,7 +18,7 @@ from .graph import connect, writer
 from .korean import particle_forms
 from .passages import Sentences, save_choice
 from .project import REVIEW_DIR, apply_generation, local_review_dir
-from .query import Evidence
+from .query import Evidence, source_highlights
 from .similarity import normalize
 from .review_undo import Undo, dump, read
 
@@ -135,6 +135,7 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
     rule = target(("Mention", m["id"]), "DECIDED_BY")
     reason = rule["rationale"]
     group = reason
+    comparison = {}
     steps = list(dict.fromkeys(r for r in (mention.get("reason"), m.get("reason"), decision.get("reason"))
                                if r and r != reason))
     if source:
@@ -158,7 +159,17 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
         group = "Translation of a source using the new name"
     elif rule["kind"] in {"code", "flag", "git-ref", "identifier", "key", "literal", "lookup", "metadata", "url"}:
         group = "Protected spelling"
-    return {**where, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
+    if source:
+        local_action, local_reason, local_replacement = mention["action"], reason, replacement
+        if decision.get("local_rule") and not (mention["rule"].startswith("human/") or mention.get("deferred")):
+            local_action = decision["local_action"]
+            local_replacement = decision.get("local_replacement")
+            local_reason = db.execute("MATCH (r:Rule {id:$id}) RETURN r.rationale AS reason",
+                                      {"id": decision["local_rule"]}).fetchone()["reason"]
+        comparison = {"local_action": local_action, "local_reason": local_reason, "local_replacement": local_replacement,
+                      "source": {"text": source["text"], "lang": source["lang"],
+                                 "spans": source_highlights(evidence, change).get(source["id"], [])}}
+    return {**where, **comparison, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
             "english": english, "english_passage": english_passage,
             "action": mention["action"], "rule": mention["rule"], "reason": reason, "group": group,
             "steps": steps, "why": evidence}
@@ -172,10 +183,14 @@ def human_reason(action, replacement):
 def prepare(project, change=None, *, limit=None, submitted=None):
     automatic_rows = []
     scope = None
+    comparison_available = False
     with connect(project.store) as db:
         generation = apply_generation(project.root, change)
         if change:
             plan = batch.review_plan(project, db, change, limit)
+            comparison_available = all(row["ready"] or not row["rev"] for row in db.execute(
+                "MATCH (c:Change) RETURN c.id AS id, c.rev AS rev, c.translation_links AS ready")
+                if change == batch.ALL or row["id"] == change)
             evidence = Evidence(db)
             load_document = lru_cache(maxsize=8)(partial(document_sentences, project))
             items = []
@@ -183,6 +198,10 @@ def prepare(project, change=None, *, limit=None, submitted=None):
             for m in plan["mentions"]:
                 item = (batch.card(project, db, m, evidence, load_document) if change == batch.ALL else
                         rename_card(project, db, m, change, evidence.why(m["id"]), load_document))
+                if alignment := item["why"].get("alignment"):
+                    # Glossary-only findings can have a parallel sentence for context.
+                    item.update(source={"text": alignment["source"], "lang": "en", "spans": []},
+                                local_action=item["action"], local_reason=item["reason"])
                 if m["action"] == "review":
                     if m.get("deferred"):
                         item["reason"] = "This passage was left for a reviewer. " + item["reason"]
@@ -235,6 +254,7 @@ def prepare(project, change=None, *, limit=None, submitted=None):
     directory.mkdir(mode=0o700)
     session = directory.relative_to(project.root).as_posix()
     snapshot = {"session": session, "change": change, "generation": generation,
+                "translation_comparison": comparison_available,
                 "automatic": automatic, "automatic_rows": automatic_rows, "concepts": concepts,
                 "scope": scope, "items": items, "limit": limit,
                 "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review",

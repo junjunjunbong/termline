@@ -1,13 +1,15 @@
 import {h, empty, exampleMention, heading, language, table, url} from "./ui.js";
-import {changePlan} from "./plan.js";
+import {changePlan, withoutLinks} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
+import {story} from "./story.js";
 
 const main = document.querySelector("main");
 const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
 const last = {};
 let data;
 let selectedChange;
+let withheld = false;
 
 const theme = document.querySelector("#theme");
 const system = matchMedia("(prefers-color-scheme: dark)");
@@ -30,10 +32,14 @@ applyTheme();
 document.querySelector(".skip").onclick = event => { event.preventDefault(); main.focus(); };
 
 const file = new URLSearchParams(location.search).get("data") || "quickstart.json.gz";
+const home = file === "quickstart.json.gz" ? "story" : "plan";
+if (home === "story") names.story = "One rename";
+document.querySelector(".brand").href = url(home);
 const selector = document.querySelector("#dataset");
 if (![...selector.options].some(o => o.value === file)) selector.append(h("option", {value: file}, file));
 selector.value = file;
-selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) + "#plan");
+selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) +
+  (selector.value === "quickstart.json.gz" ? "#story" : "#plan"));
 
 async function load() {
   if (!file.endsWith(".json.gz") || /[/\\]/.test(file)) throw Error("Choose a .json.gz filename inside web/data.");
@@ -72,15 +78,21 @@ function checks({data}) {
 }
 
 function nav(view) {
-  document.querySelector("#screens").replaceChildren(...Object.entries(names).map(([id, label]) =>
-    h("a", {href: last[id] || url(id), "aria-current": view === id ? "page" : null}, label)));
+  const screens = ["story", "plan", "evidence", "vocabulary", "checks"].filter(id => names[id]);
+  document.querySelector("#screens").replaceChildren(...screens.map(id =>
+    h("a", {href: last[id] || url(id), "aria-current": view === id ? "page" : null}, names[id])));
 }
 
 function render() {
   const hash = location.hash.slice(1);
   const split = hash.indexOf("?");
-  const view = (split < 0 ? hash : hash.slice(0, split)) || "plan";
+  const mentionLink = hash.startsWith("mention=");
+  const view = mentionLink ? "evidence" : (split < 0 ? hash : hash.slice(0, split)) || home;
   const params = Object.fromEntries(new URLSearchParams(split < 0 ? "" : hash.slice(split + 1)));
+  if (mentionLink) {
+    params.id = new URLSearchParams(hash).get("mention");
+    params.change = Object.keys(data.plans).find(id => data.plans[id].mentions.some(row => row.id === params.id));
+  }
   const remember = () => { last[view] = url(view, params); nav(view); };
   function replace(update) {
     Object.assign(params, update);
@@ -89,14 +101,17 @@ function render() {
   }
   if (params.change && data.plans[params.change]) selectedChange = params.change;
   if (!selectedChange || !data.plans[selectedChange]) selectedChange = Object.keys(data.plans)[0];
-  const plan = data.plans[selectedChange];
-  const example = exampleMention(plan, data.evidence);
+  const linkedPlan = data.plans[selectedChange];
+  const plan = withheld && linkedPlan?.translation_comparison ? withoutLinks(linkedPlan, data.evidence) : linkedPlan;
+  const featured = exampleMention(linkedPlan, data.evidence);
+  const example = plan?.mentions.find(row => row.id === featured?.id);
   if (view === "plan" && plan && !last.evidence?.startsWith(url("evidence", {change: selectedChange}) + "&")) {
     last.evidence = url("evidence", {change: selectedChange, id: example?.id});
   }
-  const ctx = {data, params, replace, selectedChange, plan, example,
+  const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld: plan !== linkedPlan,
+    toggleLinks(value) { withheld = value; render(); document.getElementById("withhold")?.focus(); },
     back: last.plan || url("plan", {change: selectedChange})};
-  const draw = Object.hasOwn(names, view) ? {plan: changePlan, vocabulary, evidence, checks}[view] : null;
+  const draw = Object.hasOwn(names, view) ? {story, plan: changePlan, vocabulary, evidence, checks}[view] : null;
   main.replaceChildren(...(typeof draw === "function" ? draw(ctx) :
     [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")]));
   remember();

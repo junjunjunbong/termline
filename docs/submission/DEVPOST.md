@@ -4,15 +4,15 @@ Items marked **[decide]** need the owner's decision before submission.
 
 ## Name and tagline
 
-**termline**: Rename Symbol, for human language. Research agents look up the team's glossary instead of inventing names, and a person changes a term once for every document and every language.
+**termline**: Rename Symbol, for human language. Research agents look up the team's glossary instead of inventing names. A person changes a term once, and termline carries it into every document and every language, with the graph evidence for each sentence it changes or keeps.
 
 ## Inspiration
 
 Code editors can rename a symbol safely because they know every reference. Prose has no such index.
 
-Several agents writing one research report each invent a name for the same number. The Korean summary invents a third.
+When several agents write one research report, the team's agreed name for a number is the first thing to slip. In our own run, the Methods, Results and Korean summary all used a name nobody had agreed on, *photo hit rate*. The Korean summary added a translation of it, 사진 검출률.
 
-When the team later renames the concept, someone searches every language by hand and hopes not to break a column name or a link.
+When the team later renames the concept, someone searches every language by hand and hopes not to break a column name, a command flag or a link.
 
 ## What it does
 
@@ -20,29 +20,27 @@ termline installs as a Claude Code plugin. Agents follow the glossary on their o
 
 **What agents do, automatically**
 
-- **Look up before writing.** An agent gets:
-  - the agreed name and its definition;
-  - the name in each language;
-  - the spellings that must not change.
-- **Propose instead of inventing.** A new name becomes a pending proposal with its nearest concepts. A metric with a different denominator is never merged into an old one, and an agent can never approve its own term.
-- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it and hands the findings back. The agent fixes old, invented or undefined names before a person reads the draft.
+- **Look up before writing.** An agent gets the agreed name, its definition, the name in each language and the spellings that must not change.
+- **Propose instead of inventing.** A new name becomes a pending proposal with its nearest concepts. Agents can't approve their own terms. A proposal that reuses an existing name with a disagreeing definition goes to a person instead of being merged; a different denominator counts as disagreeing. Two agents proposing different meanings for one name get two separate proposals.
+- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it and hands the findings back. The agent fixes old, invented or undefined names before a person reads the draft. This still works while a team's shared server holds the graph.
 
 **What a person does: four commands. Three decide; only apply changes documents.**
 
 | Command | What happens |
 |---|---|
-| `/termline:start` | termline reads the project and opens a local review page at once. Each card puts the options side by side:<br>• one concept written several ways: pick the standard name per language, with counts from the documents;<br>• one name used with two meanings: keep one meaning or split it into two concepts;<br>• new terms: approve them all in one click.<br>Claude suggests a choice and a reason; nothing is saved without a click. |
-| `/termline:review` | Decide the terms agents proposed since. |
+| `/termline:start` | termline reads the project and opens a local review page at once. It first says what it read and what it skipped. Each card puts the options side by side:<br>• one concept written several ways: pick the standard name per language; click a count to see example sentences;<br>• one name used with two meanings: keep one meaning or split it into two concepts;<br>• new terms: approve them all in one click.<br>Claude suggests a choice and a reason; nothing is saved without a click. |
+| `/termline:review` | Decide the terms agents proposed since, side by side with the nearest existing concept. |
 | `/termline:rename old -> new` | Record that a standard name changes, and who decided it. |
-| `/termline:apply` | Plan every recorded decision across every language:<br>• clear cases rename automatically;<br>• uncertain passages appear as before-and-after cards, with the evidence and Claude's suggestion;<br>• column names, URLs and command flags stay unchanged.<br>The person confirms the preview, and termline writes the edits. |
+| `/termline:apply` | Plan every recorded decision across every language:<br>• clear cases rename automatically, and each one is listed with its reason and a **Why** panel showing the source sentence and graph path;<br>• uncertain passages appear as before-and-after cards;<br>• column names, URLs and command flags stay unchanged.<br>A person can overrule any automatic rename with **Keep this one instead**, or set a card aside with **Decide later**. The person confirms the preview, and termline writes the edits. |
 
 Details:
 
 - Only people can run the four commands; Claude cannot start them on its own.
-- Every decision is a row in the project's vocabulary files, so a team shares the glossary through git and a rebuild gives the same answers.
-- Each saved card can be undone. Korean particles follow the new word (을/를, 이/가, 은/는).
+- Every decision is a row in the project's vocabulary files, with who decided it. A team shares the glossary through git. New projects merge those files line by line, and the build stops with line numbers if two people's rows conflict.
+- Any saved card can be reopened with **Edit decision**.
+- Korean particles follow the new word (을/를, 이/가, 은/는). A Korean term inside a longer word (창 in 창고) is never renamed automatically.
 - When Claude Code opens, one line says what is waiting, for example "3 glossary items wait for /termline:review · 19 places need /termline:apply".
-- termline also has a command line, an MCP server that many agents share over HTTP, a GitHub pull-request check and a static viewer.
+- Beyond the plugin, termline has a command line, an MCP server that many agents share over HTTP, a GitHub pull-request check and a static viewer.
 
 ## How Relate is used
 
@@ -50,15 +48,21 @@ Details:
 - Nodes: Concept, Term, Rule, Source, Change, Document, Passage, Mention and Proposal.
 - Relationships: NAMES, TRANSLATION_OF, USES, REFERS_TO, DECIDED_BY, SIMILAR_TO and others.
 
-**The graph does the deciding, not just the storing.**
+**The graph makes the decision; it doesn't just store it.**
 - After a scan, a Cypher step upgrades a translated mention to *rename* only when its passage is `TRANSLATION_OF` a source passage that already `USES` the adopted term.
-- It records the edge it used.
-- Turning that step off (`termline plan --without translation-links`) cuts confident renames on historical Kubernetes translations from 69 to 25 of 202.
-- The cards in `/termline:apply` show the same evidence.
+- A link made by paragraph position is first checked against content. The check compares the concepts each block names (through the graph's terms in every language), numbers, inline code, link targets and length. A link the content contradicts stays visible as evidence but cannot trigger an automatic rename.
+- Each decision records the edge it used and the verdict the mention would have had without it.
+
+**You can switch the graph off and watch the result change.**
+- The viewer and the apply page have a **Withhold translation links** switch. It changes nothing on disk.
+- In the quickstart, flipping it moves the Japanese and Korean sentences from *renamed automatically* to *needs a person*.
+- On the Kubernetes snapshot, a Korean persistent-volumes passage flips the same way.
+- Over the historical Kubernetes translations, withholding the links cut confident renames from 69 to 25 of 202.
 
 **Judges can inspect it directly.**
-- `termline why` explains any verdict.
-- `termline query` runs any Cypher.
+- `uv run python examples/judge_check.py` opens the committed Kubernetes store and a fresh quickstart. It prints both plans with and without translation links, and PASS or FAIL.
+- The viewer opens on **One rename, end to end**. Every Kubernetes verdict links to the exact upstream line at the pinned commit.
+- `termline why` explains any verdict, and `termline query` runs any Cypher.
 - The committed stores (`stores/k8s-current.rl`, the agent run's `team.rl`) open directly.
 
 ## Validation
@@ -66,26 +70,57 @@ Details:
 termline is the product; these tests check it against decisions other people made.
 - The protocol and answer-key hashes were fixed before scoring (`eval/PROTOCOL.md`, `docs/EVAL_FREEZE.md`).
 - The vocabulary came only from each language team's own glossary.
-- Every deviation is a dated amendment.
+- The scored run happened once. Every deviation is a dated amendment.
 
-Results:
+**The case.** When Kubernetes contributors renamed *master* to *control plane*, they also left some occurrences unchanged in the same files. We scored termline against what they did, at the revision before each edit.
 
-- **No damage.** When Kubernetes contributors renamed *master* to *control plane*, they left 58 occurrences unchanged in the same files. termline changed **0** of them and kept every spelling after applying its patch. Find-and-replace changed 51.
-- **Found, then decided with evidence.** Contributors later renamed 110 English lines. termline flagged all 110: 32 as confident renames and 78 for human review.
-  - The registered metric counts review as a miss, so its rename recall is 32/110.
-  - Find-and-replace scores 110/110, but also changes 51 of the occurrences contributors left alone.
-- **The graph does the work.** Translators later fixed 202 translated passages.
-  - termline renamed 69 with confidence, or 25 with translation links withheld.
-  - Another 98 went to review.
-  - 34 were missed because the teams' glossaries lack the local old spelling (for example Japanese マスター).
-  - Find-and-replace: 170/202.
-- **Agents keep one vocabulary.** Three Claude Sonnet 5.5 agents wrote one report under three conditions (one live sample each, on our own task and vocabulary). termline check findings in the final drafts:
-  - no vocabulary: 12;
-  - vocabulary pasted into the prompt: 5;
-  - termline tools: 0.
+**Damage to text people kept.**
 
-  The transcripts replay without a key.
-- **The plugin did not change the engine.** On the pinned Kubernetes snapshot, every one of the 2,572 verdicts is identical to the engine that was scored.
+| Method | Kept occurrences changed (of 58) |
+|---|---:|
+| termline | **0** |
+| skip URLs and code | 10 |
+| find-and-replace | 51 |
+
+After termline applied its patch, every one of the 58 spellings was unchanged.
+
+**Lines people renamed.**
+
+*110 English lines.*
+- termline flagged all 110: 32 as confident renames and 78 for a person to review.
+- The registered metric counts review as a miss, so its rename recall is 32/110.
+- Find-and-replace and skip-URLs-and-code both score 110/110, at the cost of the damage above.
+
+*202 translated passages.*
+
+| termline outcome | Passages |
+|---|---:|
+| Renamed with confidence | 69 |
+| Sent for review | 98 |
+| Kept | 1 |
+| Missed, because the teams' glossaries lack the local old spelling (for example Japanese マスター) | 34 |
+| **Total** | **202** |
+
+- With translation links withheld, confident renames drop to 25 and review rises to 142.
+- Find-and-replace and skip-URLs-and-code both reach 170/202.
+
+**Scored engine and submitted engine.**
+- The scores above come from the engine frozen before scoring.
+- The submitted engine adds the fixes described here: Korean word boundaries, content checks on paragraph-order links, and proposal and language handling.
+- Re-judging all 2,572 decisions on the pinned Kubernetes snapshot with it changes one: the Korean compound 마스터노드 now goes to a person instead of being renamed.
+- The committed store and the saved plan still match all 2,572 verdicts.
+
+**Agents keep one vocabulary.** Three Claude Sonnet 5.5 agents wrote one report from the same lab notes under three conditions. Findings from termline's check in the final drafts:
+
+| Condition | Findings | Breakdown | Model requests |
+|---|---:|---|---:|
+| No vocabulary | 12 | 9 name drift, 1 unregistered name, 2 undefined abbreviations | 3 |
+| Vocabulary pasted into the prompt | 5 | 4 unregistered names, 1 name drift | 3 |
+| termline tools | 0 | — | 11 |
+
+- This is one live sample per condition, on a task and vocabulary we wrote. It shows behavior, not an effect size.
+- No condition made a proposal in this sample.
+- The transcripts replay without a key.
 
 ## How we built it
 
@@ -93,19 +128,29 @@ Results:
 - The MCP Python SDK (stdio and streamable HTTP).
 - A Claude Code plugin: skill, MCP server, hooks and commands.
 - A one-file review page with no dependencies, served only on the local machine.
+- A static viewer that runs from any web server.
 - The Anthropic Messages API for the agent demo.
 
 Every change was reviewed and tested before it reached `main`.
 
 ## Challenges
 
-- **One writer per store.** A Relate store has one writer, and even a read-only open fails beside it. We made one process own the store, let agents connect over HTTP, and made proposals idempotent.
+- **One writer per store.** A Relate store has one writer, and even a read-only open fails beside it.
+  - One process owns the store, and agents connect over HTTP.
+  - Proposals are idempotent.
+  - The edit check finds a running shared server and asks it.
 - **Fast human review, without letting agents approve.**
   - Only people can run the commands.
   - Choices sit side by side.
-  - Every click is saved to text files and can be undone.
-- **Similar names are not the same concept.** Two scores with different denominators must never merge.
-- **Keeping the evaluation honest.** Answer keys frozen with SHA-256, vocabulary taken from the teams' own glossaries, one scored run.
+  - Every click is saved to text files and can be reopened.
+- **Similar is not the same.**
+  - Two scores with different denominators should not merge.
+  - A paragraph that sits in the same position is not necessarily the same paragraph.
+  - Both now go to a person when the evidence disagrees.
+- **Keeping the evaluation honest.**
+  - Answer keys frozen with SHA-256.
+  - Vocabulary taken from the teams' own glossaries.
+  - One scored run, with the scored and submitted engines reported separately.
 
 ## What we learned
 
@@ -114,14 +159,13 @@ Pasting a short vocabulary into a prompt already helps a lot. The graph earns it
 - a decision must be recorded and explained;
 - a rename has to reach every language without breaking literals.
 
-The slow part is the human decision, so we made that step as short as possible.
+The slow part is the human decision, so we made that step as short as possible, and we show the evidence right where the person decides.
 
 ## What's next
 
 - Importers for existing term bases.
-- More language packs.
+- Discovering a language's local old spellings, the gap behind the 34 missed translations.
 - Reviewing proposals inside pull requests.
-- Measuring whether the start page's per-language old spellings close the 34 translations the team glossaries missed (not measured yet).
 
 ## Built with
 

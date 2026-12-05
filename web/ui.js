@@ -13,6 +13,20 @@ export function h(tag, attrs = {}, ...children) {
 }
 
 export const actions = ["rename", "keep", "review", "unrelated"];
+export const verdict = {rename: "Renamed automatically", keep: "Kept", review: "Needs a person", unrelated: "Kept for a different meaning"};
+export function decisionLabel(row) {
+  return row.rule === "human/rename" ? "Renamed by a reviewer" : verdict[row.action];
+}
+export function ruleReason(data, rule) {
+  if (rule.startsWith("human/")) return "A reviewer chose this wording.";
+  return data.rules.find(r => r.id === rule)?.rationale || "The project vocabulary sets this wording.";
+}
+export function localDecision(row, graph) {
+  const edge = graph?.edges.find(e => e.rel === "DECIDED_BY" && e.from[1] === row.id);
+  if (!edge?.local_rule || row.rule.startsWith("human/")) return row;
+  return {...row, action: edge.local_action, rule: edge.local_rule, concept: edge.local_concept,
+    replacement: edge.local_replacement ?? null};
+}
 export const meanings = {
   rename: "Use the successor term",
   keep: "Preserve the wording",
@@ -83,10 +97,27 @@ export function sourceLinks(row) {
   return ids.length ? ids.map((id, i) => [i ? ", " : "", h("a", {href: url("vocabulary", {tab: "sources", id})}, id)]) : "—";
 }
 
-export function changeName(change) {
-  if (change.from && change.to) return change.from + " → " + change.to;
-  if (change.from_concept && change.to_term) return change.from_concept + " → " + change.to_term;
-  return change.name || change.id.replace("=", " → ");
+export function changeName(change, data) {
+  const mention = data.plans[change.id]?.mentions.find(m => data.evidence[m.id]);
+  const graph = mention && nodeIndex(data.evidence[mention.id]);
+  const decision = graph?.get("Change", change.id);
+  const adopted = graph?.first(decision, "ADOPTS");
+  const target = adopted?.text || change.to_term || change.to;
+  let retired = graph?.outgoing(decision, "RETIRES").map(link => link.node) || [];
+  const former = change.from_term || change.from;
+  const terms = data.terms.filter(t => t.concept_id === change.from_concept);
+  if (!retired.length) {
+    // A plan without mentions has no evidence graph. Compact changes retire the deprecated terms.
+    retired = former ? [{text: former, lang: change.lang}] : terms.filter(t => t.status === "deprecated");
+  }
+  const source = change.lang || adopted?.lang || terms.find(t => t.text === target)?.lang;
+  const spellings = [...new Set([...retired.filter(t => t.lang === source), ...retired.filter(t => t.lang !== source)]
+    .map(t => t.text))];
+  if (spellings.length && target) {
+    const [first, ...others] = spellings;
+    return first + " → " + target + (others.length ? " (also retires " + others.join(", ") + ")" : "");
+  }
+  return change.name || (change.id.includes("=") ? change.id.replace("=", " → ") : target ? "Rename to " + target : "Rename");
 }
 
 export function nodeIndex(graph) {
@@ -111,9 +142,60 @@ export function exampleMention(plan, graphs) {
     || available.find(r => r.action === "rename") || available[0];
 }
 
-export function properties(record) {
+// Keep offsets in the original passage until both formatting and highlights have been applied.
+export function passageText(passage, spans = []) {
+  const chars = Array.from(passage.text);
+  function highlighted(from, to, code = false) {
+    function slice(start, end) {
+      const value = chars.slice(start, end).join("");
+      return code ? value.replace(/\r\n?|\n/g, " ") : value;
+    }
+    const parts = [];
+    let cursor = from;
+    for (const [start, end] of spans) {
+      if (start < 0 || end > chars.length) continue;
+      const lo = Math.max(cursor, start), hi = Math.min(to, end);
+      if (lo >= hi) continue;
+      parts.push(slice(cursor, lo), h("mark", {}, slice(lo, hi)));
+      cursor = hi;
+    }
+    return [...parts, slice(cursor, to)];
+  }
+  if (["code", "frontmatter", "asset"].includes(passage.kind)) return highlighted(0, chars.length);
+
+  // Markdown closes a code span with the next backtick run of the same length.
+  const runs = [], nextRun = new Map();
+  for (let i = chars.length - 1; i >= 0; i--) {
+    if (chars[i] !== "`") continue;
+    const end = i + 1;
+    while (i > 0 && chars[i - 1] === "`") i--;
+    let escape = i;
+    while (escape > 0 && chars[escape - 1] === "\\") escape--;
+    const start = i + (i - escape) % 2;
+    const close = nextRun.get(end - start);
+    if (close) runs.push({start, end, close});
+    nextRun.set(end - i, {start: i, end});
+  }
+  const parts = [];
+  let cursor = 0;
+  for (const {start, end, close} of runs.reverse()) {
+    if (start < cursor) continue;
+    let lo = end, hi = close.start;
+    const raw = chars.slice(lo, hi).join("");
+    if (/^[ \r\n]/.test(raw) && /[ \r\n]$/.test(raw) && /[^ \r\n]/.test(raw)) {
+      lo += raw.startsWith("\r\n") ? 2 : 1;
+      hi -= raw.endsWith("\r\n") ? 2 : 1;
+    }
+    parts.push(...highlighted(cursor, start), h("code", {}, highlighted(lo, hi, true)));
+    cursor = close.end;
+  }
+  return [...parts, ...highlighted(cursor, chars.length)];
+}
+
+export function properties(record, spans) {
   return h("dl", {class: "properties"}, Object.entries(record).map(([key, value]) => [
     h("dt", {}, key), h("dd", {}, key === "url" && typeof value === "string" ? sourceUrl(value)
+      : key === "text" && record.label === "Passage" ? passageText(record, spans)
       : value == null ? "—" : typeof value === "object" ? JSON.stringify(value) : String(value)),
   ]));
 }
@@ -121,4 +203,16 @@ export function properties(record) {
 export function sourceUrl(value) {
   return /^https?:\/\//i.test(value || "") ? h("a", {href: value, target: "_blank", rel: "noopener noreferrer"}, value)
     : h("code", {}, value || "—");
+}
+
+export function documentLocation(data, path, line, col) {
+  const label = [path, line, col].filter(x => x != null).join(":");
+  const rev = data.meta.rev;
+  const repo = "https://github.com/kubernetes/website";
+  if (!Number.isSafeInteger(line) || line < 1 || !path?.startsWith("content/") ||
+      path.split("/").some(part => !part || part === "." || part === "..") ||
+      !/^[a-f0-9]{40}$/.test(rev) || !data.sources.some(s => s.url === repo + "/tree/" + rev)) return label;
+  const href = repo + "/blob/" + rev + "/" + path.split("/").map(encodeURIComponent).join("/") + "#L" + line;
+  return h("a", {class: "upstream", href, target: "_blank", rel: "noopener noreferrer",
+    title: "Open this line in the Kubernetes source"}, label);
 }

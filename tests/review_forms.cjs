@@ -68,16 +68,42 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     const button = (card, label) => [...card.querySelectorAll("button")].find(b => b.textContent === label);
     const details=(root,label)=>[...root.querySelectorAll("details")].find(d=>d.firstChild.textContent.includes(label));
     if(mode==="apply"){
+      const control=document.getElementById("withhold");
+      control.click();
+      assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 3 → 1.*needs a person 2 → 4/);
+      assert.ok(details(document.getElementById("comparison"),"4 need a person"));
+      assert.deepEqual(requests.map(r=>r.path),["state"]);
+      control.click();
       const renames=details(document,"renamed automatically");renames.open=true;
       const translated=details(renames,"Translation of a source");translated.open=true;
       await until(()=>button(translated,"Keep this one instead"));
       const why=details(translated,"Why");why.open=true;
       assert.match(why.textContent,/paired by.*evaluation batch/);
+      assert.match(why.textContent,/Without this translation link: needs a person, because the translation needs source evidence/);
+      assert.equal(why.querySelector("p[lang=en] mark").textContent,"evaluation batch");
+      assert.ok(why.querySelector(".source-pair section:first-child mark"));
+      const edit=why.closest(".evidence-row");
+      const [before,after]=edit.querySelectorAll(":scope > small");
+      assert.deepEqual([before.textContent,after.textContent],["Before","After"]);
+      assert.equal(before.previousElementSibling.tagName,"STRONG");
+      assert.equal(after.previousElementSibling,before.nextElementSibling);
+      for(const label of [before,after]){
+        const style=dom.window.getComputedStyle(label);
+        assert.equal(style.display,"block");
+        assert.equal(style.margin,dom.window.getComputedStyle(before).margin);
+        assert.equal(label.nextElementSibling.tagName,"P");
+      }
+      assert.notEqual(edit.querySelector("mark.removed").textContent,edit.querySelector("mark.added").textContent);
+      assert.equal(dom.window.getComputedStyle(edit.querySelector("mark.removed")).textDecoration,"line-through");
+      assert.equal(dom.window.getComputedStyle(edit.querySelector("mark.added")).textDecoration,"underline");
       const raw=details(why,"Show graph path");raw.open=true;
       await until(()=>raw.textContent.includes("TRANSLATION_OF"));
       assert.ok(renames.querySelector(".evidence-row mark"));
       button(translated,"Keep this one instead").click();
       await until(()=>button(document,"Edit decision"));
+      control.click();
+      assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 2 → 1.*kept 6 → 6.*needs a person 2 → 3/);
+      control.click();
       button(document,"Edit decision").click();
       await until(()=>!button(document,"Edit decision"));
       button(document.querySelector("#cards article"),"Decide later").click();

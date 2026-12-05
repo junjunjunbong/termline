@@ -1,6 +1,8 @@
-# A bilingual evaluation handbook
+# An evaluation handbook in three languages
 
-The team renamed *test batch* to *evaluation batch* and *시험 묶음* to *평가 묶음*. In the first Korean passage, the English source already uses the agreed name. In the next passage the English still uses the old name, so the Korean mention stays in review. The graph preserves the external fixture name and command-line option.
+The team renamed *test batch* to *evaluation batch*. The first Japanese and Korean passages still use *テストバッチ* and *시험 묶음*. Their English source already uses the agreed name, so the graph recommends *評価バッチ* and *평가 묶음*. In the next Korean passage the English still uses the old name, so the mention stays in review. The graph preserves the external fixture name and command-line option.
+
+Open the viewer to compare both verdicts, or run `uv run python examples/quickstart/review_demo.py` to try the apply page on a temporary handbook. [Viewer and judge check](../../web/README.md)
 
 Run the build, draft checks, plan, patch and viewer commands from the repository root. The walkthrough applies changes to a temporary copy. Build and scan create the working store `quickstart.rl`. The shipped `snapshot.rl` and viewer export contain a pending *pause interval* proposal. [Five-minute walkthrough](../../README.md#five-minutes-from-a-clone) · [Pasteable queries](../../docs/QUERIES.md)
 

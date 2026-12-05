@@ -325,18 +325,23 @@ def export(store, out, *, drafts=()):
             )
         data["plans"], data["evidence"] = {}, {}
         evidence = query.Evidence(db)
+        aligned = {row["id"] for row in db.execute(
+            "MATCH (m:Mention)-[:IN]->(:Passage)-[:TRANSLATION_OF]->(:Passage) RETURN DISTINCT m.id AS id"
+        )}
         keeps = Counter()
         for change in data["changes"]:
             p = query.plan(db, change["id"])
+            p["translation_comparison"] = bool(change.get("translation_links"))
             data["plans"][change["id"]] = p
             for m in p["mentions"]:
-                if m["id"] in data["evidence"]:
-                    continue
-                if m["action"] == "keep" and keeps[m["rule"]] < 50:
-                    keeps[m["rule"]] += 1
-                elif m["action"] not in {"rename", "review"}:
-                    continue
-                data["evidence"][m["id"]] = evidence.why(m["id"])
+                if m["id"] not in data["evidence"]:
+                    if m["action"] == "keep" and keeps[m["rule"]] < 50:
+                        keeps[m["rule"]] += 1
+                    elif m["action"] not in {"rename", "review"} and m["id"] not in aligned:
+                        continue
+                    data["evidence"][m["id"]] = evidence.why(m["id"])
+                if m["id"] in aligned:
+                    m["source_highlights"] = query.source_highlights(data["evidence"][m["id"]], change["id"])
         revisions = [
             r["rev"] for r in db.execute("MATCH (d:Document) RETURN DISTINCT d.rev AS rev ORDER BY rev")
         ]

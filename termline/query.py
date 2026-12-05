@@ -2,9 +2,11 @@
 from collections import deque
 from functools import lru_cache
 import hashlib
+import re
 
 from .graph import LABELS
 from .korean import agree, particle_forms
+from .resolve import FLAGS, spelling
 
 ACTIONS = ("rename", "keep", "review", "unrelated")
 
@@ -97,6 +99,21 @@ class Evidence:
 
 def evidence(db, id):
     return Evidence(db).why(id)
+
+
+def source_highlights(graph, change):
+    """Code-point spans of the adopted name in each aligned source passage."""
+    terms = {tuple(e["to"]) for e in graph["edges"] if e["from"] == ["Change", change] and e["rel"] == "ADOPTS"}
+    sources = {e["to"][1] for e in graph["edges"] if e["rel"] == "TRANSLATION_OF"}
+    names = [n for n in graph["nodes"] if (n["label"], n["id"]) in terms]
+    spans = {}
+    for p in graph["nodes"]:
+        if p["label"] == "Passage" and p["id"] in sources:
+            patterns = [spelling(n["text"], p["lang"], plural=p["lang"] == "en")
+                        for n in names if n["lang"] == p["lang"]]
+            if patterns:
+                spans[p["id"]] = [m.span() for m in re.finditer("|".join(patterns), p["text"], FLAGS)]
+    return spans
 
 
 def stats(db):

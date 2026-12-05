@@ -1,5 +1,25 @@
-import {actions, badge, cap, changeName, empty, h, heading, language, meanings, number,
-  paginate, searchBox, select, table, url} from "./ui.js";
+import {actions, badge, cap, changeName, documentLocation, empty, h, heading, language, localDecision, meanings, number,
+  paginate, ruleReason, searchBox, select, table, url} from "./ui.js";
+
+export function withoutLinks(plan, graphs) {
+  const counts = Object.fromEntries(Object.keys(plan.counts).map(lang =>
+    [lang, Object.fromEntries(actions.map(action => [action, 0]))]));
+  const mentions = plan.mentions.map(row => {
+    const local = localDecision(row, graphs[row.id]);
+    counts[row.lang][local.action]++;
+    return local;
+  });
+  return {...plan, counts, mentions};
+}
+
+export function linkControl({plan, withheld, toggleLinks}) {
+  const available = plan.translation_comparison;
+  return h("div", {class: "link-control"},
+    h("label", {}, h("input", {id: "withhold", type: "checkbox", role: "switch", checked: withheld,
+      disabled: !available, onchange: event => toggleLinks(event.target.checked)}), " Withhold translation links"),
+    h("small", {}, available ? "This preview records nothing and changes nothing on disk."
+      : "Export this project again to compare the two plans."));
+}
 
 function metrics(plan) {
   return h("section", {class: "metrics", "aria-label": "Mentions by action"}, actions.map(action => {
@@ -15,11 +35,12 @@ function overview(ctx) {
   const counts = h("section", {class: "panel breakdown"}, h("h2", {}, "By language"),
     table(["Language", ...actions.map(cap)], languages, "numbers"));
   if (!example) return counts;
-  const rule = data.rules.find(r => r.id === example.rule);
+  const location = documentLocation(data, example.path, example.line);
   return h("div", {class: "overview"}, counts, h("section", {class: "feature"},
     h("div", {class: "feature-label"}, h("span", {class: "graph-symbol", "aria-hidden": "true"}, "⑂"), "Evidence preview"),
     h("h2", {}, example.surface, example.replacement ? [" → ", example.replacement] : null),
-    h("p", {}, language(example.lang), " · ", rule?.rationale || meanings[example.action]),
+    h("p", {}, language(example.lang), " · ", ruleReason(data, example.rule)),
+    typeof location !== "string" && h("small", {class: "feature-source"}, location),
     h("a", {class: "feature-link", href: url("evidence", {change: selectedChange, id: example.id})},
       "Inspect decision ", h("span", {"aria-hidden": "true"}, "→"))));
 }
@@ -39,7 +60,7 @@ function mentions(ctx) {
   const form = h("div", {class: "filters"},
     select("Language", [["", "All languages"], ...languageCodes.map(l => [l, language(l)])], params.lang || "", v => field("lang", v)),
     select("Action", [["", "All actions"], ...actions.map(a => [a, cap(a)])], params.action || "", v => field("action", v)),
-    select("Rule", [["", "All rules"], ...ruleNames.map(r => [r, r])], params.rule || "", v => field("rule", v)),
+    select("Rule", [["", "All rules"], ...ruleNames.map(r => [r, ruleReason(data, r)])], params.rule || "", v => field("rule", v)),
     searchBox("Document path", "Search paths…", params.path || "", v => field("path", v)));
   function update() {
     const path = (params.path || "").trim().toLowerCase();
@@ -57,8 +78,8 @@ function mentions(ctx) {
       ["Mention / document", "Language", "Action", "Rule", "Suggested term", ""], group.map(r => {
         const href = url("evidence", {change: selectedChange, id: r.id});
         return h("tr", {}, h("td", {class: "mention-cell"}, h("a", {href, class: "mention-name"}, r.surface),
-          h("small", {class: "path"}, r.path + ":" + r.line + ":" + r.col)),
-        h("td", {}, language(r.lang)), h("td", {}, badge(r.action)), h("td", {class: "mono"}, r.rule),
+          h("small", {class: "path"}, documentLocation(data, r.path, r.line, r.col))),
+        h("td", {}, language(r.lang)), h("td", {}, badge(r.action)), h("td", {}, ruleReason(data, r.rule)),
         h("td", {}, r.replacement || "—"), h("td", {}, h("a", {href, class: "inspect-link",
           "aria-label": (data.evidence[r.id] ? "Inspect evidence for " : "Inspect plan entry for ") + r.path + ":" + r.line + ":" + r.col},
           data.evidence[r.id] ? "Evidence →" : "Plan entry →")));
@@ -71,8 +92,8 @@ function mentions(ctx) {
 
 export function changePlan(ctx) {
   const {data, selectedChange, plan} = ctx;
-  const choices = Object.keys(data.plans).map(id => [id, changeName(data.changes.find(c => c.id === id) || {id})]);
+  const choices = Object.keys(data.plans).map(id => [id, changeName(data.changes.find(c => c.id === id) || {id}, data)]);
   return [heading("Change plan", "See how a change to your agents’ shared vocabulary affects documents in each language.",
     choices.length ? select("Change", choices, selectedChange, change => { location.hash = url("plan", {change}); }) : null),
-    ...(plan ? [metrics(plan), overview(ctx), mentions(ctx)] : [empty("No change plans", "The snapshot contains no planned changes.")])];
+    ...(plan ? [linkControl(ctx), metrics(plan), overview(ctx), mentions(ctx)] : [empty("No change plans", "The snapshot contains no planned changes.")])];
 }

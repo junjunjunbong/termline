@@ -110,7 +110,11 @@ SessionStart uses the top-level `systemMessage` field for a one-line notice visi
  "checks": [{"path", "lang", "findings": []}]}
 ```
 
-`evidence` holds every rename and review mention and up to 50 keep mentions per rule.
+`evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule.
+
+A plan with `translation_comparison: true` includes the evidence needed to withhold translation links for every mention. Use the mention's `DECIDED_BY` edge properties `local_action`, `local_rule`, `local_concept` and `local_replacement` when `local_rule` is present. A missing local replacement means no suggestion. Read the rationale from the referenced rule. Otherwise keep the plan row, including any human decision. Recount the resulting actions by language. Older files without the flag can still display their recorded plan and evidence.
+
+An aligned plan row may include `source_highlights`, keyed by source passage ID. Each pair is a half-open range of Unicode code points in that passage's text matching the adopted name for this change. An empty list means the name does not occur. The deciding edge's `source_passage`, when present, identifies the alignment used. Document paths and one-based mention and passage lines refer to the exported revision.
 
 Each check holds the findings from `check` for that draft. Store-only exports with no draft inputs use an empty list. Viewers may treat a missing list in an older export as empty.
 

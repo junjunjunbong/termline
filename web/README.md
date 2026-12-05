@@ -1,30 +1,49 @@
 # Vocabulary viewer
 
-From the repository root, start the static server and open the viewer. Select **Quickstart** or **Kubernetes** in the dataset menu. The viewer reads the compressed files in `web/data` using the browser's gzip support. [Open viewer](http://127.0.0.1:8473/)
+Serve the repository from its root. Open the viewer under `web/` to see **One rename, end to end**. Both datasets run in the browser from compressed snapshots. [Open Quickstart](http://127.0.0.1:8473/web/#story)
 
 ```sh
 export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.cache"
-uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
+uv run python -m http.server 8473 --bind 127.0.0.1
 ```
 
-- **Change plan** shows per-language totals. Filter by document, action or rule and open a mention.
-- **Evidence** highlights the mention and aligned source passage. The graph shows which term the source uses and which rule decided the action. Select a node to inspect its properties.
-- **Vocabulary** lists terms, rules and sources. **Proposals** shows the submitted definition, status and ranked concepts.
-- **Draft checks** shows the project-relative draft, language, findings, offsets and suggestions for each checked draft. A clean draft has its own entry.
+Quickstart opens with the Evaluation team's recorded rename, the counts for each handbook language and examples from the documents. Select **Withhold translation links** to see which automatic renames now need a person. Open a card to compare the verdicts and read the highlighted sentences.
+
+- **Change plan** lists the mentions in the selected plan. The switch updates totals, reasons, suggestions and filters. Switching back restores the linked plan.
+- **Evidence** shows the translated passage alongside its source. Select a graph node to inspect its properties. Kubernetes document locations open the exact file and line at the snapshot revision.
+- **Vocabulary** lists terms, rules, sources and proposals.
+- **Draft checks** shows each checked draft with its findings and suggestions.
+
+Share a mention with `#mention=<id>`. Keep the dataset parameter in Kubernetes links. A custom export in the viewer's data directory opens with `?data=your-file.json.gz`. [Quickstart example](http://127.0.0.1:8473/web/#mention=m-df3a3c59c732cb4acbc1) · [Kubernetes example](http://127.0.0.1:8473/web/?data=k8s-current.json.gz#mention=m-6d2369ba901337a3118c)
+
+## Check the decisions
+
+Run the judge check from the repository root. It reads the shipped Kubernetes store, builds an isolated handbook and checks the totals and the Korean evidence paths. The local apply demo opens the editable review on a temporary handbook.
+
+```sh
+uv run python examples/judge_check.py
+uv run python examples/quickstart/review_demo.py
+```
 
 ## Regenerate the snapshots
 
-Run the quickstart walkthrough through its proposal step to populate the store, then export both projects. The shipped Kubernetes store contains the pinned corpus. The CLI reads the quickstart's configured drafts when making its export. A custom export in the same directory can be opened with `?data=your-file.json.gz`. [Export contract](../docs/CONTRACT.md#viewer-file) · [Kubernetes license](https://github.com/kubernetes/website/blob/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f/LICENSE)
+Build the Quickstart working store from its current CSV files and documents. Export Kubernetes directly from the shipped store. [Export contract](../docs/CONTRACT.md#viewer-file) · [Kubernetes license](https://github.com/kubernetes/website/blob/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f/LICENSE)
 
 ```sh
-cp examples/quickstart/quickstart.rl examples/quickstart/snapshot.rl
-uv run termline export --project examples/quickstart --store examples/quickstart/snapshot.rl --out web/data/quickstart.json.gz
+uv run termline build --project examples/quickstart
+uv run termline export --project examples/quickstart --out web/data/quickstart.json.gz
 uv run termline export --project packs/kubernetes --out web/data/k8s-current.json.gz
 ```
 
-The optional DOM test loads both real exports, exercises the screens and verifies highlight offsets for every exported Kubernetes evidence graph.
+The optional DOM check opens both shipped exports and exercises the story, verdict switch, source highlights, upstream links and navigation.
 
 ```sh
 npm install --prefix .cache/viewer-check --cache .cache/npm --no-audit --no-fund jsdom@27
 NODE_PATH=.cache/viewer-check/node_modules node web/tools/check_viewer.cjs
+```
+
+With the server above running, check that the browser can fetch the stylesheet, module imports and compressed snapshot under the same subpath.
+
+```sh
+NODE_PATH=.cache/viewer-check/node_modules node --experimental-vm-modules web/tools/check_subpath.cjs http://127.0.0.1:8473/web/
 ```
