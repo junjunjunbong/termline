@@ -1,0 +1,27 @@
+id,action,kind,pattern,concept_id,rationale,source_id,referent_id
+git-ref,keep,git-ref,,role,This part of the link selects a Git ref.,policy,branch
+url,keep,url,,role,Changing a destination can break the link or select another Git ref.,policy,link
+node-key,keep,key,\bnode-role\.kubernetes\.io/master(?![\w.-]),role,"A selector, taint or toleration matches this exact key.",kep,node-key
+group,keep,key,\bsystem:masters\b,role,Authorization uses this literal group name.,policy,group
+key,keep,key,"[\w.-]+\.(?:io|com)/[\w.-]+|(?:^|[^\w-])(?:role|tier|app|component)\s*[:=]\s*[""']?master\b|system:masters\b|&quot;master&quot;",role,"The key, value or group has a literal API identity.",policy,key
+branch,keep,literal,"마스터\s*브랜치|commits?(?: code)? to master|against master|website` master|master 이외의 브랜치|master에 대한 작은 PR|\bmaster[ -]?(?:branch|브랜치)|(?:branch(?: from)?|브랜치|origin|upstream|checkout|switch|rebase|merged? into|cherry[- ]picked from)[ ""'`/]+master\b|\bmaster[`'"" ]*(?:브랜치|branch)",role,The branch name identifies a Git ref.,policy,branch
+lookup,keep,lookup,"(?:term_id|id)=[""']masters?[""']|^\s*id:\s*master\b|\$\{?MASTER\b",role,The string is a lookup ID or variable.,policy,identifier
+master-flag,keep,flag,(?<![a-z0-9_.-])--master(?![\w-])|마스터\s*플래그|\bmaster flag\b,role,This names the command-line option literally.,policy,master-flag
+flag,keep,flag,,role,The spelling names an option accepted by a program.,policy,flag
+other,unrelated,sense,"Spark\)? (?:master|마스터)|NFD master|master (?:database|nodes?, slave nodes?)|(?:redis|mysql|postgres(?:ql)?|database|salt|chef|puppet|jenkins|mesos|elasticsearch|paddlepaddle|airflow|couchbase) +[“\""]?master|(?:레디스|Redis|MySQL)\s*마스터",role,This role belongs to the application in the example.,policy,app
+election,unrelated,sense,master[- ]elected|마스터\s*선출|acting master|master of the relevant lease,role,This names the elected leader.,policy,election
+education,unrelated,sense,master[’']?s? degree|master (?:class|student|thesis|of science),role,This term identifies an educational qualification or activity.,policy,education
+crypto,unrelated,sense,master key|마스터\s*키,role,This term identifies a key.,policy,crypto
+repository,unrelated,sense,master (?:manifest )?repositor(?:y|ies)\b,role,The text describes a source repository.,policy,repository
+metadata,keep,metadata,,role,This front matter field defines a stable page ID or redirect.,policy,identifier
+code,keep,code,,role,Preserve the literal in this example or listing.,policy,literal
+identifier,keep,identifier,,role,The spelling is part of a technical identifier.,policy,identifier
+glossary,keep,context,/glossary/master\.md\n|/localization_ko\.md\ntable\n,role,The glossary records the old spelling explicitly.,policy,role
+application-page,unrelated,context,(?:/examples/application/mysql/|/examples/application/guestbook/|/stateless\-application/guestbook\.md|/run\-replicated\-stateful\-application\.md),role,This role belongs to the application in the example.,policy,app
+dated-record,keep,context,(?:meeting-notes|community-hangout)[^\n]*\n|(?:/releases?/[^\n]*|/[^/\n]*(?:release[-_.]|[-_.]release)[^/\n]*\.md)\n[^\n]+\n(?:\s*[-*]\s+(?:added|enabled|removed|deprecated|fixed|introduced|updated|made|implemented)\b|.*\[#\d+\]|\s*\[\d+\]:\s*https?://),role,Preserve the wording of the cited record.,policy,record
+record,keep,quote,^\s*(?:>|<blockquote\b).*,role,Preserve the wording of the cited record.,policy,record
+history,keep,history,"historically (?:called|known)|formerly|previously (?:known|called)|used to be called|이전.{0,24}불렸|과거에는|예전에는",role,The text records an earlier name or a dated release change.,naming,role
+tense,review,translated-history,,role,The English passage describes an earlier name. Check the tense and visible wording together.,naming,role
+role,rename,prose,(?:\b(?:kubernetes|k8s|cluster) masters?\b|\bmasters?[- ](?:nodes?|components?|hosts?|VMs?)\b|\b(?:multi|single)[ -]masters?\b|(?:쿠버네티스|클러스터)(?:의)?\s*마스터|마스터\s*(?:노드|VM|컴포넌트)|\b(?:multi|single)[- ]masters?(?:[- ](?:VM|nodes?|clusters?))?|\bmaster[- ](?:nodes?|hosts?|VMs?)\b),role,The wording describes the Kubernetes control plane or a node hosting it.,naming,role
+translated,rename,translated,,role,The English counterpart uses the successor in prose.,naming,role
+unclear,review,fallback,,role,The occurrence needs a human sense decision.,policy,unknown

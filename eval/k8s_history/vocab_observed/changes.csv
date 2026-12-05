@@ -1,0 +1,2 @@
+id,from_concept,to_term,decided_by,date,note
+master=control plane,role,control plane,Kubernetes WG Naming,2020-10-16,Adopt the recommended component name.

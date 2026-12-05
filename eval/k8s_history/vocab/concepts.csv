@@ -1,0 +1,18 @@
+id,name,definition,status
+role,Kubernetes control plane,"Cluster control functions, including references to the nodes hosting them.",active
+link,Link destination,"A URL or path literal, often containing a Git ref.",active
+branch,Git branch,The named branch in a version control operation.,active
+key,API literal,"A label, annotation, selector, group or other API value.",active
+node-key,node-role.kubernetes.io/master,The legacy kubeadm node-role label and taint key.,active
+group,system:masters,The Kubernetes authorization group.,active
+master-flag,--master option,A binary's option for addressing the server.,active
+flag,Command-line option,An option name or an explicit reference to that option.,active
+identifier,Technical identifier,"A variable, lookup key, resource or host name.",active
+literal,Code literal,"A verbatim program, manifest, log or inline code sample.",active
+app,Application controller or primary,"The application's own controller, database primary or service role.",active
+election,Elected leader,The holder of a lease or elected application role.,active
+education,Academic usage,"A degree, class or related educational term.",active
+crypto,Master key,A key used to protect or manage other keys.,active
+repository,Source repository,The primary repository containing source or manifests.,active
+record,Recorded wording,"A quoted statement, dated meeting record or release entry.",active
+unknown,Unresolved sense,The available evidence does not identify a referent.,active

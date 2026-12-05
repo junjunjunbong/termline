@@ -1,0 +1,39 @@
+concept_id,lang,text,status,note,source_id
+role,en,master,deprecated,line 422,glossary
+role,en,control plane,preferred,line 339,glossary
+role,ko,마스터,deprecated,line 422,glossary
+role,ko,컨트롤 플레인,preferred,line 339,glossary
+role,de,Control Plane,preferred,line 13,guide
+role,de,master,deprecated,line 14,guide
+role,es,Plano de Control,preferred,line 13,forms
+role,es,master,deprecated,line 10,forms
+role,es,maestro,deprecated,line 11,forms
+role,es,máster,deprecated,line 12,forms
+role,fr,Plan de Contrôle,preferred,line 17,guide
+role,fr,master,deprecated,line 18,guide
+role,fr,maître,deprecated,line 18,forms
+role,id,Control Plane,preferred,line 20,guide
+role,id,master,deprecated,line 3,guide
+role,it,Control Plane,preferred,line 21,guide
+role,it,master,deprecated,line 22,guide
+role,it,nodo principale,deprecated,line 29,forms
+role,ja,コントロールプレーン,preferred,line 23,guide
+role,ja,master,deprecated,line 32,forms
+role,ja,マスター,deprecated,line 33,forms
+role,pl,warstwa sterowania,preferred,line 4,guide
+role,pl,master,deprecated,line 35,forms
+role,pl,masterem,deprecated,line 36,forms
+role,pl,węzeł główny,deprecated,line 37,forms
+role,pt-br,camada de gerenciamento,preferred,line 5,guide
+role,pt-br,master,deprecated,line 40,forms
+role,pt-br,mestre,deprecated,line 41,forms
+role,ru,Управляющий слой,preferred,line 25,guide
+role,ru,master,deprecated,line 45,forms
+role,ru,мастер,deprecated,line 46,forms
+role,ru,главный узел,deprecated,line 47,forms
+role,ru,ведущий узел,deprecated,line 48,forms
+role,zh-cn,控制平面,preferred,line 9,guide
+role,zh-cn,master,deprecated,line 31,guide
+role,zh-cn,主节点,deprecated,line 61,forms
+role,zh-cn,主控节点,deprecated,line 10,guide
+role,zh-cn,控制面,allowed,line 9,guide

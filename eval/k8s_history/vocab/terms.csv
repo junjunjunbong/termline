@@ -1,0 +1,27 @@
+concept_id,lang,text,status,note,source_id
+role,en,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,en,control plane,preferred,line 339,glossary
+role,ko,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,ko,마스터,deprecated,line 422,glossary
+role,ko,컨트롤 플레인,preferred,line 339,glossary
+role,de,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,de,Control Plane,preferred,line 13,guide
+role,es,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,fr,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,fr,Plan de Contrôle,preferred,line 17,guide
+role,id,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,id,Control Plane,preferred,line 20,guide
+role,it,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,it,Control Plane,preferred,line 21,guide
+role,ja,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,ja,コントロールプレーン,preferred,line 23,guide
+role,pl,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,pl,warstwa sterowania,preferred,line 4,guide
+role,pt-br,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,pt-br,camada de gerenciamento,preferred,line 5,guide
+role,ru,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,ru,Управляющий слой,preferred,line 25,guide
+role,zh-cn,master,deprecated,"From-term of the registered change, not a team entry.",naming
+role,zh-cn,控制平面,preferred,line 9,guide
+role,zh-cn,主控节点,deprecated,line 10,guide
+role,zh-cn,控制面,allowed,line 9,guide
