@@ -1,0 +1,4 @@
+kind,lang,rev,en_rev,path
+english,en,before,,files/en-us/web/example/index.md
+translation,ja,before,source,files/ja/web/example/index.md
+translation,ja,before,source,files/ja/web/missing/index.md

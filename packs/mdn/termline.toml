@@ -1,0 +1,35 @@
+store = "../../.cache/mdn-pack.rl"
+vocab = "../../eval/mdn/vocab"
+
+[markdown]
+frontmatter_prose = ["title", "short-title"]
+literal_blocks = ["code"]
+literal_patterns = [
+  # Protocol and API names can also appear as plain text.
+  '''(?i:(?<![a-z0-9])(?:document\.)?feature-?policy(?![a-z0-9]))''',
+  # A closing brace pair inside a quoted macro argument is part of the argument.
+  '''\{\{(?:[^}"']|}(?!})|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')*\}\}''',
+  '''\]\([ \t]*<[^>\n]*>''',
+  # Inline code may wrap onto the next line in a paragraph.
+  '''(?<!\x60)(\x60+)(?!\x60)(?:(?!\r?\n[ \t]*\r?\n)[\s\S])*?(?<!\x60)\1(?!\x60)''',
+]
+
+[[corpus]]
+root = "../../data/raw/mdn"
+include = ["*/files/*/**/index.md"]
+mentions = "changes"
+
+[corpus.langs]
+"content/files/en-us/" = "en"
+"translated-content/files/es/" = "es"
+"translated-content/files/fr/" = "fr"
+"translated-content/files/ja/" = "ja"
+"translated-content/files/ko/" = "ko"
+"translated-content/files/pt-br/" = "pt-br"
+"translated-content/files/ru/" = "ru"
+"translated-content/files/zh-cn/" = "zh-cn"
+"translated-content/files/zh-tw/" = "zh-tw"
+
+[corpus.pairing]
+source_lang = "en"
+rule = "same-path-after-lang-prefix"

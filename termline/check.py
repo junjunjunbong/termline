@@ -5,7 +5,7 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 
 from .ingest import configured_languages, document_language, eligible
-from .markdown import blocks, occurrence_contexts
+from .markdown import blocks, markdown_options, occurrence_contexts
 from .resolve import FLAG, FLAGS, KEY, URL, Policy, spelling
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
@@ -76,6 +76,7 @@ class DraftPolicy:
     def __init__(self, db, catalog):
         self.db = db
         self.rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
+        self.markup = markdown_options(self.rules)
         self.policies = {}
         patterns = defaultdict(list)
         for cid, terms in catalog.terms.items():
@@ -154,7 +155,7 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
         cursor += len(line)
     known_path = path is not None
     path = str(path or "draft.md")
-    for block in blocks(path, text):
+    for block in blocks(path, text, policy.markup):
         for m, forms, context in policy.occurrences(block, lang):
             lo = starts[block.line - 1] + m.start()
             hi = starts[block.line - 1] + m.end()

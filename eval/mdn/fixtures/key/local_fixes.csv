@@ -1,0 +1,4 @@
+eval_rev,eval_path,eval_line,lang,use,en_rev,fix_commit,old_form,new_form
+before,files/ja/web/example/index.md,10,ja,published,source,fixture-fix,機能ポリシー,権限ポリシー
+before,files/ja/web/example/index.md,12,ja,published,source,fixture-fix,機能ポリシー,権限ポリシー
+before,files/ja/web/missing/index.md,1,ja,published,source,fixture-fix,機能ポリシー,権限ポリシー

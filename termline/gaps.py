@@ -1,5 +1,6 @@
 """Find aligned passages that lack a registered local spelling."""
 
+import json
 import re
 from functools import lru_cache
 
@@ -26,6 +27,7 @@ WITH c, forms, p, s, d, sd, link, plurals, [f IN forms WHERE s.text =~
 WHERE size(source_terms)>0
 RETURN c.id AS concept_id, c.name AS concept, d.lang AS lang, d.path AS path,
        p.id AS id, p.line AS line, p.kind AS kind, p.text AS text, s.id AS source_id,
+       p.literal_spans AS literals, s.literal_spans AS source_literals,
        sd.path AS source_path, s.line AS source_line, s.kind AS source_kind, s.text AS source_text,
        source_terms, plurals, [f IN forms WHERE f.lang=d.lang AND p.text =~
            CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS local_terms,
@@ -87,10 +89,11 @@ def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
             policies[cid] = Policy(rules, cid)
         policy = policies[cid]
         plurals = row.pop("plurals")
-        local = Block(row["line"], row.pop("kind"), row["text"])
+        local = Block(row["line"], row.pop("kind"), row["text"], json.loads(row.pop("literals") or "[]"))
         if any(prose_spans(policy, row["path"], local, row.pop("local_terms"), terms, plurals)):
             continue
-        source = Block(row.pop("source_line"), row.pop("source_kind"), row["source_text"])
+        source = Block(row.pop("source_line"), row.pop("source_kind"), row["source_text"],
+                       json.loads(row.pop("source_literals") or "[]"))
         spans = sorted(set(prose_spans(policy, row.pop("source_path"), source, row.pop("source_terms"), terms, plurals)))
         if spans:
             row["source_spans"] = [list(span) for span in spans]

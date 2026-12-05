@@ -1,0 +1,4 @@
+sha,parent,parent_path,before_line,use,old_form
+fixture-edit,before,files/en-us/web/example/index.md,17,published,Feature Policy
+fixture-edit,before,files/en-us/web/example/index.md,19,published,Feature Policy
+fixture-edit,before,files/en-us/web/example/index.md,19,literal_change,Feature-Policy

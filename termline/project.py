@@ -313,6 +313,18 @@ def compile_vocab(project):
         # counterparts when no term in that status is registered).
         for source_id, target_id in translation_pairs(terms):
             g.edge("Term", "TRANSLATES", "Term", source_id, target_id)
+    markup = project.config.get("markdown")
+    if markup:
+        for key, values in markup.items():
+            if key not in {"frontmatter_prose", "literal_patterns", "literal_blocks"} or not (
+                isinstance(values, list) and all(isinstance(v, str) for v in values)
+            ):
+                raise ValueError(f"Invalid Markdown option: {key}")
+        for pattern in markup.get("literal_patterns", []):
+            re.compile(pattern)
+        g.node("Rule", "builtin/markup", action="keep", kind="markup", order=-2,
+               options=json.dumps(markup), pattern="", concept_id="", source_id="",
+               rationale="The project preserves this part of the document format.")
     for r in rules_for(project.read("rules")):
         cid = r["concept_id"]
         if any(k and k not in concepts for k in (cid, r.get("referent_id"))):

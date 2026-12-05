@@ -1,0 +1,183 @@
+import json
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+
+from eval.baselines import BLIND, SKIP
+from eval.mdn import CHANGE
+from eval.mdn.baselines import Readback
+from eval.mdn.predict import CACHE, HERE, PACK, Page, page_bytes, predict, read_manifest
+from eval.mdn.run import KEYS, digest, freeze_map, load_tables, run
+from eval.predict import ABLATION, FULL, ROOT
+from eval.run import read_raw
+from termline import api
+from termline.project import Project, build
+
+FIXTURE = HERE / "fixtures"
+EN = "files/en-us/web/example/index.md"
+JA = "files/ja/web/example/index.md"
+
+
+def test_fixture_command_and_published_metrics():
+    result = subprocess.run([sys.executable, "-m", "eval.mdn.run", "--fixture"],
+                            cwd=ROOT, capture_output=True, text=True, check=True)
+    assert ".cache/mdn/fixture/scores.md" in result.stdout
+    out = CACHE / "fixture"
+    report = json.loads((out / "scores.json").read_text())
+    one = report["test1"]
+    assert one["moved_or_deleted"] == {"candidate_rows": 1, "attempted_rows": 1}
+    assert one["methods"][FULL]["micro"] == {"hits": 1, "rows": 3, "rate": 1/3}
+    assert one["methods"][FULL]["file_macro"] == {"files": 2, "rate": .25}
+    assert one["methods"][FULL]["actions"] == {"rename": 1, "review": 1, "no_mention": 1}
+    assert one["methods"][ABLATION]["micro"]["hits"] == 0
+    english = report["test2"]["methods"]
+    assert english[FULL]["rename_recall"]["micro"]["hits"] == 2
+    assert english[FULL]["keep_accuracy"]["micro"]["hits"] == 3
+    assert (english[FULL]["damage"], english[FULL]["no_mention"], english[FULL]["review"]) == (0, 2, 0)
+    assert english[FULL]["applied_spelling"]["micro"] == {"hits": 5, "rows": 5, "rate": 1}
+    assert (english[BLIND]["damage"], english[SKIP]["damage"]) == (2, 1)
+    assert report["literal_change"] == [dict(path=EN, line=19, rev="before", en_rev="before", lang="en",
+                                              old_form="Feature-Policy", matches=[dict(col=39, actions=["keep"])])]
+    meta = json.loads((out / "run.json").read_text())
+    assert meta["mode"] == "fixture" and len(meta["pages"]) == 3
+    assert all(row["build_seconds"] > 0 and row["plan_seconds"] > 0 for row in meta["pages"])
+    raw = out / "predictions.jsonl.gz"
+    assert meta["predictions_sha256"] == digest(raw.read_bytes())
+    batches = read_raw(raw)
+    assert all(set(b) == {"analysis", "label", "vocabulary", "rev", "present", "missing", "methods"}
+               for b in batches)
+    assert batches[1]["present"] == [EN, JA]
+    assert all(m["path"] == JA for m in batches[1]["methods"][FULL]["mentions"])
+    assert batches[2]["methods"][FULL]["mentions"] == []
+    full = batches[0]["methods"][FULL]
+    actions = {(m["line"], m["col"]): m["action"] for m in full["mentions"]}
+    assert {p for p, action in actions.items() if action == "rename"} == {
+        (2, 8), (3, 14), (17, 1), (19, 2), (34, 21)}
+    assert all(actions[pos] == "keep" for pos in
+               [(4, 19), (5, 12), (9, 5), (12, 10), (17, 51), (17, 69), (19, 39),
+                (22, 5), (25, 4), (26, 17), (29, 19), (29, 43), (34, 2)])
+    assert all(s["applied"] == s["original"] and s["preserved"] for s in full["spelling"]
+               if s["original"] in {"FeaturePolicy", "document.featurePolicy", "Feature-Policy"})
+    assert "No matching text" not in (out / "scores.md").read_text()
+
+
+def test_same_translation_at_two_english_revisions(tmp_path):
+    pages = [Page("translation", "ja", "before", en_rev, JA) for en_rev in ("before", "source")]
+    batches = list(predict(pages, FIXTURE, FIXTURE / "vocab", tmp_path, fixture=True))
+    def action(batch):
+        return next(m["action"] for m in batch["methods"][FULL]["mentions"] if m["line"] == 10)
+    assert [action(b) for b in batches] == ["review", "rename"]
+
+
+def test_missing_translation_does_not_borrow_present_source(tmp_path):
+    repos = tmp_path / "fixtures"
+    shutil.copytree(FIXTURE / "content", repos / "content")
+    p = Page("translation", "ja", "before", "source", JA)
+    b, = predict([p], repos, FIXTURE / "vocab", tmp_path / "cache", fixture=True)
+    assert b["present"] == [EN] and b["missing"] == [JA]
+    assert all(not method["mentions"] for method in b["methods"].values())
+
+
+def test_pack_normal_entry_points(tmp_path):
+    pack = tmp_path / "packs/mdn"
+    pack.mkdir(parents=True)
+    shutil.copyfile(PACK / "termline.toml", pack / "termline.toml")
+    project = Project(pack)
+    shutil.copytree(FIXTURE / "vocab", project.vocab)
+    # Exercise an explicitly registered old API spelling as well as prose.
+    with (project.vocab / "terms.csv").open("a", encoding="utf8") as f:
+        f.write("policy,en,FeaturePolicy,deprecated,,example\n")
+    root = tmp_path / "data/raw/mdn"
+    for repo, rev in (("content", "source"), ("translated-content", "before")):
+        shutil.copytree(FIXTURE / repo / rev, root / repo)
+    path = "content/files/en-us/web/literals/index.md"
+    body = ('---\ntitle: "Feature Policy"\nshort-title: >\n  Feature Policy\n'
+            'extra:\n  title: Feature Policy\n---\n\n'
+            'FeaturePolicy and document.featurePolicy use Feature-Policy.\n\n'
+            'See {{Glossary("}}",\n\n"Feature Policy")}} or Feature Policy.\n\n'
+            '[Feature Policy](</an example/Feature Policy>)\n\n'
+            'Here is `inline\nFeature Policy` code.\n\n'
+            '```http\n# Feature Policy\n```\n')
+    dest = root / path
+    dest.parent.mkdir(parents=True)
+    dest.write_bytes(body.encode())
+    build(project)
+    actions = [(m["line"], m["action"]) for m in api.plan(project.store, CHANGE)["mentions"] if m["path"] == path]
+    assert [line for line, action in actions if action == "rename"] == [2, 4, 13, 15]
+    assert all(a == "keep" for line, a in actions if line in (6, 9, 18, 21))
+    applied = api.apply(project.store, CHANGE, root, lang="en", write=False)["patches"]
+    assert any(p["path"] == path and '+title: "Permissions Policy"' in p["diff"] for p in applied)
+    plan = api.plan(project.store, CHANGE, "ja")["mentions"]
+    assert any(m["path"] == "translated-content/" + JA and m["line"] == 10 and m["action"] == "rename" for m in plan)
+    findings = api.check(project.store, body, "en", path)["findings"]
+    assert [body.count("\n", 0, f["start"]) + 1 for f in findings if f["kind"] == "deprecated"] == [2, 4, 13, 15]
+    guard = api.check(project.store, body.replace("document.featurePolicy", "document.permissionsPolicy"),
+                      "en", path, before=body)
+    assert any(f["kind"] == "kept_spelling" for f in guard["findings"])
+
+
+def test_gate_precedes_file_access(monkeypatch):
+    monkeypatch.delenv("TERMLINE_SCORED_RUN", raising=False)
+    monkeypatch.setattr(Path, "read_bytes", Mock(side_effect=AssertionError("unexpected read")))
+    with pytest.raises(SystemExit, match="TERMLINE_SCORED_RUN"):
+        run()
+
+
+def test_freeze_and_changed_bytes(tmp_path):
+    path = tmp_path / "freeze.json"
+    with pytest.raises(ValueError, match="Missing registration"):
+        freeze_map(path)
+    key = tmp_path / "key"
+    shutil.copytree(FIXTURE / "key", key)
+    names = [name for name, _ in KEYS.values()]
+    hashes = {name: digest((key / name).read_bytes()) for name in names}
+    path.write_text(json.dumps({"data/checks/mdn/" + k: v for k, v in hashes.items()}))
+    assert load_tables(key, freeze_map(path))[1] == hashes
+    for name in names:
+        data = (key / name).read_bytes()
+        (key / name).write_bytes(data + b"\n")
+        with pytest.raises(ValueError, match="SHA-256 mismatch"):
+            load_tables(key, hashes)
+        (key / name).write_bytes(data)
+    path.write_text(json.dumps({names[0]: hashes[names[0]]}))
+    with pytest.raises(ValueError, match="all three"):
+        freeze_map(path)
+
+
+def test_git_reader_uses_only_pinned_local_objects(monkeypatch):
+    oid = b"1" * 40
+    mock = Mock(side_effect=[b"100644 blob " + oid + b"\t" + EN.encode() + b"\0", b"page"])
+    monkeypatch.setattr(subprocess, "check_output", mock)
+    repo = Path("English")
+    rev = "a" * 40
+    assert page_bytes(repo, rev, EN) == b"page"
+    git = ["git", "--no-lazy-fetch", "--literal-pathspecs", "-C", repo]
+    assert [call.args[0] for call in mock.call_args_list] == [
+        [*git, "ls-tree", "-z", rev, "--", EN], [*git, "cat-file", "blob", oid]]
+    mock.side_effect = subprocess.CalledProcessError(1, "git")
+    with pytest.raises(subprocess.CalledProcessError):
+        page_bytes(repo, rev, EN)
+
+
+@pytest.mark.parametrize("bad", ["files/ja/../index.md", "files/fr/web/example/index.md",
+                                  "files/ja/./web/index.md", "files/ja/web/.env/index.md"])
+def test_manifest_rejects_invalid_paths(tmp_path, bad):
+    path = tmp_path / "manifest.csv"
+    path.write_text(f"kind,lang,rev,en_rev,path\ntranslation,ja,{'a'*40},{'b'*40},{bad}\n")
+    with pytest.raises(ValueError, match="path"):
+        read_manifest(path)
+
+
+def test_spelling_readback_honors_actual_characters_and_token_boundaries():
+    text = "Feature Policy _FeaturePolicy"
+    mentions = [dict(action="rename", line=1, col=1, surface="Feature Policy", replacement="Permissions Policy")]
+    readback = Readback(EN, text, "Permissions Policy _FeaturePolicy", mentions)
+    assert readback.proof(1, 17, "FeaturePolicy")["preserved"]
+    readback = Readback(EN, text, "Permissions Policy _FeaturePolicyX", mentions)
+    assert not readback.proof(1, 17, "FeaturePolicy")["preserved"]
+    with pytest.raises(ValueError, match="original parent token"):
+        readback.proof(1, 16, "FeaturePolicy")

@@ -2,6 +2,7 @@
 
 import fnmatch
 import hashlib
+import json
 import os
 import re
 import subprocess
@@ -13,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .korean import base_language, joined_to_word
 from .passages import Sentences
-from .markdown import blocks, checked_alignment, occurrences
+from .markdown import blocks, checked_alignment, markdown_options, occurrences
 from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
 
 MEDIA = set(
@@ -144,6 +145,7 @@ class Scanner:
     def __init__(self, graph, config, languages=()):
         self.graph = graph
         self.config = config
+        self.markup = markdown_options(graph.nodes["Rule"].values())
         self.languages = languages
         self.changes = defaultdict(list)
         self.retirements = defaultdict(list)
@@ -212,16 +214,17 @@ class Scanner:
 
     def source_facts(self, passage, block):
         """Record what the source says, independently of any translated text."""
+        prose = block.prose_text()
         for term, pattern, former in self.adopted:
             cid = term["concept_id"]
-            if prose_successor(block, former, pattern):
+            if prose_successor(block, former, pattern, frontmatter_prose="frontmatter_prose" in self.markup):
                 self.graph.edge("Passage", "USES", "Term", passage, term["id"])
-            if self.old[cid].search(block.text):
+            if self.old[cid].search(prose):
                 for rule, regex in self.policies[cid].translated["translated-history"]:
-                    if (regex or HISTORY).search(block.text):
+                    if (regex or HISTORY).search(prose):
                         for old in self.terms[cid]:
                             if old["status"] == "deprecated" and re.search(
-                                self.patterns[old["id"]], block.text, FLAGS
+                                self.patterns[old["id"]], prose, FLAGS
                             ):
                                 self.graph.edge("Passage", "USES", "Term", passage, old["id"],
                                                 history_rule=rule["id"])
@@ -244,7 +247,8 @@ class Scanner:
                 used.add(cid)
                 policy = self.policies[cid]
                 rule = policy.decide(path, block, line, span, i)
-                if base_language(t["lang"]) == "ko" and joined_to_word(block.text, match.start(), match.end()):
+                if (rule["kind"] != "markup" and base_language(t["lang"]) == "ko"
+                        and joined_to_word(block.text, match.start(), match.end())):
                     rule = g.nodes["Rule"]["builtin/joined"]
                 target = self.preferred.get((cid, lang))
                 ambiguous = not target or len({f["concept_id"] for f in candidates}) > 1
@@ -324,7 +328,7 @@ class Scanner:
             sparse = cfg.get("mentions") == "changes"
             if sparse and not any(self.selection.search(files[p]) for p in paths.values()):
                 continue
-            docs = {lang: blocks(p, files[p]) for lang, p in paths.items()}
+            docs = {lang: blocks(p, files[p], self.markup) for lang, p in paths.items()}
             pairs = {
                 lang: list(checked_alignment(seq, docs[primary], self.concepts_in))
                 for lang, seq in docs.items()
@@ -366,6 +370,7 @@ class Scanner:
                     pid = uid("p", doc, b.line)
                     passages[lang, i] = pid
                     g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang,
+                           **({"literal_spans": json.dumps(b.literals)} if b.literals else {}),
                            digest=hashlib.sha256(b.text.encode()).hexdigest())
                     g.edge("Passage", "IN", "Document", pid, doc)
                     if lang == primary:

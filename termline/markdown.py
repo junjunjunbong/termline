@@ -1,8 +1,9 @@
 """Source-preserving blocks and conservative monotone bilingual alignment."""
+import json
 import re
 from bisect import bisect_left, bisect_right
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from itertools import groupby
 from math import log
 from pathlib import PurePosixPath
@@ -14,6 +15,7 @@ ITEM = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
 TABLE = re.compile(r"^\s*\||\s\|(?:\s|$)")
 REFERENCE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s+")
 QUOTE = re.compile(r"^\s{0,3}>")
+YAML_QUOTED_VALUE = re.compile(r"""[ \t]*(?P<value>"(?:\\.|[^"\\])*"|'(?:''|[^'])*')[ \t]*(?:#.*)?$""")
 MARKUP = {".md", ".markdown", ".html", ".txt", ""}
 
 
@@ -22,9 +24,88 @@ class Block:
     line: int
     kind: str
     text: str
+    literals: tuple = ()
+
+    def is_literal(self, lo, hi):
+        return any(a < hi and lo < b for a, b in self.literals)
+
+    def prose_text(self):
+        if not self.literals:
+            return self.text
+        chunks = []
+        end = 0
+        for lo, hi in self.literals:
+            chunks.extend((self.text[end:lo], " " * (hi - lo)))
+            end = hi
+        return "".join([*chunks, self.text[end:]])
 
 
-def blocks(path, body):
+def markdown_options(rules):
+    return next((json.loads(r["options"]) for r in rules if r["id"] == "builtin/markup"), {})
+
+
+def metadata_literals(block, allowed):
+    """Only the values of listed top-level YAML fields can contain prose."""
+    offset = 0
+    prose = False
+    for line in block.text.splitlines(keepends=True):
+        field = bool(line and not line[0].isspace())
+        if field:
+            key, sep, _ = line.partition(":")
+            prose = bool(sep and key in allowed)
+        if not prose or line.lstrip().startswith("#"):
+            yield offset, offset + len(line)
+        elif field:
+            value = offset + len(key) + 1
+            yield offset, value
+            # Outer YAML string delimiters are syntax, including around a visible title.
+            tail = line[len(key)+1:].rstrip("\r\n")
+            scalar = YAML_QUOTED_VALUE.match(tail)
+            if scalar:
+                lo, hi = scalar.span("value")
+                yield value + lo, value + lo + 1
+                yield value + hi - 1, offset + len(line)
+            elif comment := re.search(r"(?<!\S)#", tail):
+                yield value + comment.start(), offset + len(line)
+        offset += len(line)
+
+
+def mark_literals(body, seq, options):
+    spans = sorted(m.span() for pattern in options.get("literal_patterns", [])
+                   for m in re.finditer(pattern, body))
+    starts = [0]
+    for line in body.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    marked = []
+    first = 0
+    for block in seq:
+        start = starts[block.line - 1]
+        end = start + len(block.text)
+        while first < len(spans) and spans[first][1] <= start:
+            first += 1
+        local = []
+        for i in range(first, len(spans)):
+            a, b = spans[i]
+            if a >= end:
+                break
+            if b > start:
+                local.append((max(start, a) - start, min(end, b) - start))
+        if block.kind in options.get("literal_blocks", []):
+            local = [(0, len(block.text))]
+        elif block.kind == "frontmatter" and "frontmatter_prose" in options:
+            local.extend(metadata_literals(block, options["frontmatter_prose"]))
+        # Merge overlapping masks before storing offsets or masking source evidence.
+        merged = []
+        for a, b in sorted(local):
+            if merged and a <= merged[-1][1]:
+                merged[-1] = (merged[-1][0], max(merged[-1][1], b))
+            elif b > a:
+                merged.append((a, b))
+        marked.append(replace(block, literals=tuple(merged)) if merged else block)
+    return marked
+
+
+def blocks(path, body, options=None):
     lines = body.splitlines()
     raw_lines = body.splitlines(keepends=True)
     document = PurePosixPath(path).suffix.lower() in MARKUP
@@ -66,7 +147,7 @@ def blocks(path, body):
                     break
                 i += 1
         result.append(Block(start + 1, kind, "".join(raw_lines[start:i-1]) + lines[i-1]))
-    return result
+    return mark_literals(body, result, options) if options else result
 
 
 def occurrences(block, matcher):

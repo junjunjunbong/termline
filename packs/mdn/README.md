@@ -1,0 +1,28 @@
+# MDN Web Docs
+
+The pack reads Markdown pages under `data/raw/mdn/content/files/en-us/` and `data/raw/mdn/translated-content/files/<locale>/`. It pairs pages by the path after the locale. The English vocabulary language is `en`. Translation languages use the lowercase directory names, including regional codes.
+
+Only the values of the top-level front-matter fields `title` and `short-title` contain prose. All other fields, including nested translation metadata, are literal. An entire double-brace macro is literal, including an optional display label. Termline also preserves code examples, link destinations, the `FeaturePolicy` interface, `document.featurePolicy` and the `Feature-Policy` header. Visible link text goes through the ordinary prose rules. [MDN page structure](https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Page_structures/Page_types) · [MDN macro syntax](https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Page_structures/Macros)
+
+With the two working trees and the registered CSV vocabulary in `eval/mdn/vocab/`, run from the repository root.
+
+```sh
+uv run termline build --project packs/mdn
+uv run termline plan --project packs/mdn --change 'Feature Policy=Permissions Policy'
+```
+
+Build scans the available working-tree files. The backtest uses a separate temporary store for each manifest entry. For a local example using only authored text and a synthetic vocabulary, run `uv run python -m eval.mdn.run --fixture`. [Registered method](../../eval/mdn/METHOD.md)
+
+To reproduce the development run with the shallow clones at the revisions in its manifest, run the command below. It prints store build and plan times for each page. The plan time covers both plans.
+
+```sh
+uv run python -m eval.mdn.predict eval/mdn/fixtures/current-revisions.csv .cache/mdn/current.jsonl.gz
+```
+
+At registration the reviewer supplies the manifest, vocabulary and `eval/mdn/freeze.json`. The JSON object maps each of the three key filenames, or its repo-relative path, to its lowercase SHA-256 digest. Make the required Git objects available locally before running the scored command. The runner reserves its results directory once.
+
+```sh
+TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run
+```
+
+MDN contributors license the upstream prose under Creative Commons Attribution-ShareAlike 2.5. Derivatives may use a later version with the same license elements. The upstream files distinguish prose and code examples. [English license](https://github.com/mdn/content/blob/eb8b7e2ae0154fe3b814349e25a95cadd1632b58/LICENSE.md) · [Translation license](https://github.com/mdn/translated-content/blob/f228e7835f93ac069a965536d697ef9be7e34cf6/LICENSE.md)

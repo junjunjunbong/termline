@@ -1,0 +1,4 @@
+kind,lang,rev,en_rev,path
+english,en,eb8b7e2ae0154fe3b814349e25a95cadd1632b58,,files/en-us/web/api/featurepolicy/index.md
+english,en,eb8b7e2ae0154fe3b814349e25a95cadd1632b58,,files/en-us/web/http/reference/headers/permissions-policy/index.md
+translation,ja,f228e7835f93ac069a965536d697ef9be7e34cf6,eb8b7e2ae0154fe3b814349e25a95cadd1632b58,files/ja/web/http/reference/headers/permissions-policy/screen-wake-lock/index.md

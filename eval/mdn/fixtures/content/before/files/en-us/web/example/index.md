@@ -1,0 +1,34 @@
+---
+title: Feature Policy guide
+short-title: Feature Policy
+slug: Web/Example/Feature-Policy
+page-type: Feature Policy
+browser-compat:
+  - api.FeaturePolicy
+status:
+  - Feature Policy
+spec-urls: https://example.invalid/Feature-Policy
+custom-field:
+  title: Feature Policy
+---
+
+# Example
+
+Feature Policy sets the default. Read {{Glossary("Feature Policy", "Feature Policy")}} here.
+
+[Feature Policy](/en-US/docs/Web/HTTP/Feature-Policy) controls access.
+
+The FeaturePolicy interface is exposed as document.featurePolicy.
+The Feature-Policy header uses its own syntax.
+
+```js
+// Feature Policy
+const header = "Feature-Policy";
+```
+
+See {{HTTPHeader("Feature-Policy")}} and `Feature Policy`.
+
+{{Glossary(
+"entry",
+
+"Feature Policy")}} Feature Policy applies here.

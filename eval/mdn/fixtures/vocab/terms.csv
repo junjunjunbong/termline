@@ -1,0 +1,5 @@
+concept_id,lang,text,status,note,source_id
+policy,en,Feature Policy,deprecated,,example
+policy,en,Permissions Policy,preferred,,example
+policy,ja,機能ポリシー,deprecated,,example
+policy,ja,権限ポリシー,preferred,,example

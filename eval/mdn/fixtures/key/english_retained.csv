@@ -1,0 +1,7 @@
+sha,parent_path,parent_line,parent_col,form,eligible,reason
+fixture-edit,files/en-us/web/example/index.md,17,51,Feature Policy,1,Macro target
+fixture-edit,files/en-us/web/example/index.md,19,39,Feature-Policy,1,Link destination
+fixture-edit,files/en-us/web/example/index.md,21,5,FeaturePolicy,1,API interface
+fixture-edit,files/en-us/web/example/index.md,21,43,document.featurePolicy,1,Property
+fixture-edit,files/en-us/web/example/index.md,25,4,Feature Policy,1,Code comment
+fixture-edit,files/en-us/web/example/index.md,2,8,Feature Policy,0,Visible title

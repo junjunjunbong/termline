@@ -92,7 +92,7 @@ def edit_findings(before, after, lang, policy, path=None):
     revised_code = None
     alignments = {}
     findings = []
-    for block in blocks(path or "draft.md", before):
+    for block in blocks(path or "draft.md", before, policy.markup):
         start = old_starts[block.line - 1]
         first = bisect_left(ends, start + 1)
         if first == len(changes) or changes[first][0] >= start + len(block.text):

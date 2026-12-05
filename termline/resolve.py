@@ -114,7 +114,10 @@ def covers(pattern, line, span):
 class Policy:
     def __init__(self, rules, cid):
         groups = defaultdict(list)
+        self.markup = None
         for row in sorted(rules, key=lambda r: r["order"]):
+            if row["id"] == "builtin/markup":
+                self.markup = row
             if row["order"] >= -1 and row["concept_id"] in ("", cid):
                 groups[row["kind"]].append(row)
         self.rules = []
@@ -133,6 +136,13 @@ class Policy:
                     self.prose.append(pattern)
 
     def decide(self, path, block, line, span, index):
+        quoted_line = line
+        if block.literals:
+            start = sum(map(len, block.text.splitlines(keepends=True)[:index]))
+            if block.is_literal(start + span[0], start + span[1]):
+                return self.markup
+            if block.kind == "frontmatter":
+                quoted_line = block.prose_text()[start:start + len(line)]
         for rule, pattern in self.rules:
             kind = rule["kind"]
             if kind == "context":
@@ -181,7 +191,7 @@ class Policy:
             elif kind == "quote":
                 matched = (
                     block.kind == "quote"
-                    or covers(QUOTED, line, span)
+                    or covers(QUOTED, quoted_line, span)
                     or re.match(r"^\s*<blockquote\b", line)
                 )
             else:
@@ -191,11 +201,16 @@ class Policy:
         raise ValueError("No fallback rule matched")
 
 
-def prose_successor(block, old, new):
-    if block.kind in {"code", "asset", "frontmatter", "quote"} or old.search(block.text):
+def prose_successor(block, old, new, *, frontmatter_prose=False):
+    if block.kind in {"code", "asset", "quote"} or (block.kind == "frontmatter" and not frontmatter_prose):
         return False
+    if any(not block.is_literal(*m.span()) for m in old.finditer(block.text)):
+        return False
+    quoted_text = block.prose_text() if block.kind == "frontmatter" else block.text
     return any(
-        not any(covers(p, block.text, m.span()) for p in (URL, FLAG, INLINE, QUOTED, KEY, LOOKUP, IDENT))
+        not block.is_literal(*m.span())
+        and not covers(QUOTED, quoted_text, m.span())
+        and not any(covers(p, block.text, m.span()) for p in (URL, FLAG, INLINE, KEY, LOOKUP, IDENT))
         for m in new.finditer(block.text)
     )
 
