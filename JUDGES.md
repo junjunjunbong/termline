@@ -1,0 +1,84 @@
+# Judging termline
+
+Precise domain terms tell a reader whether a team measured *disease recall* per photo or *field disease recall* per field. termline gives research agents the team's definitions in each language and carries a person's naming decision across documents, showing which passages can change, which literals must stay and which translations need review.
+
+Hosted viewer: available when the repository is public.
+
+## Try one rename, then review it
+
+**Start the viewer.** From the repository root with [uv](https://docs.astral.sh/uv/) installed, run the README block. A fresh clone with an empty uv cache reached the viewer and its data in **3.2 seconds** on a MacBook Pro. That recorded time includes downloads and excludes installing Python, cloning and reading the page. [Timing record](docs/ENGINE.md#walkthrough-timing)
+
+```sh
+uv sync --frozen
+uv run python examples/judge_check.py
+uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
+```
+
+1. Look for **PASS**. The check opens the shipped Kubernetes store, builds a fresh handbook and tests their Korean evidence paths in both switch positions.
+2. In the [local viewer](http://127.0.0.1:8473/), the English source already uses *evaluation batch*. Click **Remove this link and rerun** on the Korean card. Compare **Before · saved** (rename) with **After · computed now** (needs a person). Open **Cypher and returned rows**, then **Restore the link**. Tick **Withhold translation links**. The Japanese and Korean automatic counts each drop from 1 to 0. The `--test-batch` flag keeps its spelling.
+3. Switch **Dataset** to **Kubernetes**, or [open the persistent-volumes example](http://127.0.0.1:8473/?data=k8s-current.json.gz#mention=m-6d2369ba901337a3118c). Follow either passage to its pinned upstream line.
+
+**Open the human review page.** Run this in a second terminal. We measured **0.27 seconds** from launching the demo with `--no-browser` after sync to receiving its first local HTML response. This measures startup only.
+
+```sh
+uv run python examples/quickstart/review_demo.py
+```
+
+Expand **renamed automatically** and open **Why** on the Korean row. Inspect the source sentence and graph path, then choose **Keep this one instead**. On an uncertain passage, choose **Decide later**. This is the apply review on a temporary handbook. Ctrl-C stops it and removes the copy.
+
+## How termline uses Relate
+
+**One file, one writer.** `build` compiles the vocabulary CSVs and `scan` adds documents and mentions to a persistent `.rl` file. Open the [Kubernetes store](stores/k8s-current.rl) or the [field-trial store](examples/agents/runs/field-trial/team.rl) directly. When agents work together, one HTTP MCP process owns the store and handles their requests. [Store schema](docs/CONTRACT.md#store-schema) · [Shared access](docs/ENGINE.md#shared-access)
+
+A Term `NAMES` a Concept. A Mention sits in a Passage of a Document, `REFERS_TO` the Concept and is `DECIDED_BY` a Rule. A Change adopts a Term, a Source records provenance and a Proposal can be `SIMILAR_TO` a Concept. These clauses from the Cypher rule identify eligible mentions and check the source.
+
+```cypher
+MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
+MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
+MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
+MATCH (rule:Rule {id:m.translation_rule})
+WHERE decision.source_passage IS NULL AND link.consistent=true
+```
+
+For an eligible mention, a consistent link and the adopted term in the source can turn review into rename. The decision keeps the link and the previous local verdict. The engine runs `TRANSLATION_STATEMENTS` after scanning. The export carries those statements verbatim, and Relate WebAssembly executes them against a fresh in-memory graph on each rerun. [Cypher](termline/resolve.py) · [Engine execution](termline/ingest.py) · [Export contract](docs/CONTRACT.md#viewer-file) · [Browser execution](web/live.js)
+
+These read-only commands use the shipped Kubernetes store. They explain the Korean example, query the graph directly and show the plan with the links withheld. [Queries with expected answers](docs/QUERIES.md)
+
+```sh
+uv run termline why --project packs/kubernetes m-6d2369ba901337a3118c
+uv run termline query --store stores/k8s-current.rl "MATCH (d:Document) RETURN d.lang AS language, count(d) AS documents ORDER BY language"
+uv run termline plan --project packs/kubernetes --change 'master=control plane' --lang ko --without translation-links
+```
+
+## Claims and how to check them
+
+For the automated checks together, see the [CI workflow](.github/workflows/ci.yml). It uses both shipped stores and replays the recordings without credentials.
+
+| Claim | Check |
+|---|---|
+| The engine and browser run identical Cypher. | Run `node web/tools/check_live.mjs` for both datasets in both switch positions. Look for **rename → review → rename** on removing and restoring each Korean example's link. The [export test](tests/test_viewer.py) compares statement text and order. |
+| Paragraph position alone can be misleading. A contradictory link stays visible and cannot authorize a rename. | The [alignment tests](tests/test_alignment.py) exercise reordered paragraphs. The [engine](docs/ENGINE.md#language-and-paragraph-checks) lists the content cues. |
+| Agents can look up agreed forms, definitions and protected spellings. | In the [CLI walkthrough](README.md#five-minutes-from-a-clone), look up *score guide*. Compare the returned forms with the [agent instructions](skills/termline/SKILL.md). |
+| Agents can propose terms. Repeated submissions are idempotent, different definitions remain distinct and a person approves. | The [proposal tests](tests/test_api.py) vary the denominator under the same name and rebuild the vocabulary. [Review decisions](plugin/commands/review.md) |
+| A Markdown edit gets feedback, including when the shared writer is running. Startup reports pending work. | [Plugin hook and startup checks](tests/test_plugin.py) · [Shared-server tests](tests/test_shared_store.py) |
+| Only people invoke the four plugin commands. Only apply writes the confirmed document edits. | Read [start](plugin/commands/start.md), [review](plugin/commands/review.md), [rename](plugin/commands/rename.md) and [apply](plugin/commands/apply.md). Apply ties confirmation to the exact preview. |
+| A person can choose between meanings, overrule an automatic change, defer a passage and reopen a choice. | Use the review demo above. The [glossary workflow tests](tests/test_glossary_workflows.py) cover the initial glossary cards, suggestions and undo. |
+| Decisions have authors and survive a rebuild from CSVs shared in Git. Conflicting rows identify their lines. | [Rebuild from vocabulary](tests/test_review.py) · [Conflicting CSV rows](tests/test_project.py) |
+| Protected flags, column names and URLs keep their spelling. Korean replacements handle particles and send ambiguous compounds to review. | [Context cases](tests/test_context.py) · [Korean boundary and particle tests](tests/test_resolution.py) |
+| The agents' terminology changed with the vocabulary they received. | Run `uv run python examples/agents/run.py --replay field-trial`. Read the names in the Methods, Results and Korean summary alongside the [finding and request counts](examples/agents/runs/field-trial/metrics.json). |
+| On the historical Kubernetes rename, termline preserved every kept spelling. Withholding links reduced automatic translation renames. | [Registered scores](eval/results/scores.md) cover both simple baselines and the links-withheld run. [Protocol and amendments](eval/PROTOCOL.md) · [Review breakdown](eval/posthoc/breakdown.json) |
+| The registered model alone found more renames and damaged some kept occurrences. | In the [comparison](eval/alone/run/comparison.md), read the English **Damage** and **Rename recall** columns and the translation **Micro** column. The [method](eval/alone/README.md#rescore-committed-answers-without-a-model) reproduces the table from archived answers without a model call. |
+| The saved Kubernetes plan agrees with the shipped store. | Run `uv run python packs/kubernetes/compare.py < data/plans/current_master_control-plane.json`. Expect 2,572 compared and no added, removed or changed verdicts. |
+| Local use and replay need no model key. A new live agent trial uses Anthropic. | The walkthrough above runs locally. [Agent demo modes](examples/agents/README.md) · [Recorded model](examples/agents/runs/field-trial/manifest.json) |
+| The optional PR check reviews changed lines and new renames and updates one advisory comment and a job summary. | Run `uv run python examples/github/render_comment.py examples/github/fixture.json` for the comment. [Workflow and installation](examples/github/README.md) |
+| A writer can trace an individual rename through the translated passage to the team's decision. | Follow **Open evidence** in the viewer. Compare that workflow with the linked vocabulary, prose-checking and translation tools in [How it differs](README.md#how-it-differs). |
+
+## Limits
+
+| Where to be cautious | What the evidence covers |
+|---|---|
+| Human review is a real cost. | Of 110 English lines contributors renamed, 32 were automatic and 78 needed a person. The registered score counts review as a miss. [Protocol](eval/PROTOCOL.md) · [Breakdown](eval/posthoc/breakdown.json) |
+| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) · [Example](docs/submission/DEVPOST.md#validation) |
+| The historical comparison covers one rename in one real project. | For Kubernetes *master* → *control plane*, the model alone renamed 110/110 English lines and 170/202 translated passages, and changed 4/58 kept occurrences. termline changed 0/58. [Registered comparison](eval/alone/run/comparison.md) |
+| The agent field trial has one live sample per condition. | We wrote the task and vocabulary. The three agents made no proposals in this sample. These drafts show behavior on that task. [Recording and report](examples/agents/runs/field-trial/report.md) |
+| The scored and submitted engines differ. | Re-running the submitted resolver changes one of 2,572 pinned decisions. The Korean compound 마스터노드 now needs a person. [Pinned regression and reproduction command](docs/ENGINE.md#kubernetes-regression) |

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf
+      UV_CACHE_DIR: ${{ github.workspace }}/.uv-cache
+      XDG_CACHE_HOME: ${{ github.workspace }}/.cache
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.11.7"
+          python-version: "3.11"
+          enable-cache: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22.22.3"
+          package-manager-cache: false
+      - name: Install dependencies
+        run: |
+          uv sync --frozen
+          npm install --prefix "$RUNNER_TEMP/ui-check" --no-audit --no-fund 'jsdom@^31.0.1'
+          echo "NODE_PATH=$RUNNER_TEMP/ui-check/node_modules" >> "$GITHUB_ENV"
+      - name: Run the test suites
+        run: |
+          node -e "require('jsdom')"
+          uv run --with pytest pytest -q
+          uv run --with pytest pytest -q examples/agents/test_demo.py eval/tests
+      - name: Replay both agent recordings
+        run: |
+          uv run python examples/agents/run.py --replay scripted-example
+          uv run python examples/agents/run.py --replay field-trial
+      - name: Check the stores and live Relate verdicts
+        shell: bash
+        run: |
+          uv run python examples/judge_check.py
+          node web/tools/check_live.mjs
+          uv run python packs/kubernetes/compare.py < data/plans/current_master_control-plane.json |
+            jq -e 'select(.compared == 2572 and .rule_changes == {})'
+      - name: Open the viewer under the Pages path
+        run: |
+          mkdir "$RUNNER_TEMP/site"
+          ln -s "$GITHUB_WORKSPACE/web" "$RUNNER_TEMP/site/termline"
+          uv run python -m http.server 8473 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" &
+          server=$!
+          trap 'kill "$server"' EXIT
+          url=http://127.0.0.1:8473/termline/
+          curl --fail --silent --show-error --head --retry 10 --retry-connrefused --retry-delay 1 "$url"
+          node --experimental-vm-modules web/tools/check_subpath.cjs "$url"

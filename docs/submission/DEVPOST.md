@@ -2,6 +2,8 @@
 
 Items marked **[decide]** need the owner's decision before submission.
 
+[For judges: run the demo and check the claims](../../JUDGES.md)
+
 ## Name and tagline
 
 **termline**: Research agents write the team's precise domain terms in every language, and every document follows when a term changes.
@@ -63,7 +65,7 @@ Details:
 **Judges can inspect it directly.**
 - `uv run python examples/judge_check.py` opens the committed Kubernetes store and a fresh quickstart. It prints both plans with and without translation links, and PASS or FAIL.
 - The viewer opens on **One rename, end to end**. Every Kubernetes verdict links to the exact upstream line at the pinned commit.
-- `termline why` explains any verdict, and `termline query` runs any Cypher.
+- `termline why` explains any verdict, and `termline query` runs read-only Cypher.
 - The committed stores (`stores/k8s-current.rl`, the agent run's `team.rl`) open directly.
 
 ## Validation
@@ -80,6 +82,7 @@ termline is the product; these tests check it against decisions other people mad
 | Method | Kept occurrences changed (of 58) |
 |---|---:|
 | termline | **0** |
+| model alone | 4 |
 | skip URLs and code | 10 |
 | find-and-replace | 51 |
 
@@ -104,6 +107,7 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 
 - With translation links withheld, confident renames drop to 25 and review rises to 142.
 - Find-and-replace and skip-URLs-and-code both reach 170/202.
+- The model alone renamed 110/110 English lines and 170/202 translated passages. [Registered comparison](../../eval/alone/run/comparison.md)
 
 **Scored engine and submitted engine.**
 - The scores above come from the engine frozen before scoring.
