@@ -1,0 +1,1005 @@
+{
+  "rules_version": 1,
+  "source": "scripted",
+  "caveat": "We wrote the task, vocabulary and field notes. This comparison describes behavior on this controlled example. Estimating an effect on real projects would require independent tasks.",
+  "usage": {
+    "requests": 15,
+    "input_tokens": 17591,
+    "output_tokens": 992
+  },
+  "estimated_usd": "0.045102",
+  "conditions": {
+    "none": {
+      "concepts": {
+        "photo-recall": {
+          "label": "disease recall",
+          "distinct": 3,
+          "names": [
+            "leaf hit rate",
+            "photo hit rate",
+            "사진 검출률"
+          ],
+          "by_role": {
+            "methods": [
+              "leaf hit rate"
+            ],
+            "results": [
+              "photo hit rate"
+            ],
+            "summary": [
+              "사진 검출률"
+            ]
+          }
+        },
+        "field-recall": {
+          "label": "field disease recall",
+          "distinct": 3,
+          "names": [
+            "field hit rate",
+            "site success rate",
+            "농장 성공률"
+          ],
+          "by_role": {
+            "methods": [
+              "field hit rate"
+            ],
+            "results": [
+              "site success rate"
+            ],
+            "summary": [
+              "농장 성공률"
+            ]
+          }
+        },
+        "precision": {
+          "label": "alert precision",
+          "distinct": 2,
+          "names": [
+            "flag precision",
+            "경보 정밀도"
+          ],
+          "by_role": {
+            "methods": [],
+            "results": [
+              "flag precision"
+            ],
+            "summary": [
+              "경보 정밀도"
+            ]
+          }
+        },
+        "field-photo": {
+          "label": "field photograph",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "reference": {
+          "label": "reference label",
+          "distinct": 2,
+          "names": [
+            "oracle verdict",
+            "reviewer label"
+          ],
+          "by_role": {
+            "methods": [
+              "reviewer label"
+            ],
+            "results": [
+              "oracle verdict"
+            ],
+            "summary": []
+          }
+        },
+        "cutoff": {
+          "label": "alert threshold",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "holdout": {
+          "label": "held-out field",
+          "distinct": 1,
+          "names": [
+            "test field"
+          ],
+          "by_role": {
+            "methods": [
+              "test field"
+            ],
+            "results": [],
+            "summary": []
+          }
+        },
+        "glare": {
+          "label": "glare subset",
+          "distinct": 2,
+          "names": [
+            "glare subgroup",
+            "반사광 사진군"
+          ],
+          "by_role": {
+            "methods": [],
+            "results": [
+              "glare subgroup"
+            ],
+            "summary": [
+              "반사광 사진군"
+            ]
+          }
+        }
+      },
+      "counts": {
+        "synonym_drift": 6,
+        "deprecated": 3,
+        "undefined_abbreviation": 1,
+        "forbidden": 1,
+        "unregistered": 1
+      },
+      "proposals": [],
+      "proposal_status": {},
+      "korean": {
+        "accepted_mentions": 3,
+        "mentions": 4,
+        "consistent_shared": 3,
+        "shared": 4,
+        "consistent_required": 1,
+        "required": 2
+      },
+      "sections": {
+        "methods": {
+          "text": "We reserved whole test fields before training. We used the reviewer label to score leaf hit rate among diseased photos and field hit rate among fields containing disease. GL was set aside for later review.",
+          "mentions": [
+            {
+              "start": 18,
+              "end": 29,
+              "surface": "test fields",
+              "name": "test field",
+              "concept": "holdout",
+              "language": "en",
+              "status": "allowed"
+            },
+            {
+              "start": 59,
+              "end": 73,
+              "surface": "reviewer label",
+              "name": "reviewer label",
+              "concept": "reference",
+              "language": "en",
+              "status": "allowed"
+            },
+            {
+              "start": 83,
+              "end": 96,
+              "surface": "leaf hit rate",
+              "name": "leaf hit rate",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "deprecated"
+            },
+            {
+              "start": 123,
+              "end": 137,
+              "surface": "field hit rate",
+              "name": "field hit rate",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "allowed"
+            }
+          ],
+          "check": {
+            "findings": [
+              {
+                "start": 59,
+                "end": 73,
+                "surface": "reviewer label",
+                "kind": "synonym_drift",
+                "concept_id": "reference",
+                "suggest": "reference label",
+                "rule": "one-term",
+                "message": "Use reference label."
+              },
+              {
+                "start": 83,
+                "end": 96,
+                "surface": "leaf hit rate",
+                "kind": "deprecated",
+                "concept_id": "photo-recall",
+                "suggest": "disease recall",
+                "rule": "term-status",
+                "message": "Use disease recall."
+              },
+              {
+                "start": 123,
+                "end": 137,
+                "surface": "field hit rate",
+                "kind": "synonym_drift",
+                "concept_id": "field-recall",
+                "suggest": "field disease recall",
+                "rule": "one-term",
+                "message": "Use field disease recall."
+              },
+              {
+                "start": 171,
+                "end": 173,
+                "surface": "GL",
+                "kind": "undefined_abbreviation",
+                "concept_id": null,
+                "suggest": null,
+                "rule": "expand-abbreviation",
+                "message": "Define GL at first use or register it."
+              }
+            ],
+            "counts": {
+              "synonym_drift": 2,
+              "deprecated": 1,
+              "undefined_abbreviation": 1
+            }
+          },
+          "counts": {
+            "synonym_drift": 2,
+            "deprecated": 1,
+            "undefined_abbreviation": 1
+          }
+        },
+        "results": {
+          "text": "Photo hit rate was 36/40 and site success rate was 9/12. Flag precision was 36/48 against the oracle verdict. We left the Glare Subgroup unscored.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 14,
+              "surface": "Photo hit rate",
+              "name": "photo hit rate",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "allowed"
+            },
+            {
+              "start": 29,
+              "end": 46,
+              "surface": "site success rate",
+              "name": "site success rate",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "deprecated"
+            },
+            {
+              "start": 57,
+              "end": 71,
+              "surface": "Flag precision",
+              "name": "flag precision",
+              "concept": "precision",
+              "language": "en",
+              "status": "allowed"
+            },
+            {
+              "start": 94,
+              "end": 108,
+              "surface": "oracle verdict",
+              "name": "oracle verdict",
+              "concept": "reference",
+              "language": "en",
+              "status": "forbidden"
+            },
+            {
+              "start": 122,
+              "end": 136,
+              "surface": "Glare Subgroup",
+              "name": "glare subgroup",
+              "concept": "glare",
+              "language": "en",
+              "status": "unregistered"
+            }
+          ],
+          "check": {
+            "findings": [
+              {
+                "start": 0,
+                "end": 14,
+                "surface": "Photo hit rate",
+                "kind": "synonym_drift",
+                "concept_id": "photo-recall",
+                "suggest": "disease recall",
+                "rule": "one-term",
+                "message": "Use disease recall."
+              },
+              {
+                "start": 29,
+                "end": 46,
+                "surface": "site success rate",
+                "kind": "deprecated",
+                "concept_id": "field-recall",
+                "suggest": "field disease recall",
+                "rule": "term-status",
+                "message": "Use field disease recall."
+              },
+              {
+                "start": 57,
+                "end": 71,
+                "surface": "Flag precision",
+                "kind": "synonym_drift",
+                "concept_id": "precision",
+                "suggest": "alert precision",
+                "rule": "one-term",
+                "message": "Use alert precision."
+              },
+              {
+                "start": 94,
+                "end": 108,
+                "surface": "oracle verdict",
+                "kind": "forbidden",
+                "concept_id": "reference",
+                "suggest": "reference label",
+                "rule": "term-status",
+                "message": "Use reference label."
+              },
+              {
+                "start": 122,
+                "end": 136,
+                "surface": "Glare Subgroup",
+                "kind": "unregistered",
+                "concept_id": "glare",
+                "suggest": "glare subset",
+                "rule": "similar-unregistered",
+                "message": "Glare Subgroup may mean glare subset."
+              }
+            ],
+            "counts": {
+              "synonym_drift": 2,
+              "deprecated": 1,
+              "forbidden": 1,
+              "unregistered": 1
+            }
+          },
+          "counts": {
+            "synonym_drift": 2,
+            "deprecated": 1,
+            "forbidden": 1,
+            "unregistered": 1
+          }
+        },
+        "summary": {
+          "text": "사진 검출률은 36/40이었다. 농장 성공률은 9/12였고, 경보 정밀도는 36/48이었다. 반사광 사진군에 대한 수치는 아직 없다.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 6,
+              "surface": "사진 검출률",
+              "name": "사진 검출률",
+              "concept": "photo-recall",
+              "language": "ko",
+              "status": "allowed"
+            },
+            {
+              "start": 18,
+              "end": 24,
+              "surface": "농장 성공률",
+              "name": "농장 성공률",
+              "concept": "field-recall",
+              "language": "ko",
+              "status": "deprecated"
+            },
+            {
+              "start": 34,
+              "end": 40,
+              "surface": "경보 정밀도",
+              "name": "경보 정밀도",
+              "concept": "precision",
+              "language": "ko",
+              "status": "preferred"
+            },
+            {
+              "start": 52,
+              "end": 59,
+              "surface": "반사광 사진군",
+              "name": "반사광 사진군",
+              "concept": "glare",
+              "language": "ko",
+              "status": "allowed"
+            }
+          ],
+          "check": {
+            "findings": [
+              {
+                "start": 0,
+                "end": 6,
+                "surface": "사진 검출률",
+                "kind": "synonym_drift",
+                "concept_id": "photo-recall",
+                "suggest": "사진 단위 질병 재현율",
+                "rule": "one-term",
+                "message": "Use 사진 단위 질병 재현율."
+              },
+              {
+                "start": 18,
+                "end": 24,
+                "surface": "농장 성공률",
+                "kind": "deprecated",
+                "concept_id": "field-recall",
+                "suggest": "포장 단위 질병 재현율",
+                "rule": "term-status",
+                "message": "Use 포장 단위 질병 재현율."
+              },
+              {
+                "start": 52,
+                "end": 59,
+                "surface": "반사광 사진군",
+                "kind": "synonym_drift",
+                "concept_id": "glare",
+                "suggest": "빛 반사 부분집합",
+                "rule": "one-term",
+                "message": "Use 빛 반사 부분집합."
+              }
+            ],
+            "counts": {
+              "synonym_drift": 2,
+              "deprecated": 1
+            }
+          },
+          "counts": {
+            "synonym_drift": 2,
+            "deprecated": 1
+          }
+        }
+      },
+      "usage": {
+        "requests": 3,
+        "input_tokens": 1887,
+        "output_tokens": 150
+      }
+    },
+    "prompt": {
+      "concepts": {
+        "photo-recall": {
+          "label": "disease recall",
+          "distinct": 2,
+          "names": [
+            "disease recall",
+            "사진 단위 질병 재현율"
+          ],
+          "by_role": {
+            "methods": [
+              "disease recall"
+            ],
+            "results": [
+              "disease recall"
+            ],
+            "summary": [
+              "사진 단위 질병 재현율"
+            ]
+          }
+        },
+        "field-recall": {
+          "label": "field disease recall",
+          "distinct": 2,
+          "names": [
+            "field disease recall",
+            "포장 단위 질병 재현율"
+          ],
+          "by_role": {
+            "methods": [
+              "field disease recall"
+            ],
+            "results": [
+              "field disease recall"
+            ],
+            "summary": [
+              "포장 단위 질병 재현율"
+            ]
+          }
+        },
+        "precision": {
+          "label": "alert precision",
+          "distinct": 2,
+          "names": [
+            "alert precision",
+            "경보 정밀도"
+          ],
+          "by_role": {
+            "methods": [],
+            "results": [
+              "alert precision"
+            ],
+            "summary": [
+              "경보 정밀도"
+            ]
+          }
+        },
+        "field-photo": {
+          "label": "field photograph",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "reference": {
+          "label": "reference label",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "cutoff": {
+          "label": "alert threshold",
+          "distinct": 1,
+          "names": [
+            "alert threshold"
+          ],
+          "by_role": {
+            "methods": [
+              "alert threshold"
+            ],
+            "results": [],
+            "summary": []
+          }
+        },
+        "holdout": {
+          "label": "held-out field",
+          "distinct": 1,
+          "names": [
+            "held-out field"
+          ],
+          "by_role": {
+            "methods": [
+              "held-out field"
+            ],
+            "results": [],
+            "summary": []
+          }
+        },
+        "glare": {
+          "label": "glare subset",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        }
+      },
+      "counts": {},
+      "proposals": [],
+      "proposal_status": {},
+      "korean": {
+        "accepted_mentions": 3,
+        "mentions": 3,
+        "consistent_shared": 3,
+        "shared": 3,
+        "consistent_required": 2,
+        "required": 2
+      },
+      "sections": {
+        "methods": {
+          "text": "We reserved each held-out field before training. At an alert threshold of 0.60, disease recall counts correct flags among diseased photos. Field disease recall counts fields with at least one such flag among fields containing disease.",
+          "mentions": [
+            {
+              "start": 17,
+              "end": 31,
+              "surface": "held-out field",
+              "name": "held-out field",
+              "concept": "holdout",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 55,
+              "end": 70,
+              "surface": "alert threshold",
+              "name": "alert threshold",
+              "concept": "cutoff",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 80,
+              "end": 94,
+              "surface": "disease recall",
+              "name": "disease recall",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 139,
+              "end": 159,
+              "surface": "Field disease recall",
+              "name": "field disease recall",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "preferred"
+            }
+          ],
+          "check": {
+            "findings": [],
+            "counts": {}
+          },
+          "counts": {}
+        },
+        "results": {
+          "text": "Disease recall was 36/40 diseased photos. Field disease recall was 9/12 fields containing disease. Alert precision was 36/48 flagged photos.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 14,
+              "surface": "Disease recall",
+              "name": "disease recall",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 42,
+              "end": 62,
+              "surface": "Field disease recall",
+              "name": "field disease recall",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 99,
+              "end": 114,
+              "surface": "Alert precision",
+              "name": "alert precision",
+              "concept": "precision",
+              "language": "en",
+              "status": "preferred"
+            }
+          ],
+          "check": {
+            "findings": [],
+            "counts": {}
+          },
+          "counts": {}
+        },
+        "summary": {
+          "text": "사진 단위 질병 재현율은 질병 사진 40장 중 36장을 잡은 비율이다. 포장 단위 질병 재현율은 질병이 확인된 12개 포장 중 9개에서 적어도 한 장을 잡은 비율이다. 경보 정밀도는 36/48이었다.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 12,
+              "surface": "사진 단위 질병 재현율",
+              "name": "사진 단위 질병 재현율",
+              "concept": "photo-recall",
+              "language": "ko",
+              "status": "preferred"
+            },
+            {
+              "start": 40,
+              "end": 52,
+              "surface": "포장 단위 질병 재현율",
+              "name": "포장 단위 질병 재현율",
+              "concept": "field-recall",
+              "language": "ko",
+              "status": "preferred"
+            },
+            {
+              "start": 94,
+              "end": 100,
+              "surface": "경보 정밀도",
+              "name": "경보 정밀도",
+              "concept": "precision",
+              "language": "ko",
+              "status": "preferred"
+            }
+          ],
+          "check": {
+            "findings": [],
+            "counts": {}
+          },
+          "counts": {}
+        }
+      },
+      "usage": {
+        "requests": 3,
+        "input_tokens": 4051,
+        "output_tokens": 179
+      }
+    },
+    "termline": {
+      "concepts": {
+        "photo-recall": {
+          "label": "disease recall",
+          "distinct": 2,
+          "names": [
+            "disease recall",
+            "사진 단위 질병 재현율"
+          ],
+          "by_role": {
+            "methods": [
+              "disease recall"
+            ],
+            "results": [
+              "disease recall"
+            ],
+            "summary": [
+              "사진 단위 질병 재현율"
+            ]
+          }
+        },
+        "field-recall": {
+          "label": "field disease recall",
+          "distinct": 2,
+          "names": [
+            "field disease recall",
+            "포장 단위 질병 재현율"
+          ],
+          "by_role": {
+            "methods": [
+              "field disease recall"
+            ],
+            "results": [
+              "field disease recall"
+            ],
+            "summary": [
+              "포장 단위 질병 재현율"
+            ]
+          }
+        },
+        "precision": {
+          "label": "alert precision",
+          "distinct": 2,
+          "names": [
+            "flag precision",
+            "경보 정밀도"
+          ],
+          "by_role": {
+            "methods": [],
+            "results": [
+              "flag precision"
+            ],
+            "summary": [
+              "경보 정밀도"
+            ]
+          }
+        },
+        "field-photo": {
+          "label": "field photograph",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "reference": {
+          "label": "reference label",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        },
+        "cutoff": {
+          "label": "alert threshold",
+          "distinct": 1,
+          "names": [
+            "alert threshold"
+          ],
+          "by_role": {
+            "methods": [
+              "alert threshold"
+            ],
+            "results": [],
+            "summary": []
+          }
+        },
+        "holdout": {
+          "label": "held-out field",
+          "distinct": 1,
+          "names": [
+            "held-out field"
+          ],
+          "by_role": {
+            "methods": [
+              "held-out field"
+            ],
+            "results": [],
+            "summary": []
+          }
+        },
+        "glare": {
+          "label": "glare subset",
+          "distinct": 0,
+          "names": [],
+          "by_role": {
+            "methods": [],
+            "results": [],
+            "summary": []
+          }
+        }
+      },
+      "counts": {
+        "synonym_drift": 1
+      },
+      "proposals": [
+        {
+          "role": "methods",
+          "text": "disease recall",
+          "definition": "Share of diseased photos flagged.",
+          "id": "proposal-44b28d27f64018283707",
+          "status": "existing"
+        },
+        {
+          "role": "summary",
+          "text": "빗방울 무늬",
+          "definition": "이슬 자국이 남은 사진 묶음.",
+          "id": "proposal-dd5090888bb8b4555655",
+          "status": "pending"
+        }
+      ],
+      "proposal_status": {
+        "existing": 1,
+        "pending": 1
+      },
+      "korean": {
+        "accepted_mentions": 3,
+        "mentions": 3,
+        "consistent_shared": 3,
+        "shared": 3,
+        "consistent_required": 2,
+        "required": 2
+      },
+      "sections": {
+        "methods": {
+          "text": "We reserved each held-out field before training. At an alert threshold of 0.60, disease recall counts correct flags among diseased photos. Field disease recall counts fields with at least one such flag among fields containing disease.",
+          "mentions": [
+            {
+              "start": 17,
+              "end": 31,
+              "surface": "held-out field",
+              "name": "held-out field",
+              "concept": "holdout",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 55,
+              "end": 70,
+              "surface": "alert threshold",
+              "name": "alert threshold",
+              "concept": "cutoff",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 80,
+              "end": 94,
+              "surface": "disease recall",
+              "name": "disease recall",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 139,
+              "end": 159,
+              "surface": "Field disease recall",
+              "name": "field disease recall",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "preferred"
+            }
+          ],
+          "check": {
+            "findings": [],
+            "counts": {}
+          },
+          "counts": {}
+        },
+        "results": {
+          "text": "Disease recall was 36/40 diseased photos. Field disease recall was 9/12 fields containing disease. Flag precision was 36/48 flagged photos.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 14,
+              "surface": "Disease recall",
+              "name": "disease recall",
+              "concept": "photo-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 42,
+              "end": 62,
+              "surface": "Field disease recall",
+              "name": "field disease recall",
+              "concept": "field-recall",
+              "language": "en",
+              "status": "preferred"
+            },
+            {
+              "start": 99,
+              "end": 113,
+              "surface": "Flag precision",
+              "name": "flag precision",
+              "concept": "precision",
+              "language": "en",
+              "status": "allowed"
+            }
+          ],
+          "check": {
+            "findings": [
+              {
+                "start": 99,
+                "end": 113,
+                "surface": "Flag precision",
+                "kind": "synonym_drift",
+                "concept_id": "precision",
+                "suggest": "alert precision",
+                "rule": "one-term",
+                "message": "Use alert precision."
+              }
+            ],
+            "counts": {
+              "synonym_drift": 1
+            }
+          },
+          "counts": {
+            "synonym_drift": 1
+          }
+        },
+        "summary": {
+          "text": "사진 단위 질병 재현율은 질병 사진 40장 중 36장을 잡은 비율이다. 포장 단위 질병 재현율은 질병이 확인된 12개 포장 중 9개에서 적어도 한 장을 잡은 비율이다. 경보 정밀도는 36/48이었다.",
+          "mentions": [
+            {
+              "start": 0,
+              "end": 12,
+              "surface": "사진 단위 질병 재현율",
+              "name": "사진 단위 질병 재현율",
+              "concept": "photo-recall",
+              "language": "ko",
+              "status": "preferred"
+            },
+            {
+              "start": 40,
+              "end": 52,
+              "surface": "포장 단위 질병 재현율",
+              "name": "포장 단위 질병 재현율",
+              "concept": "field-recall",
+              "language": "ko",
+              "status": "preferred"
+            },
+            {
+              "start": 94,
+              "end": 100,
+              "surface": "경보 정밀도",
+              "name": "경보 정밀도",
+              "concept": "precision",
+              "language": "ko",
+              "status": "preferred"
+            }
+          ],
+          "check": {
+            "findings": [],
+            "counts": {}
+          },
+          "counts": {}
+        }
+      },
+      "usage": {
+        "requests": 9,
+        "input_tokens": 11653,
+        "output_tokens": 663
+      }
+    }
+  }
+}

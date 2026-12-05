@@ -1,0 +1,9 @@
+id,name,definition,status
+photo-recall,disease recall,Fraction of reference-positive photos that the classifier flagged.,active
+field-recall,field disease recall,Fraction of fields containing disease in which at least one reference-positive photo was flagged.,active
+precision,alert precision,Fraction of flagged photos that the reviewers marked diseased.,active
+field-photo,field photograph,A single phone image of a leaf taken in the field under ambient light.,active
+reference,reference label,The final disease or healthy decision for one image after reviewer agreement.,active
+cutoff,alert threshold,The minimum model score at which the classifier flags a photo.,active
+holdout,held-out field,A field whose images were reserved together for evaluation and excluded from training.,active
+glare,glare subset,Evaluation photos in which reflected sunlight obscures part of the leaf.,active

@@ -1,0 +1,41 @@
+concept_id,lang,text,status,note,source_id
+photo-recall,en,disease recall,preferred,,audit
+photo-recall,en,photo hit rate,allowed,,audit
+photo-recall,en,leaf hit rate,deprecated,Pilot sheet heading.,audit
+photo-recall,en,photo_hit,deprecated,Stable only as a column.,audit
+photo-recall,ko,사진 단위 질병 재현율,preferred,,audit
+photo-recall,ko,사진 검출률,allowed,,audit
+photo-recall,ko,잎 적중률,deprecated,,audit
+field-recall,en,field disease recall,preferred,,audit
+field-recall,en,field hit rate,allowed,,audit
+field-recall,en,site success rate,deprecated,,audit
+field-recall,en,field_hit,deprecated,Stable only as a column.,audit
+field-recall,ko,포장 단위 질병 재현율,preferred,,audit
+field-recall,ko,포장 검출률,allowed,,audit
+field-recall,ko,농장 성공률,deprecated,,audit
+precision,en,alert precision,preferred,,audit
+precision,en,flag precision,allowed,,audit
+precision,ko,경보 정밀도,preferred,,audit
+precision,ko,양성 예측도,allowed,,audit
+field-photo,en,field photograph,preferred,,audit
+field-photo,en,field photo,allowed,,audit
+field-photo,ko,현장 사진,preferred,,audit
+field-photo,ko,포장 사진,allowed,,audit
+reference,en,reference label,preferred,,audit
+reference,en,reviewer label,allowed,,audit
+reference,en,oracle verdict,forbidden,The reviewers can disagree.,audit
+reference,ko,기준 판정,preferred,,audit
+reference,ko,검토자 판정,allowed,,audit
+reference,ko,절대 정답,forbidden,,audit
+cutoff,en,alert threshold,preferred,,audit
+cutoff,en,score cutoff,allowed,,audit
+cutoff,ko,경보 임계값,preferred,,audit
+cutoff,ko,판정 기준값,allowed,,audit
+holdout,en,held-out field,preferred,,audit
+holdout,en,test field,allowed,,audit
+holdout,ko,평가용 포장,preferred,,audit
+holdout,ko,시험 포장,allowed,,audit
+glare,en,glare subset,preferred,,audit
+glare,en,glare slice,allowed,,audit
+glare,ko,빛 반사 부분집합,preferred,,audit
+glare,ko,반사광 사진군,allowed,,audit

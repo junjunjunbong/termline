@@ -1,0 +1,7 @@
+store = "termline.rl"
+vocab = "vocab"
+
+[[corpus]]
+root = "docs"
+include = ["*.md"]
+lang = "en"

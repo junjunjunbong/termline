@@ -1,0 +1,42 @@
+[
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the Methods paragraph in English. Explain the split, the decision rule and how each fraction is counted.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        }
+      ]
+    },
+    "tools": [],
+    "response": {
+      "id": "msg_script_1",
+      "type": "message",
+      "role": "assistant",
+      "model": "claude-sonnet-5-5",
+      "content": [
+        {
+          "type": "text",
+          "text": "We reserved whole test fields before training. We used the reviewer label to score leaf hit rate among diseased photos and field hit rate among fields containing disease. GL was set aside for later review."
+        }
+      ],
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "usage": {
+        "input_tokens": 628,
+        "output_tokens": 59
+      }
+    }
+  }
+]
