@@ -12,6 +12,8 @@ uv run python examples/judge_check.py   # PASS: committed Kubernetes store + a f
 uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 ```
 
+From a fresh clone with an empty uv cache, this block reached the served viewer in 3.2 seconds on a MacBook Pro. [Timing](docs/ENGINE.md#walkthrough-timing)
+
 Open [http://127.0.0.1:8473/](http://127.0.0.1:8473/). The viewer opens on **One rename, end to end**: a team renamed *test batch* to *evaluation batch* in an English, Japanese and Korean handbook.
 
 - **The Korean and Japanese sentences were renamed automatically.** Their English source already uses the new name. The card shows both sentences.
@@ -123,8 +125,6 @@ termline export --project "$Q" --out web/data/quickstart.json.gz # prints gzip p
 termline query --store stores/k8s-current.rl "MATCH (d:Document) RETURN d.lang AS lang, count(d) AS documents ORDER BY lang"
 # en 985, ko 264
 ```
-
-[Walkthrough timing](docs/ENGINE.md#walkthrough-timing)
 
 ## GitHub check
 

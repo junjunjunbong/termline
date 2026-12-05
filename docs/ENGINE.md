@@ -140,10 +140,10 @@ Agreement with the pinned plan measures a regression. The independent human-edit
 
 ## Walkthrough timing
 
-On a MacBook Pro with an Apple M1 Max (`system_profiler SPHardwareDataType | rg 'Model Name|Chip:'`), the earlier full walkthrough took **4.69 seconds** from `uv sync` through the first successful requests for the viewer and its quickstart export. The measurement used a fresh local clone with the candidate changes copied in, an empty project uv cache, an installed Python interpreter and no working store or virtual environment. It includes dependency downloads and both file edits. It excludes Git transfer and time spent reading the browser.
+The README's first block runs `uv sync --frozen`, the judge check and the viewer server. The timing script runs that block and stops at the first successful requests for the viewer and its quickstart export.
 
 ```sh
 uv run --isolated --no-project python examples/quickstart/time_walkthrough.py
 ```
 
-The revised shell block ran through the final store query in **2.30 seconds** in a fresh checkout with cached dependencies (`/usr/bin/time -p sh -e .walkthrough-cli.sh`, using the README block up to the server command). The follow-up environment denied the timing script's loopback bind, so the latest measurement ends before HTTP serving.
+On a MacBook Pro with an Apple M1 Max (`system_profiler SPHardwareDataType | rg 'Model Name|Chip:'`), the block took **3.22 seconds** in a fresh clone of commit `a57d043`. The clone had an empty uv cache and no virtual environment. The time includes dependency downloads. It excludes Git transfer, installing Python 3.11 and time spent reading the browser. In that clone, `uv sync --frozen` took 2.41 seconds and `examples/judge_check.py` printed PASS after 0.33 seconds of checks.
