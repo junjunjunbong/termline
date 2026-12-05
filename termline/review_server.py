@@ -12,6 +12,7 @@ import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
 
@@ -23,6 +24,12 @@ from .project import Project, build
 from .review import Review, prepare
 
 IDLE_SECONDS = 30 * 60
+
+
+@lru_cache(maxsize=1)
+def casefold_exceptions():
+    # JavaScript has lowercase conversion, but no Unicode casefold operation.
+    return {c: c.casefold() for c in map(chr, range(sys.maxunicode + 1)) if c.casefold() != c.lower()}
 
 
 class ReviewPage:
@@ -46,6 +53,11 @@ class ReviewPage:
                 result = files("termline").joinpath("review.html").read_text(encoding="utf-8")
             elif method == "GET" and endpoint == "state":
                 result = self.review.state()
+                if not self.review.change:
+                    result["casefold"] = casefold_exceptions()
+            elif method == "POST" and endpoint == "reviewer":
+                self.review.set_reviewer(body["name"])
+                result = {"reviewer": self.review.reviewer()}
             elif method == "POST" and endpoint == "decision":
                 if not isinstance(body, dict) or set(body) - {"id", "choice", "text", "definition", "concept", "values"}:
                     raise ValueError("Invalid decision.")
@@ -161,6 +173,7 @@ def main(argv=None):
             cmd.add_argument("--no-browser", action="store_true")
         if name == "decide":
             cmd.add_argument("--line", required=True)
+            cmd.add_argument("--decided-by", help="reviewer name when Git has none")
         if name == "apply":
             cmd.add_argument("--token", required=True)
     args = parser.parse_args(argv)
@@ -196,6 +209,8 @@ def main(argv=None):
                 serve(review, not args.no_browser)
                 return 0
             elif args.command == "decide":
+                if args.decided_by:
+                    review.set_reviewer(args.decided_by)
                 review.chat(args.line)
                 result = review.summary()
             else:

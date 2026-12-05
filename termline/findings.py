@@ -160,7 +160,10 @@ def validate_choice(item, choice, values):
             return {lang: word(values[lang]) for lang in sorted(langs)}
     if item["kind"] == "meanings":
         if choice == "One":
-            return {"definition": word(values.get("definition"))}
+            selected = {"definition": word(values.get("definition"))}
+            if values.get("edit_approved_definition") is True:
+                selected["edit_approved_definition"] = True
+            return selected
         if choice == "Split" and isinstance(values.get("names"), list):
             names = [word(n) for n in values.get("names", [])]
             if len(names) == 2 and len({normalize(n) for n in [*names, item["text"]]}) == 3:
@@ -168,7 +171,7 @@ def validate_choice(item, choice, values):
     raise ValueError("Choose a standard in every language, one definition, or two distinct new names.")
 
 
-def decide(project, item, choice, values):
+def decide(project, item, choice, values, decided_by):
     values = validate_choice(item, choice, values)
     with vocabulary_edit(project) as save:
         rows = project.read("findings")
@@ -189,9 +192,7 @@ def decide(project, item, choice, values):
             name = next(iter(names.values()))
             cid = next(iter(ids), uid("c", next(iter(names)), normalize(name)))
             c = next((c for c in concepts if c["id"] == cid), None)
-            if c:
-                c.update(name=names.get("en", name), definition=definition)
-            else:
+            if c is None:
                 concepts.append(dict(id=cid, name=names.get("en", name), definition=definition, status="active"))
             return cid
 
@@ -213,37 +214,62 @@ def decide(project, item, choice, values):
         lang = item["lang"]
         if choice == "Standards":
             cid = concept(values, item["definition"], old)
+            if not old:
+                changes = explicit_changes(project, cid, terms, changes)
+            spellings = {(t["lang"], normalize(t["text"])): t["text"] for t in terms if t["concept_id"] == cid}
+            values = {lang: spellings.get((lang, normalize(name)), name) for lang, name in values.items()}
             former = [(f["lang"], f["text"]) for f in forms]
             former.extend((t["lang"], t["text"]) for t in terms if t["concept_id"] == cid and
                           t["status"] == "preferred" and t["lang"] in values)
             for language, name in dict.fromkeys(former):
                 preferred = values[language]
+                name = spellings.get((language, normalize(name)), name)
                 if normalize(name) != normalize(preferred):
                     term(cid, language, name, "deprecated")
                     change_id = uid("change", cid, language, normalize(name), normalize(preferred))
                     if not any(c["id"] == change_id for c in changes):
                         changes.append(dict(id=change_id, from_concept=cid, from_term=name, lang=language,
-                                            to_term=preferred, decided_by="glossary review", date=date.today().isoformat(),
+                                            to_term=preferred, decided_by=decided_by, date=date.today().isoformat(),
                                             note=item["id"]))
             for language, preferred in values.items():
                 term(cid, language, preferred, "preferred")
         elif choice == "One":
             cid = concept({lang: item["text"]}, values["definition"], old)
+            existing_concept = next(c for c in concepts if c["id"] == cid)
+            if values.get("edit_approved_definition"):
+                existing_concept["definition"] = values["definition"]
+            else:
+                values["definition"] = existing_concept["definition"]
             status = "allowed" if any(t["concept_id"] == cid and t["lang"] == lang and t["status"] == "preferred"
                                       and normalize(t["text"]) != normalize(item["text"]) for t in terms) else "preferred"
             term(cid, lang, item["text"], status)
         else:
             ids = []
-            for i, name in enumerate(values["names"]):
-                cid = concept({lang: name}, item["meanings"][i]["definition"], old if i == 0 else None)
-                if any(t["concept_id"] == cid and t["lang"] == lang and t["status"] == "preferred" and
-                       normalize(t["text"]) not in (normalize(item["text"]), normalize(name)) for t in terms):
-                    raise ValueError("Choose fresh concept names for this split.")
-                term(cid, lang, name, "preferred")
+            names = values["names"]
+            registered = [owners[lang, normalize(name)] for name in names]
+            for cid in set().union(*registered) - {old}:
+                changes = explicit_changes(project, cid, terms, changes)
+            reuse = None
+            if old and not any(old in matches for matches in registered):
+                reuse = next((i for i, matches in enumerate(registered) if not matches), None)
+                if reuse is None:
+                    raise ValueError("One split name must identify the original concept or be a new name for it.")
+            for i, name in enumerate(names):
+                cid = concept({lang: name}, item["meanings"][i]["definition"], old if i == reuse else None)
+                if cid in ids:
+                    raise ValueError("The two names already belong to the same concept.")
+                # An existing alias identifies its concept. Keep its established standard.
+                has_standard = any(t["concept_id"] == cid and t["lang"] == lang and t["status"] == "preferred"
+                                   and normalize(t["text"]) != normalize(item["text"]) for t in terms)
+                if has_standard and not registered[i]:
+                    raise ValueError("Use the existing concept's standard name for this meaning.")
+                if not has_standard:
+                    term(cid, lang, name, "preferred")
                 term(cid, lang, item["text"], "deprecated")
                 ids.append(cid)
             values["concept_ids"] = ids
-        row.update(status="approved", decision=packed({"choice": choice, **values}), date=date.today().isoformat())
+        row.update(status="approved", decision=packed({"choice": choice, **values}), date=date.today().isoformat(),
+                   decided_by=decided_by)
         for table, data in (("terms", terms), ("concepts", concepts), ("changes", changes), ("findings", rows)):
             if project.read(table) != data:
                 save(table, data)

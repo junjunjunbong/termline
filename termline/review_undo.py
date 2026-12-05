@@ -23,8 +23,15 @@ def read(path):
     return json.loads(path.read_bytes())
 
 
-def rows(text):
-    return list(csv.DictReader(io.StringIO((text or "").removeprefix("\ufeff"), newline="")))
+def compatible_row(table, row):
+    if row is not None and table in ("proposals", "findings"):
+        row.setdefault("decided_by", "")
+    return row
+
+
+def rows(table, text):
+    reader = csv.DictReader(io.StringIO((text or "").removeprefix("\ufeff"), newline=""))
+    return [compatible_row(table, row) for row in reader]
 
 
 def key(table, row):
@@ -51,8 +58,8 @@ class Undo:
             if not baseline.exists():
                 dump(baseline, original)
             after = path.read_bytes()
-            old = {key(table, r): r for r in rows(original)}
-            new = {key(table, r): r for r in rows(after.decode())}
+            old = {key(table, r): r for r in rows(table, original)}
+            new = {key(table, r): r for r in rows(table, after.decode())}
             entry = {"after_digest": sha256(after).hexdigest(),
                      "rows": [[old.get(k), new.get(k)] for k in dict.fromkeys([*old, *new])
                               if old.get(k) != new.get(k)]}
@@ -91,6 +98,8 @@ class Undo:
                     current = {key(table, r): r for r in project.read(table)}
                     originals[path] = (path.read_bytes(), stat.S_IMODE(path.stat().st_mode))
                     for before, after in entry["rows"]:
+                        compatible_row(table, before)
+                        compatible_row(table, after)
                         k = key(table, after or before)
                         if current.get(k) != after:
                             raise ValueError("This vocabulary row has a later decision. Change that decision first.")
@@ -99,10 +108,11 @@ class Undo:
                         else:
                             current[k] = before
                     baseline = read(self.directory / ("original-" + table + ".json"))
+                    matches_baseline = list(current.values()) == rows(table, baseline)
                     if sha256(originals[path][0]).hexdigest() == entry["after_digest"]:
-                        original = entry.get("original", csv_text(table, current.values()))
+                        original = entry.get("original", baseline if matches_baseline else csv_text(table, current.values()))
                         restore_file(path, None if original is None else original.encode())
-                    elif list(current.values()) == rows(baseline):
+                    elif matches_baseline:
                         restore_file(path, None if baseline is None else baseline.encode())
                     else:
                         project.save(table, current.values())

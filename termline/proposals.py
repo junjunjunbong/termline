@@ -104,7 +104,8 @@ def propose(store, text, definition, lang, proposed_by):
     return {"proposal_id": pid, "status": status, "similar": similar, "message": message}
 
 
-def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, force_new=False, pending_only=False):
+def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, force_new=False, pending_only=False,
+            decided_by=""):
     with edit(store) as (project, db, save):
         p = db.execute(
             "MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": proposal_id}
@@ -135,6 +136,14 @@ def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, 
             if not text or not definition:
                 raise ValueError("Edited wording needs a term and definition.")
             p.update(text=text, definition=definition)
+        if pending_only and edited:
+            owners = {cid for cid, term in catalog.exact[normalize(p["text"])] if term["lang"] == p["lang"]}
+            if owners and concept_id not in owners:
+                if concept_id or len(owners) > 1:
+                    raise ValueError("Choose the existing concept that owns this spelling.")
+                concept_id, = owners
+            if owners:
+                force_new = False
         if not force_new and not concept_id and p["status"] == "existing":
             status, ranked = catalog.proposal_match(p["text"], p["definition"])
             if status == "existing":
@@ -182,8 +191,8 @@ def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, 
         )
         decision = ("edit-" if edited else "") + ("merge" if concept_id else "add")
         db.execute("MATCH (p:Proposal {id:$id}) SET p.decision=$decision, p.decided_on=$day, "
-                   "p.edited_text=$text, p.edited_definition=$definition", {
-                       "id": proposal_id, "decision": decision, "day": date.today().isoformat(),
+                   "p.edited_text=$text, p.edited_definition=$definition, p.decided_by=$person", {
+                       "id": proposal_id, "decision": decision, "day": date.today().isoformat(), "person": decided_by,
                        "text": text if edited else "", "definition": definition if edited else ""})
         persist(project, db, save, proposal_id)
         changed = refresh_proposals(db)
@@ -233,7 +242,7 @@ def migrate_legacy(project, db, save=None):
             publish("proposals", list(rows.values()))
 
 
-def reject(store, proposal_id, *, from_review=False):
+def reject(store, proposal_id, *, from_review=False, decided_by=""):
     with edit(store) as (project, db, save):
         row = db.execute("MATCH (p:Proposal {id:$id}) RETURN p.status AS status", {"id": proposal_id}).fetchone()
         reviewable = ("pending", "existing", "rejected") if from_review else ("pending", "rejected")
@@ -242,7 +251,8 @@ def reject(store, proposal_id, *, from_review=False):
         if row["status"] == "rejected":
             return {"proposal_id": proposal_id, "status": "rejected"}
         db.execute("MATCH (p:Proposal {id:$id}) SET p.status='rejected', p.decision='reject', "
-                   "p.decided_on=$day", {"id": proposal_id, "day": date.today().isoformat()})
+                   "p.decided_on=$day, p.decided_by=$person",
+                   {"id": proposal_id, "day": date.today().isoformat(), "person": decided_by})
         persist(project, db, save, proposal_id)
     return {"proposal_id": proposal_id, "status": "rejected"}
 

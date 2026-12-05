@@ -1,6 +1,11 @@
 import json
+import os
+import secrets
 import shutil
+import subprocess
+from http.server import HTTPServer
 from pathlib import Path
+from threading import Thread
 
 import pytest
 
@@ -9,7 +14,7 @@ from termline.cli import record_rename
 from termline.graph import connect
 from termline.project import build
 from termline.review import Review, prepare
-from termline.review_server import main
+from termline.review_server import Handler, ReviewPage, main
 
 
 @pytest.fixture
@@ -38,6 +43,144 @@ def files(directory, glob):
 def start(project, evidence):
     submitted = findings.submit(project, evidence)
     return Review(project, prepare(project, submitted=submitted)["session"])
+
+
+@pytest.mark.parametrize("kind,choice,values", [
+    ("meanings", "Split", {"names": ["evaluation batch", "alert display"]}),
+    ("meanings", "Split", {"names": ["alert display", "eval batch"]}),
+    ("variants", "Standards", {"en": "evaluation batch", "ko": "검출률"}),
+    ("variants", "Standards", {"en": "Evaluation Batch", "ko": "검출률"}),
+    ("new", "Edit", {}),
+])
+def test_adopting_registered_name_preserves_definition_and_undo(project, evidence, kind, choice, values):
+    review = start(project, evidence)
+    item = next(i for i in review.items.values() if i["kind"] == kind)
+    before = files(project.vocab, "*.csv")
+    concept = next(c for c in review.state()["concepts"] if c["id"] == "batch")
+    assert {"lang":"en", "text":"eval batch"} in concept["forms"]
+    original = before[Path("concepts.csv")]
+    batch_row = next(line for line in original.splitlines(keepends=True) if line.startswith(b"batch,"))
+    assert concept["definition"].encode() in batch_row
+    if choice == "Edit":
+        result = review.decide(item["id"], choice, text="evaluation batch", definition="The proposed wording.")
+        assert result["concept_id"] == "batch"
+        saved = review.state()["saved"][item["id"]]
+        assert saved["decision"] == "edit-merge" and saved["decided_by"] == "Test Reviewer"
+    else:
+        row = review.decide(item["id"], choice, values=values)
+        assert row["decided_by"] == "Test Reviewer"
+    after = (project.vocab / "concepts.csv").read_bytes()
+    if choice == "Split":
+        decision = json.loads(row["decision"])
+        targets = dict(zip(decision["names"], decision["concept_ids"]))
+        assert targets.get("evaluation batch", targets.get("eval batch")) == "batch"
+        assert batch_row in after.splitlines(keepends=True)
+        preview = Review(project, prepare(project, batch.ALL, limit="docs/en/metrics.md")["session"])
+        assert preview.items and all(set(i["names"]) == {"evaluation batch", "alert display"} for i in preview.items.values())
+        for card in preview.items.values():
+            assert card["meanings"][card["names"].index("evaluation batch")]["definition"] == concept["definition"]
+    else:
+        assert after == original
+    review.undo(item["id"])
+    assert files(project.vocab, "*.csv") == before
+
+
+def test_one_meaning_requires_explicit_definition_edit(project, evidence):
+    entry = evidence[1]
+    path = project.root / entry["meanings"][0]["file"]
+    path.write_text(path.read_text().replace("window", "evaluation batch"))
+    entry["text"] = "evaluation batch"
+    build(project)
+    review = start(project, [entry])
+    item_id, = review.items
+    original = files(project.vocab, "*.csv")
+    values = {"definition": "A revised definition."}
+    review.suggestions([{"id": item_id, "choice": "One", "reason": "Both examples agree.", "values": values}])
+    review.accept_all()
+    assert (project.vocab / "concepts.csv").read_bytes() == original[Path("concepts.csv")]
+    review.undo(item_id)
+    values["edit_approved_definition"] = True
+    with pytest.raises(ValueError, match="Only a person"):
+        review.suggestions([{"id": item_id, "choice": "One", "reason": "Both examples agree.", "values": values}])
+    review.decide(item_id, "One", values=values)
+    assert next(c for c in project.read("concepts") if c["id"] == "batch")["definition"] == values["definition"]
+    review.undo(item_id)
+    assert files(project.vocab, "*.csv") == original
+
+
+@pytest.mark.parametrize("use_git", [True, False])
+def test_review_records_session_reviewer(project, evidence, monkeypatch, use_git):
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(project.root / "missing.gitconfig"))
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    subprocess.run(["git", "init", "-q", str(project.root)], check=True)
+    person = "Project Reviewer" if use_git else "Page Reviewer"
+    if use_git:
+        subprocess.run(["git", "-C", str(project.root), "config", "user.name", person], check=True)
+    start(project, evidence)
+    review = Review(project, prepare(project)["session"])
+    page = ReviewPage(review, "localhost", "token")
+
+    def post(endpoint, payload):
+        return page.dispatch("POST", "/token/" + endpoint, page.address, page.origin, payload)
+
+    item = next(i for i in review.items.values() if i.get("kind") == "variants")
+    payload = {"id": item["id"], "choice": "Standards", "values": {"en":"recall","ko":"검출률"}}
+    assert review.state()["reviewer"] == (person if use_git else "")
+    if not use_git:
+        before = files(project.vocab, "*.csv")
+        assert post("decision", payload)[0] == 400
+        assert post("reviewer", {"name":"  "})[0] == 400
+        assert files(project.vocab, "*.csv") == before
+        assert post("reviewer", {"name":person}) == (200, {"reviewer":person})
+    assert post("reviewer", {"name":"Another person"})[0] == 400
+    assert Review(project, review.directory.name).state()["reviewer"] == person
+    assert post("decision", payload)[0] == 200
+    changes = [c for c in project.read("changes") if c["note"] == item["id"]]
+    assert changes and {c["decided_by"] for c in changes} == {person}
+    new = next(i for i in review.items.values() if i.get("kind") == "new")
+    assert post("decision", {"id":new["id"],"choice":"Reject"})[0] == 200
+    build(project)
+    assert next(r for r in project.read("proposals") if r["id"] == new["id"])["decided_by"] == person
+    assert next(r for r in project.read("findings") if r["id"] == item["id"])["decided_by"] == person
+
+
+def test_review_page_suggested_inputs_and_existing_name_notice(project, evidence, monkeypatch):
+    """Exercise the shipped page with a DOM when Node and jsdom are available."""
+    node = shutil.which("node")
+    if not node or subprocess.run([node, "-e", "require.resolve('jsdom')"], capture_output=True).returncode:
+        pytest.skip("Install jsdom and expose it through NODE_PATH to run the review form test.")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    subprocess.run(["git", "init", "-q", str(project.root)], check=True)
+    project.save("terms", [*project.read("terms"), dict(concept_id="batch", lang="en", text="Straße",
+                                                        status="allowed", note="", source_id="")])
+    build(project)
+    review = start(project, evidence[:2])
+    suggestions = []
+    for item in review.items.values():
+        if item["kind"] == "variants":
+            choice, values = "Standards", {"en":"evaluation batch", "ko":"검출률"}
+        else:
+            choice, values = "Split", {"names":["evaluation batch", "alert display"]}
+        suggestions.append(dict(id=item["id"], choice=choice, values=values, reason="See the examples."))
+    review.suggestions(suggestions)
+    try:
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+    except PermissionError:
+        pytest.skip("Loopback bind unavailable on this host.")
+    with server:
+        page = ReviewPage(review, f"127.0.0.1:{server.server_port}", secrets.token_urlsafe(32))
+        server.page = page
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        before = files(project.vocab, "*.csv")
+        try:
+            subprocess.run([node, "tests/review_forms.cjs", page.origin + page.prefix], check=True, timeout=30)
+        finally:
+            server.shutdown()
+            thread.join()
+    assert review.reviewer() == "Page Reviewer"
+    assert files(project.vocab, "*.csv") == before
 
 
 def test_start_all_card_types_and_exact_undo(project, evidence):

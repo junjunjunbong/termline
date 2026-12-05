@@ -47,7 +47,12 @@ label { display:grid; gap:3px }
 <main>
 <header><div class="tag">termline</div><h1 id="title">Vocabulary review</h1>
 <div id="progress"><strong id="counter"></strong><progress aria-label="Review progress"></progress></div>
-<div id="automatic" class="meta"></div></header>
+<div id="automatic" class="meta"></div>
+<p class="meta" id="reviewer" hidden></p>
+<form id="ask-name" hidden><label>Your name for these decisions
+  <input id="person" autocomplete="name" required></label>
+  <div><button type="submit">Use this name</button></div>
+</form></header>
 <small id="keys"></small>
 <div id="cards"></div>
 <button id="approve-new" hidden>Approve all new terms</button>
@@ -57,7 +62,7 @@ label { display:grid; gap:3px }
 <script>
 "use strict";
 const byId = id => document.getElementById(id);
-let state, active = 0, saving = false, finished = false;
+let state, casefold, active = 0, saving = false, finished = false;
 function node(tag, text, cls) {
   const el = document.createElement(tag);
   if (text != null) el.textContent = text;
@@ -86,6 +91,13 @@ async function save(path, data) {
   if (saving || finished) return;
   saving = true;
   try {
+    if (!state.change && !state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path)) {
+      const person=byId("person");
+      if (!person.value.trim()) { person.focus(); person.reportValidity(); return; }
+      state.reviewer=(await request("reviewer",{name:person.value})).reviewer;
+      showReviewer();
+    }
+    if (path==="reviewer") return;
     const result = await request(path, data);
     if (path === "finish") {
       finished = true;
@@ -136,6 +148,26 @@ function input(form, title, value, tag="input") {
   const label=node("label",title), control=node(tag);
   control.value=value; label.append(control); form.append(label); return control;
 }
+function normalized(text) {
+  const folded=Array.from(text.normalize("NFKC"),c=>casefold[c] ?? c.toLowerCase()).join("");
+  return folded.split(/[\p{White_Space}\u001c-\u001f]+/u).filter(Boolean).join(" ");
+}
+function owners(lang,text) {
+  const name=normalized(text);
+  return state.concepts.filter(c=>c.forms.some(f=>f.lang===lang && normalized(f.text)===name));
+}
+function existingNote(lang,text) {
+  return owners(lang,text).map(c=>{
+    const standard=c.preferred[lang]||c.name;
+    const target=standard===text.trim()?"":" as "+standard;
+    return text.trim()+" already exists"+target+". Its definition stays “"+c.definition+"”.";
+  }).join(" ");
+}
+function liveNote(parent,control,lang) {
+  const note=node("small");note.setAttribute("aria-live","polite");parent.append(note);
+  const update=()=>{note.textContent=existingNote(lang,control.value);};
+  control.addEventListener("input",update);update();
+}
 function suggestion(article,item){
   const s=state.suggestions[item.id];
   if(!s) return;
@@ -143,25 +175,36 @@ function suggestion(article,item){
   const split=item.names && (s.choice==="A" || s.choice==="B") ? item.names[s.choice==="A"?0:1] : "";
   const choice={Standards:"standard names",One:"one meaning",Split:"two concepts"}[s.choice]||s.choice;
   article.append(node("p","Claude suggests "+choice+(values||split?" · "+(values||split):"")+" · "+s.reason,"suggestion"));
+  const names=s.choice==="Split"?s.values.names.map(n=>[item.lang,n]):
+    s.choice==="Standards"?Object.entries(s.values):[];
+  for(const [lang,name] of names){
+    const note=existingNote(lang,name);
+    if(note) article.append(node("small",note));
+  }
 }
 let optionGroup=0;
-function alternatives(parent,title,values){
+function alternatives(parent,title,values,{initial="",lang=""}={}){
   const group=node("fieldset");
   group.append(node("legend",title));
   const name="option-"+(++optionGroup);
   let chosen;
   const custom=node("input"); custom.type="text"; custom.hidden=true; custom.setAttribute("aria-label","Your wording");
+  custom.value=initial;
+  const note=node("small");note.setAttribute("aria-live","polite");
+  const update=()=>{if(lang) note.textContent=existingNote(lang,chosen===null?custom.value:chosen||"");};
+  custom.oninput=update;
   for(const [value,label] of [...values,[null,"Write my own"]]){
     const line=node("label",null,"radio"), control=node("input");
     control.type="radio";control.name=name;
-    control.onchange=()=>{chosen=value;custom.hidden=value!==null;if(value===null)custom.focus();};
+    control.onchange=()=>{chosen=value;custom.hidden=value!==null;update();if(value===null)custom.focus();};
     line.append(control,document.createTextNode(label));group.append(line);
   }
-  group.append(custom);parent.append(group);
+  group.append(custom,note);parent.append(group);
   return ()=>chosen===null?custom.value:chosen;
 }
 function groupCard(article,item,saved){
   const controls=node("div");
+  const suggested=state.suggestions[item.id];
   const send=(choice,values)=>save("decision",{id:item.id,choice,values});
   if(item.kind==="variants"){
     article.append(node("p",item.definition));
@@ -174,7 +217,15 @@ function groupCard(article,item,saved){
         return [f.text,f.text+" · "+f.count+breakdown];
       });
       if(saved) article.append(node("p",lang+" · "+labels.map(pair=>pair[1]).join(" / ")));
-      else fields.set(lang,alternatives(controls,"Standard name · "+lang,labels));
+      else {
+        for(const f of forms){
+          const note=existingNote(lang,f.text);
+          if(note) controls.append(node("small",note));
+        }
+        const candidate=suggested?.choice==="Standards"?suggested.values[lang]:"";
+        const initial=forms.some(f=>normalized(f.text)===normalized(candidate))?"":candidate;
+        fields.set(lang,alternatives(controls,"Standard name · "+lang,labels,{initial,lang}));
+      }
     }
     controls.append(button("Save standard names",()=>send("Standards",Object.fromEntries([...fields].map(([lang,get])=>[lang,get()])))));
   }else{
@@ -186,8 +237,19 @@ function groupCard(article,item,saved){
     article.append(grid);
     const one=node("div"),two=node("div");one.hidden=two.hidden=true;
     const definition=alternatives(one,"Definition",item.meanings.map(m=>[m.definition,m.definition]));
-    one.append(button("Save definition",()=>send("One",{definition:definition()})));
-    const names=item.meanings.map((m,i)=>input(two,"Name for "+(i?"B":"A")+" · "+m.definition,""));
+    const replace=node("input");replace.type="checkbox";
+    const existing=owners(item.lang,item.text);
+    if(existing.length===1){
+      one.append(node("p","Current approved definition: "+existing[0].definition));
+      const label=node("label",null,"radio");label.append(replace,"Replace this approved definition with my selection");
+      one.append(label);
+    }
+    one.append(button("Save definition",()=>send("One",{definition:definition(),...(replace.checked?{edit_approved_definition:true}:{})})));
+    const names=item.meanings.map((m,i)=>{
+      const initial=suggested?.choice==="Split"?suggested.values.names[i]:"";
+      const control=input(two,"Name for "+(i?"B":"A")+" · "+m.definition,initial);
+      liveNote(two,control,item.lang);return control;
+    });
     two.append(button("Save both names",()=>send("Split",{names:names.map(n=>n.value)})));
     controls.append(button("One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
       button("Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].focus();},"b"),one,two);
@@ -252,19 +314,27 @@ function card(item,index) {
   if(state.change) wording.oninput=()=>sentence(preview,item,wording.value,true);
   let definition, target;
   if(!state.change) {
-    definition=input(form,"Definition",item.definition,"textarea");
+    definition=input(form,"Proposal definition",item.definition,"textarea");
+    liveNote(form,wording,item.lang);
     const search=input(form,"Search existing concepts","");
     target=input(form,"Add to","","select");
     function filter(){
       const selected=target.value;
-      target.replaceChildren(new Option("New concept",""));
+      const matches=owners(item.lang,wording.value);
+      target.replaceChildren(new Option(matches.length===1?"Join "+matches[0].name:"New concept",""));
       for(const c of state.concepts) {
         const title=[c.name,c.id,...Object.values(c.preferred),c.status].join(" · ");
         if(title.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())) target.add(new Option(title,c.id));
       }
       if(Array.from(target.options).some(o=>o.value===selected)) target.value=selected;
     }
-    filter(); search.oninput=filter;
+    const targetNote=node("small");form.append(targetNote);
+    function describeTarget(){
+      const c=state.concepts.find(c=>c.id===target.value);
+      targetNote.textContent=c?"Its approved definition stays “"+c.definition+"”.":"";
+    }
+    filter(); target.onchange=describeTarget;
+    search.oninput=wording.oninput=()=>{filter();describeTarget();};
     if(isNew){search.parentElement.hidden=true;target.parentElement.hidden=true;}
   }
   const submit=node("button","Save wording"); submit.type="submit"; form.append(submit);
@@ -283,7 +353,13 @@ function card(item,index) {
   actions.append(button("Write my own",()=>{form.hidden=false; wording.focus();},"e"));
   article.append(actions,form); return article;
 }
+function showReviewer(){
+  byId("ask-name").hidden=Boolean(state.change || state.reviewer || !state.items.length);
+  byId("reviewer").hidden=Boolean(state.change || !state.reviewer);
+  byId("reviewer").textContent=state.reviewer?"Reviewed by "+state.reviewer:"";
+}
 function render(){
+  showReviewer();
   const n=state.items.length, done=Object.keys(state.saved).length;
   byId("title").textContent=state.mode==="start"?"Start your glossary":state.mode==="apply"?"Bring documents up to date":state.change?"Rename review":"Proposal review";
   byId("keys").textContent="Keyboard · A or B to choose"+(state.change?"":" · R to reject")+" · E to edit · ↓ for the next card";
@@ -313,8 +389,9 @@ document.addEventListener("keydown",e=>{
   }
 });
 byId("approve-new").onclick=()=>save("approve-new",{});
+byId("ask-name").onsubmit=e=>{e.preventDefault();save("reviewer",{});};
 byId("accept").onclick=()=>save("accept-all",{});
 byId("finish").onclick=()=>save("finish",{});
-request("state").then(s=>{state=s;render();}).catch(err=>notify(err.message));
+request("state").then(s=>{state=s;casefold=s.casefold||{};render();}).catch(err=>notify(err.message));
 </script>
 </html>

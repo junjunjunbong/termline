@@ -44,6 +44,7 @@ def plan(project, db, limit=None):
     kept = {scope: r for (_, scope), r in saved.items() if r["action"] == "keep"}
     splits = []
     terms = project.read("terms")
+    definitions = {c["id"]: c["definition"] for c in project.read("concepts")}
     for r in project.read("findings"):
         if r["kind"] == "meanings" and r["status"] == "approved":
             decision = json.loads(r["decision"])
@@ -51,15 +52,18 @@ def plan(project, db, limit=None):
                 lang = r["lang"]
                 names = decision["names"]
                 ids = decision.get("concept_ids", [])
+                meanings = json.loads(r["meanings"])
                 if ids:
                     names = [standards.get((cid, lang), name) for cid, name in zip(ids, names)]
+                    for cid, meaning in zip(ids, meanings):
+                        meaning["definition"] = definitions.get(cid, meaning["definition"])
                 # Match complete registered names first. A split of "rate" into "hit rate"
                 # and "alert rate" must never ask about the word inside either result.
                 shared = spelling(r["text"], lang)
                 patterns = {spelling(t["text"], lang) for t in terms if t["lang"] == lang}
                 patterns = [("(?P<shared>" + p + ")") if p == shared else p
                             for p in sorted(patterns | {shared}, key=lambda p: (-len(p), p))]
-                splits.append((r, names, re.compile("|".join(patterns), FLAGS)))
+                splits.append((r, names, meanings, re.compile("|".join(patterns), FLAGS)))
     mentions, counts, digests = [], {}, {}
     for doc in db.execute("MATCH (d:Document) RETURN d.path AS path, d.project_path AS file, d.lang AS lang, d.digest AS digest ORDER BY path"):
         path, lang = doc["path"], doc["lang"]
@@ -112,12 +116,12 @@ def plan(project, db, limit=None):
             offset = sentences.lines[m["line"]-1] + m["col"]-1
             choice = m["replacement"] if m["rule"].startswith("human/") else m["standard"] or m["replacement"]
             add(offset, m["surface"], m["action"], m["rule"], "", choice, m["change_id"], graph=m["id"])
-        for split, names, matcher in splits:
+        for split, names, meanings, matcher in splits:
             for hit in matcher.finditer(body):
                 if hit.lastgroup != "shared":
                     continue
                 add(hit.start(), hit[0], "review", "split", "Choose the meaning used in this sentence.",
-                    names[1], split["id"], names=names, meanings=json.loads(split["meanings"]))
+                    names[1], split["id"], names=names, meanings=meanings)
         for f in check_draft(db, body, lang, str(file), include_kept=True)["findings"]:
             action = "rename" if f["suggest"] and f["kind"] in ("synonym_drift", "deprecated", "forbidden") else "review"
             add(f["start"], f["surface"], action, f["rule"], f["message"], f["suggest"], "check/"+f["rule"])

@@ -1,6 +1,6 @@
 {
   "name": "termline",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Decide the shared glossary and review multilingual document edits before applying them.",
   "author": {"name": "junjunjunbong"},
   "repository": "https://github.com/junjunjunbong/termline",

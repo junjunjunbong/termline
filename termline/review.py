@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import subprocess
 from pathlib import Path
 from datetime import date
 from .graph import uid
@@ -17,7 +18,6 @@ from .passages import Sentences, save_choice
 from .project import REVIEW_DIR, apply_generation, local_review_dir
 from .query import Evidence
 from .review_undo import Undo, dump, read
-from .similarity import Catalog
 
 
 def fingerprint(value):
@@ -39,6 +39,28 @@ def pending(db):
 def review_root(project):
     corpora = project.config.get("corpus", [])
     return project.root / corpora[0]["root"] if len(corpora) == 1 else project.root
+
+
+def configured_reviewer(project):
+    try:
+        result = subprocess.run(["git", "-C", str(project.root), "config", "--get", "user.name"],
+                                capture_output=True, text=True, check=False)
+    except OSError:
+        return ""
+    name = result.stdout.strip()
+    return name if result.returncode == 0 and len(name.splitlines()) == 1 else ""
+
+
+def review_concepts(db):
+    concepts = {r["id"]: {**r, "preferred": {}, "forms": []} for r in db.execute(
+        "MATCH (c:Concept) RETURN c.id AS id, c.name AS name, c.definition AS definition, c.status AS status ORDER BY id")}
+    for r in db.execute("MATCH (t:Term)-[:NAMES]->(c:Concept) RETURN c.id AS id, t.lang AS lang, "
+                        "t.text AS text, t.status AS status ORDER BY id, lang, text"):
+        concept = concepts[r["id"]]
+        concept["forms"].append({"lang": r["lang"], "text": r["text"]})
+        if r["status"] == "preferred":
+            concept["preferred"][r["lang"]] = r["text"]
+    return concepts
 
 
 def document_sentences(project, path, digest):
@@ -118,9 +140,8 @@ def prepare(project, change=None, *, limit=None, submitted=None):
             concepts = []
         else:
             automatic = {}
-            catalog = Catalog(db)
-            concepts = [{**c, "preferred": catalog.preferred[cid]} for cid, c in sorted(catalog.concepts.items())]
-            by_id = {c["id"]: c for c in concepts}
+            by_id = review_concepts(db)
+            concepts = list(by_id.values())
             items = pending(db)
             for item in items:
                 near = next((s for s in item["similar"] if s["concept_id"] in by_id), None)
@@ -135,7 +156,8 @@ def prepare(project, change=None, *, limit=None, submitted=None):
     session = directory.relative_to(project.root).as_posix()
     snapshot = {"session": session, "change": change, "generation": generation,
                 "automatic": automatic, "concepts": concepts, "items": items, "limit": limit,
-                "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review"}
+                "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review",
+                "reviewer": "" if change else configured_reviewer(project)}
     dump(directory / "items.json", snapshot)
     return snapshot
 
@@ -157,6 +179,23 @@ class Review:
         self.snapshot = read(self.directory / "items.json")
         self.items = {i["id"]: i for i in self.snapshot["items"]}
         self.change = self.snapshot["change"]
+        self.configured_name = self.snapshot.get("reviewer")
+        if self.configured_name is None:
+            self.configured_name = "" if self.change else configured_reviewer(project)
+
+    def reviewer(self):
+        path = self.directory / "reviewer.json"
+        return self.configured_name or (read(path) if path.is_file() else "")
+
+    def set_reviewer(self, name):
+        if not isinstance(name, str) or not name.strip() or len(name.strip().splitlines()) != 1:
+            raise ValueError("Enter your name to record this decision.")
+        with writer(self.directory / "items.json", timeout=1):
+            current = self.reviewer()
+            if current and current != name.strip():
+                raise ValueError("This review session already has a reviewer.")
+            if not current:
+                dump(self.directory / "reviewer.json", name.strip())
 
     def validate_suggestions(self, entries):
         if not isinstance(entries, list):
@@ -169,6 +208,8 @@ class Review:
             choices = {"A", "B"} if self.change else {"A", "B", "Reject"}
             if item and item.get("kind") in ("variants", "meanings"):
                 findings.validate_choice(item, entry["choice"], entry.get("values"))
+                if entry["choice"] == "One" and "edit_approved_definition" in entry["values"]:
+                    raise ValueError("Only a person can choose to replace an approved definition.")
                 choices = {entry["choice"]}
             elif item and item.get("names"):
                 choices = {"A", "B", "Keep"}
@@ -187,9 +228,9 @@ class Review:
         dump(self.directory / "suggestions.json", entries)
 
     def state(self):
-        # Probe the store also when this page's list is empty.
-        with connect(self.project.store):
-            pass
+        # A previous card can add a name that the person types on the next card.
+        with connect(self.project.store) as db:
+            concepts = [] if self.change else list(review_concepts(db).values())
         path = self.directory / "suggestions.json"
         suggestions = self.validate_suggestions(read(path)) if path.exists() else {}
         if self.receipt.is_file():
@@ -210,7 +251,8 @@ class Review:
         items = [{k: v for k, v in item.items() if k != "why"} for item in self.items.values()]
         sealed = self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change)
         editable = [] if sealed else [key for key in saved if Undo(self.directory, self.change, key).path.is_file()]
-        return {**self.snapshot, "items": items, "suggestions": suggestions, "saved": saved, "editable": editable}
+        return {**self.snapshot, "items": items, "suggestions": suggestions, "saved": saved, "editable": editable,
+                "concepts": concepts, "reviewer": self.reviewer()}
 
     def decide(self, item_id, choice, *, text=None, definition=None, concept=None, values=None):
         if item_id not in self.items:
@@ -222,11 +264,14 @@ class Review:
             if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
                 raise ValueError("This review has already been applied.")
             item = self.items[item_id]
+            person = self.reviewer()
+            if not self.change and not person:
+                raise ValueError("Enter your name to record this decision.")
             if item.get("kind") in ("variants", "meanings"):
-                return findings.decide(self.project, item, choice, values)
+                return findings.decide(self.project, item, choice, values, person)
             if self.change == batch.ALL:
                 return self.batch_choice(item, choice, text)
-            return self._decide(item_id, choice, text=text, definition=definition, concept=concept)
+            return self._decide(item_id, choice, text=text, definition=definition, concept=concept, person=person)
 
     def batch_choice(self, item, choice, text):
         if item.get("names"):
@@ -271,7 +316,7 @@ class Review:
             Undo(self.directory, self.change, item_id).restore(self.project, self.change, self.snapshot.get("generation"))
         return self.state()
 
-    def _decide(self, item_id, choice, *, text, definition, concept):
+    def _decide(self, item_id, choice, *, text, definition, concept, person):
         item = self.items[item_id]
         if self.change:
             if choice not in ("A", "B", "Edit"):
@@ -288,7 +333,7 @@ class Review:
             raise ValueError("Approve, reject or edit this new term.")
         with using_project(self.project):
             if choice == "Reject":
-                return proposals.reject(self.project.store, item_id, from_review=True)
+                return proposals.reject(self.project.store, item_id, from_review=True, decided_by=person)
             if choice == "B":
                 if not item["nearest"]:
                     raise ValueError("There is no existing concept to merge into.")
@@ -296,13 +341,13 @@ class Review:
             elif choice == "A":
                 concept = None
             elif choice == "merge" and concept:
-                return proposals.approve(self.project.store, item_id, concept, pending_only=True)
+                return proposals.approve(self.project.store, item_id, concept, pending_only=True, decided_by=person)
             elif choice != "Edit" or not isinstance(text, str) or not isinstance(definition, str):
                 raise ValueError("Supply the edited term and definition.")
             if choice != "Edit" and (text is not None or definition is not None):
                 raise ValueError("Edited wording requires the Edit choice.")
             return proposals.approve(self.project.store, item_id, concept, text=text, definition=definition,
-                                     force_new=concept is None, pending_only=True)
+                                     force_new=concept is None, pending_only=True, decided_by=person)
 
     def accept_all(self):
         state = self.state()

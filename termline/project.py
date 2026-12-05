@@ -23,8 +23,8 @@ HEADERS = {
     "terms": "concept_id,lang,text,status,note,source_id",
     "rules": "id,action,kind,pattern,concept_id,rationale,source_id",
     "sources": "id,url,rev,license",
-    "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on",
-    "findings": "id,kind,text,lang,definition,forms,meanings,status,decision,date",
+    "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by",
+    "findings": "id,kind,text,lang,definition,forms,meanings,status,decision,date,decided_by",
     "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date",
     "changes": "id,from_concept,from_term,lang,to_term,decided_by,date,note",
 }
@@ -92,6 +92,8 @@ class Project:
         with (self.vocab / f"{name}.csv").open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
             required = set(HEADERS[name].split(","))
+            if name in ("proposals", "findings"):
+                required.discard("decided_by")
             if name == "changes":
                 required -= {"from_term", "lang"}  # Compact legacy rows.
             if not required <= set(reader.fieldnames or []):
@@ -99,6 +101,9 @@ class Project:
             rows = list(reader)
             if any(None in r or None in r.values() for r in rows):
                 raise ValueError(f"Malformed record in {name}.csv")
+            if name in ("proposals", "findings"):
+                for row in rows:
+                    row.setdefault("decided_by", "")
             return rows
 
     def save(self, name, rows):
