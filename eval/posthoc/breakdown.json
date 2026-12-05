@@ -1,0 +1,22 @@
+{
+ "termline / translation": {
+  "review": 98,
+  "rename": 69,
+  "keep or unrelated": 1,
+  "no mention": 34
+ },
+ "termline / rename": {
+  "rename": 32,
+  "review": 78
+ },
+ "without translation-links / translation": {
+  "review": 142,
+  "rename": 25,
+  "keep or unrelated": 1,
+  "no mention": 34
+ },
+ "without translation-links / rename": {
+  "rename": 32,
+  "review": 78
+ }
+}

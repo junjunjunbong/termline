@@ -1,0 +1,900 @@
+{
+  "registered": {
+    "label": "Guide and naming sources only. Spanish has no team-guide successor. Its rows receive the plan's action and stay in recall.",
+    "test1": {
+      "methods": {
+        "find-and-replace": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.8013266998341625
+          },
+          "micro": {
+            "hits": 170,
+            "rate": 0.8415841584158416,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 14,
+              "rate": 0.9333333333333333,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 9,
+              "rate": 0.9,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 10,
+              "rate": 0.8333333333333334,
+              "rows": 12
+            }
+          }
+        },
+        "skip URLs and code": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.8013266998341625
+          },
+          "micro": {
+            "hits": 170,
+            "rate": 0.8415841584158416,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 14,
+              "rate": 0.9333333333333333,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 9,
+              "rate": 0.9,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 10,
+              "rate": 0.8333333333333334,
+              "rows": 12
+            }
+          }
+        },
+        "termline": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.47264273868751483
+          },
+          "micro": {
+            "hits": 69,
+            "rate": 0.3415841584158416,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 4,
+              "rate": 0.26666666666666666,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 1,
+              "rate": 0.037037037037037035,
+              "rows": 27
+            },
+            "id": {
+              "hits": 4,
+              "rate": 0.3076923076923077,
+              "rows": 13
+            },
+            "it": {
+              "hits": 1,
+              "rate": 0.16666666666666666,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 39,
+              "rate": 0.5131578947368421,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 13,
+              "rate": 0.8666666666666667,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 7,
+              "rate": 0.5833333333333334,
+              "rows": 12
+            }
+          }
+        },
+        "without translation-links": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.17388651978204217
+          },
+          "micro": {
+            "hits": 25,
+            "rate": 0.12376237623762376,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 1,
+              "rate": 0.06666666666666667,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 1,
+              "rate": 0.037037037037037035,
+              "rows": 27
+            },
+            "id": {
+              "hits": 1,
+              "rate": 0.07692307692307693,
+              "rows": 13
+            },
+            "it": {
+              "hits": 1,
+              "rate": 0.16666666666666666,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 16,
+              "rate": 0.21052631578947367,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 3,
+              "rate": 0.2,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 2,
+              "rate": 0.16666666666666666,
+              "rows": 12
+            }
+          }
+        }
+      },
+      "moved_or_deleted": {
+        "attempted_rows": 0,
+        "candidate_rows": 3
+      },
+      "not_attempted": {
+        "family": "whitelist",
+        "rows": 9
+      }
+    },
+    "test2": {
+      "methods": {
+        "find-and-replace": {
+          "actions": {
+            "no_mention": 7,
+            "rename": 51
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.07809523809523809
+            },
+            "micro": {
+              "hits": 7,
+              "rate": 0.1206896551724138,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 7,
+                "rate": 0.1206896551724138,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 51,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0
+            },
+            "micro": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 0,
+                "rate": 0.0,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "skip URLs and code": {
+          "actions": {
+            "keep": 41,
+            "no_mention": 7,
+            "rename": 10
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.6676190476190477
+            },
+            "micro": {
+              "hits": 48,
+              "rate": 0.8275862068965517,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 48,
+                "rate": 0.8275862068965517,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 10,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.5895238095238096
+            },
+            "micro": {
+              "hits": 41,
+              "rate": 0.7068965517241379,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 41,
+                "rate": 0.7068965517241379,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "termline": {
+          "actions": {
+            "keep": 49,
+            "no_mention": 7,
+            "review": 2
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 58,
+              "rate": 1.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 58,
+                "rate": 1.0,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 0,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.8990476190476191
+            },
+            "micro": {
+              "hits": 49,
+              "rate": 0.8448275862068966,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 49,
+                "rate": 0.8448275862068966,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 0.3593255090497738
+            },
+            "micro": {
+              "hits": 32,
+              "rate": 0.2909090909090909,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 32,
+                "rate": 0.2909090909090909,
+                "rows": 110
+              }
+            }
+          },
+          "review": 2
+        }
+      }
+    },
+    "vocabulary": "eval/k8s_history/vocab"
+  },
+  "sensitivity": {
+    "label": "observed forms: includes spellings found in contributor history, which overlaps the key source; added after registration and before the scored run; not the registered result",
+    "test1": {
+      "methods": {
+        "find-and-replace": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.9925373134328358
+          },
+          "micro": {
+            "hits": 201,
+            "rate": 0.995049504950495,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 4,
+              "rate": 1.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 22,
+              "rate": 1.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 10,
+              "rate": 1.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 1,
+              "rate": 0.5,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 12,
+              "rate": 1.0,
+              "rows": 12
+            }
+          }
+        },
+        "skip URLs and code": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.9925373134328358
+          },
+          "micro": {
+            "hits": 201,
+            "rate": 0.995049504950495,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "es": {
+              "hits": 4,
+              "rate": 1.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 27,
+              "rate": 1.0,
+              "rows": 27
+            },
+            "id": {
+              "hits": 13,
+              "rate": 1.0,
+              "rows": 13
+            },
+            "it": {
+              "hits": 6,
+              "rate": 1.0,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 22,
+              "rate": 1.0,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 76,
+              "rate": 1.0,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 15,
+              "rate": 1.0,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 10,
+              "rate": 1.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 1,
+              "rate": 0.5,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 12,
+              "rate": 1.0,
+              "rows": 12
+            }
+          }
+        },
+        "termline": {
+          "file_macro": {
+            "files": 67,
+            "rate": 0.5278666192845297
+          },
+          "micro": {
+            "hits": 75,
+            "rate": 0.3712871287128713,
+            "rows": 202
+          },
+          "per_language": {
+            "de": {
+              "hits": 4,
+              "rate": 0.26666666666666666,
+              "rows": 15
+            },
+            "es": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 4
+            },
+            "fr": {
+              "hits": 1,
+              "rate": 0.037037037037037035,
+              "rows": 27
+            },
+            "id": {
+              "hits": 4,
+              "rate": 0.3076923076923077,
+              "rows": 13
+            },
+            "it": {
+              "hits": 1,
+              "rate": 0.16666666666666666,
+              "rows": 6
+            },
+            "ja": {
+              "hits": 5,
+              "rate": 0.22727272727272727,
+              "rows": 22
+            },
+            "ko": {
+              "hits": 39,
+              "rate": 0.5131578947368421,
+              "rows": 76
+            },
+            "pl": {
+              "hits": 14,
+              "rate": 0.9333333333333333,
+              "rows": 15
+            },
+            "pt-br": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 10
+            },
+            "ru": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 2
+            },
+            "zh-cn": {
+              "hits": 7,
+              "rate": 0.5833333333333334,
+              "rows": 12
+            }
+          }
+        }
+      },
+      "moved_or_deleted": {
+        "attempted_rows": 0,
+        "candidate_rows": 3
+      },
+      "not_attempted": {
+        "family": "whitelist",
+        "rows": 9
+      }
+    },
+    "test2": {
+      "methods": {
+        "find-and-replace": {
+          "actions": {
+            "no_mention": 7,
+            "rename": 51
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.07809523809523809
+            },
+            "micro": {
+              "hits": 7,
+              "rate": 0.1206896551724138,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 7,
+                "rate": 0.1206896551724138,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 51,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0
+            },
+            "micro": {
+              "hits": 0,
+              "rate": 0.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 0,
+                "rate": 0.0,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "skip URLs and code": {
+          "actions": {
+            "keep": 41,
+            "no_mention": 7,
+            "rename": 10
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.6676190476190477
+            },
+            "micro": {
+              "hits": 48,
+              "rate": 0.8275862068965517,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 48,
+                "rate": 0.8275862068965517,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 10,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.5895238095238096
+            },
+            "micro": {
+              "hits": 41,
+              "rate": 0.7068965517241379,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 41,
+                "rate": 0.7068965517241379,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 110,
+              "rate": 1.0,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 110,
+                "rate": 1.0,
+                "rows": 110
+              }
+            }
+          },
+          "review": 0
+        },
+        "termline": {
+          "actions": {
+            "keep": 49,
+            "no_mention": 7,
+            "review": 2
+          },
+          "applied_spelling": {
+            "file_macro": {
+              "files": 15,
+              "rate": 1
+            },
+            "micro": {
+              "hits": 58,
+              "rate": 1.0,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 58,
+                "rate": 1.0,
+                "rows": 58
+              }
+            }
+          },
+          "damage": 0,
+          "keep_accuracy": {
+            "file_macro": {
+              "files": 15,
+              "rate": 0.8990476190476191
+            },
+            "micro": {
+              "hits": 49,
+              "rate": 0.8448275862068966,
+              "rows": 58
+            },
+            "per_language": {
+              "en": {
+                "hits": 49,
+                "rate": 0.8448275862068966,
+                "rows": 58
+              }
+            }
+          },
+          "no_mention": 7,
+          "rename_recall": {
+            "file_macro": {
+              "files": 32,
+              "rate": 0.3593255090497738
+            },
+            "micro": {
+              "hits": 32,
+              "rate": 0.2909090909090909,
+              "rows": 110
+            },
+            "per_language": {
+              "en": {
+                "hits": 32,
+                "rate": 0.2909090909090909,
+                "rows": 110
+              }
+            }
+          },
+          "review": 2
+        }
+      }
+    },
+    "vocabulary": "eval/k8s_history/vocab_observed"
+  }
+}
