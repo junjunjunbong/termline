@@ -124,7 +124,7 @@ def edit_findings(before, after, lang, policy, path=None):
             if block.kind == "code":
                 if revised_code is None:
                     revised_code = [(new_starts[b.line-1], new_starts[b.line-1] + len(b.text))
-                                    for b in blocks(path or "draft.md", after) if b.kind == "code"]
+                                    for b in blocks(path or "draft.md", after, policy.markup) if b.kind == "code"]
                 if not any(begin <= x and y <= end for begin, end in revised_code):
                     continue  # The old listing was removed.
             original = before[lo:hi]

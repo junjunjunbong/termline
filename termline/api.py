@@ -22,7 +22,7 @@ from .check import check_draft
 from .decisions import project_for
 from .graph import connect, writer
 from .gaps import gaps
-from .markdown import blocks
+from .markdown import blocks, stored_markdown_options
 from .similarity import Catalog, normalize
 from .viewer_export import translation_graph
 
@@ -182,6 +182,7 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
     review = []
     with connect(store) as db:
         current = planner(db) if planner else query.plan(db, change_id, lang)
+        markup = stored_markdown_options(db)
         if expected_plan is not None and current != expected_plan:
             raise ValueError("Plan changed. Confirm the new preview.")
         for m in current["mentions"]:
@@ -204,7 +205,7 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
             continue
         original = raw.decode()
         passage_hashes = {}
-        for block in blocks(path, original):
+        for block in blocks(path, original, markup):
             digest = hashlib.sha256(block.text.encode()).hexdigest()
             for line in range(block.line, block.line + len(block.text.splitlines())):
                 passage_hashes[line] = digest

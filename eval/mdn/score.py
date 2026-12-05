@@ -143,27 +143,44 @@ def score(tables, pages, batches, audit):
     return dict(test1=translation, test2=english, literal_change=literal)
 
 
-def markdown(report):
-    one, two = report["test1"], report["test2"]
+def markdown(report, *, registered=None):
+    one = report["test1"]
     lines = ["# MDN Web Docs backtest", "", "## Translation rename recall", "",
              "| Method | Hits / rows | File macro | By language | Actions on scored lines |",
              "|---|---:|---:|---|---|"]
+    if registered is not None:
+        lines[:0] = ["After-the-fact result under [Amendment 1](../../PROTOCOL.md#amendment-1-2026-12-06-after-the-fact).",
+                     "", "Each pair reads **registered → after the fact**.", ""]
+
     def counts(values):
         return ", ".join(f"{n} {k.replace('_', ' ')}" for k, n in values.items())
-    for method, m in one["methods"].items():
+
+    def translation(m):
         langs = ", ".join(f"{k} {v['hits']}/{v['rows']}" for k, v in m["per_language"].items())
-        lines.append(f"| {method} | {micro(m)} | {display(m['file_macro']['rate'])} | {langs} | {counts(m['actions'])} |")
+        return [micro(m), display(m["file_macro"]["rate"]), langs, counts(m["actions"])]
+
+    def english(m):
+        recall, keep = m["rename_recall"], m["keep_accuracy"]
+        return [micro(recall), display(recall["file_macro"]["rate"]), counts(m["rename_actions"]),
+                micro(keep), display(keep["file_macro"]["rate"]), str(m["damage"]), str(m["review"]),
+                str(m["no_mention"]), micro(m["applied_spelling"])]
+
+    def rows(test, cells):
+        for method, m in report[test]["methods"].items():
+            values = cells(m)
+            if registered is not None:
+                original = cells(registered[test]["methods"][method])
+                values = [f"{a} → {b}" for a, b in zip(original, values, strict=True)]
+            yield "| " + " | ".join([method, *values]) + " |"
+
+    lines.extend(rows("test1", translation))
     moved = one["moved_or_deleted"]
     lines += ["", f"The input page was absent for {moved['candidate_rows']} translation candidates, "
               f"including {moved['attempted_rows']} published rows.", "", "## English contributor edits", "",
               "| Method | Rename hits / rows | Rename file macro | Actions on rename lines | "
               "Keep hits / positions | Keep file macro | Damage | Review | No mention | Spelling preserved |",
               "|---|---:|---:|---|---:|---:|---:|---:|---:|---:|"]
-    for method, m in two["methods"].items():
-        recall, keep = m["rename_recall"], m["keep_accuracy"]
-        lines.append(f"| {method} | {micro(recall)} | {display(recall['file_macro']['rate'])} | "
-                     f"{counts(m['rename_actions'])} | {micro(keep)} | {display(keep['file_macro']['rate'])} | "
-                     f"{m['damage']} | {m['review']} | {m['no_mention']} | {micro(m['applied_spelling'])} |")
+    lines.extend(rows("test2", english))
     lines += ["", "## Literal changes outside recall", "",
               "| Revision | Page | Line | Former spelling | Termline action by column |", "|---|---|---:|---|---|"]
     for r in report["literal_change"]:

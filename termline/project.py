@@ -316,11 +316,11 @@ def compile_vocab(project):
     markup = project.config.get("markdown")
     if markup:
         for key, values in markup.items():
-            if key not in {"frontmatter_prose", "literal_patterns", "literal_blocks"} or not (
+            if key not in {"frontmatter_prose", "literal_patterns", "literal_blocks", "callouts"} or not (
                 isinstance(values, list) and all(isinstance(v, str) for v in values)
             ):
                 raise ValueError(f"Invalid Markdown option: {key}")
-        for pattern in markup.get("literal_patterns", []):
+        for pattern in [*markup.get("literal_patterns", []), *markup.get("callouts", [])]:
             re.compile(pattern)
         g.node("Rule", "builtin/markup", action="keep", kind="markup", order=-2,
                options=json.dumps(markup), pattern="", concept_id="", source_id="",

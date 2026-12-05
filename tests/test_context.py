@@ -50,6 +50,17 @@ def test_scoped_rule_cannot_affect_other_concepts():
     assert Policy(rules, "plant").decide("page.md", block, block.text, span, 0)["action"] == "rename"
 
 
+@pytest.mark.parametrize("options, first", [(None, "keep"), ({}, "keep"), ({"callouts": [r"^> BOX:.*$"]}, "rename")])
+def test_callout_is_opt_in_and_only_the_first_line_opens_it(options, first):
+    page = ('> BOX: cedar and “cedar”.\r\n> cedar.\r\n\r\n'
+            '> A witness described cedar.\r\n> BOX: cedar.')
+    policy = Policy(rules_for([]), "tree")
+    actions = [policy.decide("a.md", block, line, span, index)["action"]
+               for block in blocks("a.md", page, options)
+               for _, index, line, span in occurrences(block, re.compile("cedar"))]
+    assert actions == [first, "keep", first, "keep", "keep"]
+
+
 def test_spelling_in_multiple_scripts():
     assert re.findall(spelling("карта", "ru"), "КАРТА карта атомкарта", FLAGS) == ["КАРТА", "карта"]
     assert re.findall(spelling("récit", "fr"), "un RÉCIT", FLAGS) == ["RÉCIT"]

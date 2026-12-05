@@ -2,6 +2,7 @@ import json
 import shutil
 import subprocess
 import sys
+from copy import deepcopy
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -9,12 +10,15 @@ import pytest
 
 from eval.baselines import BLIND, SKIP
 from eval.mdn import CHANGE
+from eval.mdn import run as runner
 from eval.mdn.baselines import Readback
 from eval.mdn.predict import CACHE, HERE, PACK, Page, page_bytes, predict, read_manifest
 from eval.mdn.run import KEYS, digest, freeze_map, load_tables, run
+from eval.mdn.score import markdown
 from eval.predict import ABLATION, FULL, ROOT
 from eval.run import read_raw
 from termline import api
+from termline.markdown import blocks
 from termline.project import Project, build
 
 FIXTURE = HERE / "fixtures"
@@ -35,11 +39,11 @@ def test_fixture_command_and_published_metrics():
     assert one["methods"][FULL]["actions"] == {"rename": 1, "review": 1, "no_mention": 1}
     assert one["methods"][ABLATION]["micro"]["hits"] == 0
     english = report["test2"]["methods"]
-    assert english[FULL]["rename_recall"]["micro"]["hits"] == 2
-    assert english[FULL]["keep_accuracy"]["micro"]["hits"] == 3
+    assert english[FULL]["rename_recall"]["micro"]["hits"] == 4
+    assert english[FULL]["keep_accuracy"]["micro"]["hits"] == 4
     assert (english[FULL]["damage"], english[FULL]["no_mention"], english[FULL]["review"]) == (0, 2, 0)
-    assert english[FULL]["applied_spelling"]["micro"] == {"hits": 5, "rows": 5, "rate": 1}
-    assert (english[BLIND]["damage"], english[SKIP]["damage"]) == (2, 1)
+    assert english[FULL]["applied_spelling"]["micro"] == {"hits": 6, "rows": 6, "rate": 1}
+    assert (english[BLIND]["damage"], english[SKIP]["damage"]) == (3, 2)
     assert report["literal_change"] == [dict(path=EN, line=19, rev="before", en_rev="before", lang="en",
                                               old_form="Feature-Policy", matches=[dict(col=39, actions=["keep"])])]
     meta = json.loads((out / "run.json").read_text())
@@ -56,13 +60,22 @@ def test_fixture_command_and_published_metrics():
     full = batches[0]["methods"][FULL]
     actions = {(m["line"], m["col"]): m["action"] for m in full["mentions"]}
     assert {p for p, action in actions.items() if action == "rename"} == {
-        (2, 8), (3, 14), (17, 1), (19, 2), (34, 21)}
+        (2, 8), (3, 14), (17, 1), (19, 2), (34, 21), (36, 13), (39, 9)}
     assert all(actions[pos] == "keep" for pos in
                [(4, 19), (5, 12), (9, 5), (12, 10), (17, 51), (17, 69), (19, 39),
-                (22, 5), (25, 4), (26, 17), (29, 19), (29, 43), (34, 2)])
+                (22, 5), (25, 4), (26, 17), (29, 19), (29, 43), (34, 2), (41, 23), (43, 25), (45, 25)])
     assert all(s["applied"] == s["original"] and s["preserved"] for s in full["spelling"]
                if s["original"] in {"FeaturePolicy", "document.featurePolicy", "Feature-Policy"})
     assert "No matching text" not in (out / "scores.md").read_text()
+
+    registered = deepcopy(report)
+    registered["test2"]["methods"][FULL]["damage"] = 9
+    comparison = markdown(report, registered=registered)
+    assert "After-the-fact result" in comparison.splitlines()[0] and "Amendment 1" in comparison.splitlines()[0]
+    assert "| 9 → 0 |" in comparison
+    for line in comparison.split("## Literal changes")[0].splitlines():
+        if any(line.startswith(f"| {method} |") for method in (FULL, ABLATION, BLIND, SKIP)):
+            assert all(" → " in cell for cell in line.split("|")[2:-1])
 
 
 def test_same_translation_at_two_english_revisions(tmp_path):
@@ -71,6 +84,62 @@ def test_same_translation_at_two_english_revisions(tmp_path):
     def action(batch):
         return next(m["action"] for m in batch["methods"][FULL]["mentions"] if m["line"] == 10)
     assert [action(b) for b in batches] == ["review", "rename"]
+
+
+@pytest.mark.parametrize("opener", [
+    "**Note:**", "**Warning:**", "**Callout:**", "[!NOTE]", "[!WARNING]", "[!CALLOUT]",
+    "**メモ:**", "**警告：**", "**备注**：", "**備註：**", "**참고 :**", "**주의**:",
+    "**경고**", "**Attention\u00a0:**", "**Avertissement :**", "**Observação:**", "**Примечание**:",
+])
+def test_mdn_openers(opener):
+    markup = Project(PACK).config["markdown"]
+    block, = blocks("page.md", f"  > {opener}\n  > Body.", markup)
+    assert block.kind == "paragraph" and block.prose_text().strip() == "Body."
+
+
+@pytest.mark.parametrize("line", ["> [!TIP]", "> [!NOTE] was printed.", "> **Note taking:**",
+                                  "> The author wrote **Note:**", "> **An ordinary title**"])
+def test_other_openers_remain_quotations(line):
+    block, = blocks("page.md", line, Project(PACK).config["markdown"])
+    assert block.kind == "quote"
+
+
+def test_callout_source_evidence_gap_and_draft_guard(tmp_path):
+    project = Project(PACK, store=tmp_path / "review.rl")
+    project.root, project.vocab = tmp_path, FIXTURE / "vocab"
+    corpus = project.config["corpus"][0]
+    corpus.update(root="docs", include=["**/index.md"], langs={"en/": "en", "ja/": "ja"})
+    docs = tmp_path / "docs"
+    source = '> [!NOTE]\r\n>\r\n> Use Permissions\r\n> Policy here.\r\n'
+    for slug, en, ja in [
+        ("paired", source, "> **メモ:** 機能ポリシーです。"),
+        ("gap", source, "> [!NOTE]\n> 別の用語です。"),
+        ("quote", "> The standard specifies Permissions Policy.", "> 別の用語です。"),
+        ("edit", '> [!NOTE]\r\n> You can enable Feature\r\n> Policy.\r\n>\r\n'
+                 '> `Feature Policy` and “Feature Policy” stay.\r\n>\r\n'
+                 '> ```text\r\n> Feature Policy\r\n> ```\r\n', None),
+    ]:
+        for lang, body in (("en", en), ("ja", ja)):
+            if body is not None:
+                path = docs / lang / slug / "index.md"
+                path.parent.mkdir(parents=True)
+                path.write_bytes(body.encode())
+    build(project)
+    jp, = api.plan(project.store, CHANGE, "ja")["mentions"]
+    assert jp["action"] == "rename" and jp["replacement"] == "権限ポリシー"
+    group, = api.gaps(project.store, CHANGE, "ja")["groups"]
+    gap, = group["passages"]
+    assert gap["path"] == "ja/gap/index.md"
+    assert gap["marked_source"] == source.rstrip().replace("Permissions\r\n> Policy", "[Permissions\r\n> Policy]")
+    path = docs / "en/edit/index.md"
+    original = path.read_bytes().decode()
+    expected = original.replace("Feature\r\n> Policy", "Permissions Policy")
+    api.apply(project.store, CHANGE, docs, "en", write=True)
+    assert path.read_bytes().decode() == expected
+    assert not api.check(project.store, expected, "en", before=original)["findings"]
+    changed = expected.replace("Feature Policy", "Permissions Policy")
+    findings = api.check(project.store, changed, "en", before=expected)["findings"]
+    assert [f["kind"] for f in findings] == ["kept_spelling"] * 3
 
 
 def test_missing_translation_does_not_borrow_present_source(tmp_path):
@@ -125,6 +194,49 @@ def test_gate_precedes_file_access(monkeypatch):
     monkeypatch.setattr(Path, "read_bytes", Mock(side_effect=AssertionError("unexpected read")))
     with pytest.raises(SystemExit, match="TERMLINE_SCORED_RUN"):
         run()
+    with pytest.raises(SystemExit, match="TERMLINE_SCORED_RUN"):
+        runner.scored_output("callouts")
+
+
+def test_output_preflight(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "HERE", tmp_path)
+    monkeypatch.setattr(runner, "require_release", lambda: None)
+    git = Mock(return_value="")
+    monkeypatch.setattr(runner, "git", git)
+    for name in ("", "../results", "..", "a/b", str(tmp_path)):
+        with pytest.raises(SystemExit, match="single folder"):
+            runner.scored_output(name)
+    output = runner.scored_output("callouts")
+    assert output == tmp_path / "posthoc/callouts" and not output.exists()
+    assert "termline" in git.call_args.args and "packs/mdn/termline.toml" in git.call_args.args
+    git.return_value = " M termline/markdown.py"
+    with pytest.raises(SystemExit, match="Commit"):
+        runner.scored_output("callouts")
+    git.return_value = ""
+    results = tmp_path / "results"
+    results.mkdir()
+    output.parent.symlink_to(results, target_is_directory=True)
+    with pytest.raises(SystemExit, match="symbolic link"):
+        runner.scored_output("callouts")
+    output.parent.unlink()
+    output.mkdir(parents=True)
+    with pytest.raises(SystemExit, match="already exists"):
+        runner.scored_output("callouts")
+    assert list(results.iterdir()) == []
+
+
+def test_registered_comparison_requires_identical_inputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner, "HERE", tmp_path)
+    results = tmp_path / "results"
+    results.mkdir()
+    _, keys = load_tables(FIXTURE / "key")
+    inputs = runner.input_hashes(FIXTURE / "revisions.csv", FIXTURE / "vocab", keys)
+    (results / "run.json").write_text(json.dumps(inputs))
+    (results / "scores.json").write_text('{"fixture": true}')
+    assert runner.registered_scores(inputs) == {"fixture": True}
+    for field in inputs:
+        with pytest.raises(ValueError, match=field):
+            runner.registered_scores({**inputs, field: None})
 
 
 def test_freeze_and_changed_bytes(tmp_path):

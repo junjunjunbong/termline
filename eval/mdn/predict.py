@@ -98,8 +98,10 @@ def put(root, path, data):
     return file
 
 
-def predict(pages, repos, vocab, cache, *, fixture=False, timings=None, audit=None):
+def predict(pages, repos, vocab, cache, *, fixture=False, timings=None, audit=None, analysis=None):
     """Emit one Kubernetes-format batch per target. Source pages supply evidence only."""
+    if analysis is None:
+        analysis = "fixture" if fixture else "development" if vocab == HERE / "fixtures/vocab" else "registered"
     cache.mkdir(parents=True, exist_ok=True)
     for index, page in enumerate(pages):
         started = perf_counter()
@@ -163,7 +165,6 @@ def predict(pages, repos, vocab, cache, *, fixture=False, timings=None, audit=No
                 timings.append(dict(kind=page.kind, rev=page.rev, en_rev=page.en_rev, path=page.path,
                                     read_seconds=read-started, build_seconds=built-read,
                                     plan_seconds=planned-built, seconds=perf_counter()-started))
-            analysis = "fixture" if fixture else "development" if vocab == HERE / "fixtures/vocab" else "registered"
             yield dict(analysis=analysis,
                        label="MDN Web Docs", vocabulary=str(vocab.relative_to(ROOT)), rev=page.rev,
                        present=sorted(present), missing=sorted(missing), methods=methods)

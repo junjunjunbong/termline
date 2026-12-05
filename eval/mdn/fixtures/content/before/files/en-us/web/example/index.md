@@ -32,3 +32,14 @@ See {{HTTPHeader("Feature-Policy")}} and `Feature Policy`.
 "entry",
 
 "Feature Policy")}} Feature Policy applies here.
+
+> **Note:** Feature Policy chooses a default.
+
+> [!WARNING]
+> Check Feature Policy before continuing.
+>
+> The example prints `Feature Policy`.
+>
+> > Our agreement names Feature Policy.
+
+> The editor wrote that Feature Policy chooses a default.

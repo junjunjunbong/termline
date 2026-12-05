@@ -22,14 +22,14 @@ WHERE ($lang IS NULL OR d.lang=$lang) AND ($ids IS NULL OR p.id IN $ids)
   AND ($word IS NULL OR p.text =~ $word)
   AND ($path IS NULL OR d.project_path=$path OR d.project_path STARTS WITH $path + '/')
 WITH c, forms, p, s, d, sd, link, coalesce(d.english_plurals, true) AS plurals
-WITH c, forms, p, s, d, sd, link, plurals, [f IN forms WHERE s.text =~
+WITH c, forms, p, s, d, sd, link, plurals, [f IN forms WHERE coalesce(s.content, s.text) =~
     CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS source_terms
 WHERE size(source_terms)>0
 RETURN c.id AS concept_id, c.name AS concept, d.lang AS lang, d.path AS path,
        p.id AS id, p.line AS line, p.kind AS kind, p.text AS text, s.id AS source_id,
-       p.literal_spans AS literals, s.literal_spans AS source_literals,
+       p.literal_spans AS literals, s.literal_spans AS source_literals, p.content AS content, s.content AS source_content,
        sd.path AS source_path, s.line AS source_line, s.kind AS source_kind, s.text AS source_text,
-       source_terms, plurals, [f IN forms WHERE f.lang=d.lang AND p.text =~
+       source_terms, plurals, [f IN forms WHERE f.lang=d.lang AND coalesce(p.content, p.text) =~
            CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS local_terms,
        link.method AS method, link.basis AS basis, link.consistent AS consistent, link.check AS check
 ORDER BY concept_id, lang, path, line, id
@@ -89,11 +89,12 @@ def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
             policies[cid] = Policy(rules, cid)
         policy = policies[cid]
         plurals = row.pop("plurals")
-        local = Block(row["line"], row.pop("kind"), row["text"], json.loads(row.pop("literals") or "[]"))
+        local = Block(row["line"], row.pop("kind"), row["text"], json.loads(row.pop("literals") or "[]"),
+                      row.pop("content"))
         if any(prose_spans(policy, row["path"], local, row.pop("local_terms"), terms, plurals)):
             continue
         source = Block(row.pop("source_line"), row.pop("source_kind"), row["source_text"],
-                       json.loads(row.pop("source_literals") or "[]"))
+                       json.loads(row.pop("source_literals") or "[]"), row.pop("source_content"))
         spans = sorted(set(prose_spans(policy, row.pop("source_path"), source, row.pop("source_terms"), terms, plurals)))
         if spans:
             row["source_spans"] = [list(span) for span in spans]

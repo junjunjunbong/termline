@@ -113,7 +113,7 @@ class DraftPolicy:
                         break
 
     def occurrences(self, block, lang, *, affected=None):
-        matches = self.matches(block.text)
+        matches = self.matches(block.scan_text)
         if affected:
             matches = ((m, i) for m, i in matches if affected(m.start(), m.end()))
         for (m, group), index, line, span in occurrence_contexts(block, matches):
@@ -156,6 +156,9 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
     known_path = path is not None
     path = str(path or "draft.md")
     for block in blocks(path, text, policy.markup):
+        if block.opener_end:
+            start = starts[block.line - 1]
+            registered.append((start, start + block.opener_end))
         for m, forms, context in policy.occurrences(block, lang):
             lo = starts[block.line - 1] + m.start()
             hi = starts[block.line - 1] + m.end()

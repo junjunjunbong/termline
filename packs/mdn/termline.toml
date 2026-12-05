@@ -4,6 +4,22 @@ vocab = "../../eval/mdn/vocab"
 [markdown]
 frontmatter_prose = ["title", "short-title"]
 literal_blocks = ["code"]
+callouts = [
+  # MDN's alert marker occupies the first line by itself.
+  '''^\s{0,3}>[ \t]*(?P<marker>\[!(?:NOTE|WARNING|CALLOUT)\])[ \t]*$''',
+  # Older translations put a colon inside or just after the bold label.
+  '''(?ix)^\s{0,3}>[ \t]*(?P<marker>\*\*(?:
+       Note | Warning | Callout
+     | メモ | 警告 | 注記 | コールアウト | 訳注
+     | 备注 | 備註 | 备忘 | 備忘 | 注意 | 标注 | 標註 | 提示
+     | 참고(?:[ ]사항)? | 참조 | 노트 | 메모 | 경고 | 주의 | 콜아웃 | 알아두기 | 알아둘[ ]것 | 유의
+     | Remarque | Attention | Avertissement | Encadré
+     | Nota | Aviso | Advertencia | Observación | Atención
+     | Observação | Advertência | Atenção | Cuidado
+     | Примечани[ея] | Предупреждение | Внимание | Обратите[ ]внимание
+   )(?:\s*[:：]\*\*|\*\*\s*[:：]))''',
+  '''^\s{0,3}>[ \t]*(?P<marker>\*\*(?:경고|참고 사항)\*\*)(?=\s|$)''',
+]
 literal_patterns = [
   # Protocol and API names can also appear as plain text.
   '''(?i:(?<![a-z0-9])(?:document\.)?feature-?policy(?![a-z0-9]))''',

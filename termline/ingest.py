@@ -14,7 +14,7 @@ from pathlib import Path, PurePosixPath
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .korean import base_language, joined_to_word
 from .passages import Sentences
-from .markdown import blocks, checked_alignment, markdown_options, occurrences
+from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
 from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
 
 MEDIA = set(
@@ -212,6 +212,13 @@ class Scanner:
         return {cid for literal, pattern, ids in self.concept_patterns
                 if literal in lower and pattern.search(text) for cid in ids}
 
+    def selects_document(self, text):
+        if self.selection.search(text):
+            return True
+        # A changed name may occur only across two quoted lines. The block
+        # scan below decides which of those lines actually belong to a callout.
+        return self.markup.get("callouts") and self.selection.search(QUOTE_MARKER.sub(r"\1 ", text))
+
     def source_facts(self, passage, block):
         """Record what the source says, independently of any translated text."""
         prose = block.prose_text()
@@ -268,11 +275,12 @@ class Scanner:
                     rule = g.nodes["Rule"]["builtin/ambiguous"]
                 if rule["action"] == "rename" and t["status"] != "deprecated":
                     rule = g.nodes["Rule"]["builtin/registered"]
+                surface = block.text[match.start():match.end()]
                 g.node(
                     "Mention",
                     mid,
-                    scope=self.sentences.location(self.project_path, lang, self.sentences.lines[block.line-1] + match.start(), match[0])["scope"],
-                    surface=match[0],
+                    scope=self.sentences.location(self.project_path, lang, self.sentences.lines[block.line-1] + match.start(), surface)["scope"],
+                    surface=surface,
                     start=match.start(),
                     end=match.end(),
                     line=block.line + i,
@@ -326,7 +334,7 @@ class Scanner:
             groups[key][lang] = path
         for paths in groups.values():
             sparse = cfg.get("mentions") == "changes"
-            if sparse and not any(self.selection.search(files[p]) for p in paths.values()):
+            if sparse and not any(self.selects_document(files[p]) for p in paths.values()):
                 continue
             docs = {lang: blocks(p, files[p], self.markup) for lang, p in paths.items()}
             pairs = {
@@ -335,7 +343,7 @@ class Scanner:
                 if primary in docs and lang != primary
             }
             keep = {
-                l: {i for i, b in enumerate(seq) if not sparse or self.selection.search(b.text)}
+                l: {i for i, b in enumerate(seq) if not sparse or self.selection.search(b.scan_text)}
                 for l, seq in docs.items()
             }
             # Propagate via the source first, then to every available translation.
@@ -370,6 +378,7 @@ class Scanner:
                     pid = uid("p", doc, b.line)
                     passages[lang, i] = pid
                     g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang,
+                           **({"content": b.content} if b.content is not None else {}),
                            **({"literal_spans": json.dumps(b.literals)} if b.literals else {}),
                            digest=hashlib.sha256(b.text.encode()).hexdigest())
                     g.edge("Passage", "IN", "Document", pid, doc)

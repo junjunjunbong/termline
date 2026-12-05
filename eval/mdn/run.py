@@ -1,4 +1,4 @@
-"""Run the synthetic MDN fixture, or the reviewer's registered backtest."""
+"""Run the MDN fixture, registered backtest or after-the-fact comparison."""
 
 import argparse
 import hashlib
@@ -30,7 +30,7 @@ KEYS = {
 }
 KEY_DIR = Path("data/checks/mdn")
 METHOD_PATHS = ("termline", "packs/mdn/termline.toml", ":(glob)eval/*.py", ":(glob)eval/mdn/*.py",
-                "eval/mdn/METHOD.md", "pyproject.toml", "uv.lock")
+                "eval/mdn/METHOD.md", "eval/mdn/PROTOCOL.md", "pyproject.toml", "uv.lock")
 
 
 def digest(data):
@@ -76,45 +76,83 @@ def git(*args):
     return subprocess.check_output(["git", "-C", ROOT, *args], text=True).strip()
 
 
-def run(fixture=False, out=None):
+def scored_output(after_the_fact):
+    require_release()
+    inputs = ["eval/mdn/vocab", "eval/mdn/revisions.csv", "eval/mdn/freeze.json"]
+    if after_the_fact is None:
+        out = HERE / "results"
+    else:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", after_the_fact):
+            raise SystemExit("Choose a single folder name beginning with a letter or digit.")
+        parent = HERE / "posthoc"
+        if parent.is_symlink():
+            raise SystemExit("The after-the-fact output directory must not be a symbolic link.")
+        out = parent / after_the_fact
+        inputs.extend(["eval/mdn/results/scores.json", "eval/mdn/results/run.json"])
+    if out.exists() or out.is_symlink():
+        raise SystemExit(f"MDN output already exists. Preserve {out.relative_to(HERE)}.")
+    if git("status", "--porcelain", "--untracked-files=all", "--", *METHOD_PATHS, *inputs):
+        raise SystemExit("Commit the method, protocol and registered inputs before scoring.")
+    return out
+
+
+def input_hashes(manifest, vocab, keys):
+    return dict(keys_sha256=keys, manifest_sha256=digest(manifest.read_bytes()),
+                vocabulary_sha256={p.name: digest(p.read_bytes()) for p in sorted(vocab.glob("*.csv"))})
+
+
+def registered_scores(inputs):
+    results = HERE / "results"
+    receipt = json.loads((results / "run.json").read_text(encoding="utf8"))
+    for key, value in inputs.items():
+        if receipt[key] != value:
+            raise ValueError(f"The inputs differ from the registered run ({key}).")
+    return json.loads((results / "scores.json").read_text(encoding="utf8"))
+
+
+def run(fixture=False, out=None, *, after_the_fact=None):
+    registered = None
     if fixture:
+        if after_the_fact is not None:
+            raise ValueError("Choose either the fixture or an after-the-fact run.")
+        mode = "fixture"
         base = HERE / "fixtures"
         repos, manifest, vocab = base, base / "revisions.csv", base / "vocab"
         tables, hashes = load_tables(base / "key")
         out = out or CACHE / "fixture"
         out.mkdir(parents=True, exist_ok=True)
     else:
-        require_release()
-        out = HERE / "results"
-        if out.exists():
-            raise SystemExit("MDN results already exist. Preserve the registered run.")
+        mode = "registered" if after_the_fact is None else "after-the-fact"
+        out = scored_output(after_the_fact)
         receipts = freeze_map(HERE / "freeze.json")
-        if git("status", "--porcelain", "--", *METHOD_PATHS, "eval/mdn/vocab", "eval/mdn/revisions.csv",
-               "eval/mdn/freeze.json"):
-            raise SystemExit("Commit the registered method, manifest, vocabulary and freeze before scoring.")
         repos, manifest, vocab = REPOS, HERE / "revisions.csv", HERE / "vocab"
         tables, hashes = load_tables(ROOT / KEY_DIR, receipts)
+    inputs = input_hashes(manifest, vocab, hashes)
+    if after_the_fact is not None:
+        registered = registered_scores(inputs)
     pages = read_manifest(manifest, fixture=fixture)
     if not fixture:
-        out.mkdir()  # Exclusive reservation. Preserve evidence of an interrupted attempt.
+        out.mkdir(parents=True)  # Exclusive reservation. Preserve evidence of an interrupted attempt.
     CACHE.mkdir(parents=True, exist_ok=True)
     started = datetime.now(timezone.utc)
     clock = perf_counter()
     timings = []
-    meta = dict(mode="fixture" if fixture else "registered", code_revision=git("rev-parse", "HEAD"),
+    meta = dict(mode=mode, code_revision=git("rev-parse", "HEAD"),
                 uncommitted_method=bool(git("status", "--porcelain", "--", *METHOD_PATHS)) if fixture else False,
                 started=started.isoformat(), versions={"python": platform.python_version(),
                 "termline": version("termline"), "relate-db": version("relate-db"), "git": git("--version")},
-                keys_sha256=hashes, manifest_sha256=digest(manifest.read_bytes()),
-                vocabulary_sha256={p.name: digest(p.read_bytes()) for p in sorted(vocab.glob("*.csv"))})
+                **inputs)
+    if after_the_fact is not None:
+        meta.update(name=after_the_fact, amendment=1)
     write_json(out / "run.json", meta)
     with TemporaryDirectory(dir=CACHE) as tmp:
         audit = Path(tmp)
         raw = out / "predictions.jsonl.gz"
-        write_raw(raw, predict(pages, repos, vocab, CACHE, fixture=fixture, timings=timings, audit=audit))
+        write_raw(raw, predict(pages, repos, vocab, CACHE, fixture=fixture, timings=timings, audit=audit,
+                               analysis=mode))
         report = score(tables, pages, read_raw(raw), audit)
     write_json(out / "scores.json", report)
-    (out / "scores.md").write_text(markdown(report), encoding="utf8")
+    (out / "scores.md").write_text(markdown(report, registered=registered), encoding="utf8")
     meta.update(finished=datetime.now(timezone.utc).isoformat(), seconds=perf_counter()-clock,
                 pages=timings, predictions_sha256=digest(raw.read_bytes()))
     write_json(out / "run.json", meta)
@@ -123,9 +161,11 @@ def run(fixture=False, out=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fixture", action="store_true", help="Use only synthetic pages, keys and vocabulary")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--fixture", action="store_true", help="Use only synthetic pages, keys and vocabulary")
+    modes.add_argument("--after-the-fact", metavar="NAME", help="Compare the amended method with the registered run")
     args = parser.parse_args()
-    out = run(args.fixture)
+    out = run(args.fixture, after_the_fact=args.after_the_fact)
     print(f"Wrote {(out / 'scores.md').relative_to(ROOT)}")
 
 

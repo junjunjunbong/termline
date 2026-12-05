@@ -204,14 +204,15 @@ class Policy:
 def prose_successor(block, old, new, *, frontmatter_prose=False):
     if block.kind in {"code", "asset", "quote"} or (block.kind == "frontmatter" and not frontmatter_prose):
         return False
-    if any(not block.is_literal(*m.span()) for m in old.finditer(block.text)):
+    text = block.scan_text
+    if any(not block.is_literal(*m.span()) for m in old.finditer(text)):
         return False
-    quoted_text = block.prose_text() if block.kind == "frontmatter" else block.text
+    quoted_text = block.prose_text() if block.kind == "frontmatter" else text
     return any(
         not block.is_literal(*m.span())
         and not covers(QUOTED, quoted_text, m.span())
-        and not any(covers(p, block.text, m.span()) for p in (URL, FLAG, INLINE, KEY, LOOKUP, IDENT))
-        for m in new.finditer(block.text)
+        and not any(covers(p, text, m.span()) for p in (URL, FLAG, INLINE, KEY, LOOKUP, IDENT))
+        for m in new.finditer(text)
     )
 
 

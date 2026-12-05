@@ -61,3 +61,13 @@ Verify the three key files against the registered SHA-256 map. Score published t
 - **Protected spellings.** The pack protects `FeaturePolicy`, `featurePolicy`, `Feature-Policy` and `feature-policy` (any case), and every macro call including its label. They encode the convention, stated in the method's task before the key existed, that API and header names and macro arguments are literals. Keep accuracy on those spellings follows from this configuration. The spaced form *Feature Policy* is where the method decides. A lowercase hyphenated form that the key counts as prose stays a keep under this configuration.
 - **Missing English sources.** 22 of the 53 translation pages have no English page at the same slug at their English revision, because the English page moved. They are read without an English source.
 - **One run.** `TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run` runs once and writes `eval/mdn/results/`. A failure for a code reason is reported with its fix and the rerun.
+
+## Amendment 1 (2026-12-06, after the fact)
+
+After the registered scores were seen, two English lines that contributors renamed were found in MDN note boxes. The engine had kept their wording because Markdown uses the same blockquote marker for quotations and notes. Projects can now declare callout openers in the Markdown configuration. The MDN pack recognizes its note, warning and callout alerts and older bold labels in English and translations. The contents follow the same rules as other Markdown prose.
+
+The registered result stays in `eval/mdn/results/`. After the amended method is committed, run it once on the same revision manifest and vocabulary, with the same frozen key and scorer. The command below writes predictions, scores, a comparison with the registered scores and a run receipt to `eval/mdn/posthoc/callouts/`.
+
+```sh
+TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact callouts
+```

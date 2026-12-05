@@ -14,7 +14,8 @@ HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+")
 ITEM = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
 TABLE = re.compile(r"^\s*\||\s\|(?:\s|$)")
 REFERENCE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s+")
-QUOTE = re.compile(r"^\s{0,3}>")
+QUOTE = re.compile(r"^\s{0,3}>[ \t]?")
+QUOTE_MARKER = re.compile(r"^([ \t]{0,3})>", re.MULTILINE)
 YAML_QUOTED_VALUE = re.compile(r"""[ \t]*(?P<value>"(?:\\.|[^"\\])*"|'(?:''|[^'])*')[ \t]*(?:#.*)?$""")
 MARKUP = {".md", ".markdown", ".html", ".txt", ""}
 
@@ -25,23 +26,38 @@ class Block:
     kind: str
     text: str
     literals: tuple = ()
+    content: str | None = None
+    opener_end: int = 0
+
+    @property
+    def scan_text(self):
+        return self.text if self.content is None else self.content
+
+    @property
+    def alignment_text(self):
+        return self.scan_text[self.opener_end:]
 
     def is_literal(self, lo, hi):
         return any(a < hi and lo < b for a, b in self.literals)
 
     def prose_text(self):
         if not self.literals:
-            return self.text
+            return self.scan_text
         chunks = []
         end = 0
         for lo, hi in self.literals:
-            chunks.extend((self.text[end:lo], " " * (hi - lo)))
+            chunks.extend((self.scan_text[end:lo], " " * (hi - lo)))
             end = hi
-        return "".join([*chunks, self.text[end:]])
+        return "".join([*chunks, self.scan_text[end:]])
 
 
 def markdown_options(rules):
     return next((json.loads(r["options"]) for r in rules if r["id"] == "builtin/markup"), {})
+
+
+def stored_markdown_options(db):
+    rows = db.execute("MATCH (r:Rule {id:'builtin/markup'}) RETURN properties(r) AS rule")
+    return markdown_options(row["rule"] for row in rows)
 
 
 def metadata_literals(block, allowed):
@@ -83,7 +99,7 @@ def mark_literals(body, seq, options):
         end = start + len(block.text)
         while first < len(spans) and spans[first][1] <= start:
             first += 1
-        local = []
+        local = [(0, block.opener_end)] if block.opener_end else []
         for i in range(first, len(spans)):
             a, b = spans[i]
             if a >= end:
@@ -105,11 +121,16 @@ def mark_literals(body, seq, options):
     return marked
 
 
-def blocks(path, body, options=None):
-    lines = body.splitlines()
-    raw_lines = body.splitlines(keepends=True)
-    document = PurePosixPath(path).suffix.lower() in MARKUP
-    result = []
+def callout_opener(line, patterns):
+    if QUOTE.match(line):
+        for pattern in patterns:
+            if match := pattern.match(line):
+                return match
+    return None
+
+
+def block_ranges(lines, document, *, callouts=(), frontmatter=True):
+    """Classify lines independently of the source bytes used for edit coordinates."""
     i = 0
     while i < len(lines):
         start = i
@@ -120,7 +141,7 @@ def blocks(path, body, options=None):
         kind = "paragraph"
         if not document:
             kind = "asset"
-        elif start == 0 and line.strip() in {"---", "+++"} and line in lines[i:]:
+        elif frontmatter and start == 0 and line.strip() in {"---", "+++"} and line in lines[i:]:
             kind = "frontmatter"
             i = lines.index(line, i) + 1
         elif match := FENCE.match(line):
@@ -134,6 +155,32 @@ def blocks(path, body, options=None):
             kind = "heading" + str(len(match[1]))
         elif REFERENCE.match(line):
             kind = "link definition"
+        elif (callouts and (start == 0 or not QUOTE.match(lines[start-1]))
+              and (opener := callout_opener(line, callouts))):
+            # Parse the quoted contents as Markdown. Only the outer marker is
+            # removed, so a nested quotation or fenced listing retains its kind.
+            marker_end = QUOTE.match(line).end()
+            if "marker" in opener.re.groupindex:
+                marker_end = max(marker_end, opener.end("marker"))
+            inner = [line[marker_end:].lstrip(" \t")]
+            while i < len(lines):
+                following = lines[i]
+                if QUOTE.match(following):
+                    inner.append(QUOTE.sub("", following, count=1))
+                elif (inner[-1].strip() and following.strip()
+                      and not any(p.search(following) for p in (FENCE, HEADING, ITEM, TABLE, REFERENCE))):
+                    inner.append(following)  # A lazy paragraph continuation.
+                else:
+                    break
+                i += 1
+            # Attach a standalone label and any blank lines to the first
+            # content block, just as for a label and body on the same line.
+            children = block_ranges(inner, True, frontmatter=False)
+            _, end, first_kind, _ = next(children, (0, len(inner), "paragraph", None))
+            yield start, start + end, first_kind, marker_end
+            for a, b, kind, _ in children:
+                yield start + a, start + b, kind, 0
+            continue
         elif TABLE.search(line):
             kind = "table"
         else:
@@ -146,13 +193,27 @@ def blocks(path, body, options=None):
                         or any(p.search(lines[i]) for p in (FENCE, HEADING, ITEM, TABLE, REFERENCE))):
                     break
                 i += 1
-        result.append(Block(start + 1, kind, "".join(raw_lines[start:i-1]) + lines[i-1]))
+        yield start, i, kind, None
+
+
+def blocks(path, body, options=None):
+    lines = body.splitlines()
+    raw_lines = body.splitlines(keepends=True)
+    document = PurePosixPath(path).suffix.lower() in MARKUP
+    callouts = [re.compile(p) for p in (options or {}).get("callouts", [])]
+    result = []
+    for start, end, kind, opener_end in block_ranges(lines, document, callouts=callouts):
+        text = "".join(raw_lines[start:end-1]) + lines[end-1]
+        # Spaces in place of quote markers let a name wrap across lines while
+        # keeping every match offset valid in the original Markdown.
+        content = QUOTE_MARKER.sub(r"\1 ", text) if opener_end is not None else None
+        result.append(Block(start + 1, kind, text, content=content, opener_end=opener_end or 0))
     return mark_literals(body, result, options) if options else result
 
 
 def occurrences(block, matcher):
     """Yield a match, line index and enclosing line(s), preserving hard-wrapped terms."""
-    matches = ((m, None) for m in matcher.finditer(block.text))
+    matches = ((m, None) for m in matcher.finditer(block.scan_text))
     for (match, _), index, line, span in occurrence_contexts(block, matches):
         yield match, index, line, span
 
@@ -168,7 +229,7 @@ def occurrence_contexts(block, matches):
         i = bisect_right(starts, m.start()) - 1
         j = bisect_right(starts, m.end() - 1) - 1
         end = starts[j] + len(lines[j].splitlines()[0])
-        yield (m, form), i, block.text[starts[i]:end], (m.start()-starts[i], m.end()-starts[i])
+        yield (m, form), i, block.scan_text[starts[i]:end], (m.start()-starts[i], m.end()-starts[i])
 
 
 CUE = re.compile(
@@ -178,12 +239,13 @@ CUE = re.compile(
 
 
 def cues(block):
-    keys = {"text:" + block.text.strip()}
-    for m in CUE.finditer(block.text):
+    text = block.alignment_text
+    keys = {"text:" + text.strip()} if text.strip() or block.content is None else set()
+    for m in CUE.finditer(text):
         keys.add("literal:" + (m[1] or m[2] or m[0]))
     if block.kind.startswith("heading"):
-        slug = re.search(r"\{#([\w-]+)\}", block.text)
-        words = block.text.lstrip("# ").strip().lower()
+        slug = re.search(r"\{#([\w-]+)\}", text)
+        words = text.lstrip("# ").strip().lower()
         keys.add("heading:" + (slug[1] if slug else re.sub(r"[^\w-]+", "-", words).strip("-")))
     return keys
 
@@ -257,7 +319,7 @@ def align(translation, source):
 def checked_alignment(translation, source, concepts):
     """Keep positional edges, with the result of comparing all partners in each gap."""
     def features(block):
-        text = block.text
+        text = block.alignment_text
         return (concepts(text), set(re.findall(r"\d+(?:\.\d+)*", text)),
                 {m[2] for m in re.finditer(r"(`+)(?!`)(.+?)\1", text)},
                 set(re.findall(r"""(?:\]\(<?|^\s*\[[^\]]+\]:\s*<?|href=["'])([^\s)>"']+)""", text, re.M)))
@@ -274,7 +336,7 @@ def checked_alignment(translation, source, concepts):
         common = [set.intersection(*group) for group in zip(*translations)]
         ratios = []
         for i, j, _, _ in gap:
-            left, right = translation[i].text, source[j].text
+            left, right = translation[i].alignment_text, source[j].alignment_text
             ratios.append(log(len(left) / len(right)) if left.strip() and right.strip() else None)
         measured = [r for r in ratios if r is not None]
         typical = median(measured) if measured else None

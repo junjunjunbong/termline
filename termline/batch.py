@@ -10,7 +10,7 @@ from . import query
 from .check import check_draft
 from .graph import uid
 from .korean import agree, particle_forms
-from .markdown import blocks
+from .markdown import blocks, stored_markdown_options
 from .passages import Sentences
 from .project import ALL_DECISIONS as ALL
 from .resolve import FLAGS, spelling
@@ -98,6 +98,7 @@ def plan(project, db, limit=None):
                             for p in sorted(patterns | {shared}, key=lambda p: (-len(p), p))]
                 splits.append((r, names, meanings, re.compile("|".join(patterns), FLAGS)))
     mentions, counts, digests = [], {}, {}
+    markup = stored_markdown_options(db)
     for doc in db.execute("MATCH (d:Document) RETURN d.path AS path, d.project_path AS file, d.lang AS lang, d.digest AS digest ORDER BY path"):
         path, lang = doc["path"], doc["lang"]
         file = Path(doc["file"])
@@ -113,7 +114,7 @@ def plan(project, db, limit=None):
         body = raw.decode()
         sentences = Sentences(body)
         hashes = {}
-        for block in blocks(path, body):
+        for block in blocks(path, body, markup):
             digest = hashlib.sha256(block.text.encode()).hexdigest()
             for line in range(block.line, block.line + len(block.text.splitlines())):
                 hashes[line] = digest
