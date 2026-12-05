@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rename", "uncertain"],
+  "properties": {
+    "rename": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["line", "new"],
+        "properties": {"line": {"type": "integer"}, "new": {"type": "string"}}
+      }
+    },
+    "uncertain": {"type": "array", "items": {"type": "integer"}}
+  }
+}
