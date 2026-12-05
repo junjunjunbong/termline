@@ -1,10 +1,12 @@
 # termline
 
-Research agents look up the team's agreed terms before they write, and propose a new term instead of inventing one. When the team renames a term, a person decides once. termline carries the rename into every document and every language, keeps literals such as column names and command flags, and shows the graph evidence for each sentence it changes or keeps. termline runs in Claude Code, on one [Relate](https://relatedb.ai) graph.
+termline keeps research agents on the team's precise domain terms, in every language. In Claude Code, agents look up terms and definitions, propose missing terms instead of coining them, and get each Markdown edit checked. When the team changes a term, a person decides once, and termline carries that decision into every document and every language. It keeps literals such as column names and command flags, and one [Relate](https://relatedb.ai) graph shows why each passage changes or stays.
 
-![The viewer's opening page with Withhold translation links ticked. The Japanese and Korean renames fall from 1 to 0 and go to a person instead.](docs/img/story-links-withheld.png)
+Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
 
-*The viewer's opening page with **Withhold translation links** ticked. Without the graph's translation links, the Japanese and Korean renames (1 → 0) go to a person instead.*
+[<img src="docs/img/story-links-withheld.png" width="720" alt="With translation links withheld, Japanese and Korean renames drop from 1 to 0.">](docs/img/story-links-withheld.png)
+
+*Tick **Withhold translation links**. Automatic renames drop from 1 to 0 in Japanese and Korean. A person decides.*
 
 ## See it in one minute
 
@@ -59,7 +61,7 @@ Run `/reload-plugins` with uv on your PATH. Claude gets the vocabulary skill, th
 
 1. Run `/termline:start` and decide the first glossary on the local review page.
 2. Run `/termline:apply` and confirm the edits you want.
-3. Agents look up the agreed names, propose missing terms, and get their drafts checked automatically.
+3. Agents look up definitions, propose missing terms and get each draft checked.
 
 Decisions are rows in `vocab/*.csv`, with who decided each one, so a team shares the glossary through git. Projects that start creates merge those files line by line. If two people's rows conflict, the build stops with the line numbers. Any saved card can be reopened with **Edit decision**.
 
@@ -169,7 +171,7 @@ termline is conservative by design. It renames only with evidence and sends the 
 
 **Scored engine and submitted engine.** The scores come from the engine frozen before scoring. The submitted engine adds Korean word boundaries, content checks on paragraph-position links, and proposal and language handling. Re-judging all 2,572 decisions on the pinned Kubernetes snapshot with it changes one: the Korean compound 마스터노드 now goes to a person. [Pinned regression](docs/ENGINE.md#kubernetes-regression)
 
-**Agents keep one vocabulary.** Three Claude Sonnet 5.5 agents drafted Methods, Results and a Korean summary from the same notes.
+**Which terms did the agents use?** Three Claude Sonnet 5.5 agents drafted Methods, Results and a Korean summary from the same notes.
 
 | Condition | Findings from termline's check in the final drafts | Model requests |
 |---|---:|---:|
@@ -184,7 +186,7 @@ termline is conservative by design. It renames only with evidence and sends the 
 
 ## How it differs
 
-- **Agent Lexicon** gives coding agents a reviewed vocabulary, scoped alias resolution and a check before a tool call. It fits the question "which tool or identifier should this agent use?" termline answers a different one: how a team changes the words in its documents. When an English source adopts a new name, a linked translation can inherit the rename, literals keep their spelling, and a person decides the uncertain cases. [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon)
+- **Agent Lexicon** gives coding agents a reviewed vocabulary, scoped aliases and a check before a tool call. termline helps writers choose the team's term for a concept. When that term changes, a linked translation can follow its English source. Literals keep their spelling, and a person decides uncertain cases. [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon)
 - **Vale and alex** check prose against word lists. [Vale substitution checks](https://docs.vale.sh/checks/substitution) · [alex](https://github.com/get-alex/alex)
 - **Translation platforms** maintain multilingual term bases for translators. [Crowdin](https://support.crowdin.com/glossary/) · [Lokalise](https://docs.lokalise.com/en/articles/1400629-glossary) · [Phrase](https://support.phrase.com/hc/en-us/articles/5709733372188-Term-Bases-Overview) · [Smartling](https://help.smartling.com/en-us/articles/16965806-introduction-to-the-glossary)
 

@@ -1,12 +1,12 @@
 {
   "name": "termline",
-  "description": "A shared vocabulary for Claude Code and the documents it edits.",
+  "description": "Use your team's precise domain terms in every language with Claude Code.",
   "owner": {"name": "junjunjunbong"},
   "plugins": [
     {
       "name": "termline",
       "source": "./plugin",
-      "description": "Connect Claude Code to your project's vocabulary graph."
+      "description": "Write with your team's precise domain terms. Look up definitions, propose terms and check Markdown edits."
     }
   ]
 }

@@ -4,19 +4,19 @@ Items marked **[decide]** need the owner's decision before submission.
 
 ## Name and tagline
 
-**termline**: Rename Symbol, for human language. Research agents look up the team's glossary instead of inventing names. A person changes a term once, and termline carries it into every document and every language, with the graph evidence for each sentence it changes or keeps.
+**termline**: Research agents write the team's precise domain terms in every language, and every document follows when a term changes.
 
 ## Inspiration
 
-Code editors can rename a symbol safely because they know every reference. Prose has no such index.
+Precise domain terms tell readers what a team measured. In our field trial, *disease recall* was the fraction of diseased photos that triggered an alert. The team defined *field disease recall* as the fraction of affected fields where at least one diseased photo triggered an alert. Each field counted once, however many photos it contributed.
 
-When several agents write one research report, the team's agreed name for a number is the first thing to slip. In our own run, the Methods, Results and Korean summary all used a name nobody had agreed on, *photo hit rate*. The Korean summary added a translation of it, 사진 검출률.
+Without the glossary, the Methods and Results writers called these measures *photo hit rate* and *field hit rate*. The Korean summary translated both. A reader who knows the team's terms has to check the denominators to tell whether the authors mean the same measures. [Field-trial report](../../examples/agents/runs/field-trial/report.md)
 
-When the team later renames the concept, someone searches every language by hand and hopes not to break a column name, a command flag or a link.
+When a team changes a term, someone searches every language by hand and hopes not to break a column name, a command flag or a link. A code editor's Rename Symbol command follows references. We wanted to follow a definition through prose so that when the team changes a term, readers find the new term in every language.
 
 ## What it does
 
-termline installs as a Claude Code plugin. Agents follow the glossary on their own. A person steps in only to decide.
+termline is a Claude Code plugin. It builds one vocabulary graph from the team's glossary and documents. Agents look up the term for the meaning they intend. When the team changes a term, a person records the decision once and reviews the proposed edits across languages before applying them.
 
 **What agents do, automatically**
 
@@ -154,18 +154,15 @@ Every change was reviewed and tested before it reached `main`.
 
 ## What we learned
 
-Pasting a short vocabulary into a prompt already helps a lot. The graph earns its place when:
-- the vocabulary is too large to paste;
-- a decision must be recorded and explained;
-- a rename has to reach every language without breaking literals.
+In one live sample per condition, writers used the team's recall terms in English and Korean with either the pasted glossary or termline. The check flagged 4 unregistered names in the pasted-glossary drafts. It returned 0 findings for the termline drafts. [Field-trial report](../../examples/agents/runs/field-trial/report.md)
 
-The slow part is the human decision, so we made that step as short as possible, and we show the evidence right where the person decides.
+Knowing the preferred term answers what to write. Updating a translation also takes evidence about the passage. In the handbook, the linked English sentence already uses *evaluation batch*, so termline can suggest the team's Korean term. Withhold that link and a person has to decide. The review page shows both sentences together.
 
 ## What's next
 
-- Importers for existing term bases.
-- Discovering a language's local old spellings, the gap behind the 34 missed translations.
-- Reviewing proposals inside pull requests.
+- Import the terms and definitions teams already maintain in translation tools.
+- Find old local spellings for translators to review. Missing spellings in team glossaries accounted for 34 missed passages.
+- Let reviewers decide proposed terms and definitions alongside the writing in a pull request.
 
 ## Built with
 
