@@ -355,6 +355,7 @@ class Scanner:
                     lang=lang,
                     rev=rev,
                     blocks=len(seq),
+                    english_plurals=bool(cfg.get("english_plurals")),
                     aligned=len(links),
                     paired=bool(primary in docs and len(docs) > 1),
                     digest=hashlib.sha256(files[paths[lang]].encode()).hexdigest(),

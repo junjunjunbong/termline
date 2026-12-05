@@ -154,7 +154,7 @@ def workflow(args, root):
     decision = record_rename(project, args.old, args.new, args.lang, args.decided_by, args.date)
     build(project, scan_corpus=True)
     _, report = plan_report(project, decision["id"])
-    return {"decision": decision, **report, "affected": {lang: c["rename"] + c["review"] for lang, c in report["counts"].items()},
+    return {"decision": decision, **report, "gaps": api.gaps(project.store, decision["id"], limit=50), "affected": {lang: c["rename"] + c["review"] for lang, c in report["counts"].items()},
             "next": "Run /termline:apply."}
 
 

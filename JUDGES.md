@@ -26,6 +26,14 @@ uv run python examples/quickstart/review_demo.py
 
 Expand **renamed automatically** and open **Why** on the Korean row. Inspect the source sentence and graph path, then choose **Keep this one instead**. On an uncertain passage, choose **Decide later**. This is the apply review on a temporary handbook. Ctrl-C stops it and removes the copy.
 
+**See a missing spelling found and approved.** This runs without a model in under a second on a temporary handbook.
+
+```sh
+uv run python examples/quickstart/spelling_demo.py
+```
+
+The graph finds a Japanese sentence that says 試験組 where its English source says *evaluation batch*. A scripted agent proposes 試験組 as an old spelling and a scripted person approves it, both labeled on screen. The plan then renames it with the source sentence as evidence. Add `--review` to make the approval yourself on the real review page. On the shipped Kubernetes store, `uv run termline gaps --project packs/kubernetes --store stores/k8s-current.rl --change 'master=control plane' --lang ko` lists 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인, 콘트롤 플레인) and 13 leave the term out.
+
 ## How termline uses Relate
 
 **One file, one writer.** `build` compiles the vocabulary CSVs and `scan` adds documents and mentions to a persistent `.rl` file. Open the [Kubernetes store](stores/k8s-current.rl) or the [field-trial store](examples/agents/runs/field-trial/team.rl) directly. When agents work together, one HTTP MCP process owns the store and handles their requests. [Store schema](docs/CONTRACT.md#store-schema) · [Shared access](docs/ENGINE.md#shared-access)
@@ -68,6 +76,9 @@ For the automated checks together, see the [CI workflow](.github/workflows/ci.ym
 | The agents' terminology changed with the vocabulary they received. | Run `uv run python examples/agents/run.py --replay field-trial`. Read the names in the Methods, Results and Korean summary alongside the [finding and request counts](examples/agents/runs/field-trial/metrics.json). |
 | On the historical Kubernetes rename, termline preserved every kept spelling. Withholding links reduced automatic translation renames. | [Registered scores](eval/results/scores.md) cover both simple baselines and the links-withheld run. [Protocol and amendments](eval/PROTOCOL.md) · [Review breakdown](eval/posthoc/breakdown.json) |
 | The registered model alone found more renames and damaged some kept occurrences. | In the [comparison](eval/alone/run/comparison.md), read the English **Damage** and **Rename recall** columns and the translation **Micro** column. The [method](eval/alone/README.md#rescore-committed-answers-without-a-model) reproduces the table from archived answers without a model call. |
+| The graph finds translations that name a concept with no registered spelling, ignoring URLs and code. Agents only propose the word; a person approves it. | Run the spelling demo above, or the Kubernetes gap command. [Gap tests](tests/test_gaps.py) cover URL-only, code-only and link-target-only sources. [Spelling tests](tests/test_spelling.py) cover proposal, approval, rejection and the plan afterwards. |
+| An agent's own edit that respells a protected occurrence gets a warning, and one that changes wording left to a person gets the reason. | [Guard tests](tests/test_guard.py) cover a command flag, ordinary prose, the pilot sentence and deleted text. From the command line: `termline check FILE --before OLD_FILE`. |
+| After the fact, termline's keep decisions guarding the model's edits keep all 110 English renames and cut kept occurrences changed from 4 to 2. | [Post-hoc comparison](eval/posthoc/model_with_termline.md) · [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc). Reproduce with `TERMLINE_SCORED_RUN=1 uv run python -m eval.posthoc.model_with_termline scored --answers eval/alone/run`. |
 | The saved Kubernetes plan agrees with the shipped store. | Run `uv run python packs/kubernetes/compare.py < data/plans/current_master_control-plane.json`. Expect 2,572 compared and no added, removed or changed verdicts. |
 | Local use and replay need no model key. A new live agent trial uses Anthropic. | The walkthrough above runs locally. [Agent demo modes](examples/agents/README.md) · [Recorded model](examples/agents/runs/field-trial/manifest.json) |
 | The optional PR check reviews changed lines and new renames and updates one advisory comment and a job summary. | Run `uv run python examples/github/render_comment.py examples/github/fixture.json` for the comment. [Workflow and installation](examples/github/README.md) |
@@ -78,7 +89,8 @@ For the automated checks together, see the [CI workflow](.github/workflows/ci.ym
 | Where to be cautious | What the evidence covers |
 |---|---|
 | Human review is a real cost. | Of 110 English lines contributors renamed, 32 were automatic and 78 needed a person. The registered score counts review as a miss. [Protocol](eval/PROTOCOL.md) · [Breakdown](eval/posthoc/breakdown.json) |
-| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) · [Example](docs/submission/DEVPOST.md#validation) |
+| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. The gap search was built for these misses after scoring and has not been scored on the historical set. [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) · [Example](docs/submission/DEVPOST.md#validation) |
 | The historical comparison covers one rename in one real project. | For Kubernetes *master* → *control plane*, the model alone renamed 110/110 English lines and 170/202 translated passages, and changed 4/58 kept occurrences. termline changed 0/58. [Registered comparison](eval/alone/run/comparison.md) |
+| The model-with-termline combinations are post hoc. | They were defined after the model-alone results were seen and reuse the archived answers. They are not registered measures. [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc) |
 | The agent field trial has one live sample per condition. | We wrote the task and vocabulary. The three agents made no proposals in this sample. These drafts show behavior on that task. [Recording and report](examples/agents/runs/field-trial/report.md) |
 | The scored and submitted engines differ. | Re-running the submitted resolver changes one of 2,572 pinned decisions. The Korean compound 마스터노드 now needs a person. [Pinned regression and reproduction command](docs/ENGINE.md#kubernetes-regression) |

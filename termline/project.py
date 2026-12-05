@@ -19,12 +19,14 @@ from . import proposals
 from .atomic import atomic_open
 from .similarity import concept_vector, normalize
 
+SPELLING_FIELDS = "spelling_kind,evidence_ids,change_targets"
+
 HEADERS = {
     "concepts": "id,name,definition,status",
     "terms": "concept_id,lang,text,status,note,source_id",
     "rules": "id,action,kind,pattern,concept_id,rationale,source_id",
     "sources": "id,url,rev,license",
-    "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by",
+    "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by," + SPELLING_FIELDS,
     "findings": "id,kind,text,lang,definition,forms,meanings,status,decision,date,decided_by",
     "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date,decided_by",
     "changes": "id,from_concept,from_term,lang,to_term,decided_by,date,note",
@@ -90,7 +92,15 @@ class Project:
     def read(self, name):
         if name in ("proposals", "passages", "findings") and not (self.vocab / f"{name}.csv").exists():
             return []
-        return read_rows(self.vocab / f"{name}.csv", name, HEADERS[name])
+        required = HEADERS[name]
+        if name == "proposals":
+            required = required.removesuffix("," + SPELLING_FIELDS)
+        rows = read_rows(self.vocab / f"{name}.csv", name, required)
+        if name == "proposals":
+            for row in rows:
+                for field in SPELLING_FIELDS.split(","):
+                    row.setdefault(field, "")
+        return rows
 
     def save(self, name, rows):
         path = self.vocab / f"{name}.csv"
@@ -285,13 +295,16 @@ def compile_vocab(project):
                 former[0]["status"] = "deprecated"
                 target["status"] = "preferred"
     by_concept = defaultdict(list)
+    approved_spellings = {p["term_id"] for p in g.nodes["Proposal"].values()
+                          if p.get("spelling_kind") and p["status"] == "approved"}
     for (cid, lang), terms in groups.items():
         pref = [t for t in terms if t["status"] == "preferred"]
-        if len(pref) != 1:
+        awaiting_standard = not pref and all(t["id"] in approved_spellings for t in terms)
+        if len(pref) != 1 and not awaiting_standard:
             raise ValueError(f"Expected exactly one preferred term for {cid}/{lang}")
         by_concept[cid].extend(terms)
         for t in terms:
-            if t["status"] in {"deprecated", "forbidden"}:
+            if pref and t["status"] in {"deprecated", "forbidden"}:
                 g.edge("Term", "REPLACED_BY", "Term", t["id"], pref[0]["id"])
     for cid, c in concepts.items():
         terms = by_concept[cid]
@@ -333,7 +346,33 @@ def compile_vocab(project):
             if p["term_id"] not in g.nodes["Term"]:
                 raise ValueError(f"Approved proposal references a missing term: {p['id']}")
             g.edge("Proposal", "BECAME", "Term", p["id"], p["term_id"])
+            if p.get("spelling_kind") == "old-spelling":
+                for change, target in json.loads(p.get("change_targets") or "{}").items():
+                    if change in g.nodes["Change"]:
+                        g.edge("Change", "RETIRES", "Term", change, p["term_id"], replacement=target or None)
     return g
+
+
+def include_reviewed_spellings(project, new_changes, save):
+    """Attach already approved old local names when a person records a later rename."""
+    if not new_changes:
+        return
+    rows = project.read("proposals")
+    spellings = [p for p in rows if p["status"] == "approved" and p.get("spelling_kind") == "old-spelling"
+                 and p["concept_id"] in new_changes]
+    if not spellings:
+        return
+    terms = project.read("terms")
+    preferred = {(t["concept_id"], t["lang"]): t["text"] for t in terms if t["status"] == "preferred"}
+    deprecated = {(t["concept_id"], t["lang"], normalize(t["text"])) for t in terms if t["status"] == "deprecated"}
+    for p in spellings:
+        cid, lang = p["concept_id"], p["lang"]
+        if (cid, lang, normalize(p["edited_text"] or p["text"])) in deprecated:
+            targets = json.loads(p["change_targets"] or "{}")
+            for change in new_changes[cid]:
+                targets[change] = preferred.get((cid, lang), "")
+            p["change_targets"] = json.dumps(targets, ensure_ascii=False, sort_keys=True)
+    save("proposals", rows)
 
 
 def explicit_changes(project, cid, terms, changes):
@@ -351,8 +390,10 @@ def explicit_changes(project, cid, terms, changes):
             continue
         for retiring in terms:
             if retiring["concept_id"] == cid and retiring["status"] == "deprecated":
-                preferred = next(t for t in terms if t["concept_id"] == cid and t["lang"] == retiring["lang"]
-                                 and t["status"] == "preferred")
+                preferred = next((t for t in terms if t["concept_id"] == cid and t["lang"] == retiring["lang"]
+                                  and t["status"] == "preferred"), None)
+                if not preferred:
+                    continue
                 expanded.append({**previous, "lang": retiring["lang"], "from_term": retiring["text"],
                                  "to_term": preferred["text"]})
     return expanded

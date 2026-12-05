@@ -124,13 +124,18 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
             return call("lookup_forms", text, lang)
         return call("lookup", text, lang)
 
-    @app.tool(annotations=write)
-    def termline_propose(text: str, definition: str, lang: str, proposed_by: str) -> dict[str, Any]:
-        """Submit a candidate when lookup has no fit.
+    @app.tool(annotations=read)
+    def termline_gaps(change_id: str | None = None, lang: str | None = None, limit: int = 50) -> dict[str, Any]:
+        """Find aligned translations missing a local term. Counts include passages beyond the example limit."""
+        return call("gaps", change_id=change_id, lang=lang, limit=limit)
 
-        For existing, use the returned preferred term. Track a pending ID for human approval.
-        """
-        return call("propose", text, definition, lang, proposed_by)
+    @app.tool(annotations=write)
+    def termline_propose(text: str, lang: str, proposed_by: str, definition: str | None = None,
+                         concept_id: str | None = None, kind: str | None = None,
+                         evidence_ids: list[str] | None = None) -> dict[str, Any]:
+        """Submit a new term with its definition, or an old-spelling or allowed-variant with its concept and gap IDs."""
+        return call("propose", text, definition, lang, proposed_by, concept_id=concept_id,
+                    kind=kind, evidence_ids=evidence_ids)
 
     @app.tool(annotations=read)
     def termline_check(text: str, lang: str, path: str | None = None,

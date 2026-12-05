@@ -14,6 +14,7 @@ from uuid import uuid4
 
 from . import api, proposals, findings, batch
 from .decisions import using_project, vocabulary_edit
+from .gaps import find, link_label, marked, patterns, remaining_message
 from .graph import connect, writer
 from .korean import particle_forms
 from .passages import Sentences, save_choice
@@ -37,6 +38,26 @@ def pending(db):
     items = []
     for row in db.execute(QUEUED_PROPOSALS + "RETURN properties(p) AS p ORDER BY p.id").fetchall():
         p = row["p"]
+        if p.get("spelling_kind"):
+            ids = json.loads(p["evidence_ids"])
+            evidence = proposals.cited_gaps(db, p["concept_id"], p["lang"], ids, p["text"])
+            for passage in evidence:
+                source = passage["source_text"]
+                sentences = Sentences(source)
+                cited = defaultdict(list)
+                for start, end in passage["source_spans"]:
+                    location = sentences.location("", "", start, source[start:end])
+                    offset = location["start"]
+                    cited[start - offset, location["sentence"]].append((offset, offset + end - start))
+                passage["source_sentences"] = [marked(sentence, spans) for (_, sentence), spans in cited.items()]
+                passage["link_label"] = link_label(passage)
+            places = db.execute("MATCH (p:Passage {lang:$lang}) WHERE p.text =~ $word RETURN count(p) AS n",
+                                {"lang": p["lang"], "word": patterns(p["text"], p["lang"], verbatim=True)[1]}).fetchone()["n"]
+            items.append({k: p[k] for k in ("id", "text", "lang", "definition", "proposed_by",
+                                               "spelling_kind", "concept_id")} |
+                         dict(kind="spelling", evidence=evidence, missing_evidence=len(ids)-len(evidence),
+                              places=places, similar=[], number=len(items)+1))
+            continue
         similar = db.execute("MATCH (:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept) "
                              "RETURN c.id AS concept_id, c.name AS concept, s.score AS score "
                              "ORDER BY score DESC, concept_id", {"id": p["id"]})
@@ -220,6 +241,9 @@ def prepare(project, change=None, *, limit=None, submitted=None):
             for item in items:
                 shared_names[item["lang"], normalize(item["text"])].append(item)
             for item in items:
+                if item.get("kind") == "spelling":
+                    item["concept"] = by_id[item["concept_id"]]["name"]
+                    continue
                 item["other_definitions"] = [p["definition"] for p in shared_names[item["lang"], normalize(item["text"])]
                                              if p["id"] != item["id"]]
                 near = next((s for s in item["similar"] if s["concept_id"] in by_id), None)
@@ -229,20 +253,21 @@ def prepare(project, change=None, *, limit=None, submitted=None):
             items = findings.cards(project) + sorted(items, key=lambda i: i.get("kind") == "new")
             if submitted is not None:
                 items = [item for item in items if item["id"] in submitted]
-            if items or submitted is not None:
+            glossary_items = [item for item in items if item.get("kind") != "spelling"]
+            if glossary_items or submitted is not None:
                 docs = findings.documents(project, db, existing_only=submitted is None)
                 if submitted is not None:
                     scope = findings.scope(project, docs)
                 examples = findings.SpellingExamples(docs)
-                for item in items:
+                for item in glossary_items:
                     if item.get("forms"):
                         item["forms"] = [examples.count({"text": f["text"], "lang": f["lang"]}) for f in item["forms"]]
                         item["places"] = sum(f["count"] for f in item["forms"])
                     else:
                         item["places"] = examples.count({"text": item["text"], "lang": item["lang"]})["count"]
-                items.sort(key=lambda i: -i["places"])
-                for number, item in enumerate(items, start=1):
-                    item["number"] = number
+            items.sort(key=lambda i: -i["places"])
+            for number, item in enumerate(items, start=1):
+                item["number"] = number
             evidence = Evidence(db)
             for item in items:
                 label = "Finding" if item.get("kind") in ("variants", "meanings") else "Proposal"
@@ -461,6 +486,11 @@ class Review:
         with using_project(self.project):
             if choice == "Reject":
                 return proposals.reject(self.project.store, item_id, from_review=True, decided_by=person)
+            if item.get("kind") == "spelling":
+                if (concept or definition is not None or choice not in ("Edit", "A")
+                        or (choice == "Edit" and not isinstance(text, str)) or (choice == "A" and text is not None)):
+                    raise ValueError("Approve, reject or edit the spelling.")
+                return proposals.approve(self.project.store, item_id, text=text, pending_only=True, decided_by=person)
             if choice == "B":
                 if not item["nearest"]:
                     raise ValueError("There is no existing concept to merge into.")
@@ -507,7 +537,10 @@ class Review:
                 fields = {"values": findings.validate_choice(item, choice, json.loads(payload))}
             elif choice.startswith("edit "):
                 fields = json.loads(choice[5:])
-                if not isinstance(fields, dict) or set(fields) != {"text", "definition", "concept"}:
+                if item.get("kind") == "spelling":
+                    if not isinstance(fields, dict) or set(fields) != {"text"}:
+                        raise ValueError("Supply the edited spelling.")
+                elif not isinstance(fields, dict) or set(fields) != {"text", "definition", "concept"}:
                     raise ValueError("Edited proposal needs text, definition, and concept.")
                 choice = "Edit"
             elif choice.startswith("merge into "):
@@ -527,7 +560,7 @@ class Review:
             if (choice == "merge" or fields.get("concept") is not None) and fields.get("concept") not in concepts:
                 raise ValueError(f"No such concept: {fields.get('concept')}")
             if choice == "Edit":
-                required = ("text",) if self.change else ("text", "definition")
+                required = ("text",) if self.change or self.items[item_id].get("kind") == "spelling" else ("text", "definition")
                 if not all(isinstance(fields[k], str) and fields[k].strip() for k in required):
                     raise ValueError("Supply the edited wording.")
             if self.change and choice == "B" and not self.items[item_id]["replacement"]:
@@ -608,21 +641,38 @@ class Review:
                         "lang": patch["lang"], "added": sum(line.startswith("+") for line in lines),
                         "removed": sum(line.startswith("-") for line in lines),
                     })
+            with connect(self.project.store) as db:
+                notice = remaining_message(db, None if self.change == batch.ALL else self.change, self.snapshot["limit"])
+            if notice:
+                result["message"] += " " + notice
+                result["gap_notice"] = notice
         elif self.snapshot.get("mode") == "start":
             decided = list(state["saved"].values())
             with connect(self.project.store) as db:
                 remaining_plan = batch.plan(self.project, db)
             approved = [r for r in decided if r["status"] == "approved"]
             standards = []
+            affected = set()
+            owners = defaultdict(set)
+            for concept in state["concepts"]:
+                for form in concept["forms"]:
+                    owners[form["lang"], normalize(form["text"])].add(concept["id"])
             for r in approved:
                 if r.get("kind"):
                     selected = json.loads(r["decision"])
                     if selected["choice"] == "Standards":
-                        standards.extend(v for k, v in selected.items() if k != "choice")
+                        for lang, name in selected.items():
+                            if lang != "choice":
+                                standards.append(name)
+                                affected.update(owners[lang, normalize(name)])
                     else:
                         standards.extend(selected.get("names", [r["text"]]))
+                        affected.update(selected.get("concept_ids", owners[r["lang"], normalize(r["text"])]))
                 else:
                     standards.append(r["edited_text"] or r["text"])
+                    affected.add(r["concept_id"])
+            with connect(self.project.store) as db:
+                result["gaps"] = find(db, concepts=sorted(affected), limit=50)
             former = [r["from_term"] for r in self.project.read("changes") if r.get("note") in self.items]
             former.extend(r["text"] for r in approved if r.get("kind") == "meanings"
                           and json.loads(r["decision"])["choice"] == "Split")

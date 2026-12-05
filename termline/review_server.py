@@ -192,8 +192,11 @@ def main(argv=None):
                              limit=batch.limit_path(project, args.path), submitted=submitted)
             if args.all and not result["items"] and not result["automatic"]["rename"]:
                 review = Review(project, result["session"])
-                if not review.summary()["changes"]:
+                summary = review.summary()
+                if not summary["changes"]:
                     print("Nothing to apply.")
+                    if summary.get("gap_notice"):
+                        print(summary["gap_notice"])
                     return 0
         else:
             review = Review(project, args.session)

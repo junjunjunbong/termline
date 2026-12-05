@@ -47,7 +47,7 @@ def lookup_forms(store, text, lang=None):
 
 def record_rename(project, old, new, lang, decided_by, day=None):
     """Publish a validated vocabulary edit. Repeating the same decision reuses its ID."""
-    from .project import explicit_changes
+    from .project import explicit_changes, include_reviewed_spellings
     old, new, decided_by = old.strip(), new.strip(), decided_by.strip()
     if not old or not new or not decided_by or normalize(old) == normalize(new):
         raise ValueError("Supply different old and new terms and the human decision maker.")
@@ -76,7 +76,8 @@ def record_rename(project, old, new, lang, decided_by, day=None):
         changes = explicit_changes(staged, cid, terms, changes)
         change = next((c for c in changes if c["from_concept"] == cid and c.get("lang") == lang
                        and c.get("from_term") == former["text"] and normalize(c["to_term"]) == normalize(new)), None)
-        if change is None:
+        new_decision = change is None
+        if new_decision:
             if former["status"] != "preferred" and not (target and target["status"] == "preferred"):
                 raise ValueError("Specify the current preferred term or rename an alias to that preferred term.")
             former["status"] = "deprecated"
@@ -93,6 +94,10 @@ def record_rename(project, old, new, lang, decided_by, day=None):
             if rows != project.read(name):
                 staged.save(name, rows)
                 updated.append(name + ".csv")
+        if new_decision:
+            include_reviewed_spellings(staged, {cid: [change["id"]]}, staged.save)
+            if staged.read("proposals") != project.read("proposals"):
+                updated.append("proposals.csv")
         compile_vocab(staged)
         published = []
         try:
@@ -300,6 +305,9 @@ def render(result, fmt, cmd):
                 print("  " + m["definition"])
             if m["keep_forms"]:
                 print("  Keep: " + ", ".join(m["keep_forms"]))
+    elif cmd == "gaps":
+        from .gaps import print_gaps
+        print_gaps(result)
     elif cmd == "propose":
         print(result["status"], result["proposal_id"], result["message"])
         for s in result["similar"]:
@@ -338,6 +346,7 @@ def main(argv=None):
             "build",
             "scan",
             "plan",
+            "gaps",
             "why",
             "apply",
             "lookup",
@@ -363,6 +372,9 @@ def main(argv=None):
         elif p is parsers["why"]:
             formats += ("graph",)
         p.add_argument("--format", choices=formats, default="md")
+    parsers["gaps"].add_argument("--change")
+    parsers["gaps"].add_argument("--lang")
+    parsers["gaps"].add_argument("--json", dest="format", action="store_const", const="json")
     imp = parsers["import"]
     imp.add_argument("kind", choices=("markdown-table", "csv-dictionary"))
     imp.add_argument("file", type=Path)
@@ -389,10 +401,14 @@ def main(argv=None):
         parsers[name].add_argument("phrase", nargs="?")
         parsers[name].add_argument("--text")
         parsers[name].add_argument("--lang", required=name == "propose")
-    parsers["propose"].add_argument("--definition", required=True)
+    parsers["propose"].add_argument("--definition")
+    parsers["propose"].add_argument("--kind", choices=["old-spelling", "allowed-variant"])
+    parsers["propose"].add_argument("--concept-id")
+    parsers["propose"].add_argument("--evidence", dest="evidence_ids", nargs="+")
     parsers["propose"].add_argument("--proposed-by", required=True)
     parsers["approve"].add_argument("proposal_id")
     parsers["approve"].add_argument("--concept-id")
+    parsers["approve"].add_argument("--decided-by", default="")
     parsers["reject"].add_argument("proposal_id")
     rename = parsers["record-rename"]
     rename.add_argument("old")
@@ -449,6 +465,8 @@ def main(argv=None):
                             m["path"] = ids[m["path"]]
             elif cmd == "why":
                 result = api.why(store, args.mention_id)
+            elif cmd == "gaps":
+                result = api.gaps(store, args.change, args.lang)
             elif cmd == "lookup":
                 phrase = args.text or args.phrase
                 if not phrase:
@@ -458,9 +476,10 @@ def main(argv=None):
                 project = Project(args.project, args.store) if use_project else None
                 with using_project(project):
                     if cmd == "propose":
-                        result = api.propose(store, args.text or args.phrase, args.definition, args.lang, args.proposed_by)
+                        result = api.propose(store, args.text or args.phrase, args.definition, args.lang, args.proposed_by,
+                                             kind=args.kind, concept_id=args.concept_id, evidence_ids=args.evidence_ids)
                     elif cmd == "approve":
-                        result = api.approve(store, args.proposal_id, args.concept_id)
+                        result = api.approve(store, args.proposal_id, args.concept_id, decided_by=args.decided_by)
                     else:
                         result = reject(store, args.proposal_id)
             elif cmd == "check":

@@ -40,7 +40,7 @@ A project may list draft inputs for export as `[[checks]]` entries with a projec
 `vocab/` holds UTF-8 CSV files with a header row:
 
 - `concepts.csv`: `id,name,definition,status` (status `active` or `retired`)
-- `terms.csv`: `concept_id,lang,text,status,note,source_id` (status `preferred`, `allowed`, `deprecated` or `forbidden`; exactly one `preferred` per concept and language)
+- `terms.csv`: `concept_id,lang,text,status,note,source_id` (status `preferred`, `allowed`, `deprecated` or `forbidden`; one `preferred` per concept and language, except while a language has only approved spelling proposals and awaits its first standard)
 - `rules.csv`: `id,action,kind,pattern,concept_id,rationale,source_id` (action `rename`, `keep`, `review` or `unrelated`; kind names a generic context such as `url`, `git-ref`, `flag`, `key`, `code`, `quote`, `history`, `identifier`, `metadata`, `sense`, `prose`; pattern is a Python regular expression, optional for generic kinds)
 - `sources.csv`: `id,url,rev,license`
 - `changes.csv` records the decision maker, date, language, retired spelling and adopted spelling for each rename. Earlier compact rows are supported.
@@ -66,9 +66,10 @@ All functions return JSON-serializable dicts. `store` is a path; functions open 
 lookup(store, text, lang=None) -> {"query", "matches": [{"concept_id", "concept", "definition",
     "query_status": "preferred|allowed|deprecated|forbidden|unknown",
     "use": {lang: preferred_text}, "keep_forms": [str], "score"}]}
-propose(store, text, definition, lang, proposed_by) -> {"proposal_id",
+gaps(store, change_id=None, lang=None, limit=None) -> {"groups": [{"concept_id", "concept", "lang", "count", "passages"}]}
+propose(store, text, definition=None, lang=None, proposed_by=None, *, concept_id=None, kind=None, evidence_ids=None) -> {"proposal_id",
     "status": "existing|pending|rejected", "similar": [{"concept_id", "concept", "preferred", "score"}], "message"}
-approve(store, proposal_id, concept_id=None) -> {"term_id", "concept_id"}
+approve(store, proposal_id, concept_id=None, *, decided_by="") -> {"term_id", "concept_id"}
 check(store, text, lang, path=None, before=None) -> {"findings": [{"start", "end", "surface",
     "kind": "deprecated|forbidden|unregistered|synonym_drift|undefined_abbreviation|kept_spelling|needs_review",
     "concept_id", "suggest", "rule", "message"}], "counts": {kind: n}}
@@ -83,13 +84,29 @@ export(store, out, *, drafts=()) -> {"path", "bytes"}   # optional (relative pat
 
 `termline query --store PATH "CYPHER"` runs on a read-only connection and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
 
-The CLI includes `init`, `import`, `build`, `scan`, `plan`, `why`, `apply`, `check`, `lookup`, `propose`, `approve`, `reject`, `record-rename`, `review`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git. With `--before OLD_FILE`, or `before` in the API and `termline_check`, it also compares the previous text: a `kept_spelling` finding gives the protected spelling to restore, and a `needs_review` finding gives the reason a person decides. Both point to the span in the revised text.
+The CLI includes `init`, `import`, `build`, `scan`, `gaps`, `plan`, `why`, `apply`, `check`, `lookup`, `propose`, `approve`, `reject`, `record-rename`, `review`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git. With `--before OLD_FILE`, or `before` in the API and `termline_check`, it also compares the previous text: a `kept_spelling` finding gives the protected spelling to restore, and a `needs_review` finding gives the reason a person decides. Both point to the span in the revised text.
+
+### Missing local spellings
+
+`termline gaps --project DIR [--store PATH] [--change ID] [--lang LANG] [--json]` groups translated passages by concept and language. The source must use a registered form in prose, and the translation must lack a local form in prose. The same position-specific keep and different-meaning decisions used by the resolver exclude occurrences on either side. A detached store can be read with `--store PATH` alone. Each group's count covers all matching passages. The read-only tool `termline_gaps(change_id=None, lang=None, limit=50)` limits the total number of examples in concept, language, document and line order. Use a larger limit or narrow the language to see more. A limit of zero gives counts alone.
+
+Each passage has `id, path, line, text, source_id, source_text, source_spans, marked_source, method, basis, consistent, check`. Source spans are half-open Unicode code-point offsets. Brackets mark them in the text transcript. The link's method and basis describe the pairing. A false consistency flag means the content check contradicted it. A null flag means no check was recorded. New scans save the corpus's English plural setting on the document. For older snapshots the gap query recognizes regular English plurals.
+
+Use the existing proposal command to submit either kind of spelling. The corresponding fields on `termline_propose` are `text, lang, proposed_by, concept_id, kind, evidence_ids`. The kind is `old-spelling` or `allowed-variant`. Supply translated passage IDs from the gap query. Each must show the proposed spelling for this concept in the requested corpus language. A registered form in that language is ineligible. Matching proposals share an ID by normalized word, concept, language and kind. Repeated submissions can add evidence and authors. A rejection survives resubmission and rebuild.
+
+```sh
+termline propose --project DIR WORD --lang LANG --concept-id CONCEPT --kind old-spelling --evidence PASSAGE_A PASSAGE_B --proposed-by AGENT
+termline review --project DIR prepare
+termline review --project DIR open SESSION
+```
+
+The spelling card shows paired text, the alignment check and the number of scanned passages in that language containing the word. Approve or Reject saves the person's choice. **Edit text** allows a correction before **Approve edited spelling**. The same evidence checks apply to edited wording. Project approval writes one term, records the person and date, and rebuilds the corpus index. The CLI equivalent is `termline approve --project DIR PROPOSAL --decided-by PERSON`. Spelling approval needs the owning project and its corpus. No approval tool is exposed to agents.
 
 ## Tool server
 
-`termline mcp --http HOST:PORT` serves the same tools at the streamable HTTP endpoint `/mcp` through one store connection. `install-agent --url URL` configures clients for that endpoint. Stdio opens per call and briefly retries a busy store. Proposals reuse the first record for the normalized text and language across clients and authors.
+`termline mcp --http HOST:PORT` serves the same tools at the streamable HTTP endpoint `/mcp` through one store connection. `install-agent --url URL` configures clients for that endpoint. Stdio opens per call and briefly retries a busy store. New-term proposals reuse the first record for matching wording, language and definition across clients and authors.
 
-`termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
+`termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_gaps`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
 
 The Claude Code marketplace at `.claude-plugin/marketplace.json` installs `plugin/` and serves those tools for `CLAUDE_PROJECT_DIR`. People invoke all four commands. `/termline:start [folder]` prepares the first glossary review. `/termline:review` includes agent proposals and unfinished start cards. `/termline:rename OLD -> NEW [language]` records the decision maker and date. Only `/termline:apply [path]` edits documents, after an explicit confirmation of its combined preview. The vocabulary skill loads automatically. After a corpus Markdown edit, a read-only hook gives Claude findings through `PostToolUse` additional context. It stays silent when the store is busy. [Claude Code invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
 
@@ -134,7 +151,8 @@ Committed text never contains absolute paths or the owner's private project word
 
 The project vocabulary is the source for a rebuild. New changes record one row per retired spelling in `changes.csv`, with `id,from_concept,from_term,lang,to_term,decided_by,date,note`. Rows for the same multilingual decision share an ID. On a subsequent rename, termline expands earlier compact rows for that concept into explicit old/new pairs before changing any spelling. Earlier plans retain their own targets.
 
-- `proposals.csv` has `id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by`. The original submission remains visible after an edit. A decision is add, merge, edit-add, edit-merge or reject. New concepts and adopted spellings also enter `concepts.csv` and `terms.csv`. Pending similarity scores come from the built vocabulary.
+- `proposals.csv` has `id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on,decided_by,spelling_kind,evidence_ids,change_targets`. The original submission remains visible after an edit. A decision is add, merge, edit-add, edit-merge or reject. New concepts and adopted spellings also enter `concepts.csv` and `terms.csv`. Pending similarity scores come from the built vocabulary.
+- Older proposal headers may omit all three spelling columns. Empty cells describe an ordinary new-term proposal. For a spelling, `concept_id` is the proposed owner, `spelling_kind` is the submitted kind, and `evidence_ids` is a JSON array of translated passage IDs. A human decision is `approve-spelling`, `edit-spelling` or `reject`. Approval of an old spelling writes a deprecated term and freezes the currently applicable change IDs and local targets in the `change_targets` JSON object. A later recorded rename of the same concept adds its decision and local target for any still-deprecated reviewed spelling. An allowed variant writes an allowed term. A language awaiting a preferred term has no automatic replacement.
 - `passages.csv` has `id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date`. The project-relative file, exact sentence, its occurrence among identical sentences, their count, and the offset and spelling identify the choice. Offsets count Unicode code points. Keep suppresses checks on that span. Rename may carry custom wording. Changed context requires a new decision.
 - Build compiles the decision tables and scans available working-tree corpora. Recorded passage choices also require their configured corpus at rebuild. A legacy project with store-only proposals migrates them on build. A publisher with a live HTTP store should stop it before rebuilding or opening a human review.
 - The plugin stdio server discovers `termline.toml` at each tool call and builds an initialized project's missing store on demand. Before start, tools return `No termline project here. Run /termline:start.` Start with a subfolder remembers its relative path in the open folder's local `.cache/termline-review/active-project` for the tools, commands and hook. Start without an argument selects the open folder.

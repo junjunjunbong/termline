@@ -67,6 +67,25 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     const cards = [...document.querySelectorAll("article")];
     const button = (card, label) => [...card.querySelectorAll("button")].find(b => b.textContent === label);
     const details=(root,label)=>[...root.querySelectorAll("details")].find(d=>d.firstChild.textContent.includes(label));
+    if(mode==="spelling"){
+      const card=cards[0];
+      assert.match(card.querySelector("h2").textContent,/Add 試験組 as an old Japanese spelling of evaluation batch/);
+      assert.match(card.textContent,/3 scanned Japanese passages/);
+      assert.match(card.textContent,/Prepare the \[evaluation batch\]/);
+      assert.equal(card.querySelectorAll(".grid").length,3);
+      button(card,"Edit text").click();
+      const form=card.querySelector("form");
+      assert.equal(form.hidden,false);
+      form.querySelector("input").value="試験";
+      form.dispatchEvent(new Event("submit",{cancelable:true}));
+      await until(()=>button(document,"Edit decision"));
+      assert.match(document.querySelector("article").textContent,/Saved: added 試験 as an old spelling/);
+      button(document,"Edit decision").click();
+      await until(()=>button(document,"Reject"));
+      button(document,"Reject").click();
+      await until(()=>document.querySelector("article").textContent.includes("Saved: rejected"));
+      return;
+    }
     if(mode==="apply"){
       const control=document.getElementById("withhold");
       control.click();

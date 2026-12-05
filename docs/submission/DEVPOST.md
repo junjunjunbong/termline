@@ -24,7 +24,8 @@ termline is a Claude Code plugin. It builds one vocabulary graph from the team's
 
 - **Look up before writing.** An agent gets the agreed name, its definition, the name in each language and the spellings that must not change.
 - **Propose instead of inventing.** A new name becomes a pending proposal with its nearest concepts. Agents can't approve their own terms. A proposal that reuses an existing name with a disagreeing definition goes to a person instead of being merged; a different denominator counts as disagreeing. Two agents proposing different meanings for one name get two separate proposals.
-- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it and hands the findings back. The agent fixes old, invented or undefined names before a person reads the draft. This still works while a team's shared server holds the graph.
+- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it and hands the findings back. The agent fixes old, invented or undefined names before a person reads the draft. This still works while a team's shared server holds the graph. If the edit respelled something termline keeps, such as a command flag, or changed wording the plan leaves to a person, the agent hears that too.
+- **Name what the glossary is missing.** The graph finds translated passages whose source names a concept while the translation uses a word the glossary lacks, such as Japanese マスター for *master*. Claude proposes that word with the passages as evidence; a person approves it, and apply then renames those passages with their source evidence.
 
 **What a person does: four commands. Three decide; only apply changes documents.**
 
@@ -54,6 +55,7 @@ Details:
 - After a scan, a Cypher step upgrades a translated mention to *rename* only when its passage is `TRANSLATION_OF` a source passage that already `USES` the adopted term.
 - A link made by paragraph position is first checked against content. The check compares the concepts each block names (through the graph's terms in every language), numbers, inline code, link targets and length. A link the content contradicts stays visible as evidence but cannot trigger an automatic rename.
 - Each decision records the edge it used and the verdict the mention would have had without it.
+- The same pattern finds gaps: a translated passage `TRANSLATION_OF` a source that names a concept in prose, with no registered spelling of that concept in its own language. On the shipped Kubernetes store it returns 15 Korean passages, two of which use spellings the Korean glossary lacks.
 
 **You can switch the graph off and watch the result change.**
 - The viewer and the apply page have a **Withhold translation links** switch. It changes nothing on disk.
@@ -108,6 +110,7 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - With translation links withheld, confident renames drop to 25 and review rises to 142.
 - Find-and-replace and skip-URLs-and-code both reach 170/202.
 - The model alone renamed 110/110 English lines and 170/202 translated passages. [Registered comparison](../../eval/alone/run/comparison.md)
+- *After the fact* (defined after seeing these results, same archived answers, no new model call): with termline's keep decisions guarding the model's edits, the model still renames 110/110 English lines and changes 2 kept occurrences instead of 4. Both are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](../../eval/posthoc/model_with_termline.md)
 
 **Scored engine and submitted engine.**
 - The scores above come from the engine frozen before scoring.

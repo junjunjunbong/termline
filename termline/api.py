@@ -21,11 +21,12 @@ from .atomic import atomic_open, restore_file
 from .check import check_draft
 from .decisions import project_for
 from .graph import connect, writer
+from .gaps import gaps
 from .markdown import blocks
 from .similarity import Catalog, normalize
 from .viewer_export import translation_graph
 
-__all__ = ["lookup", "propose", "approve", "check", "plan", "why", "apply", "export"]
+__all__ = ["lookup", "gaps", "propose", "approve", "check", "plan", "why", "apply", "export"]
 
 
 def lookup(store, text, lang=None):
@@ -83,12 +84,13 @@ def lookup(store, text, lang=None):
     return {"query": text, "matches": matches}
 
 
-def propose(store, text, definition, lang, proposed_by):
-    return proposals.propose(store, text, definition, lang, proposed_by)
+def propose(store, text, definition=None, lang=None, proposed_by=None, *, concept_id=None, kind=None, evidence_ids=None):
+    return proposals.propose(store, text, definition, lang, proposed_by, concept_id=concept_id,
+                             kind=kind, evidence_ids=evidence_ids)
 
 
-def approve(store, proposal_id, concept_id=None):
-    return proposals.approve(store, proposal_id, concept_id)
+def approve(store, proposal_id, concept_id=None, *, decided_by=""):
+    return proposals.approve(store, proposal_id, concept_id, decided_by=decided_by)
 
 
 def check(store, text, lang, path=None, before=None):

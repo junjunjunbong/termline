@@ -68,25 +68,32 @@ def edit(store):
 
 
 @contextmanager
-def vocabulary_edit(project):
+def vocabulary_edit(project, *, scan_corpus=False):
     """Publish related CSV edits and a rebuilt graph under a single writer lock."""
-    from .project import build_locked
+    from .project import build_locked, include_reviewed_spellings
     with writer(project.store, timeout=1):
         if project.store.exists():
             with connect(project.store, False):
                 pass
         previous = {}
+        new_changes = {}
         def save(name, rows):
+            if name == "changes":
+                known = {c["id"] for c in project.read("changes")}
+                for c in rows:
+                    if c["id"] not in known:
+                        new_changes.setdefault(c["from_concept"], set()).add(c["id"])
             path = project.vocab / (name + ".csv")
             if path not in previous:
                 previous[path] = path.read_bytes() if path.exists() else None
             project.save(name, rows)
         try:
             yield save
+            include_reviewed_spellings(project, new_changes, save)
             if previous:
                 if record_edit.get():
                     record_edit.get()(previous)
-                build_locked(project)
+                build_locked(project, scan_corpus=scan_corpus)
         except BaseException:
             for path, contents in previous.items():
                 restore_file(path, contents)

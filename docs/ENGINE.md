@@ -78,6 +78,14 @@ The Cypher update replaces the local decision with the applicable translation ru
 
 `plan --without translation-links` reads the local action, rule, referent and suggestion saved before the graph step. It leaves the store available for a normal plan immediately afterward. A test removes the physical alignment edges before the Cypher update and compares the resulting full plan with the ablation. Run `uv run --with pytest pytest -q tests/test_quickstart.py::test_without_links_equals_scan_without_graph_step`.
 
+### Missing local spellings
+
+Run `termline gaps --project DIR` to see aligned translations with no registered local spelling for a concept named in the source. Add `--change ID` or `--lang LANG` to narrow the list. Relate follows `TRANSLATION_OF` and compares both passage texts with the forms linked by `NAMES`, including allowed, deprecated and forbidden forms. This also works with a sparse scan that retained the text but omitted some mentions. The resolver checks each occurrence in its original context on both sides. Only a prose occurrence naming the concept supplies source evidence or fills the local gap. Each result marks the qualifying source spelling and shows how the blocks were paired.
+
+A missing local name can weaken the concept match used to check paragraph order. A contradicted pair stays in the gap list with the reason. Older links can have no recorded check. The agent reads several pairs before proposing an attested spelling. A person approves, edits or rejects it on the review page.
+
+Approval records the spelling and reviewer in the vocabulary and rescans the corpus. A language can await its first preferred form when its only entries came from spelling approvals. Without a preferred local form, a prospective rename goes to a person. An allowed variant can stay. An old spelling enters the ordinary plan, where the local context, the agreed replacement and the source evidence determine the decision. Run the model-free walkthrough with `uv run python examples/quickstart/spelling_demo.py`. Add `--review` to decide the spelling yourself.
+
 ## Vocabulary operations
 
 - `lookup` resolves a form, name or concept ID to preferred forms by language and known protected spellings. Unknown text returns ranked candidates.

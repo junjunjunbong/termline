@@ -296,6 +296,7 @@ function savedLabel(row){
   if(row.action==="keep") return "Saved: keep this passage unchanged";
   if(row.action==="rename") return "Saved: change to "+row.replacement;
   if(row.status==="rejected") return "Saved: rejected";
+  if(row.spelling_kind) return "Saved: added "+(row.edited_text||row.text)+" as "+(row.spelling_kind==="old-spelling"?"an old spelling":"an allowed variant");
   if(row.kind){
     const d=JSON.parse(row.decision);
     if(d.choice==="Standards") return "Saved: "+Object.entries(d).filter(([k])=>k!=="choice").map(([k,v])=>k+" · "+v).join(" / ");
@@ -434,6 +435,33 @@ function card(item,index) {
   const saved=state.saved[item.id];
   if(saved) heading.append(node("span",savedLabel(saved),"saved"));
   article.append(heading);
+  if(item.kind==="spelling"){
+    const lang=languageName(item.lang), old=item.spelling_kind==="old-spelling";
+    const kind=old?"an old "+lang+" spelling":"an allowed "+lang+" variant";
+    heading.firstChild.replaceChildren("Add "+item.text+" as "+kind+" of ",node("em",item.concept),"?");
+    article.append(node("p","Proposed by "+item.proposed_by+" · "+item.places+" scanned "+
+                        lang+" passage"+(item.places===1?"":"s")+" contain"+(item.places===1?"s":"")+" this word."));
+    for(const p of item.evidence){
+      const pair=node("div",null,"grid"), local=node("div"), source=node("div");
+      local.append(node("small",p.path+" · line "+p.line),node("p",p.text));
+      source.append(node("small","Aligned source"));
+      for(const sentence of p.source_sentences) source.append(node("p",sentence));
+      pair.append(local,source);
+      article.append(pair,node("small",p.link_label+". "+(p.check||"")));
+    }
+    if(item.missing_evidence) article.append(node("p","Some cited passages have changed. Check the evidence again."));
+    suggestion(article,item);
+    if(saved){savedFooter(article,item);return article;}
+    const form=node("form"), word=input(form,"Spelling",item.text);
+    form.hidden=true;
+    const submit=node("button","Approve edited spelling");submit.type="submit";form.append(submit);
+    form.onsubmit=e=>{e.preventDefault();save("decision",{id:item.id,choice:"Edit",text:word.value});};
+    actions.append(button("Approve",()=>save("decision",{id:item.id,choice:"A"}),"a"),
+                   button("Reject",()=>save("decision",{id:item.id,choice:"Reject"}),"r"),
+                   button("Edit text",()=>{form.hidden=false;word.focus();},"e"));
+    article.append(actions,form);
+    return article;
+  }
   if(item.kind==="variants" || item.kind==="meanings"){
     heading.firstChild.textContent=(item.kind==="variants"?"Same concept, several names":"Same name, different meanings")+" · "+item.text;
     groupCard(article,item,saved);

@@ -1,10 +1,14 @@
 """Durable human decisions over agent term proposals."""
 
+import hashlib
+import json
 from collections import defaultdict
 from datetime import date
+from os import PathLike
 
-from .decisions import edit
-from .graph import Graph, uid
+from .decisions import edit, project_for, vocabulary_edit
+from .gaps import find
+from .graph import Graph, connect, uid
 from .similarity import Catalog, concept_vector, normalize
 
 
@@ -37,15 +41,118 @@ def refresh_proposals(db):
         catalog = Catalog(db)
         for row in rows:
             p = row["p"]
+            if p.get("spelling_kind"):
+                continue
             status, _ = assess(db, catalog, p)
             if status != p["status"]:
                 changed[p["id"]] = status
     return changed
 
 
-def propose(store, text, definition, lang, proposed_by):
+SPELLING_STATUSES = {"old-spelling": "deprecated", "allowed-variant": "allowed"}
+
+
+def cited_gaps(db, concept_id, lang, ids, word=None):
+    groups = find(db, concepts=[concept_id], lang=lang, ids=ids, word=word)["groups"]
+    return groups[0]["passages"] if groups else []
+
+
+def validate_spelling(db, text, lang, concept_id, ids):
+    if not db.execute("MATCH (c:Concept {id:$id}) RETURN c.id", {"id": concept_id}).fetchone():
+        raise ValueError("Choose an existing concept for this spelling.")
+    existing = db.execute("MATCH (t:Term {lang:$lang}) RETURN t.text AS text", {"lang": lang})
+    if any(normalize(row["text"]) == normalize(text) for row in existing):
+        raise ValueError("This spelling already belongs to the vocabulary in this language.")
+    passages = cited_gaps(db, concept_id, lang, ids, text)
+    if {p["id"] for p in passages} != set(ids):
+        raise ValueError("The spelling must occur in every cited gap for this concept and language.")
+    return passages
+
+
+def propose_spelling(store, text, lang, author, kind, concept_id, ids):
+    if kind not in SPELLING_STATUSES or not concept_id:
+        raise ValueError("Choose an old spelling or an allowed variant and supply its concept.")
+    if not isinstance(ids, (list, tuple)) or not ids or not all(isinstance(i, str) and i for i in ids):
+        raise ValueError("Cite the translated passage IDs that show the spelling.")
+    with edit(store) as (project, db, save):
+        language = db.execute("MATCH (d:Document) WHERE toLower(d.lang)=$lang RETURN d.lang AS lang LIMIT 1",
+                              {"lang": lang.lower()}).fetchone()
+        if not language:
+            raise ValueError("Choose a language in the scanned corpus.")
+        lang = language["lang"]
+        pid = uid("spelling", concept_id, lang, kind, normalize(text))
+        row = db.execute("MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": pid}).fetchone()
+        p = row["p"] if row else {}
+        if p.get("status") == "rejected":
+            return {"proposal_id": pid, "status": "rejected", "similar": [], "message": "Rejected by a reviewer."}
+        if p.get("status") == "approved":
+            target = db.execute("MATCH (:Proposal {id:$id})-[:BECAME]->(:Term)-[:NAMES]->(c:Concept) "
+                                "OPTIONAL MATCH (t:Term {lang:$lang,status:'preferred'})-[:NAMES]->(c) "
+                                "RETURN c.id AS concept_id, c.name AS concept, t.text AS preferred, 1.0 AS score",
+                                {"id": pid, "lang": lang}).fetchone()
+            return {"proposal_id": pid, "status": "existing", "similar": [target],
+                    "message": "Already approved by a reviewer."}
+        validate_spelling(db, p.get("text", text), lang, concept_id, ids)
+        evidence = sorted(set(ids) | set(json.loads(p.get("evidence_ids") or "[]")))
+        authors = dict.fromkeys([*filter(None, p.get("proposed_by", "").split("; ")), author])
+        props = dict(id=pid, text=p.get("text", text), lang=lang, definition="", proposed_by="; ".join(authors),
+                     concept_id=concept_id, spelling_kind=kind, status="pending", evidence_ids=json.dumps(evidence))
+        db.execute("MERGE (p:Proposal {id:$id}) SET p += $props", {"id": pid, "props": props})
+        persist(project, db, save, pid)
+    return {"proposal_id": pid, "status": "pending", "similar": [], "message": "Queued for spelling review."}
+
+
+def approve_spelling(store, pid, *, text, person, pending_only):
+    project = project_for(store)
+    if project is None or not isinstance(store, (str, PathLike)):
+        raise ValueError("Approve this spelling in the corpus project so the passages can be scanned again.")
+    if not person or not person.strip():
+        raise ValueError("Enter the name of the person approving this spelling.")
+    with vocabulary_edit(project, scan_corpus=True) as save:
+        rows = project.read("proposals")
+        p = next((r for r in rows if r["id"] == pid), None)
+        if p and p["status"] == "approved" and not pending_only:
+            return dict(term_id=p["term_id"], concept_id=p["concept_id"])
+        if not p or p["status"] != "pending":
+            raise ValueError("This spelling proposal is no longer pending.")
+        word = p["text"] if text is None else text.strip()
+        if not word:
+            raise ValueError("Enter the spelling to approve.")
+        cid, lang = p["concept_id"], p["lang"]
+        with connect(project.store) as db:
+            evidence = validate_spelling(db, word, lang, cid, json.loads(p["evidence_ids"]))
+            ids = [row[key] for row in evidence for key in ("id", "source_id")]
+            for doc in db.execute("MATCH (p:Passage)-[:IN]->(d:Document) WHERE p.id IN $ids "
+                                  "AND d.rev='working-tree' RETURN DISTINCT d.project_path AS path, d.digest AS digest",
+                                  {"ids": ids}):
+                if doc["path"] and hashlib.sha256((project.root / doc["path"]).read_bytes()).hexdigest() != doc["digest"]:
+                    raise ValueError("A cited document changed. Scan the project and review the evidence again.")
+            changes = db.execute("MATCH (c:Change)-[:ADOPTS]->(t:Term) WHERE c.from_concept=$cid "
+                                 "WITH c, collect(t.status) AS statuses WHERE all(s IN statuses WHERE s='preferred') "
+                                 "RETURN c.id AS id ORDER BY id", {"cid": cid})
+            preferred = db.execute("MATCH (t:Term {concept_id:$cid,lang:$lang,status:'preferred'}) "
+                                   "RETURN t.text AS text", {"cid": cid, "lang": lang}).fetchone()
+            targets = {r["id"]: preferred["text"] if preferred else "" for r in changes}
+        today = date.today().isoformat()
+        status = SPELLING_STATUSES[p["spelling_kind"]]
+        term = dict(text=word, lang=lang, concept_id=cid, status=status, source_id="",
+                    note=f"Approved by {person.strip()} on {today}.")
+        save("terms", [*project.read("terms"), term])
+        tid = uid("t", cid, lang, normalize(word))
+        p.update(status="approved", decision="edit-spelling" if text is not None else "approve-spelling",
+                 edited_text=word if text is not None else "", term_id=tid, decided_by=person.strip(),
+                 decided_on=today, change_targets=json.dumps(targets, ensure_ascii=False, sort_keys=True) if status == "deprecated" else "")
+        save("proposals", rows)
+    return dict(term_id=tid, concept_id=cid)
+
+
+def propose(store, text, definition, lang, proposed_by, *, kind=None, concept_id=None, evidence_ids=None):
     if not all(s and s.strip() for s in (text, lang, proposed_by)):
         raise ValueError("A proposal needs text, language and author")
+    if any(value is not None for value in (kind, concept_id, evidence_ids)):
+        return propose_spelling(store, text.strip(), lang.strip(), proposed_by.strip(), kind, concept_id, evidence_ids)
+    if definition is None:
+        raise ValueError("Supply a definition for a new term.")
     form = normalize(text)
     submission_id = uid("proposal", form, definition, lang, proposed_by)
     lang = normalize(lang)
@@ -54,7 +161,7 @@ def propose(store, text, definition, lang, proposed_by):
         catalog = Catalog(db)
         rows = db.execute("MATCH (p:Proposal) WHERE p.key=$key OR p.key IS NULL "
                           "RETURN properties(p) AS p ORDER BY p.id", {"key": key})
-        siblings = [r["p"] for r in rows if normalize(r["p"]["lang"]) == lang
+        siblings = [r["p"] for r in rows if not r["p"].get("spelling_kind") and normalize(r["p"]["lang"]) == lang
                     and normalize(r["p"]["text"]) == form]
         meaning = normalize(definition or "")
         proposal = next((p for p in siblings if normalize(p["definition"] or "") == meaning), None)
@@ -113,6 +220,13 @@ def propose(store, text, definition, lang, proposed_by):
 
 def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, force_new=False, pending_only=False,
             decided_by=""):
+    with connect(store) as db:
+        kind = db.execute("MATCH (p:Proposal {id:$id}) RETURN p.spelling_kind AS kind, p.concept_id AS cid",
+                          {"id": proposal_id}).fetchone()
+    if kind and kind["kind"]:
+        if force_new or definition is not None or concept_id not in (None, kind["cid"]):
+            raise ValueError("A spelling approval adds only the wording to its proposed concept.")
+        return approve_spelling(store, proposal_id, text=text, person=decided_by, pending_only=pending_only)
     with edit(store) as (project, db, save):
         p = db.execute(
             "MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": proposal_id}

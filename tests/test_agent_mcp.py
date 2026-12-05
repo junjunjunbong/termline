@@ -25,7 +25,15 @@ def fake_api(expected_store):
         assert Path(store) == expected_store and lang in (None, "en")
         return {"query": text, "matches": [MATCH]}
 
-    def propose(store, text, definition, lang, proposed_by):
+    def gaps(store, change_id=None, lang=None, limit=50):
+        assert Path(store) == expected_store and change_id == "master=control plane" and lang == "ja"
+        return {"groups": []}
+
+    def propose(store, text, definition="", lang=None, proposed_by=None, **spelling):
+        if spelling.get("kind") == "old-spelling":
+            assert spelling == dict(concept_id="role", kind="old-spelling", evidence_ids=["passage-a", "passage-b"])
+            assert lang == "ja" and text == "マスター" and proposed_by == "docs-agent"
+            return {"proposal_id": "p-master", "status": "pending", "similar": [], "message": "Queued for spelling review."}
         assert Path(store) == expected_store and lang == "en"
         if text == "cluster manager":
             similar = {"concept_id": "cp", "concept": "control plane", "preferred": "control plane", "score": 1.0}
@@ -49,6 +57,7 @@ def fake_api(expected_store):
                 "edges": [{"from": ["Mention", mention_id], "rel": "DECIDED_BY", "to": ["Rule", "prose"]}]}
 
     api.lookup, api.propose, api.check, api.plan, api.why = lookup, propose, check, plan, why
+    api.gaps = gaps
     return api
 
 
@@ -77,7 +86,7 @@ raise SystemExit(main(sys.argv[3:]))
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
             await session.initialize()
             tools = {t.name: t for t in (await session.list_tools()).tools}
-            expected_names = {"termline_" + name for name in ("lookup", "propose", "check", "plan", "why")}
+            expected_names = {"termline_" + name for name in ("lookup", "gaps", "propose", "check", "plan", "why")}
             assert set(tools) == expected_names == {name for name, _ in examples}
             model = fake_api(store)
             for name, example in examples:

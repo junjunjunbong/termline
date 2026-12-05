@@ -42,6 +42,8 @@ With uv on your PATH, run `/reload-plugins`. To install from this clone, launch 
 | `/termline:rename <old> -> <new> [language]` | Record the new standard and who chose it. See how many passages it affects. |
 | `/termline:apply [file or folder]` | Review the plan across languages. Inspect or overrule automatic renames, decide uncertain passages, then confirm the diff in chat. Only this command edits documents. |
 
+When a translation names a concept with a word the glossary lacks, such as Japanese マスター for *master*, Claude proposes that word after `/termline:start` or `/termline:rename`, citing the passages. In `/termline:review` a person compares each passage with its source, edits the word if needed, and approves or rejects it. After approval, apply renames those passages like any other.
+
 Human decisions and their authors live in `vocab/*.csv`, shared through Git. New projects merge these files line by line. Conflicting rows stop the build with their line numbers. **Edit decision** reopens a saved card. [Plugin commands](plugin/commands/)
 
 ## How the graph decides
@@ -51,6 +53,10 @@ Each project builds a single persistent `.rl` file from its vocabulary CSVs and 
 A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, the Cypher rule follows `TRANSLATION_OF` to the source passage and checks whether it `USES` the term the change `ADOPTS`. Paragraph-position links are checked against concepts across languages, numbers, inline code, link targets and length. A contradictory link remains visible and sends the case to review. [Schema](docs/CONTRACT.md#store-schema) · [Resolution and alignment](docs/ENGINE.md#resolution-and-alignment)
 
 The decision records the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly. **Withhold translation links** reruns the whole plan in memory. **Cypher and returned rows** exposes the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
+
+The graph also finds what the glossary is missing. `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model: the gap, a scripted proposal and approval, and the automatic rename with its source evidence. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
+
+The same rules guard agents' own edits. After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
 
 ## Validation
 
@@ -67,7 +73,7 @@ A strong model alone found more renames, but it changed 4 occurrences contributo
 
 **After the fact: the model with termline.** Defined after these results were seen and scored on the same archived answers, without a new model call. When termline's keep decisions guard the model's edits, the model still renames all 110 English lines, and kept occurrences changed drop from 4 to 2. The two left are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](eval/posthoc/model_with_termline.md) · [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc)
 
-Review counts as a miss. termline found all 110 English lines and referred 78 to a person. Among the translations, 98 went to review, one was kept and 34 were missed because team glossaries lacked local spellings such as Japanese マスター. [Post-hoc breakdown](eval/posthoc/breakdown.json)
+Review counts as a miss. termline found all 110 English lines and referred 78 to a person. Among the translations, 98 went to review, one was kept and 34 were missed because team glossaries lacked local spellings such as Japanese マスター. The gap search above was built for these misses after the scoring and has not been scored on the historical set. [Post-hoc breakdown](eval/posthoc/breakdown.json)
 
 The submitted engine adds Korean word boundaries, checks on paragraph-position links, and changes to proposal and language handling. Re-running it on the pinned snapshot changes one of 2,572 decisions. The Korean compound 마스터노드 goes to review. [Pinned regression](docs/ENGINE.md#kubernetes-regression)
 

@@ -25,3 +25,9 @@ description: Use the shared vocabulary before naming a concept, introducing an a
 5. Run check on the full text of every draft before finishing. Fix the reported spans using the suggested terms and rules, then check the revised text again.
 
    `termline_check({"text":"The control plane manages the cluster.","lang":"en","path":"docs/overview.md"})`
+
+6. After a glossary review or rename, look for translations without a local spelling. Read the paired passages and link checks. A contradicted link needs closer inspection. When a translation clearly names the concept with an unregistered word, propose it as an old spelling or allowed variant. Skip passages that omit the concept. Cite their IDs and leave approval to the person.
+
+   `termline_gaps({"change_id":"master=control plane","lang":"ja","limit":50})`
+
+   `termline_propose({"text":"マスター","lang":"ja","concept_id":"role","kind":"old-spelling","evidence_ids":["passage-a","passage-b"],"proposed_by":"docs-agent"})`
