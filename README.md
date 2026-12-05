@@ -1,6 +1,6 @@
 # termline
 
-termline keeps research agents on the team's precise domain terms in every language. In Claude Code, agents look up definitions, propose missing terms instead of coining them, and get each Markdown edit checked. When a team changes a term, a person records the decision once. One [Relate](https://relatedb.ai) graph carries it across documents and languages, protects literals such as column names and command flags, and explains each verdict.
+termline keeps research agents on the team's precise domain terms in every language. In Claude Code, agents look up definitions, propose missing terms instead of coining them, and get each Markdown edit checked, including a warning when an edit respells a protected term such as a command flag. When a team changes a term, a person records the decision once. One [Relate](https://relatedb.ai) graph carries it across documents and languages, protects literals such as column names and command flags, and explains each verdict.
 
 Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
 
@@ -64,6 +64,8 @@ The decision records the link and the local verdict without it. The viewer runs 
 | Translated passages renamed with translation links withheld | 25 / 202 | — | — | — |
 
 A strong model alone found more renames, but it changed 4 occurrences contributors kept. termline changed none. The registered model was `gpt-6.2-sol` with `xhigh` reasoning, one call per document. [Comparison](eval/alone/run/comparison.md) · [Method and offline rescoring](eval/alone/README.md#rescore-committed-answers-without-a-model)
+
+**After the fact: the model with termline.** Defined after these results were seen and scored on the same archived answers, without a new model call. When termline's keep decisions guard the model's edits, the model still renames all 110 English lines, and kept occurrences changed drop from 4 to 2. The two left are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](eval/posthoc/model_with_termline.md) · [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc)
 
 Review counts as a miss. termline found all 110 English lines and referred 78 to a person. Among the translations, 98 went to review, one was kept and 34 were missed because team glossaries lacked local spellings such as Japanese マスター. [Post-hoc breakdown](eval/posthoc/breakdown.json)
 

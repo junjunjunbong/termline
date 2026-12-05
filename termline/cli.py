@@ -402,7 +402,9 @@ def main(argv=None):
     rename.add_argument("--date")
     parsers["check"].add_argument("file", nargs="?")
     parsers["check"].add_argument("--diff", metavar="BASE")
-    parsers["check"].add_argument("--lang", required=True)
+    parsers["check"].add_argument("--before", type=Path, metavar="OLD_FILE",
+                                  help="also check changes to spellings in the previous text")
+    parsers["check"].add_argument("--lang", help="draft language (inferred for a project file with --before)")
     parsers["export"].add_argument("--out", type=Path)
     parsers["export"].add_argument("--live", action="store_true",
                                    help="Include the graph and Cypher for running the plan in a browser.")
@@ -464,11 +466,24 @@ def main(argv=None):
             elif cmd == "check":
                 if bool(args.diff) == bool(args.file):
                     raise ValueError("check requires either a file, - for stdin, or --diff BASE")
+                if not args.lang and args.before is not None and args.file and args.file != "-":
+                    from .check import corpus_language
+                    from .decisions import project_for
+                    project = Project(args.project) if use_project else project_for(store)
+                    if project:
+                        file = Path(args.file).resolve()
+                        checks = {(project.root / r["path"]).resolve(): r["lang"] for r in project.config.get("checks", [])}
+                        args.lang = corpus_language(project, file) or checks.get(file)
+                if not args.lang:
+                    raise ValueError("Supply the draft language with --lang.")
                 if args.diff:
+                    if args.before is not None:
+                        raise ValueError("--before takes a single draft file or standard input.")
                     result = changed_draft(store, args.project, args.diff, args.lang)
                 else:
                     text = sys.stdin.read() if args.file == "-" else Path(args.file).read_bytes().decode()
-                    result = api.check(store, text, args.lang, None if args.file == "-" else args.file)
+                    before = args.before.read_bytes().decode() if args.before is not None else None
+                    result = api.check(store, text, args.lang, None if args.file == "-" else args.file, before=before)
             elif cmd == "apply":
                 root = args.root
                 if root is None:

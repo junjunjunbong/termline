@@ -91,14 +91,14 @@ def approve(store, proposal_id, concept_id=None):
     return proposals.approve(store, proposal_id, concept_id)
 
 
-def check(store, text, lang, path=None):
+def check(store, text, lang, path=None, before=None):
     if path:
         project = project_for(store)
         file = Path(path)
         if project and (file.is_absolute() or (file.is_file() and not (project.root / file).is_file())):
             path = os.path.relpath(file.resolve(), project.root.resolve())
     with connect(store) as db:
-        return check_draft(db, text, lang, path)
+        return check_draft(db, text, lang, path, before=before)
 
 
 def plan(store, change_id, lang=None, *, translation_links=True):

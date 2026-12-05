@@ -1,12 +1,15 @@
 """Check a draft using registered forms and bounded local naming heuristics."""
 
 import re
+from bisect import bisect_right
 from collections import Counter, defaultdict
 
-from .markdown import blocks, occurrences
+from .ingest import configured_languages, document_language, eligible
+from .markdown import blocks, occurrence_contexts
 from .resolve import FLAG, FLAGS, KEY, URL, Policy, spelling
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 CAPS = re.compile(r"(?<![A-Za-z0-9_])[A-Z]{2,6}(?![A-Za-z0-9_])")
 CANDIDATES = (
     re.compile(r"\x60([^\x60\n]{2,80})\x60"),
@@ -16,30 +19,117 @@ CANDIDATES = (
 )
 
 
+IGNORED_DIRS = {".git", ".venv", ".hf", ".uv-cache", ".cache", "__pycache__", "node_modules"}
+
+
+def corpus_language(project, file):
+    corpora = project.config.get("corpus", [])
+    for corpus in corpora:
+        root = (project.root / corpus["root"]).resolve()
+        if not file.is_relative_to(root):
+            continue
+        relative = file.relative_to(root)
+        if IGNORED_DIRS.intersection(relative.parts):
+            continue
+        path = relative.as_posix()
+        if not eligible(path, corpus.get("include", ["**/*.md"])):
+            continue
+        prefixes = corpus.get("langs", {})
+        lang = corpus.get("lang", "en")
+        if prefixes:
+            for prefix in sorted(prefixes, key=len, reverse=True):
+                if path.startswith(prefix.rstrip("/") + "/"):
+                    lang = prefixes[prefix]
+                    break
+            else:
+                continue
+        if lang == "auto":
+            return document_language(lang, path, file.read_text(encoding="utf-8"), configured_languages(corpora))
+        return lang
+    return None
+
+
 def defined(text, acronym):
     def initials(words):
         return "".join(w[0].upper() for w in words)
 
     word = r"[A-Za-z][A-Za-z-]*"
-    for m in re.finditer(r"((?:" + word + r"[ \t]+){1,8}" + word + r")\s*\(" + acronym + r"\)", text):
-        if initials(m[1].split()).endswith(acronym):
-            return True
+    for marker in re.finditer(r"\(" + acronym + r"\)", text):
+        # An expansion can end with whitespace, including a line break. Its
+        # preceding words use only letters, hyphens and horizontal whitespace.
+        end = marker.start()
+        while end and text[end-1].isspace():
+            end -= 1
+        start = text.rfind("\n", 0, end) + 1
+        for m in re.finditer(r"((?:" + word + r"[ \t]+){1,8}" + word + r")$", text[start:end]):
+            if initials(m[1].split()).endswith(acronym):
+                return True
     for m in re.finditer(r"\b" + acronym + r"\s*\(([^()\n]{3,100})\)", text):
         if initials(re.findall(word, m[1])) == acronym:
             return True
     return False
 
 
-def check_draft(db, text, lang, path=None, *, include_kept=False):
+class DraftPolicy:
+    """Recognize registered forms and ask the resolver about their original context."""
+
+    def __init__(self, db, catalog):
+        self.db = db
+        self.rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
+        self.policies = {}
+        patterns = defaultdict(list)
+        for cid, terms in catalog.terms.items():
+            for t in terms:
+                patterns[spelling(t["text"], t["lang"])].append((cid, t))
+        ordered = sorted(patterns, key=lambda p: (-len(p), p))
+        self.choices = [patterns[p] for p in ordered]
+        # Search literal prefixes first so a large vocabulary does not run the
+        # whole regex alternation at every character of a document.
+        self.patterns = ordered
+        self.prefixes = [patterns[p][0][1]["text"].split()[0].translate(ASCII_LOWER) for p in ordered]
+
+    def matches(self, text):
+        lower = text.lower() if text.isascii() else text.translate(ASCII_LOWER)
+        candidates = {}
+        for i, prefix in enumerate(self.prefixes):
+            pattern = self.patterns[i]
+            if pattern.startswith("(?u:"):
+                # Unicode case folding can match a different literal prefix.
+                for m in re.finditer("(?=" + pattern + ")", text, FLAGS):
+                    candidates.setdefault(m.start(), []).append(i)
+                continue
+            at = lower.find(prefix)
+            while at >= 0:
+                candidates.setdefault(at, []).append(i)
+                at = lower.find(prefix, at + 1)
+        end = 0
+        for at in sorted(candidates):
+            if at >= end:
+                for i in candidates[at]:
+                    if m := re.compile(self.patterns[i], FLAGS).match(text, at):
+                        yield m, i
+                        end = m.end()
+                        break
+
+    def occurrences(self, block, lang, *, affected=None):
+        matches = self.matches(block.text)
+        if affected:
+            matches = ((m, i) for m, i in matches if affected(m.start(), m.end()))
+        for (m, group), index, line, span in occurrence_contexts(block, matches):
+            choices = self.choices[group]
+            local = [(c, t) for c, t in choices if t["lang"] == lang]
+            relevant = local or choices
+            yield m, relevant, (block, line, span, index)
+
+    def decide(self, cid, path, context):
+        if cid not in self.policies:
+            self.policies[cid] = Policy(self.rules, cid)
+        return self.policies[cid].decide(path, *context)
+
+
+def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
     catalog = Catalog(db)
-    rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
-    policies = {}
-    patterns = defaultdict(list)
-    for cid, terms in catalog.terms.items():
-        for t in terms:
-            patterns[spelling(t["text"], t["lang"])].append((cid, t))
-    ordered = sorted(patterns, key=lambda p: (-len(p), p))
-    matcher = re.compile("|".join(f"(?P<f{i}>{p})" for i, p in enumerate(ordered)) or "(?!)", FLAGS)
+    policy = DraftPolicy(db, catalog)
 
     def finding(start, end, kind, rule, message, cid=None, suggest=None):
         return dict(
@@ -54,8 +144,7 @@ def check_draft(db, text, lang, path=None, *, include_kept=False):
         )
 
     findings = []
-    seen = defaultdict(set)
-    uses = []
+    candidates = defaultdict(list)
     registered = []
     # Source positions count Unicode code points, including both characters of CRLF.
     lines = text.splitlines(keepends=True)
@@ -66,36 +155,45 @@ def check_draft(db, text, lang, path=None, *, include_kept=False):
     known_path = path is not None
     path = str(path or "draft.md")
     for block in blocks(path, text):
-        for m, index, line, span in occurrences(block, matcher):
-            choices = patterns[ordered[int(m.lastgroup[1:])]]
-            local = [(c, t) for c, t in choices if t["lang"] == lang]
-            relevant = local or choices
+        for m, forms, context in policy.occurrences(block, lang):
             lo = starts[block.line - 1] + m.start()
             hi = starts[block.line - 1] + m.end()
             registered.append((lo, hi))
-            if len({cid for cid, _ in relevant}) != 1:
-                continue
-            cid, t = relevant[0]
-            if cid not in policies:
-                policies[cid] = Policy(rules, cid)
-            rule = policies[cid].decide(path, block, line, span, index)
-            if rule["action"] not in {"keep", "unrelated"} and lang in catalog.preferred[cid]:
-                seen[cid].add(normalize(t["text"]))
-                uses.append((cid, t, lo, hi))
-    for cid, t, lo, hi in uses:
+            cid, term = forms[0]
+            if len({c for c, _ in forms}) == 1 and lang in catalog.preferred[cid]:
+                candidates[cid].append((lo, hi, term, context))
+
+    for cid, found in candidates.items():
         preferred = catalog.preferred[cid][lang]
-        status = t["status"]
-        if status in {"deprecated", "forbidden"}:
-            kind, rule = status, "term-status"
-        elif status == "allowed" or (len(seen[cid]) > 1 and normalize(t["text"]) != normalize(preferred)):
-            kind, rule = "synonym_drift", "one-term"
-        else:
+        standard = normalize(preferred)
+        # A concept seen only in its preferred spelling cannot report draft drift.
+        # Keep its spans above for abbreviation and unregistered-name checks.
+        if all(t["status"] == "preferred" and normalize(t["text"]) == standard for _, _, t, _ in found):
             continue
-        findings.append(finding(lo, hi, kind, rule, f"Use {preferred}.", cid, preferred))
+        uses = [(lo, hi, t) for lo, hi, t, context in found
+                if policy.decide(cid, path, context)["action"] not in {"keep", "unrelated"}]
+        seen = {normalize(t["text"]) for _, _, t in uses}
+        for lo, hi, term in uses:
+            status = term["status"]
+            if status in {"deprecated", "forbidden"}:
+                kind, rule = status, "term-status"
+            elif status == "allowed" or (len(seen) > 1 and normalize(term["text"]) != standard):
+                kind, rule = "synonym_drift", "one-term"
+            else:
+                continue
+            findings.append(finding(lo, hi, kind, rule, f"Use {preferred}.", cid, preferred))
+
+    def registered_span(lo, hi):
+        i = bisect_right(registered, (lo, len(text))) - 1
+        return i >= 0 and hi <= registered[i][1]
+
+    definitions = {}
     for m in CAPS.finditer(text):
-        if any(lo <= m.start() and m.end() <= hi for lo, hi in registered):
+        if registered_span(*m.span()):
             continue
-        if normalize(m[0]) not in catalog.exact and not defined(text, m[0]):
+        if m[0] not in definitions:
+            definitions[m[0]] = normalize(m[0]) in catalog.exact or defined(text, m[0])
+        if not definitions[m[0]]:
             findings.append(
                 finding(
                     *m.span(),
@@ -115,7 +213,7 @@ def check_draft(db, text, lang, path=None, *, include_kept=False):
             if (
                 (lo, hi) in used
                 or normalize(phrase) in catalog.exact
-                or any(a <= lo and hi <= b for a, b in registered)
+                or registered_span(lo, hi)
             ):
                 continue
             used.add((lo, hi))
@@ -142,5 +240,8 @@ def check_draft(db, text, lang, path=None, *, include_kept=False):
         from .passages import Sentences
         sentences = Sentences(text)
         findings = [f for f in findings if sentences.location(path, lang, f["start"], f["surface"])["scope"] not in keeps]
+    if before is not None:
+        from .guard import edit_findings
+        findings.extend(edit_findings(before, text, lang, policy, path if known_path else None))
     findings.sort(key=lambda f: (f["start"], -f["end"], f["kind"]))
     return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}

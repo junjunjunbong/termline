@@ -133,8 +133,11 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
         return call("propose", text, definition, lang, proposed_by)
 
     @app.tool(annotations=read)
-    def termline_check(text: str, lang: str, path: str | None = None) -> dict[str, Any]:
-        """Check a complete draft before finishing. Fix the reported spans and check again."""
+    def termline_check(text: str, lang: str, path: str | None = None,
+                       before: str | None = None) -> dict[str, Any]:
+        """Check a complete draft. Supply its previous text to flag edits to protected or undecided names."""
+        if before is not None:
+            return call("check", text, lang, path, before=before)
         return call("check", text, lang, path)
 
     @app.tool(annotations=read)

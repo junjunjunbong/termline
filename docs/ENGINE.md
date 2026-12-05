@@ -103,6 +103,12 @@ Run `uv sync --extra agent` followed by `uv run --with pytest pytest -q tests/te
 | Synonym drift | An allowed form appears, or different registered forms name the same concept in one text. Flag the non-preferred form. |
 | Undefined abbreviation | An unregistered all-caps token of two to six ASCII letters lacks a matching expansion anywhere in the text. The checker recognizes both `quality assurance (QA)` and `QA (quality assurance)` using initials. |
 | Unregistered name | A Title Case multiword span, quoted or backticked phrase, or hyphenated compound resembles a registered concept above the threshold. The message says “may mean” and gives the preferred form. |
+| Kept spelling changed | An edit respells a registered occurrence the policy protects, such as a flag, code literal, link destination or project exception. The finding gives the original spelling and the reason to restore it. |
+| Person decides | An edit respells an occurrence marked for review. The finding gives the policy's reason to ask a person. |
+
+To compare drafts, run `termline check FILE --before OLD_FILE` or pass the previous text as `before` to `termline_check`. The CLI reads the language from the configured corpus or draft. Supply `--lang LANG` for other files. Character offsets refer to the revised text. The guard checks the original Markdown context and uses the recorded decision when the original passage matches the scan. Removing a whole sentence or code block produces no respelling advisory.
+
+The Claude Code hook checks Markdown edits automatically. An overwrite can supply its previous content in `tool_response.originalFile`. When that content is unavailable, the hook compares a Write with the file at Git HEAD if available. For an Edit it can also use the tool's old and new strings. A new untracked file still gets the ordinary draft checks. Findings give the agent advice and the edit proceeds. [Claude Code hook input](https://code.claude.com/docs/en/hooks#posttooluse-input) · [Write tool output](https://code.claude.com/docs/en/agent-sdk/typescript)
 
 These checks use spelling and local structure. Arbitrary lowercase inventions, long-distance references, language-specific inflection and many paraphrases fall outside the heuristics. Suggested replacements are exact preferred strings. Read the patch for articles, agreement and particles before writing it.
 

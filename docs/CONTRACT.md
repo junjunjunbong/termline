@@ -69,8 +69,8 @@ lookup(store, text, lang=None) -> {"query", "matches": [{"concept_id", "concept"
 propose(store, text, definition, lang, proposed_by) -> {"proposal_id",
     "status": "existing|pending|rejected", "similar": [{"concept_id", "concept", "preferred", "score"}], "message"}
 approve(store, proposal_id, concept_id=None) -> {"term_id", "concept_id"}
-check(store, text, lang, path=None) -> {"findings": [{"start", "end", "surface",
-    "kind": "deprecated|forbidden|unregistered|synonym_drift|undefined_abbreviation",
+check(store, text, lang, path=None, before=None) -> {"findings": [{"start", "end", "surface",
+    "kind": "deprecated|forbidden|unregistered|synonym_drift|undefined_abbreviation|kept_spelling|needs_review",
     "concept_id", "suggest", "rule", "message"}], "counts": {kind: n}}
 plan(store, change_id, lang=None, *, translation_links=True) -> {"change", "rev", "counts": {lang: {action: n}},
     "mentions": [{"id", "lang", "path", "line", "col", "surface", "action", "concept", "rule", "replacement", "passage_hash"}]}
@@ -83,7 +83,7 @@ export(store, out, *, drafts=()) -> {"path", "bytes"}   # optional (relative pat
 
 `termline query --store PATH "CYPHER"` runs on a read-only connection and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
 
-The CLI includes `init`, `import`, `build`, `scan`, `plan`, `why`, `apply`, `check`, `lookup`, `propose`, `approve`, `reject`, `record-rename`, `review`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git.
+The CLI includes `init`, `import`, `build`, `scan`, `plan`, `why`, `apply`, `check`, `lookup`, `propose`, `approve`, `reject`, `record-rename`, `review`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git. With `--before OLD_FILE`, or `before` in the API and `termline_check`, it also compares the previous text: a `kept_spelling` finding gives the protected spelling to restore, and a `needs_review` finding gives the reason a person decides. Both point to the span in the revised text.
 
 ## Tool server
 

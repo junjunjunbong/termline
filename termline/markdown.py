@@ -71,16 +71,23 @@ def blocks(path, body):
 
 def occurrences(block, matcher):
     """Yield a match, line index and enclosing line(s), preserving hard-wrapped terms."""
+    matches = ((m, None) for m in matcher.finditer(block.text))
+    for (match, _), index, line, span in occurrence_contexts(block, matches):
+        yield match, index, line, span
+
+
+def occurrence_contexts(block, matches):
+    """Attach the resolver's line and span to each (match, form) pair."""
     lines = block.text.splitlines(keepends=True)
     starts, pos = [], 0
     for line in lines:
         starts.append(pos)
         pos += len(line)
-    for m in matcher.finditer(block.text):
+    for m, form in matches:
         i = bisect_right(starts, m.start()) - 1
         j = bisect_right(starts, m.end() - 1) - 1
         end = starts[j] + len(lines[j].splitlines()[0])
-        yield m, i, block.text[starts[i]:end], (m.start()-starts[i], m.end()-starts[i])
+        yield (m, form), i, block.text[starts[i]:end], (m.start()-starts[i], m.end()-starts[i])
 
 
 CUE = re.compile(
