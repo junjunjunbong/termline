@@ -1,0 +1,27 @@
+version = 1
+revision = 3
+requires-python = ">=3.10"
+
+[[package]]
+name = "relate-db"
+version = "1.4.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/51/b8/fbae10f0133f7e352493ed07ee61087d344374e243957b5ab9abfe51e55a/relate_db-1.4.0.tar.gz", hash = "sha256:f050ca70e310a61bec9590a440163abd3ddbb2fd07eb95a6b1ede474a3fe2109", size = 5966713, upload-time = "2026-11-27T15:05:49.717Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/37/c6/688da463a64df4e677c058a6854327b8795734ad6bdddd0b20d3f8d935e0/relate_db-1.4.0-cp39-abi3-macosx_10_12_x86_64.whl", hash = "sha256:caf184815fc35b99f7111d02b53e1f538fac83c59c39eaadc019b46945b0caa6", size = 10426565, upload-time = "2026-11-27T15:05:38.923Z" },
+    { url = "https://files.pythonhosted.org/packages/a4/58/3a25fd63e82b2f01f60aa4ba0a0f813897a9235efabaa0b3e6932f25814e/relate_db-1.4.0-cp39-abi3-macosx_11_0_arm64.whl", hash = "sha256:6716adc03683897ad01de6dc71149c32add62ec86ae1196f5d454e356fcafab6", size = 9650141, upload-time = "2026-11-27T15:05:41.381Z" },
+    { url = "https://files.pythonhosted.org/packages/ed/bb/b8f5130c2e452ee882a4e0a7ac8ade3e1b0cc1cdb5110edefbeda1e54c4f/relate_db-1.4.0-cp39-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:04afcd12bff872969e5e472c7e789c7bad6939b929a0b37595e89f6b086019c9", size = 10227408, upload-time = "2026-11-27T15:05:43.3Z" },
+    { url = "https://files.pythonhosted.org/packages/36/77/e4be4808ecc29f37adfa529ff90adc579255b02bd97f3be35500533eb7f8/relate_db-1.4.0-cp39-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:04e937c7e335286b1c3740c4c4021cf85ec3aa63c156722334b5bd3e9e80e4fe", size = 10797584, upload-time = "2026-11-27T15:05:45.35Z" },
+    { url = "https://files.pythonhosted.org/packages/58/46/d65ab2ea11a8d46c2ebd026cd10d1c28f46edb8432588115369409b8905b/relate_db-1.4.0-cp39-abi3-win_amd64.whl", hash = "sha256:42bcb5f67256305bc36bdaf7c226883ae603e25bc61a5d399d8dbaf472b25651", size = 10651734, upload-time = "2026-11-27T15:05:47.476Z" },
+]
+
+[[package]]
+name = "termline"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "relate-db" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "relate-db", specifier = "==1.4.0" }]

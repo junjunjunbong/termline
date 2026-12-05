@@ -1,0 +1,148 @@
+"""Source-preserving blocks and conservative monotone bilingual alignment."""
+import re
+from bisect import bisect_left
+from collections import defaultdict
+from dataclasses import dataclass
+from pathlib import PurePosixPath
+
+FENCE = re.compile(r"^\s*(`{3,}|\x7e{3,})")
+HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+")
+ITEM = re.compile(r"^\s*(?:[-*+]\s+|\d+[.)]\s+)")
+TABLE = re.compile(r"^\s*\||\s\|(?:\s|$)")
+REFERENCE = re.compile(r"^\s{0,3}\[[^\]]+\]:\s+")
+QUOTE = re.compile(r"^\s{0,3}>")
+MARKUP = {".md", ".markdown", ".html", ".txt", ""}
+
+
+@dataclass(frozen=True)
+class Block:
+    line: int
+    kind: str
+    text: str
+
+
+def blocks(path, body):
+    lines = body.splitlines()
+    document = PurePosixPath(path).suffix.lower() in MARKUP
+    result = []
+    i = 0
+    while i < len(lines):
+        start = i
+        line = lines[i]
+        i += 1
+        if not line.strip():
+            continue
+        kind = "paragraph"
+        if not document:
+            kind = "asset"
+        elif start == 0 and line.strip() in {"---", "+++"} and line in lines[i:]:
+            kind = "frontmatter"
+            i = lines.index(line, i) + 1
+        elif match := FENCE.match(line):
+            kind = "code"
+            close = re.compile(r"^\s*" + match[1][0] + "{%d,}" % len(match[1]) + r"\s*$")
+            while i < len(lines):
+                i += 1
+                if close.match(lines[i - 1]):
+                    break
+        elif match := HEADING.match(line):
+            kind = "heading" + str(len(match[1]))
+        elif REFERENCE.match(line):
+            kind = "link definition"
+        elif TABLE.search(line):
+            kind = "table"
+        else:
+            if ITEM.match(line):
+                kind = "list"
+            elif QUOTE.match(line):
+                kind = "quote"
+            while i < len(lines) and lines[i].strip():
+                if ((kind != "quote" and QUOTE.match(lines[i]))
+                        or any(p.search(lines[i]) for p in (FENCE, HEADING, ITEM, TABLE, REFERENCE))):
+                    break
+                i += 1
+        result.append(Block(start + 1, kind, "\n".join(lines[start:i])))
+    return result
+
+
+CUE = re.compile(
+    r'https?://[^\s)>"\]]+|`([^`\n]+)`|(?:term_id|id)="([^"]+)"|'
+    r'\b(?:[A-Z]{2,}[a-zA-Z0-9]*|[A-Z][a-z]+[A-Z][A-Za-z0-9]+)\b', re.ASCII
+)
+
+
+def cues(block):
+    keys = {"text:" + block.text.strip()}
+    for m in CUE.finditer(block.text):
+        keys.add("literal:" + (m[1] or m[2] or m[0]))
+    if block.kind.startswith("heading"):
+        slug = re.search(r"\{#([\w-]+)\}", block.text)
+        words = block.text.lstrip("# ").strip().lower()
+        keys.add("heading:" + (slug[1] if slug else re.sub(r"[^\w-]+", "-", words).strip("-")))
+    return keys
+
+
+def monotone(pairs):
+    """Longest increasing subsequence of the English positions."""
+    ends, indices, parents = [], [], []
+    for i, (_, en) in enumerate(pairs):
+        j = bisect_left(ends, en)
+        parents.append(indices[j - 1] if j else -1)
+        if j == len(ends):
+            ends.append(en)
+            indices.append(i)
+        else:
+            ends[j], indices[j] = en, i
+    i = indices[-1] if indices else -1
+    chain = []
+    while i >= 0:
+        chain.append(pairs[i])
+        i = parents[i]
+    return chain[::-1]
+
+
+def align(ko, en):
+    """Return (KO index, EN index, method, evidence) in document order."""
+    def index(seq):
+        found = defaultdict(list)
+        for i, block in enumerate(seq):
+            for cue in cues(block):
+                found[block.kind, cue].append(i)
+        return found
+
+    ki, ei = index(ko), index(en)
+    votes = defaultdict(list)
+    for key, positions in ki.items():
+        targets = ei.get(key, [])
+        if len(positions) == len(targets) == 1:
+            votes[positions[0], targets[0]].append(key[1])
+
+    def best(groups):
+        out = {}
+        for i, items in groups.items():
+            top = max(items)
+            if sum(score == top[0] for score, _ in items) == 1:
+                out[i] = top[1]
+        return out
+
+    forward, reverse = defaultdict(list), defaultdict(list)
+    for (k, e), shared in votes.items():
+        score = len(shared)
+        forward[k].append((score, e))
+        reverse[e].append((score, k))
+    rb = best(reverse)
+    pairs = sorted((k, e) for k, e in best(forward).items() if rb.get(e) == k)
+    anchors = monotone(pairs)
+    result = []
+    prev_k = prev_e = -1
+    for k, e in [*anchors, (len(ko), len(en))]:
+        left, right = ko[prev_k + 1:k], en[prev_e + 1:e]
+        if [b.kind for b in left] == [b.kind for b in right]:
+            result.extend((prev_k + 1 + n, prev_e + 1 + n, "block order",
+                           f"position {n + 1} of {len(left)} matching block kinds") for n in range(len(left)))
+        if k < len(ko):
+            cue = min(votes[k, e])
+            basis = "identical block text" if cue.startswith("text:") else cue
+            result.append((k, e, "shared anchor", basis))
+        prev_k, prev_e = k, e
+    return result

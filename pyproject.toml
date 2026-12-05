@@ -1,0 +1,17 @@
+[build-system]
+requires = ["hatchling>=1.25,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "termline"
+version = "0.1.0"
+description = "Resolve terminology changes against a bilingual Relate graph"
+requires-python = ">=3.10"
+dependencies = ["relate-db==1.4.0"]
+
+[project.scripts]
+termline = "termline.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+cache_dir = ".cache/pytest"
