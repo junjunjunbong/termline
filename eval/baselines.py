@@ -11,6 +11,8 @@ from .predict import VOCAB
 BLIND = "find-and-replace"
 SKIP = "skip URLs and code"
 ENGLISH = re.compile(r"(?<!\w)masters?(?!\w)", re.I | re.ASCII)
+# Retained coordinates count underscores as delimiters.
+SPELLING_TOKEN = re.compile(r"(?<![A-Za-z0-9])masters?(?![A-Za-z0-9])", re.I | re.ASCII)
 
 
 @lru_cache(maxsize=2)
@@ -146,7 +148,7 @@ def spelling_checks(originals, applied, mentions):
         starts = line_starts(body)
         spans = edits(body, by_path[path])
         delta = i = 0
-        for match in ENGLISH.finditer(body):
+        for match in SPELLING_TOKEN.finditer(body):
             lo, hi = match.span()
             while i < len(spans) and spans[i][1] <= lo:
                 a, b, replacement = spans[i]
@@ -159,7 +161,7 @@ def spelling_checks(originals, applied, mentions):
                     raise ValueError("A rename partially overlaps an English token")
                 b = a + len(replacement)
             new = applied[path][a:b]
-            token = ENGLISH.match(applied[path], a)
+            token = SPELLING_TOKEN.match(applied[path], a)
             preserved = bool(token and token.span() == (a, b) and new == match[0])
             line = bisect.bisect_right(starts, lo)
             checks.append(dict(path=path, line=line, col=lo - starts[line-1] + 1,

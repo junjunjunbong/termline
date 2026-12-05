@@ -1,0 +1,22 @@
+{
+  "analyses": {
+    "registered": {
+      "label": "Guide and naming sources only. Spanish has no team-guide successor. Its rows receive the plan's action and stay in recall.",
+      "vocabulary": "eval/k8s_history/vocab"
+    },
+    "sensitivity": {
+      "label": "observed forms: includes spellings found in contributor history, which overlaps the key source; added after registration and before the scored run; not the registered result",
+      "vocabulary": "eval/k8s_history/vocab_observed"
+    }
+  },
+  "code_revision": "b56f5c73a0f14e906941f3d4495bef206d7022cc",
+  "input_revisions": 99,
+  "keys_sha256": {
+    "data/checks/B/ko_fix_commits.csv": "2e2e2a0c102f2753da415f10a97027810b02bdab91062ea6c3da2e8a4a97aa9b",
+    "data/checks/D/english_renames.csv.gz": "eec1dde4c201ad4be5932c17c30f65be32fc81ab23d1e2b5935d73db20c8be15",
+    "data/checks/D/english_retained.csv.gz": "218568fd6a711f36fde94dc4354f56a45d9a68d7e9b44da7bf8f87db5c9e0426",
+    "data/checks/D/local_fixes.csv.gz": "47886bffa74209087f9275d6694b7cc4b0933a763122c93c212540610a18c428"
+  },
+  "method_digest": "bd39376e7d96b9235aa3ab64a9c95676f49a482875087556354119d7a07f626e",
+  "registered_ablation_available": true
+}

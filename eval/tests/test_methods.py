@@ -9,7 +9,7 @@ import pytest
 from eval import predict, run
 from eval.baselines import BLIND, SKIP, baseline_plans, old_words, spelling_checks
 from eval.predict import ABLATION, FULL, Input
-from eval.score import project_inputs, score
+from eval.score import Decisions, Label, project_inputs, score
 
 
 def test_baselines_match_old_forms_enforce_boundaries_and_keep_only_urls_or_code():
@@ -58,6 +58,27 @@ def test_spelling_uses_actual_text_with_a_shift_duplicate_tokens_crlf_and_case()
         (4, "control plane", False), (12, "master", True), (20, "Master", False)]
     partial, = spelling_checks({path: "Master"}, {path: "Masters"}, [])
     assert partial["applied"] == "Master" and not partial["preserved"]
+
+
+def test_retained_identifier_spellings_after_a_plain_rename():
+    path = "content/en/part.md"
+    plans = baseline_plans({path: "master KUBE_master=1 x_master.y"})
+    point = Input("fixture", path, 1, "en")
+    retained = [Label(point, "retain", col, "master") for col in (13, 24)]
+    for method in (BLIND, SKIP):
+        assert [(m["col"], m["action"]) for m in plans[method]["mentions"]] == [(1, "rename")]
+        assert [(s["col"], s["applied"], s["preserved"]) for s in plans[method]["spelling"]] == [
+            (1, "control plane", False), (13, "master", True), (24, "master", True)]
+        result = Decisions([{"rev": "fixture", "methods": plans}], method).retention(retained)
+        assert result["no_mention"] == 2
+        assert result["applied_spelling"]["micro"] == {"hits": 2, "rows": 2, "rate": 1}
+
+
+def test_partial_rename_of_identifier_token_raises():
+    path = "content/en/part.md"
+    rename = dict(path=path, line=1, col=3, surface="mast", action="rename", replacement="part")
+    with pytest.raises(ValueError, match="partially overlaps"):
+        spelling_checks({path: "x_master.y"}, {path: "x_parter.y"}, [rename])
 
 
 def test_vocabulary_sources_and_generic_rules():
