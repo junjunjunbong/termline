@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "source": "live",
+  "state": "complete",
+  "revision": "c0b323a4796216f55a2e317a860ec70aba2f8f97",
+  "source_sha256": {
+    "scene.py": "8835239e98fb721744c6827086df1478152002c3a8bbe4ae4aeebfb552c3845b",
+    "score.py": "cfd46638f5f9ecce3dde63cee6a0161e2c739c85d72ef26db00eadb3df819735",
+    "run.py": "8158882f38be599f8fe08e5e484c19e88c55515f295ff0d82ef13973ece85945"
+  },
+  "relate_db": "1.4.0",
+  "anthropic_sdk": "2.17.0",
+  "settings": {
+    "model": "claude-sonnet-5-5",
+    "max_tokens": 1024,
+    "service_tier": "standard_only",
+    "inference_geo": "global",
+    "thinking": {
+      "type": "between_tools"
+    },
+    "output_config": {
+      "effort": "low"
+    }
+  },
+  "temperature_requested": 0,
+  "temperature_effective": null,
+  "seed": null,
+  "max_turns_per_tool_role": 8,
+  "max_usd": "3",
+  "price_usd_per_million": {
+    "input": 2,
+    "output": 10
+  },
+  "usage": {
+    "input_tokens": 40053,
+    "output_tokens": 5077
+  },
+  "estimated_usd": "0.130876"
+}

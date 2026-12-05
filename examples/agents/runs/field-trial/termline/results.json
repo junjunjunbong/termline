@@ -1,0 +1,745 @@
+[
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the Results paragraph in English. Give the observed fractions and explain what their denominators mean.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+        "name": "termline_lookup",
+        "input": {
+          "text": "photo hit rate"
+        },
+        "result": {
+          "query": "photo hit rate",
+          "matches": [
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+        "name": "termline_lookup",
+        "input": {
+          "text": "field hit rate"
+        },
+        "result": {
+          "query": "field hit rate",
+          "matches": [
+            {
+              "concept_id": "field-recall",
+              "concept": "field disease recall",
+              "definition": "Fraction of fields containing disease in which at least one reference-positive photo was flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "field disease recall",
+                "ko": "포장 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "field-hit-rate.csv",
+                "field_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+        "name": "termline_lookup",
+        "input": {
+          "text": "leaf hit rate"
+        },
+        "result": {
+          "query": "leaf hit rate",
+          "matches": [
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "deprecated",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+        "name": "termline_lookup",
+        "input": {
+          "text": "true alerts"
+        },
+        "result": {
+          "query": "true alerts",
+          "matches": [
+            {
+              "concept_id": "cutoff",
+              "concept": "alert threshold",
+              "definition": "The minimum model score at which the classifier flags a photo.",
+              "query_status": "unknown",
+              "use": {
+                "en": "alert threshold",
+                "ko": "경보 임계값"
+              },
+              "keep_forms": [],
+              "score": 0.36008
+            },
+            {
+              "concept_id": "precision",
+              "concept": "alert precision",
+              "definition": "Fraction of flagged photos that the reviewers marked diseased.",
+              "query_status": "unknown",
+              "use": {
+                "en": "alert precision",
+                "ko": "경보 정밀도"
+              },
+              "keep_forms": [],
+              "score": 0.32008
+            },
+            {
+              "concept_id": "field-photo",
+              "concept": "field photograph",
+              "definition": "A single phone image of a leaf taken in the field under ambient light.",
+              "query_status": "unknown",
+              "use": {
+                "en": "field photograph",
+                "ko": "현장 사진"
+              },
+              "keep_forms": [],
+              "score": 0.13907
+            },
+            {
+              "concept_id": "reference",
+              "concept": "reference label",
+              "definition": "The final disease or healthy decision for one image after reviewer agreement.",
+              "query_status": "unknown",
+              "use": {
+                "en": "reference label",
+                "ko": "기준 판정"
+              },
+              "keep_forms": [],
+              "score": 0.13113
+            },
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "unknown",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 0.11439
+            }
+          ]
+        }
+      }
+    ],
+    "response": {
+      "id": "msg_011ChhoT7HpFdviBBkNHyR12",
+      "container": null,
+      "content": [
+        {
+          "text": "I'll look up the two scores first, plus the related terms.",
+          "type": "text"
+        },
+        {
+          "id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "photo hit rate"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "field hit rate"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "leaf hit rate"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "true alerts"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 1552,
+        "output_tokens": 228,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  },
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the Results paragraph in English. Give the observed fractions and explain what their denominators mean.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll look up the two scores first, plus the related terms.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "photo hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "field hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "leaf hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "true alerts"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+              "is_error": false,
+              "content": "{\"query\": \"photo hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+              "is_error": false,
+              "content": "{\"query\": \"field hit rate\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+              "is_error": false,
+              "content": "{\"query\": \"leaf hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"deprecated\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+              "is_error": false,
+              "content": "{\"query\": \"true alerts\", \"matches\": [{\"concept_id\": \"cutoff\", \"concept\": \"alert threshold\", \"definition\": \"The minimum model score at which the classifier flags a photo.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert threshold\", \"ko\": \"경보 임계값\"}, \"keep_forms\": [], \"score\": 0.36008}, {\"concept_id\": \"precision\", \"concept\": \"alert precision\", \"definition\": \"Fraction of flagged photos that the reviewers marked diseased.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert precision\", \"ko\": \"경보 정밀도\"}, \"keep_forms\": [], \"score\": 0.32008}, {\"concept_id\": \"field-photo\", \"concept\": \"field photograph\", \"definition\": \"A single phone image of a leaf taken in the field under ambient light.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"field photograph\", \"ko\": \"현장 사진\"}, \"keep_forms\": [], \"score\": 0.13907}, {\"concept_id\": \"reference\", \"concept\": \"reference label\", \"definition\": \"The final disease or healthy decision for one image after reviewer agreement.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"reference label\", \"ko\": \"기준 판정\"}, \"keep_forms\": [], \"score\": 0.13113}, {\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 0.11439}]}"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "toolu_01Mp7VTf26gWuJAR7fvFrs2P",
+        "name": "termline_check",
+        "input": {
+          "text": "Disease recall was 36/40: the classifier flagged 36 of the 40 photos with a diseased reference label, so the denominator is reference-positive photos. Field disease recall was 9/12, where the denominator is the 12 test fields containing disease and a field counts once if at least one reference-positive photo in it was flagged. Alert precision was 36/48, meaning 36 of the 48 photos that triggered an alert were diseased by reference label, so 48 is the number of alerts and not a recall denominator. All scores used an alert threshold of 0.60 fixed before the test sheet was opened."
+        },
+        "result": {
+          "findings": [],
+          "counts": {}
+        }
+      }
+    ],
+    "response": {
+      "id": "msg_011ChhoTK6ECR9Tygc34XjpG",
+      "container": null,
+      "content": [
+        {
+          "text": "I'll draft with the existing terms and check it.",
+          "type": "text"
+        },
+        {
+          "id": "toolu_01Mp7VTf26gWuJAR7fvFrs2P",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "Disease recall was 36/40: the classifier flagged 36 of the 40 photos with a diseased reference label, so the denominator is reference-positive photos. Field disease recall was 9/12, where the denominator is the 12 test fields containing disease and a field counts once if at least one reference-positive photo in it was flagged. Alert precision was 36/48, meaning 36 of the 48 photos that triggered an alert were diseased by reference label, so 48 is the number of alerts and not a recall denominator. All scores used an alert threshold of 0.60 fixed before the test sheet was opened."
+          },
+          "name": "termline_check",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 2883,
+        "output_tokens": 256,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  },
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the Results paragraph in English. Give the observed fractions and explain what their denominators mean.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll look up the two scores first, plus the related terms.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "photo hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "field hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "leaf hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "true alerts"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_0158qtCYLGVeXhj75mpjeVTk",
+              "is_error": false,
+              "content": "{\"query\": \"photo hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_016ZWmpLM2dErG2w58ideNXv",
+              "is_error": false,
+              "content": "{\"query\": \"field hit rate\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01HB4kkQJhFThguA1bD4RcNr",
+              "is_error": false,
+              "content": "{\"query\": \"leaf hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"deprecated\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_018xeWNM5Tn2Sw3FdCJgF9iL",
+              "is_error": false,
+              "content": "{\"query\": \"true alerts\", \"matches\": [{\"concept_id\": \"cutoff\", \"concept\": \"alert threshold\", \"definition\": \"The minimum model score at which the classifier flags a photo.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert threshold\", \"ko\": \"경보 임계값\"}, \"keep_forms\": [], \"score\": 0.36008}, {\"concept_id\": \"precision\", \"concept\": \"alert precision\", \"definition\": \"Fraction of flagged photos that the reviewers marked diseased.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert precision\", \"ko\": \"경보 정밀도\"}, \"keep_forms\": [], \"score\": 0.32008}, {\"concept_id\": \"field-photo\", \"concept\": \"field photograph\", \"definition\": \"A single phone image of a leaf taken in the field under ambient light.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"field photograph\", \"ko\": \"현장 사진\"}, \"keep_forms\": [], \"score\": 0.13907}, {\"concept_id\": \"reference\", \"concept\": \"reference label\", \"definition\": \"The final disease or healthy decision for one image after reviewer agreement.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"reference label\", \"ko\": \"기준 판정\"}, \"keep_forms\": [], \"score\": 0.13113}, {\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 0.11439}]}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll draft with the existing terms and check it.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_01Mp7VTf26gWuJAR7fvFrs2P",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "Disease recall was 36/40: the classifier flagged 36 of the 40 photos with a diseased reference label, so the denominator is reference-positive photos. Field disease recall was 9/12, where the denominator is the 12 test fields containing disease and a field counts once if at least one reference-positive photo in it was flagged. Alert precision was 36/48, meaning 36 of the 48 photos that triggered an alert were diseased by reference label, so 48 is the number of alerts and not a recall denominator. All scores used an alert threshold of 0.60 fixed before the test sheet was opened."
+              },
+              "name": "termline_check",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01Mp7VTf26gWuJAR7fvFrs2P",
+              "is_error": false,
+              "content": "{\"findings\": [], \"counts\": {}}"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [],
+    "response": {
+      "id": "msg_011ChhoTXpCZtuFhBquvg8ot",
+      "container": null,
+      "content": [
+        {
+          "text": "Disease recall was 36/40: the classifier flagged 36 of the 40 photos with a diseased reference label, so the denominator is reference-positive photos. Field disease recall was 9/12, where the denominator is the 12 test fields containing disease and a field counts once if at least one reference-positive photo in it was flagged. Alert precision was 36/48, meaning 36 of the 48 photos that triggered an alert were diseased by reference label, so 48 is the number of alerts and not a recall denominator. All scores used an alert threshold of 0.60 fixed before the test sheet was opened.",
+          "type": "text"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3158,
+        "output_tokens": 195,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  }
+]

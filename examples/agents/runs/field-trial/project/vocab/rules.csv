@@ -1,0 +1,4 @@
+id,action,kind,pattern,concept_id,rationale,source_id
+field-column,keep,literal,field_hit,field-recall,This header is consumed by the field tally notebook.,audit
+photo-column,keep,literal,photo_hit,photo-recall,This header is consumed by the photo tally notebook.,audit
+field-file,keep,literal,field-hit-rate\.csv,field-recall,The next audit imports the previous export by filename.,audit

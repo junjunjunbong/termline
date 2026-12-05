@@ -1,0 +1,1126 @@
+[
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the summary in Korean for the field team. Interpret the fractions in terms of what was photographed and what was caught.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+        "name": "termline_lookup",
+        "input": {
+          "text": "photo hit rate"
+        },
+        "result": {
+          "query": "photo hit rate",
+          "matches": [
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+        "name": "termline_lookup",
+        "input": {
+          "text": "field hit rate"
+        },
+        "result": {
+          "query": "field hit rate",
+          "matches": [
+            {
+              "concept_id": "field-recall",
+              "concept": "field disease recall",
+              "definition": "Fraction of fields containing disease in which at least one reference-positive photo was flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "field disease recall",
+                "ko": "포장 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "field-hit-rate.csv",
+                "field_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+        "name": "termline_lookup",
+        "input": {
+          "text": "true alert"
+        },
+        "result": {
+          "query": "true alert",
+          "matches": [
+            {
+              "concept_id": "cutoff",
+              "concept": "alert threshold",
+              "definition": "The minimum model score at which the classifier flags a photo.",
+              "query_status": "unknown",
+              "use": {
+                "en": "alert threshold",
+                "ko": "경보 임계값"
+              },
+              "keep_forms": [],
+              "score": 0.45989
+            },
+            {
+              "concept_id": "precision",
+              "concept": "alert precision",
+              "definition": "Fraction of flagged photos that the reviewers marked diseased.",
+              "query_status": "unknown",
+              "use": {
+                "en": "alert precision",
+                "ko": "경보 정밀도"
+              },
+              "keep_forms": [],
+              "score": 0.39537
+            },
+            {
+              "concept_id": "field-photo",
+              "concept": "field photograph",
+              "definition": "A single phone image of a leaf taken in the field under ambient light.",
+              "query_status": "unknown",
+              "use": {
+                "en": "field photograph",
+                "ko": "현장 사진"
+              },
+              "keep_forms": [],
+              "score": 0.15896
+            },
+            {
+              "concept_id": "holdout",
+              "concept": "held-out field",
+              "definition": "A field whose images were reserved together for evaluation and excluded from training.",
+              "query_status": "unknown",
+              "use": {
+                "en": "held-out field",
+                "ko": "평가용 포장"
+              },
+              "keep_forms": [],
+              "score": 0.13233
+            },
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "unknown",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 0.1277
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+        "name": "termline_lookup",
+        "input": {
+          "text": "사진 검출률"
+        },
+        "result": {
+          "query": "사진 검출률",
+          "matches": [
+            {
+              "concept_id": "photo-recall",
+              "concept": "disease recall",
+              "definition": "Fraction of reference-positive photos that the classifier flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "disease recall",
+                "ko": "사진 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "photo_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      },
+      {
+        "id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+        "name": "termline_lookup",
+        "input": {
+          "text": "포장 검출률"
+        },
+        "result": {
+          "query": "포장 검출률",
+          "matches": [
+            {
+              "concept_id": "field-recall",
+              "concept": "field disease recall",
+              "definition": "Fraction of fields containing disease in which at least one reference-positive photo was flagged.",
+              "query_status": "allowed",
+              "use": {
+                "en": "field disease recall",
+                "ko": "포장 단위 질병 재현율"
+              },
+              "keep_forms": [
+                "field-hit-rate.csv",
+                "field_hit"
+              ],
+              "score": 1.0
+            }
+          ]
+        }
+      }
+    ],
+    "response": {
+      "id": "msg_011ChhoThzsj7tc9mEvBZ3uF",
+      "container": null,
+      "content": [
+        {
+          "text": "I'll look up the two scores first, plus a few related names.",
+          "type": "text"
+        },
+        {
+          "id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "photo hit rate"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "field hit rate"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "true alert"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "사진 검출률"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        },
+        {
+          "id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "포장 검출률"
+          },
+          "name": "termline_lookup",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 1558,
+        "output_tokens": 278,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  },
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the summary in Korean for the field team. Interpret the fractions in terms of what was photographed and what was caught.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll look up the two scores first, plus a few related names.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "photo hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "field hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "true alert"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "포장 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "is_error": false,
+              "content": "{\"query\": \"photo hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "is_error": false,
+              "content": "{\"query\": \"field hit rate\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "is_error": false,
+              "content": "{\"query\": \"true alert\", \"matches\": [{\"concept_id\": \"cutoff\", \"concept\": \"alert threshold\", \"definition\": \"The minimum model score at which the classifier flags a photo.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert threshold\", \"ko\": \"경보 임계값\"}, \"keep_forms\": [], \"score\": 0.45989}, {\"concept_id\": \"precision\", \"concept\": \"alert precision\", \"definition\": \"Fraction of flagged photos that the reviewers marked diseased.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert precision\", \"ko\": \"경보 정밀도\"}, \"keep_forms\": [], \"score\": 0.39537}, {\"concept_id\": \"field-photo\", \"concept\": \"field photograph\", \"definition\": \"A single phone image of a leaf taken in the field under ambient light.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"field photograph\", \"ko\": \"현장 사진\"}, \"keep_forms\": [], \"score\": 0.15896}, {\"concept_id\": \"holdout\", \"concept\": \"held-out field\", \"definition\": \"A field whose images were reserved together for evaluation and excluded from training.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"held-out field\", \"ko\": \"평가용 포장\"}, \"keep_forms\": [], \"score\": 0.13233}, {\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 0.1277}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "is_error": false,
+              "content": "{\"query\": \"사진 검출률\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "is_error": false,
+              "content": "{\"query\": \"포장 검출률\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+        "name": "termline_check",
+        "input": {
+          "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 반사광 사진군은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+        },
+        "result": {
+          "findings": [
+            {
+              "start": 221,
+              "end": 228,
+              "surface": "반사광 사진군",
+              "kind": "synonym_drift",
+              "concept_id": "glare",
+              "suggest": "빛 반사 부분집합",
+              "rule": "one-term",
+              "message": "Use 빛 반사 부분집합."
+            }
+          ],
+          "counts": {
+            "synonym_drift": 1
+          }
+        }
+      }
+    ],
+    "response": {
+      "id": "msg_011ChhoTvv1H9spvM58oy4gF",
+      "container": null,
+      "content": [
+        {
+          "signature": "CAQS/gYKEQgUGAI4AUIJbmFycmF0aW9uEgxGSgYvQNk9imcX6zYaDGxY6HpYfvR3gryHjiIwJvgSyqn8yrGIsiNUUE/RDJpb+gUkUoFBzRPIjTG3MCLqy39KkFBCKsrvJ0qWscphKpoGBSokKjQnkqz1zBUZ9sZHzGkUJA+09l4TNbkVFpVit+Z0XuIoLC65a+r+b0B+J/PHb251KmbpfB2gvPGO+AAXM4PfsRfBrob1AnIXLJUdApsmbJWStXnlQPT+5fVcThO33vFF4Jz9a+dGZvXT5WO+uG7aLfNpPQW+nbRQMM4j1i2ebJH7HfFuqt64v3WsTAs9MISnHg3HKreZsLHtqkxozDyrL8CVlSw8EQl5DWjuNdO8hxrTeLOHLtIEOI8jiEqfCVU4w/XjGcwHYUNmmSBLyzvooNmdEbqPYU0I6Aw7YS7KwAeRUfkpET+O/gcEvIvKM9YhNNXuH9195+TOaqGH8siqcP9FOStHY1OvAhwWKjUj9+Iyrg88Q23duaZQAMcwEH8Fj3AhC68A9vXjvf4vjCcHoDhuMtPM+k3Mtm/vNz9D809awhnZCN0a9LaegVfSHbUx0px8Jg5l+mAE1yrwVnUf0ydYXX10xTC4/+PUAO+89F92PzmaokT5blwsAdi36ZwmJ13Rdh8z7+1lngqy8HfTcrSfN3NHYMafaWUxx4P8CLusH/JP4aVNLF0dEyqe3a1BBqoA/jvo1mv0IYt1MkMHLwWe0jjiVcV01X8GxZUQ7OUtfUQH5LE/lsHBviuVulhpCHyQD4q55LcEO9sysx085wVTcoHIl/hSF46HvfQNOW/HSjsYeVpmcZyr6rnHJayf/VtgZI97Kp4epSTAydNj0hDmQyLVp1PY4ddM7NzeLbO0SQ0W2hZZE31J35+36qb6WOuTt2xzljcWryky+o7ShhALFtCTmiyHNiTdEpptiNzwbh9uxEFnjkT4QsDyqqceUL0wJROWLl4cbrwkTnq3UyUjWOpUuGf98askXaBMahUnuw0XTbeSa48hcEG9SIe0cz/TTpMUfX8t7YqAnMrEwPw8dQ29jw2R87GLBxRYxUwZn1LcqVCIKj61HnATBckdTBrqZFYswinX3C6sllDmheCjlx0xRSr/GazRp8vqxdofvBZ1Evr45UYsSzUu8/F+vZW86m0U0PgjRzkrO7xksngn13vU97YYAQ==",
+          "thinking": "기존 용어로 필요한 내용은 다 다뤄지므로, 이제 문단 초안을 작성하고 검토하겠습니다.\n\n",
+          "type": "thinking"
+        },
+        {
+          "id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 반사광 사진군은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+          },
+          "name": "termline_check",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3124,
+        "output_tokens": 399,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  },
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the summary in Korean for the field team. Interpret the fractions in terms of what was photographed and what was caught.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll look up the two scores first, plus a few related names.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "photo hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "field hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "true alert"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "포장 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "is_error": false,
+              "content": "{\"query\": \"photo hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "is_error": false,
+              "content": "{\"query\": \"field hit rate\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "is_error": false,
+              "content": "{\"query\": \"true alert\", \"matches\": [{\"concept_id\": \"cutoff\", \"concept\": \"alert threshold\", \"definition\": \"The minimum model score at which the classifier flags a photo.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert threshold\", \"ko\": \"경보 임계값\"}, \"keep_forms\": [], \"score\": 0.45989}, {\"concept_id\": \"precision\", \"concept\": \"alert precision\", \"definition\": \"Fraction of flagged photos that the reviewers marked diseased.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert precision\", \"ko\": \"경보 정밀도\"}, \"keep_forms\": [], \"score\": 0.39537}, {\"concept_id\": \"field-photo\", \"concept\": \"field photograph\", \"definition\": \"A single phone image of a leaf taken in the field under ambient light.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"field photograph\", \"ko\": \"현장 사진\"}, \"keep_forms\": [], \"score\": 0.15896}, {\"concept_id\": \"holdout\", \"concept\": \"held-out field\", \"definition\": \"A field whose images were reserved together for evaluation and excluded from training.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"held-out field\", \"ko\": \"평가용 포장\"}, \"keep_forms\": [], \"score\": 0.13233}, {\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 0.1277}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "is_error": false,
+              "content": "{\"query\": \"사진 검출률\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "is_error": false,
+              "content": "{\"query\": \"포장 검출률\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "signature": "CAQS/gYKEQgUGAI4AUIJbmFycmF0aW9uEgxGSgYvQNk9imcX6zYaDGxY6HpYfvR3gryHjiIwJvgSyqn8yrGIsiNUUE/RDJpb+gUkUoFBzRPIjTG3MCLqy39KkFBCKsrvJ0qWscphKpoGBSokKjQnkqz1zBUZ9sZHzGkUJA+09l4TNbkVFpVit+Z0XuIoLC65a+r+b0B+J/PHb251KmbpfB2gvPGO+AAXM4PfsRfBrob1AnIXLJUdApsmbJWStXnlQPT+5fVcThO33vFF4Jz9a+dGZvXT5WO+uG7aLfNpPQW+nbRQMM4j1i2ebJH7HfFuqt64v3WsTAs9MISnHg3HKreZsLHtqkxozDyrL8CVlSw8EQl5DWjuNdO8hxrTeLOHLtIEOI8jiEqfCVU4w/XjGcwHYUNmmSBLyzvooNmdEbqPYU0I6Aw7YS7KwAeRUfkpET+O/gcEvIvKM9YhNNXuH9195+TOaqGH8siqcP9FOStHY1OvAhwWKjUj9+Iyrg88Q23duaZQAMcwEH8Fj3AhC68A9vXjvf4vjCcHoDhuMtPM+k3Mtm/vNz9D809awhnZCN0a9LaegVfSHbUx0px8Jg5l+mAE1yrwVnUf0ydYXX10xTC4/+PUAO+89F92PzmaokT5blwsAdi36ZwmJ13Rdh8z7+1lngqy8HfTcrSfN3NHYMafaWUxx4P8CLusH/JP4aVNLF0dEyqe3a1BBqoA/jvo1mv0IYt1MkMHLwWe0jjiVcV01X8GxZUQ7OUtfUQH5LE/lsHBviuVulhpCHyQD4q55LcEO9sysx085wVTcoHIl/hSF46HvfQNOW/HSjsYeVpmcZyr6rnHJayf/VtgZI97Kp4epSTAydNj0hDmQyLVp1PY4ddM7NzeLbO0SQ0W2hZZE31J35+36qb6WOuTt2xzljcWryky+o7ShhALFtCTmiyHNiTdEpptiNzwbh9uxEFnjkT4QsDyqqceUL0wJROWLl4cbrwkTnq3UyUjWOpUuGf98askXaBMahUnuw0XTbeSa48hcEG9SIe0cz/TTpMUfX8t7YqAnMrEwPw8dQ29jw2R87GLBxRYxUwZn1LcqVCIKj61HnATBckdTBrqZFYswinX3C6sllDmheCjlx0xRSr/GazRp8vqxdofvBZ1Evr45UYsSzUu8/F+vZW86m0U0PgjRzkrO7xksngn13vU97YYAQ==",
+              "thinking": "기존 용어로 필요한 내용은 다 다뤄지므로, 이제 문단 초안을 작성하고 검토하겠습니다.\n\n",
+              "type": "thinking"
+            },
+            {
+              "id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 반사광 사진군은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+              },
+              "name": "termline_check",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+              "is_error": false,
+              "content": "{\"findings\": [{\"start\": 221, \"end\": 228, \"surface\": \"반사광 사진군\", \"kind\": \"synonym_drift\", \"concept_id\": \"glare\", \"suggest\": \"빛 반사 부분집합\", \"rule\": \"one-term\", \"message\": \"Use 빛 반사 부분집합.\"}], \"counts\": {\"synonym_drift\": 1}}"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [
+      {
+        "id": "toolu_01TDCDMixVU8UG7GZ27wbc1r",
+        "name": "termline_check",
+        "input": {
+          "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 빛 반사 부분집합은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+        },
+        "result": {
+          "findings": [],
+          "counts": {}
+        }
+      }
+    ],
+    "response": {
+      "id": "msg_011ChhoUF3vCkG7XD288gkG3",
+      "container": null,
+      "content": [
+        {
+          "text": "I'll replace the flagged term and check again.",
+          "type": "text"
+        },
+        {
+          "id": "toolu_01TDCDMixVU8UG7GZ27wbc1r",
+          "caller": {
+            "type": "direct"
+          },
+          "input": {
+            "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 빛 반사 부분집합은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+          },
+          "name": "termline_check",
+          "type": "tool_use"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "tool_use",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3645,
+        "output_tokens": 329,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  },
+  {
+    "request": {
+      "model": "claude-sonnet-5-5",
+      "max_tokens": 1024,
+      "service_tier": "standard_only",
+      "inference_geo": "global",
+      "thinking": {
+        "type": "between_tools"
+      },
+      "output_config": {
+        "effort": "low"
+      },
+      "system": "You are writing one paragraph of the same crop disease evaluation report as two colleagues. Use the team's terminology consistently. Give the two recall measures names, distinguish their units and also say how many alerts were correct if space permits. Use the supplied notes as evidence. Write three to five short sentences, with no title, preamble or process commentary.\n\nUse the shared vocabulary tools. Look up the two scores before drafting. You may batch independent tool calls. Look up other names as needed. Propose any new technical name before using it. Prefer the existing term when there is a match. A pending proposal needs human review. Check the full paragraph in its assigned language. If you revise, check it again. Finish by returning the exact text of your most recent successful check.",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Write the summary in Korean for the field team. Interpret the fractions in terms of what was photographed and what was caught.\n\nShared field notes\n\nFriday, after the rain. GL was the hard pile again. We put a slip in the folder for shots with a white streak across the leaf (the glare slice). No separate score for that pile yet.\n\nBean plots, phone camera, one leaf in each frame. Kept whole fields together when we split: none of the test fields appeared in training. Two people read each field photo without seeing the model score and settled disagreements together. We locked the score cutoff at 0.60 before opening the test sheet.\n\nMargin of my printout says “leaf hit rate”. Of 40 diseased photos, 36 were flagged. Photo hit rate in the notebook means that same fraction. Don't divide by 48 here: 48 was the number of photos that set off an alert. Those same 36 were the true alerts.\n\nAt field level I count 12 test fields with at least one diseased photo. In 9 of those fields we caught at least one diseased leaf on camera. A false alert on a healthy leaf doesn't count as catching disease in that field. Mei called this the field hit rate on the whiteboard.\n\n월요일 대조 메모. 포장별 파일 이름은 그대로 field-hit-rate.csv. 열 이름 field_hit, photo_hit도 분석 노트북이 그대로 읽는다.\n\n사진 검출률은 36/40, 포장 검출률은 9/12로 장부와 맞췄다. 같은 날 찍은 사진이 여럿이라도 한 포장은 한 번만 센다. 경보가 뜬 사진만 다시 보면 48장 중 36장이 두 검토자의 기준 판정과 일치한다. 전체 사진 수는 이 종이에 적지 않았다.\n\n회의 끝에 작업표 뒷면에서 glare lot (GL)이라는 풀어 쓴 이름을 찾았다. 반사광이 심한 사진에 붙인 임시 표시다. 반사광 사진군은 모아 두었지만 이 메모만으로 성능 저하를 말할 수는 없다."
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll look up the two scores first, plus a few related names.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "photo hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "field hit rate"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "true alert"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            },
+            {
+              "id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "포장 검출률"
+              },
+              "name": "termline_lookup",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01VAsS5AisnJe1KfzjNDg1TE",
+              "is_error": false,
+              "content": "{\"query\": \"photo hit rate\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_015fDrHn9H9f2JjWexhWmYFx",
+              "is_error": false,
+              "content": "{\"query\": \"field hit rate\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01WfeZqu5e3zxVG9D5zkrbGP",
+              "is_error": false,
+              "content": "{\"query\": \"true alert\", \"matches\": [{\"concept_id\": \"cutoff\", \"concept\": \"alert threshold\", \"definition\": \"The minimum model score at which the classifier flags a photo.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert threshold\", \"ko\": \"경보 임계값\"}, \"keep_forms\": [], \"score\": 0.45989}, {\"concept_id\": \"precision\", \"concept\": \"alert precision\", \"definition\": \"Fraction of flagged photos that the reviewers marked diseased.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"alert precision\", \"ko\": \"경보 정밀도\"}, \"keep_forms\": [], \"score\": 0.39537}, {\"concept_id\": \"field-photo\", \"concept\": \"field photograph\", \"definition\": \"A single phone image of a leaf taken in the field under ambient light.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"field photograph\", \"ko\": \"현장 사진\"}, \"keep_forms\": [], \"score\": 0.15896}, {\"concept_id\": \"holdout\", \"concept\": \"held-out field\", \"definition\": \"A field whose images were reserved together for evaluation and excluded from training.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"held-out field\", \"ko\": \"평가용 포장\"}, \"keep_forms\": [], \"score\": 0.13233}, {\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"unknown\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 0.1277}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01StKbFVwFMx2BcLH6YAx6FY",
+              "is_error": false,
+              "content": "{\"query\": \"사진 검출률\", \"matches\": [{\"concept_id\": \"photo-recall\", \"concept\": \"disease recall\", \"definition\": \"Fraction of reference-positive photos that the classifier flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"disease recall\", \"ko\": \"사진 단위 질병 재현율\"}, \"keep_forms\": [\"photo_hit\"], \"score\": 1.0}]}"
+            },
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01KMz6kvrNEFq7Tyskw2mxcZ",
+              "is_error": false,
+              "content": "{\"query\": \"포장 검출률\", \"matches\": [{\"concept_id\": \"field-recall\", \"concept\": \"field disease recall\", \"definition\": \"Fraction of fields containing disease in which at least one reference-positive photo was flagged.\", \"query_status\": \"allowed\", \"use\": {\"en\": \"field disease recall\", \"ko\": \"포장 단위 질병 재현율\"}, \"keep_forms\": [\"field-hit-rate.csv\", \"field_hit\"], \"score\": 1.0}]}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "signature": "CAQS/gYKEQgUGAI4AUIJbmFycmF0aW9uEgxGSgYvQNk9imcX6zYaDGxY6HpYfvR3gryHjiIwJvgSyqn8yrGIsiNUUE/RDJpb+gUkUoFBzRPIjTG3MCLqy39KkFBCKsrvJ0qWscphKpoGBSokKjQnkqz1zBUZ9sZHzGkUJA+09l4TNbkVFpVit+Z0XuIoLC65a+r+b0B+J/PHb251KmbpfB2gvPGO+AAXM4PfsRfBrob1AnIXLJUdApsmbJWStXnlQPT+5fVcThO33vFF4Jz9a+dGZvXT5WO+uG7aLfNpPQW+nbRQMM4j1i2ebJH7HfFuqt64v3WsTAs9MISnHg3HKreZsLHtqkxozDyrL8CVlSw8EQl5DWjuNdO8hxrTeLOHLtIEOI8jiEqfCVU4w/XjGcwHYUNmmSBLyzvooNmdEbqPYU0I6Aw7YS7KwAeRUfkpET+O/gcEvIvKM9YhNNXuH9195+TOaqGH8siqcP9FOStHY1OvAhwWKjUj9+Iyrg88Q23duaZQAMcwEH8Fj3AhC68A9vXjvf4vjCcHoDhuMtPM+k3Mtm/vNz9D809awhnZCN0a9LaegVfSHbUx0px8Jg5l+mAE1yrwVnUf0ydYXX10xTC4/+PUAO+89F92PzmaokT5blwsAdi36ZwmJ13Rdh8z7+1lngqy8HfTcrSfN3NHYMafaWUxx4P8CLusH/JP4aVNLF0dEyqe3a1BBqoA/jvo1mv0IYt1MkMHLwWe0jjiVcV01X8GxZUQ7OUtfUQH5LE/lsHBviuVulhpCHyQD4q55LcEO9sysx085wVTcoHIl/hSF46HvfQNOW/HSjsYeVpmcZyr6rnHJayf/VtgZI97Kp4epSTAydNj0hDmQyLVp1PY4ddM7NzeLbO0SQ0W2hZZE31J35+36qb6WOuTt2xzljcWryky+o7ShhALFtCTmiyHNiTdEpptiNzwbh9uxEFnjkT4QsDyqqceUL0wJROWLl4cbrwkTnq3UyUjWOpUuGf98askXaBMahUnuw0XTbeSa48hcEG9SIe0cz/TTpMUfX8t7YqAnMrEwPw8dQ29jw2R87GLBxRYxUwZn1LcqVCIKj61HnATBckdTBrqZFYswinX3C6sllDmheCjlx0xRSr/GazRp8vqxdofvBZ1Evr45UYsSzUu8/F+vZW86m0U0PgjRzkrO7xksngn13vU97YYAQ==",
+              "thinking": "기존 용어로 필요한 내용은 다 다뤄지므로, 이제 문단 초안을 작성하고 검토하겠습니다.\n\n",
+              "type": "thinking"
+            },
+            {
+              "id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 반사광 사진군은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+              },
+              "name": "termline_check",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01Wj1eJRDEjV2mQNLjXWWXNT",
+              "is_error": false,
+              "content": "{\"findings\": [{\"start\": 221, \"end\": 228, \"surface\": \"반사광 사진군\", \"kind\": \"synonym_drift\", \"concept_id\": \"glare\", \"suggest\": \"빛 반사 부분집합\", \"rule\": \"one-term\", \"message\": \"Use 빛 반사 부분집합.\"}], \"counts\": {\"synonym_drift\": 1}}"
+            }
+          ]
+        },
+        {
+          "role": "assistant",
+          "content": [
+            {
+              "text": "I'll replace the flagged term and check again.",
+              "type": "text"
+            },
+            {
+              "id": "toolu_01TDCDMixVU8UG7GZ27wbc1r",
+              "caller": {
+                "type": "direct"
+              },
+              "input": {
+                "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 빛 반사 부분집합은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다."
+              },
+              "name": "termline_check",
+              "type": "tool_use"
+            }
+          ]
+        },
+        {
+          "role": "user",
+          "content": [
+            {
+              "type": "tool_result",
+              "tool_use_id": "toolu_01TDCDMixVU8UG7GZ27wbc1r",
+              "is_error": false,
+              "content": "{\"findings\": [], \"counts\": {}}"
+            }
+          ]
+        }
+      ],
+      "tools": [
+        {
+          "name": "termline_lookup",
+          "description": "Look up one phrase. Compare candidate definitions, preferred translations and protected literals.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_propose",
+          "description": "File a name and definition in the shared store. Read the existing or pending decision before writing.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text",
+              "definition"
+            ],
+            "additionalProperties": false
+          }
+        },
+        {
+          "name": "termline_check",
+          "description": "Check the exact final paragraph for terminology issues in this section's assigned language.",
+          "input_schema": {
+            "type": "object",
+            "properties": {
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        }
+      ]
+    },
+    "tools": [],
+    "response": {
+      "id": "msg_011ChhoUUN79Lyv98xj7wG1S",
+      "container": null,
+      "content": [
+        {
+          "text": "사진 단위 질병 재현율은 병든 현장 사진 40장 중 36장을 잡아내 36/40(90%)이다. 포장 단위 질병 재현율은 병든 사진이 하나 이상 있는 평가용 포장 12곳 중 9곳에서 병든 잎을 한 장 이상 잡아내 9/12(75%)이며, 같은 포장의 사진은 한 번만 센다. 경보 임계값 0.60에서 경보가 뜬 사진은 48장이었고 그중 36장이 두 검토자의 판정과 일치해 경보 정밀도는 36/48이다. 빛 반사 부분집합은 따로 모아 두었지만 별도 점수가 없어 성능 저하 여부는 말할 수 없다.",
+          "type": "text"
+        }
+      ],
+      "diagnostics": null,
+      "model": "claude-sonnet-5-5",
+      "role": "assistant",
+      "stop_details": null,
+      "stop_reason": "end_turn",
+      "stop_sequence": null,
+      "type": "message",
+      "usage": {
+        "cache_creation": {
+          "ephemeral_1h_input_tokens": 0,
+          "ephemeral_5m_input_tokens": 0
+        },
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "inference_geo": "global",
+        "input_tokens": 3993,
+        "output_tokens": 269,
+        "output_tokens_details": {
+          "thinking_tokens": 0
+        },
+        "service_tier": "standard",
+        "speed": "standard"
+      }
+    }
+  }
+]
