@@ -1,18 +1,12 @@
 ---
-description: Compare proposed terms with existing concepts and save human decisions
+description: Decide agent proposals and unfinished glossary cards
 disable-model-invocation: true
 ---
-
-Prepare the queue in the open project:
 
 ```sh
 sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}" page prepare
 ```
 
-Read the returned cards. Compare each proposed definition with the nearest concept and its preferred spellings. For each ID suggest A (new concept), B (another name of the displayed concept), or Reject. Give one concrete sentence explaining why. Use B only if the card has a nearest concept. When there are no cards, report an empty queue.
+Read every pending card. Compare an agent proposal with its nearest concept, definition and preferred names. Suggest A to add, B to merge when a nearest concept exists, or Reject. For a start new-term card use A or Reject. For variants use Standards and a values object mapping every language to its recommended spelling. For meanings use One with values.definition or Split with values.names (two distinct names in displayed order). Give one sentence of evidence per suggestion.
 
-Use the same helper prefix through `page` for each remaining step:
-
-1. Write the suggestions file with `suggest SESSION`, passing a JSON array on stdin, one object per item: `{"id":"ITEM","choice":"A","reason":"The proposed definition describes a distinct process."}`. Keep the actual session and item IDs. This step only writes suggestions.
-2. Run `open SESSION`. Show the returned local URL, say each click saves to the vocabulary, and hand control to the person. No waiting process is needed in the chat.
-3. When the person returns, run `status SESSION` and show their saved decisions. For a browser-free review, show the numbered cards, unchanged wording, nearest concepts and scores. Run `decide SESSION --line LINE` with their exact reply as one quoted argument, for example `1 approve, 2 merge into photo-recall, 3 reject`. A person can also edit a proposal with `4 edit {"text":"...","definition":"...","concept":null}` (null adds a concept, an ID joins one). Never infer approval from a suggestion.
+Use the same helper prefix through `page` for the remaining steps. With an empty queue, tell the person. Otherwise run `suggest SESSION` with a JSON array on stdin, each entry containing id, choice, reason, and values for grouped findings. Run `open SESSION` at once and give the person the URL. On return, run `status SESSION` and show their decisions. In chat use `decide SESSION --line LINE` for the person's numbered answer, for example `1 approve, 2 merge into photo-recall, 3 reject`. Only an explicit human decision saves a choice. Leave documents alone.

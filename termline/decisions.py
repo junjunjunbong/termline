@@ -65,3 +65,29 @@ def edit(store):
             raise
         finally:
             db.autocommit = True
+
+
+@contextmanager
+def vocabulary_edit(project):
+    """Publish related CSV edits and a rebuilt graph under a single writer lock."""
+    from .project import build_locked
+    with writer(project.store, timeout=1):
+        if project.store.exists():
+            with connect(project.store, False):
+                pass
+        previous = {}
+        def save(name, rows):
+            path = project.vocab / (name + ".csv")
+            if path not in previous:
+                previous[path] = path.read_bytes() if path.exists() else None
+            project.save(name, rows)
+        try:
+            yield save
+            if previous:
+                if record_edit.get():
+                    record_edit.get()(previous)
+                build_locked(project)
+        except BaseException:
+            for path, contents in previous.items():
+                restore_file(path, contents)
+            raise

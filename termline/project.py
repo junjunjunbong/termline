@@ -24,10 +24,12 @@ HEADERS = {
     "rules": "id,action,kind,pattern,concept_id,rationale,source_id",
     "sources": "id,url,rev,license",
     "proposals": "id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on",
+    "findings": "id,kind,text,lang,definition,forms,meanings,status,decision,date",
     "passages": "id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date",
     "changes": "id,from_concept,from_term,lang,to_term,decided_by,date,note",
 }
 
+ALL_DECISIONS = "@all-decisions"
 REVIEW_DIR = ".cache/termline-review"
 PLUGIN_SELECTION = REVIEW_DIR + "/active-project"
 
@@ -37,11 +39,12 @@ def apply_marker(root, change):
 
 
 def apply_generation(root, change):
-    if change:
-        marker = apply_marker(root, change)
-        if marker.is_file():
-            return marker.read_text(encoding="utf-8")
-    return None
+    # A combined apply seals earlier glossary and passage snapshots as well.
+    markers = [apply_marker(root, ALL_DECISIONS)]
+    if change and change != ALL_DECISIONS:
+        markers.append(apply_marker(root, change))
+    values = [p.read_text(encoding="utf-8") for p in markers if p.is_file()]
+    return ":".join(values) or None
 
 
 def csv_text(name, rows):
@@ -64,7 +67,7 @@ def local_review_dir(root):
 
 
 def plugin_project(open_folder):
-    """Resolve the folder explicitly selected by the plugin's setup command."""
+    """Resolve the folder explicitly selected by the plugin's start command."""
     root = Path(open_folder).resolve()
     marker = root / PLUGIN_SELECTION
     if marker.is_file():
@@ -84,7 +87,7 @@ class Project:
         self.owns_store = self.store.resolve() == (self.root / self.config.get("store", "termline.rl")).resolve()
 
     def read(self, name):
-        if name in ("proposals", "passages") and not (self.vocab / f"{name}.csv").exists():
+        if name in ("proposals", "passages", "findings") and not (self.vocab / f"{name}.csv").exists():
             return []
         with (self.vocab / f"{name}.csv").open(encoding="utf-8-sig", newline="") as f:
             reader = csv.DictReader(f)
@@ -104,18 +107,21 @@ class Project:
             f.write(csv_text(name, rows))
 
 
-def init(root, store=None):
+def init(root, store=None, *, corpus_root="docs", language="en"):
     root = Path(root)
     root.mkdir(parents=True, exist_ok=True)
     path = root / "termline.toml"
     if not path.exists():
         store_name = os.path.relpath(store, root) if store else "termline.rl"
+        includes = ["**/*.md", "**/*.markdown"] if language == "auto" else ["**/*.md"]
+        pairing = ('\n[corpus.pairing]\nsource_lang = "en"\nrule = "same-path-after-lang-prefix"\n'
+                   if language == "auto" else "")
         path.write_text(
-            f'store = {json.dumps(store_name)}\nvocab = "vocab"\n\n[[corpus]]\nroot = "docs"\n'
-            'include = ["**/*.md"]\nlang = "en"\n',
+            f'store = {json.dumps(store_name)}\nvocab = "vocab"\n\n[[corpus]]\nroot = {json.dumps(corpus_root)}\n'
+            f'include = {json.dumps(includes)}\nlang = {json.dumps(language)}\n' + pairing,
             encoding="utf-8",
         )
-        (root / "docs").mkdir(exist_ok=True)
+        (root / corpus_root).mkdir(exist_ok=True)
     project = Project(root)
     project.vocab.mkdir(parents=True, exist_ok=True)
     if project.store.is_file() and not (project.vocab / "proposals.csv").exists():
@@ -230,7 +236,7 @@ def compile_vocab(project):
 
     g = Graph()
     concepts = g.nodes["Concept"]
-    for label, filename in (("Concept", "concepts"), ("Source", "sources"), ("Proposal", "proposals"), ("PassageDecision", "passages")):
+    for label, filename in (("Concept", "concepts"), ("Source", "sources"), ("Proposal", "proposals"), ("PassageDecision", "passages"), ("Finding", "findings")):
         for row in project.read(filename):
             if not row["id"] or row["id"] in g.nodes[label]:
                 raise ValueError(f"Missing or duplicate {label} id: {row['id']}")
@@ -337,6 +343,28 @@ def compile_vocab(project):
                 raise ValueError(f"Approved proposal references a missing term: {p['id']}")
             g.edge("Proposal", "BECAME", "Term", p["id"], p["term_id"])
     return g
+
+
+def explicit_changes(project, cid, terms, changes):
+    # Freeze a legacy multilingual change before updating the current spellings.
+    if any(c["from_concept"] == cid and not c.get("from_term") for c in changes):
+        effective = compile_vocab(project).nodes["Term"]
+        for term in terms:
+            if term["concept_id"] == cid:
+                tid = uid("t", cid, term["lang"], normalize(term["text"]))
+                term["status"] = effective[tid]["status"]
+    expanded = []
+    for previous in changes:
+        if previous["from_concept"] != cid or previous.get("from_term"):
+            expanded.append(previous)
+            continue
+        for retiring in terms:
+            if retiring["concept_id"] == cid and retiring["status"] == "deprecated":
+                preferred = next(t for t in terms if t["concept_id"] == cid and t["lang"] == retiring["lang"]
+                                 and t["status"] == "preferred")
+                expanded.append({**previous, "lang": retiring["lang"], "from_term": retiring["text"],
+                                 "to_term": preferred["text"]})
+    return expanded
 
 
 def build(project, *, scan_corpus=False):

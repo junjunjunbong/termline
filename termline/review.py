@@ -5,10 +5,12 @@ import json
 import os
 import re
 from pathlib import Path
+from datetime import date
+from .graph import uid
 from uuid import uuid4
 
-from . import api, proposals
-from .decisions import using_project
+from . import api, proposals, findings, batch
+from .decisions import using_project, vocabulary_edit
 from .graph import connect, writer
 from .korean import particle_forms
 from .passages import Sentences, save_choice
@@ -24,7 +26,7 @@ def fingerprint(value):
 
 def pending(db):
     items = []
-    for row in db.execute("MATCH (p:Proposal {status:'pending'}) RETURN properties(p) AS p ORDER BY p.id").fetchall():
+    for row in db.execute("MATCH (p:Proposal) WHERE p.status='pending' OR (p.status='existing' AND p.proposed_by='termline:start') RETURN properties(p) AS p ORDER BY p.id").fetchall():
         p = row["p"]
         similar = db.execute("MATCH (:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept) "
                              "RETURN c.id AS concept_id, c.name AS concept, s.score AS score "
@@ -98,17 +100,19 @@ def rename_card(project, db, mention, change, evidence):
             "rule": mention["rule"], "reason": nodes["Rule", mention["rule"]]["rationale"], "why": evidence}
 
 
-def prepare(project, change=None):
+def prepare(project, change=None, *, limit=None, submitted=None):
     with connect(project.store) as db:
         generation = apply_generation(project.root, change)
         if change:
-            plan = api.plan(db, change)
+            plan = batch.plan(project, db, limit) if change == batch.ALL else api.plan(db, change)
             evidence = Evidence(db)
             items = []
             automatic = dict.fromkeys(("rename", "keep", "unrelated"), 0)
             for m in plan["mentions"]:
                 if m["action"] == "review":
-                    items.append(rename_card(project, db, m, change, evidence.why(m["id"])))
+                    item = (batch.card(project, db, m, evidence) if change == batch.ALL else
+                            rename_card(project, db, m, change, evidence.why(m["id"])))
+                    items.append(item)
                 elif not m["rule"].startswith("human/"):
                     automatic[m["action"]] += 1
             concepts = []
@@ -121,11 +125,17 @@ def prepare(project, change=None):
             for item in items:
                 near = next((s for s in item["similar"] if s["concept_id"] in by_id), None)
                 item["nearest"] = {**by_id[near["concept_id"]], "score": near["score"]} if near else None
+                if item["proposed_by"] == findings.AUTHOR:
+                    item["kind"] = "new"
+            items = findings.cards(project) + sorted(items, key=lambda i: i.get("kind") == "new")
+            if submitted is not None:
+                items = [item for item in items if item["id"] in submitted]
     directory = local_review_dir(project.root) / uuid4().hex
     directory.mkdir(mode=0o700)
     session = directory.relative_to(project.root).as_posix()
     snapshot = {"session": session, "change": change, "generation": generation,
-                "automatic": automatic, "concepts": concepts, "items": items}
+                "automatic": automatic, "concepts": concepts, "items": items, "limit": limit,
+                "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review"}
     dump(directory / "items.json", snapshot)
     return snapshot
 
@@ -142,6 +152,8 @@ class Review:
         self.project = project
         self.directory = directory
         self.receipt = directory / "applied.json"
+        if not (self.directory / "items.json").is_file():
+            raise ValueError("Unknown review session.")
         self.snapshot = read(self.directory / "items.json")
         self.items = {i["id"]: i for i in self.snapshot["items"]}
         self.change = self.snapshot["change"]
@@ -151,11 +163,16 @@ class Review:
             raise ValueError("Expected an array of suggestions.")
         seen = {}
         for entry in entries:
-            if not isinstance(entry, dict) or set(entry) != {"id", "choice", "reason"}:
+            if not isinstance(entry, dict) or set(entry) not in ({"id", "choice", "reason"}, {"id", "choice", "reason", "values"}):
                 raise ValueError("Each suggestion needs id, choice and reason.")
             item = self.items.get(entry["id"])
             choices = {"A", "B"} if self.change else {"A", "B", "Reject"}
-            if item and not (item.get("replacement") if self.change else item.get("nearest")):
+            if item and item.get("kind") in ("variants", "meanings"):
+                findings.validate_choice(item, entry["choice"], entry.get("values"))
+                choices = {entry["choice"]}
+            elif item and item.get("names"):
+                choices = {"A", "B", "Keep"}
+            elif item and (item.get("kind") == "new" or not (item.get("replacement") if self.change else item.get("nearest"))):
                 choices.discard("B")
             if (not item or entry["id"] in seen or entry["choice"] not in choices
                     or not isinstance(entry["reason"], str) or not entry["reason"].strip()):
@@ -173,22 +190,29 @@ class Review:
         # Probe the store also when this page's list is empty.
         with connect(self.project.store):
             pass
-        suggestions = self.validate_suggestions(read(self.directory / "suggestions.json"))
+        path = self.directory / "suggestions.json"
+        suggestions = self.validate_suggestions(read(path)) if path.exists() else {}
         if self.receipt.is_file():
             saved = read(self.receipt)["saved"]
         elif self.change:
-            decisions = {r["scope"]: r for r in self.project.read("passages") if r["change_id"] == self.change}
-            saved = {key: decisions[i["scope"]] for key, i in self.items.items() if i["scope"] in decisions}
+            decisions = {(r["change_id"], r["scope"]): r for r in self.project.read("passages")}
+            saved = {}
+            for key, i in self.items.items():
+                row = decisions.get((i.get("change_id", self.change), i["scope"]))
+                if row:
+                    saved[key] = row
         else:
             saved = {r["id"]: r for r in self.project.read("proposals") if r["id"] in self.items
                      and r["status"] in ("approved", "rejected")}
+            saved.update({r["id"]: r for r in self.project.read("findings") if r["id"] in self.items
+                          and r["status"] == "approved"})
         # Detailed graph evidence is in items.json for the agent. The browser needs only the card fields.
         items = [{k: v for k, v in item.items() if k != "why"} for item in self.items.values()]
         sealed = self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change)
         editable = [] if sealed else [key for key in saved if Undo(self.directory, self.change, key).path.is_file()]
         return {**self.snapshot, "items": items, "suggestions": suggestions, "saved": saved, "editable": editable}
 
-    def decide(self, item_id, choice, *, text=None, definition=None, concept=None):
+    def decide(self, item_id, choice, *, text=None, definition=None, concept=None, values=None):
         if item_id not in self.items:
             raise ValueError("Unknown item id.")
         undo = Undo(self.directory, self.change, item_id)
@@ -197,7 +221,46 @@ class Review:
         ):
             if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
                 raise ValueError("This review has already been applied.")
+            item = self.items[item_id]
+            if item.get("kind") in ("variants", "meanings"):
+                return findings.decide(self.project, item, choice, values)
+            if self.change == batch.ALL:
+                return self.batch_choice(item, choice, text)
             return self._decide(item_id, choice, text=text, definition=definition, concept=concept)
+
+    def batch_choice(self, item, choice, text):
+        if item.get("names"):
+            options = dict(zip(("A", "B"), item["names"]))
+            options["Keep"] = None
+        else:
+            options = {"A": None, "B": item["replacement"]}
+        if choice == "Edit":
+            replacement = findings.word(text)
+        elif choice in options and (choice != "B" or options["B"]):
+            replacement = options[choice]
+        else:
+            raise ValueError("Choose an available passage decision.")
+        keep = replacement is None or replacement == item["surface"]
+        with vocabulary_edit(self.project) as save:
+            with connect(self.project.store) as db:
+                current = batch.plan(self.project, db, self.snapshot["limit"])
+            if not any(r["id"] == item["id"] and r["action"] == "review" and
+                       (r.get("names") or r["replacement"]) == (item.get("names") or item["replacement"])
+                       for r in current["mentions"]):
+                raise ValueError("The passage changed or was already decided. Prepare a new review.")
+            location = item["location"]
+            decision = dict(location, id=uid("review", item["change_id"], item["scope"]), change_id=item["change_id"],
+                            action="keep" if keep else "rename", replacement="" if keep else replacement,
+                            date=date.today().isoformat())
+            save("passages", [*self.project.read("passages"), decision])
+        return decision
+
+    def approve_new(self):
+        state = self.state()
+        for item in self.items.values():
+            if item.get("kind") == "new" and item["id"] not in state["saved"]:
+                self.decide(item["id"], "A")
+        return self.state()
 
     def undo(self, item_id):
         if item_id not in self.items:
@@ -221,6 +284,8 @@ class Review:
                                    {k: item[k] for k in ("scope","path","lang","sentence","occurrence",
                                                          "occurrences","start","surface")},
                                    "keep" if choice == "A" else "rename", replacement or "")
+        if item.get("kind") == "new" and (choice not in ("A", "Reject", "Edit") or concept):
+            raise ValueError("Approve, reject or edit this new term.")
         with using_project(self.project):
             if choice == "Reject":
                 return proposals.reject(self.project.store, item_id, from_review=True)
@@ -243,7 +308,7 @@ class Review:
         state = self.state()
         for key, suggestion in state["suggestions"].items():
             if key not in state["saved"]:
-                self.decide(key, suggestion["choice"])
+                self.decide(key, suggestion["choice"], values=suggestion.get("values"))
         return self.state()
 
     def chat(self, line):
@@ -260,7 +325,14 @@ class Review:
                     fields["text"] = choice[len("change to "):]
                     choice = "Edit"
                 else:
-                    choice = {"keep":"A", "change":"B"}.get(choice)
+                    options = {"keep":"Keep", "a":"A", "b":"B"} if item.get("names") else {"keep":"A", "change":"B"}
+                    choice = options.get(choice.lower())
+            elif item.get("kind") in ("variants","meanings"):
+                action, sep, payload = choice.partition(" ")
+                choice = {"standards":"Standards","one":"One","split":"Split"}.get(action)
+                if not choice or not sep:
+                    raise ValueError("Supply a glossary choice and its JSON values.")
+                fields = {"values": findings.validate_choice(item, choice, json.loads(payload))}
             elif choice.startswith("edit "):
                 fields = json.loads(choice[5:])
                 if not isinstance(fields, dict) or set(fields) != {"text", "definition", "concept"}:
@@ -312,7 +384,14 @@ class Review:
         remaining = [k for k in self.items if k not in state["saved"]]
         result = {"decided": len(state["saved"]), "total": len(self.items), "remaining": remaining, "saved": state["saved"]}
         if self.change:
-            plan = api.plan(self.project.store, self.change)
+            planner = None
+            if self.change == batch.ALL:
+                def planner(db):
+                    return batch.plan(self.project, db, self.snapshot["limit"])
+                with connect(self.project.store) as db:
+                    plan = planner(db)
+            else:
+                plan = api.plan(self.project.store, self.change)
             root = review_root(self.project)
             with connect(self.project.store) as db:
                 documents = {r["path"]: r for r in db.execute(
@@ -339,7 +418,7 @@ class Review:
                 if remaining or any(r["action"] == "review" for r in rows) or result["token"] != apply_token:
                     raise ValueError("Finish the current review and confirm its latest preview.")
                 with using_project(self.project):
-                    patches = api.apply(self.project.store, self.change, root, write=True, expected_plan=plan)["patches"]
+                    patches = api.apply(self.project.store, self.change, root, write=True, expected_plan=plan, planner=planner)["patches"]
                 result["diff_summary"] = []
                 for patch in patches:
                     lines = patch["diff"].splitlines()[2:]
@@ -348,4 +427,26 @@ class Review:
                         "lang": patch["lang"], "added": sum(line.startswith("+") for line in lines),
                         "removed": sum(line.startswith("-") for line in lines),
                     })
+        elif self.snapshot.get("mode") == "start":
+            decided = list(state["saved"].values())
+            with connect(self.project.store) as db:
+                remaining_plan = batch.plan(self.project, db)
+            approved = [r for r in decided if r["status"] == "approved"]
+            standards = []
+            for r in approved:
+                if r.get("kind"):
+                    selected = json.loads(r["decision"])
+                    if selected["choice"] == "Standards":
+                        standards.extend(v for k, v in selected.items() if k != "choice")
+                    else:
+                        standards.extend(selected.get("names", [r["text"]]))
+                else:
+                    standards.append(r["edited_text"] or r["text"])
+            former = [r["from_term"] for r in self.project.read("changes") if r.get("note") in self.items]
+            former.extend(r["text"] for r in approved if r.get("kind") == "meanings"
+                          and json.loads(r["decision"])["choice"] == "Split")
+            result.update(standards=standards, rejected=[r["text"] for r in decided if r["status"] == "rejected"],
+                          former=list(dict.fromkeys(former)),
+                          places=sum(r["action"] in ("rename", "review") and ("mention_id" in r or "names" in r)
+                                     for r in remaining_plan["mentions"]), next="Run /termline:apply.")
         return result

@@ -66,7 +66,7 @@ def files_at(root, config):
             dirs[:] = sorted(
                 d
                 for d in dirs
-                if d not in {".git", ".venv", ".cache", ".hf", ".uv-cache", "__pycache__"}
+                if d not in {"node_modules", ".git", ".venv", ".cache", ".hf", ".uv-cache", "__pycache__"}
                 and not (Path(base) / d).is_symlink()
             )
             for name in names:
@@ -103,6 +103,13 @@ def files_at(root, config):
         objects[oid] = decoded(raw[end + 1 : pos])
         pos += 1
     return rev, {p: objects[o] for p, o in blobs.items() if objects[o] is not None}
+
+
+def document_language(language, path, body):
+    if language != "auto":
+        return language
+    prefix = next((part for part in Path(path).parts[:-1] if part in ("ko", "en")), None)
+    return prefix or ("ko" if re.search("[가-힣]", body) else "en")
 
 
 class Scanner:
@@ -251,6 +258,15 @@ class Scanner:
                 if path.startswith(prefix.rstrip("/") + "/"):
                     lang, suffix = mapped, path[len(prefix.rstrip("/")) + 1 :]
                     break
+            if lang == "auto":
+                lang = document_language(lang, path, files[path])
+                parts = Path(path).parts
+                if primary and lang in parts[:-1]:
+                    i = parts.index(lang)
+                    suffix = "/".join((*parts[:i], *parts[i+1:]))
+                elif primary:
+                    # Unpaired files keep their own full path.
+                    suffix = "./" + path
             key = suffix if primary else path
             if lang in groups[key]:
                 raise ValueError(f"Duplicate translation for {lang}/{key}")

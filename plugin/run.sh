@@ -40,3 +40,8 @@ if [ "$mode" = mcp ]; then
 elif [ "$mode" = workflow ]; then
     exec "$python" -EsB workflows.py "$@"
 fi
+# SessionStart systemMessage is visible in the person's transcript.
+# https://code.claude.com/docs/en/hooks#json-output
+if [ "$mode" = prepare ]; then
+    exec "$python" -EsB notice.py
+fi

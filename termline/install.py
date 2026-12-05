@@ -1,5 +1,6 @@
 """Print an MCP client configuration or install it in the current Claude Code project."""
 
+from .errors import plain_error
 import argparse
 import json
 import shlex
@@ -85,7 +86,7 @@ def main(argv=None):
             try:
                 install_claude(entry)
             except (OSError, ValueError) as exc:
-                parser.exit(2, f"termline install-agent: {exc}\n")
+                parser.exit(2, f"termline install-agent: {plain_error(exc)}\n")
             print(f"Installed {CLAUDE_CONFIG} and {CLAUDE_SKILL}. Reopen the project in Claude Code.")
         else:
             print(json.dumps({"mcpServers": {"termline": entry}}, ensure_ascii=False, indent=2))

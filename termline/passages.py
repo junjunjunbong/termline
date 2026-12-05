@@ -90,3 +90,31 @@ def move_kept_spans(rows, path, before, after, edits):
                 changed = True
             break
     return changed
+
+
+def protect_chosen_wording(rows, path, before, after, edits):
+    """A person's replacement can deliberately contain the very spelling under review."""
+    from .resolve import FLAGS, spelling
+    decisions = [r for r in rows if r["path"] == path and r["action"] == "rename"]
+    if not decisions:
+        return False
+    old, new = Sentences(before), Sentences(after)
+    existing = {r["id"] for r in rows}
+    accepted = []
+    for start, end, _ in edits:
+        offset = start + sum(delta for _, stop, delta in edits if stop <= start)
+        for row in decisions:
+            surface, replacement = row["surface"], row["replacement"]
+            if (not before.startswith(surface, start, end) or not after.startswith(replacement, offset)
+                    or old.location(path, row["lang"], start, surface)["scope"] != row["scope"]):
+                continue
+            pattern = re.compile(spelling(surface, row["lang"]), FLAGS)
+            for match in pattern.finditer(after, offset, offset + len(replacement)):
+                where = new.location(path, row["lang"], match.start(), match[0])
+                key = uid("review", row["change_id"], where["scope"])
+                if key not in existing:
+                    accepted.append(dict(where, id=key, change_id=row["change_id"], action="keep",
+                                         replacement="", date=row["date"]))
+                    existing.add(key)
+    rows.extend(accepted)
+    return bool(accepted)

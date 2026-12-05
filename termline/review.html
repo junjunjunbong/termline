@@ -36,7 +36,9 @@ button:disabled { opacity:.55; cursor:default }
 button.primary { background:var(--accent); color:var(--paper); border-color:var(--accent) }
 button.primary:enabled:hover { background:var(--ink) }
 form { display:grid; gap:10px; margin:14px 0 }
-form[hidden] { display:none }
+[hidden] { display:none !important }
+fieldset {border:1px solid var(--line);border-radius:8px;margin:.6em 0;padding:12px}
+.radio {display:flex;align-items:center;gap:.5em;color:var(--ink)}
 label { display:grid; gap:3px }
 .saved { color:var(--accent); font-weight:700 }
 #notice { color:var(--sub); margin:12px 0 }
@@ -48,6 +50,7 @@ label { display:grid; gap:3px }
 <div id="automatic" class="meta"></div></header>
 <small id="keys"></small>
 <div id="cards"></div>
+<button id="approve-new" hidden>Approve all new terms</button>
 <footer><button id="accept">Accept all of Claude's suggestions</button><button id="finish" class="primary">Finish</button></footer>
 <p id="notice" role="status" hidden></p>
 </main>
@@ -73,7 +76,7 @@ async function request(path, payload) {
   return body;
 }
 function focusCard(index) {
-  const cards = byId("cards").children;
+  const cards = byId("cards").querySelectorAll("article");
   if (!cards.length) return;
   active = Math.max(0, Math.min(index, cards.length-1));
   cards[active].focus({preventScroll:true});
@@ -117,6 +120,11 @@ function savedLabel(row){
   if(row.action==="keep") return "Saved: keep";
   if(row.action==="rename") return "Saved: change to "+row.replacement;
   if(row.status==="rejected") return "Saved: rejected";
+  if(row.kind){
+    const d=JSON.parse(row.decision);
+    if(d.choice==="Standards") return "Saved: "+Object.entries(d).filter(([k])=>k!=="choice").map(([k,v])=>k+" · "+v).join(" / ");
+    return d.choice==="Split" ? "Saved: "+d.names.join(" / ") : "Saved: "+d.definition;
+  }
   const word=row.edited_text||row.text;
   if(row.decision.endsWith("merge")){
     const concept=state.concepts.find(c=>c.id===row.concept_id);
@@ -128,6 +136,66 @@ function input(form, title, value, tag="input") {
   const label=node("label",title), control=node(tag);
   control.value=value; label.append(control); form.append(label); return control;
 }
+function suggestion(article,item){
+  const s=state.suggestions[item.id];
+  if(!s) return;
+  const values=s.values ? Object.values(s.values).flat().join(" / ") : "";
+  const split=item.names && (s.choice==="A" || s.choice==="B") ? item.names[s.choice==="A"?0:1] : "";
+  const choice={Standards:"standard names",One:"one meaning",Split:"two concepts"}[s.choice]||s.choice;
+  article.append(node("p","Claude suggests "+choice+(values||split?" · "+(values||split):"")+" · "+s.reason,"suggestion"));
+}
+let optionGroup=0;
+function alternatives(parent,title,values){
+  const group=node("fieldset");
+  group.append(node("legend",title));
+  const name="option-"+(++optionGroup);
+  let chosen;
+  const custom=node("input"); custom.type="text"; custom.hidden=true; custom.setAttribute("aria-label","Your wording");
+  for(const [value,label] of [...values,[null,"Write my own"]]){
+    const line=node("label",null,"radio"), control=node("input");
+    control.type="radio";control.name=name;
+    control.onchange=()=>{chosen=value;custom.hidden=value!==null;if(value===null)custom.focus();};
+    line.append(control,document.createTextNode(label));group.append(line);
+  }
+  group.append(custom);parent.append(group);
+  return ()=>chosen===null?custom.value:chosen;
+}
+function groupCard(article,item,saved){
+  const controls=node("div");
+  const send=(choice,values)=>save("decision",{id:item.id,choice,values});
+  if(item.kind==="variants"){
+    article.append(node("p",item.definition));
+    const fields=new Map();
+    for(const lang of new Set(item.forms.map(f=>f.lang))){
+      const forms=item.forms.filter(f=>f.lang===lang);
+      const labels=forms.map(f=>{
+        const counts=Object.entries(f.counts);
+        const breakdown=counts.length>1 || counts[0][0]!==lang ? " ("+counts.map(([l,n])=>l+" "+n).join(", ")+")" : "";
+        return [f.text,f.text+" · "+f.count+breakdown];
+      });
+      if(saved) article.append(node("p",lang+" · "+labels.map(pair=>pair[1]).join(" / ")));
+      else fields.set(lang,alternatives(controls,"Standard name · "+lang,labels));
+    }
+    controls.append(button("Save standard names",()=>send("Standards",Object.fromEntries([...fields].map(([lang,get])=>[lang,get()])))));
+  }else{
+    const grid=node("div",null,"grid");
+    for(const [index,m] of item.meanings.entries()){
+      const box=option(index?"B":"A","Meaning");
+      box.append(node("strong",m.definition),node("p",m.sentence),node("small",m.file+" · line "+m.line));grid.append(box);
+    }
+    article.append(grid);
+    const one=node("div"),two=node("div");one.hidden=two.hidden=true;
+    const definition=alternatives(one,"Definition",item.meanings.map(m=>[m.definition,m.definition]));
+    one.append(button("Save definition",()=>send("One",{definition:definition()})));
+    const names=item.meanings.map((m,i)=>input(two,"Name for "+(i?"B":"A")+" · "+m.definition,""));
+    two.append(button("Save both names",()=>send("Split",{names:names.map(n=>n.value)})));
+    controls.append(button("One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
+      button("Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].focus();},"b"),one,two);
+  }
+  suggestion(article,item);
+  if(!saved) article.append(controls);
+  return article;
+}
 function card(item,index) {
   const article=node("article"), heading=node("div",null,"heading"), actions=node("div",null,"actions");
   article.tabIndex=0; article.addEventListener("focusin",()=>active=index); article.onpointerdown=()=>active=index;
@@ -135,13 +203,28 @@ function card(item,index) {
   const saved=state.saved[item.id];
   if(saved) heading.append(node("span",savedLabel(saved),"saved"));
   article.append(heading);
+  if(item.kind==="variants" || item.kind==="meanings"){
+    heading.firstChild.textContent=(item.kind==="variants"?"Same concept, several names":"Same name, different meanings")+" · "+item.text;
+    groupCard(article,item,saved);
+    if(saved && state.editable.includes(item.id)) article.append(button("Change",()=>save("undo",{id:item.id})));
+    return article;
+  }
+  const isNew=item.kind==="new";
   const grid=node("div",null,"grid");
-  const a=option("A",state.change?"Current sentence":"Proposed term");
-  const b=option("B",state.change?"After rename":"Nearest concept");
+  const a=option("A",state.change?(item.names?item.names[0]:"Current sentence"):"Proposed term");
+  const b=option("B",state.change?(item.names?item.names[1]:"After rename"):"Nearest concept");
   const preview=node("p");
   if(state.change) {
-    const old=node("p"); sentence(old,item,item.surface); a.append(old);
-    sentence(preview,item,saved?.replacement || item.replacement || "…",true); b.append(preview);
+    const old=node("p");
+    if(item.names){
+      article.append(node("p",item.sentence));
+      item.meanings.forEach((m,index)=>{
+        const side=index?b:a;
+        side.append(node("p",m.definition),node("small",m.file+" · line "+m.line));
+      });
+    }
+    sentence(old,item,item.names?item.names[0]:item.surface,Boolean(item.names)); a.append(old);
+    sentence(preview,item,(item.names && item.names.includes(saved?.replacement) ? item.names[1] : saved?.replacement) || item.replacement || "…",true); b.append(preview);
   } else {
     a.append(node("strong",item.text), node("p",item.definition), node("small",item.lang+" · "+item.proposed_by));
     const near=item.nearest;
@@ -151,15 +234,14 @@ function card(item,index) {
       b.append(node("small","Similarity "+near.score+" · "+near.id));
     } else b.append(node("p","No existing concept."));
   }
-  grid.append(a,b); article.append(grid);
+  grid.append(a); if(!isNew) grid.append(b); article.append(grid);
   if(state.change) {
     article.append(node("div",item.path+" · line "+item.line,"meta"));
     article.append(node("div",item.reason),node("small",item.rule,"rule-id"));
     if(item.english) article.append(node("p","English source · "+item.english));
     if(item.english_passage) article.append(node("p","Aligned English passage · "+item.english_passage));
   }
-  const s=state.suggestions[item.id];
-  article.append(node("p","Claude suggests "+s.choice+" · "+s.reason,"suggestion"));
+  suggestion(article,item);
   if(saved) {
     if(state.editable.includes(item.id)) article.append(button("Change",()=>save("undo",{id:item.id})));
     return article;
@@ -183,6 +265,7 @@ function card(item,index) {
       if(Array.from(target.options).some(o=>o.value===selected)) target.value=selected;
     }
     filter(); search.oninput=filter;
+    if(isNew){search.parentElement.hidden=true;target.parentElement.hidden=true;}
   }
   const submit=node("button","Save wording"); submit.type="submit"; form.append(submit);
   form.onsubmit=e=>{
@@ -191,22 +274,31 @@ function card(item,index) {
     save("decision",payload);
   };
   const choose=choice=>save("decision",{id:item.id,choice});
-  const left=button(state.change?"A, keep":"A, add as a new term",()=>choose("A"),"a");
-  const right=button(state.change?"B, change":"B, add as another name of B",()=>choose("B"),"b");
+  const left=button(state.change?(item.names?"A, "+item.names[0]:"A, keep"):(isNew?"Approve":"A, add as a new term"),()=>choose("A"),"a");
+  const right=button(state.change?(item.names?"B, "+item.names[1]:"B, change"):"B, add as another name of B",()=>choose("B"),"b");
   right.disabled=!(state.change?item.replacement:item.nearest);
-  actions.append(left,right);
+  actions.append(left); if(!isNew) actions.append(right);
+  if(item.names) actions.append(button("Keep",()=>choose("Keep")));
   if(!state.change) actions.append(button("Reject",()=>choose("Reject"),"r"));
   actions.append(button("Write my own",()=>{form.hidden=false; wording.focus();},"e"));
   article.append(actions,form); return article;
 }
 function render(){
   const n=state.items.length, done=Object.keys(state.saved).length;
-  byId("title").textContent=state.change?"Rename review":"Proposal review";
+  byId("title").textContent=state.mode==="start"?"Start your glossary":state.mode==="apply"?"Bring documents up to date":state.change?"Rename review":"Proposal review";
   byId("keys").textContent="Keyboard · A or B to choose"+(state.change?"":" · R to reject")+" · E to edit · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;
   byId("automatic").textContent=state.change?"Automatic decisions · "+Object.entries(state.automatic).map(([k,v])=>k+" "+v).join("  ·  "):"";
-  byId("cards").replaceChildren(...state.items.map(card));
+  byId("cards").replaceChildren();
+  let newHeading=false;
+  for(const [i,item] of state.items.entries()){
+    if(item.kind==="new" && !newHeading){byId("cards").append(node("h2","New terms"));newHeading=true;}
+    byId("cards").append(card(item,i));
+  }
+  byId("approve-new").hidden=!newHeading;
+  byId("approve-new").disabled=!state.items.some(i=>i.kind==="new" && !state.saved[i.id]);
+  byId("accept").hidden=Object.keys(state.suggestions).length===0;
   if(!n) byId("cards").append(node("p","No items need a decision."));
   byId("accept").disabled=done===n; byId("finish").disabled=done!==n;
 }
@@ -216,10 +308,11 @@ document.addEventListener("keydown",e=>{
   if(e.key==="ArrowDown"){e.preventDefault();focusCard(active+1);return;}
   const key=e.key.toLowerCase();
   if(["a","b","r","e"].includes(key)){
-    const b=byId("cards").children[active]?.querySelector('[data-key="'+key+'"]');
+    const b=byId("cards").querySelectorAll("article")[active]?.querySelector('[data-key="'+key+'"]');
     if(b && !b.disabled){e.preventDefault();b.click();}
   }
 });
+byId("approve-new").onclick=()=>save("approve-new",{});
 byId("accept").onclick=()=>save("accept-all",{});
 byId("finish").onclick=()=>save("finish",{});
 request("state").then(s=>{state=s;render();}).catch(err=>notify(err.message));

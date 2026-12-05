@@ -30,7 +30,7 @@ def defined(text, acronym):
     return False
 
 
-def check_draft(db, text, lang, path=None):
+def check_draft(db, text, lang, path=None, *, include_kept=False):
     catalog = Catalog(db)
     rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
     policies = {}
@@ -137,7 +137,7 @@ def check_draft(db, text, lang, path=None):
                     )
                 )
     keeps = {r["scope"] for r in db.execute("MATCH (d:PassageDecision {path:$path, lang:$lang, action:'keep'}) "
-                                           "RETURN d.scope AS scope", {"path": path, "lang": lang})} if known_path else set()
+                                           "RETURN d.scope AS scope", {"path": path, "lang": lang})} if known_path and not include_kept else set()
     if keeps:
         from .passages import Sentences
         sentences = Sentences(text)

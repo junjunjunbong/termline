@@ -17,7 +17,9 @@ from pathlib import Path
 
 import relate
 
-from .project import Project
+from . import batch, findings
+from .errors import plain_error
+from .project import Project, build
 from .review import Review, prepare
 
 IDLE_SECONDS = 30 * 60
@@ -45,7 +47,7 @@ class ReviewPage:
             elif method == "GET" and endpoint == "state":
                 result = self.review.state()
             elif method == "POST" and endpoint == "decision":
-                if not isinstance(body, dict) or set(body) - {"id", "choice", "text", "definition", "concept"}:
+                if not isinstance(body, dict) or set(body) - {"id", "choice", "text", "definition", "concept", "values"}:
                     raise ValueError("Invalid decision.")
                 self.review.decide(body["id"], body["choice"], **{k: v for k,v in body.items() if k not in ("id","choice")})
                 result = self.review.state()
@@ -53,6 +55,8 @@ class ReviewPage:
                 result = self.review.undo(body["id"])
             elif method == "POST" and endpoint == "accept-all":
                 result = self.review.accept_all()
+            elif method == "POST" and endpoint == "approve-new":
+                result = self.review.approve_new()
             elif method == "POST" and endpoint == "finish":
                 result = self.review.summary()
                 if result["remaining"]:
@@ -63,7 +67,7 @@ class ReviewPage:
             self.active = time.monotonic()
             return 200, result
         except (ValueError, TypeError, KeyError, OSError, relate.Error) as exc:
-            return 400, {"error": str(exc)}
+            return 400, {"error": plain_error(exc)}
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -142,7 +146,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="termline review")
     parser.add_argument("--project", type=Path, default=Path(os.environ.get("CLAUDE_PROJECT_DIR", ".")))
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("prepare").add_argument("--change")
+    prep = sub.add_parser("prepare")
+    mode = prep.add_mutually_exclusive_group()
+    mode.add_argument("--change")
+    mode.add_argument("--all", action="store_true")
+    mode.add_argument("--findings", metavar="FILE", help="JSON findings or - for stdin")
+    prep.add_argument("--path", help="limit an all-decisions preview to this project path")
     for name in ("suggest", "open", "serve", "status", "decide", "apply"):
         cmd = sub.add_parser(name)
         cmd.add_argument("session")
@@ -158,7 +167,21 @@ def main(argv=None):
     try:
         project = Project(args.project.resolve())
         if args.command == "prepare":
-            result = prepare(project, args.change)
+            if args.path and not args.all:
+                raise ValueError("--path needs --all.")
+            if args.all or args.findings is not None or not project.store.is_file():
+                build(project, scan_corpus=True)
+            submitted = None
+            if args.findings is not None:
+                data = sys.stdin.read() if args.findings == "-" else Path(args.findings).read_text()
+                submitted = findings.submit(project, json.loads(data))
+            result = prepare(project, batch.ALL if args.all else args.change,
+                             limit=batch.limit_path(project, args.path), submitted=submitted)
+            if args.all and not result["items"] and not result["automatic"]["rename"]:
+                review = Review(project, result["session"])
+                if not review.summary()["changes"]:
+                    print("Nothing to apply.")
+                    return 0
         else:
             review = Review(project, args.session)
             session = review.snapshot["session"]
@@ -179,7 +202,7 @@ def main(argv=None):
                 result = review.summary(getattr(args, "token", None))
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (OSError, ValueError, relate.Error, KeyError, TypeError) as exc:
-        parser.exit(1, f"termline: {exc}\n")
+        parser.exit(1, f"termline: {plain_error(exc)}\n")
     return 0
 
 

@@ -128,7 +128,7 @@ def _file_bytes(path):
 
 def refresh_after_apply(project, change_id, updates, offsets):
     """Publish the working corpus and keep decisions together under the caller's store lock."""
-    from .passages import move_kept_spans
+    from .passages import move_kept_spans, protect_chosen_wording
     from .project import apply_marker, build_locked
 
     with ExitStack() as rollback:
@@ -138,12 +138,15 @@ def refresh_after_apply(project, change_id, updates, offsets):
             restore_file(marker, uuid4().hex.encode())
         if updates:
             rows = project.read("passages")
-            moved = False
+            decisions_changed = False
             for target, (old, new) in updates.items():
                 path = os.path.relpath(target, project.root)
-                if move_kept_spans(rows, path, old.decode(), new.decode(), offsets[target]):
-                    moved = True
-            if moved:
+                before, after = old.decode(), new.decode()
+                if move_kept_spans(rows, path, before, after, offsets[target]):
+                    decisions_changed = True
+                if protect_chosen_wording(rows, path, before, after, offsets[target]):
+                    decisions_changed = True
+            if decisions_changed:
                 file = project.vocab / "passages.csv"
                 rollback.callback(restore_file, file, file.read_bytes())
                 project.save("passages", rows)
@@ -159,12 +162,12 @@ def refresh_after_apply(project, change_id, updates, offsets):
         rollback.pop_all()
 
 
-def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None):
+def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None, planner=None):
     root = Path(root).resolve()
     groups = defaultdict(list)
     review = []
     with connect(store) as db:
-        current = query.plan(db, change_id, lang)
+        current = planner(db) if planner else query.plan(db, change_id, lang)
         if expected_plan is not None and current != expected_plan:
             raise ValueError("Plan changed. Confirm the new preview.")
         for m in current["mentions"]:
@@ -231,7 +234,9 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None)
             store_locked = project is not None or expected_plan is not None
             if store_locked:
                 cleanup.enter_context(writer(store, timeout=1))
-                if plan(store, change_id, lang) != current:
+                with connect(store) as db:
+                    latest = planner(db) if planner else query.plan(db, change_id, lang)
+                if latest != current:
                     raise ValueError("Plan changed. Confirm the new preview.")
             if not store_locked or not isinstance(store, (str, os.PathLike)) or Path(store).resolve().parent != root:
                 cleanup.enter_context(writer(root / ".apply"))

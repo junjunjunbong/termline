@@ -13,6 +13,7 @@ import relate
 
 import drafts
 from termline import api
+from termline.errors import plain_error
 from termline.cli import lookup_forms, reject
 from termline.decisions import using_project
 from termline.graph import connect, writer
@@ -72,22 +73,16 @@ def decide(project, shown, line):
     return {"decisions": results}
 
 
-def setup(root):
+def start(root):
     open_folder = Path(os.environ["CLAUDE_PROJECT_DIR"]).resolve()
     if not root.is_relative_to(open_folder):
         raise ValueError("Choose a vocabulary folder inside the open project.")
-    init(root)
+    init(root, corpus_root=".", language="auto")
     project = Project(root)
-    if not project.store.exists():
-        build(project)
-    paths = []
-    for base, dirs, names in os.walk(root):
-        dirs[:] = sorted(d for d in dirs if not d.startswith(".") and d not in {"__pycache__", "node_modules"}
-                         and not (Path(base) / d).is_symlink())
-        for name in sorted(names):
-            file = Path(base) / name
-            if not name.startswith(".") and drafts.markdown(file):
-                paths.append(str(file.relative_to(root)))
+    from termline.findings import documents
+    build(project, scan_corpus=True)
+    with connect(project.store) as db:
+        paths = sorted(documents(project, db))
     relative = os.path.relpath(root, open_folder)
     marker = open_folder / PLUGIN_SELECTION
     if root == open_folder:
@@ -112,13 +107,12 @@ def plan_report(project, change):
             keeps.append(site)
         elif m["action"] == "review":
             reviews.append(site)
-    return root, {"change": change, "counts": plan["counts"], "keep_examples": keeps, "review": reviews,
-                  "plan_token": drafts.fingerprint(plan)}
+    return root, {"change": change, "counts": plan["counts"], "keep_examples": keeps, "review": reviews}
 
 
 def workflow(args, root):
-    if args.action == "setup":
-        return setup(root)
+    if args.action == "start":
+        return start(root)
     project = Project(root)
     if args.action == "propose":
         return tool(project, args.url, "propose", text=args.text, lang=args.lang, definition=args.definition,
@@ -129,44 +123,31 @@ def workflow(args, root):
         def check(**kwargs):
             return tool(project, args.url, "check", **kwargs)
         report = drafts.documents(project, args.file, args.lang, check)
-        if args.fix:
-            drafts.fix(project, report, args.fix)
-            report = drafts.documents(project, args.file, args.lang, check)
-        return {"files": report, "fix_token": drafts.fingerprint(report)}
+        return {"files": report}
     if args.action == "review":
         return decide(project, args.ids, args.decisions) if args.decisions else pending(project.store)
-    if args.apply:
-        if args.old or args.new or not args.token:
-            raise ValueError("Apply needs only --apply CHANGE --token PLAN_TOKEN.")
-        directory, report = plan_report(project, args.apply)
-        if args.token != report["plan_token"]:
-            raise ValueError("Plan changed. Show the new plan before applying.")
-        with using_project(project):
-            result = api.apply(project.store, args.apply, directory, write=True)
-        report["diff_summary"] = [{
-            "file": os.path.relpath(directory / p["path"], root),
-            "added": sum(line.startswith("+") for line in p["diff"].splitlines()[2:]),
-            "removed": sum(line.startswith("-") for line in p["diff"].splitlines()[2:]),
-        } for p in result["patches"]]
-        return report
     if not args.old or not args.new or not args.decided_by:
         raise ValueError("Rename needs OLD NEW --decided-by PERSON.")
     from termline.cli import record_rename
     decision = record_rename(project, args.old, args.new, args.lang, args.decided_by, args.date)
     build(project, scan_corpus=True)
     _, report = plan_report(project, decision["id"])
-    return {"decision": decision, **report}
+    return {"decision": decision, **report, "affected": {lang: c["rename"] + c["review"] for lang, c in report["counts"].items()},
+            "next": "Run /termline:apply."}
 
 
 def main():
     if sys.argv[1:2] == ["page"]:
         from termline.review_server import main as review_main
-        root = plugin_project(os.environ["CLAUDE_PROJECT_DIR"])
-        return review_main(["--project", str(root), *sys.argv[2:]])
+        try:
+            root = plugin_project(os.environ["CLAUDE_PROJECT_DIR"])
+            return review_main(["--project", str(root), *sys.argv[2:]])
+        except (OSError, ValueError, KeyError) as exc:
+            raise SystemExit("termline: " + plain_error(exc))
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--folder", help="project relative to Claude Code's open folder")
     actions = parser.add_subparsers(dest="action", required=True)
-    actions.add_parser("setup")
+    actions.add_parser("start")
     propose = actions.add_parser("propose")
     propose.add_argument("text")
     propose.add_argument("--definition", required=True)
@@ -178,7 +159,6 @@ def main():
     check = actions.add_parser("check")
     check.add_argument("file", nargs="?")
     check.add_argument("--lang")
-    check.add_argument("--fix", metavar="FIX_TOKEN")
     for action in (lookup, propose, check):
         action.add_argument("--url", help="use the team's configured streamable HTTP endpoint")
     review = actions.add_parser("review")
@@ -190,20 +170,18 @@ def main():
     rename.add_argument("--lang")
     rename.add_argument("--decided-by")
     rename.add_argument("--date")
-    rename.add_argument("--apply", metavar="CHANGE")
-    rename.add_argument("--token", metavar="PLAN_TOKEN")
     args = parser.parse_args()
     try:
         open_folder = Path(os.environ["CLAUDE_PROJECT_DIR"])
-        if args.folder or args.action == "setup":
+        if args.folder or args.action == "start":
             root = (open_folder / (args.folder or ".")).resolve()
         else:
             root = plugin_project(open_folder)
         result = workflow(args, root)
         if result is not None:
             print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (ValueError, OSError, relate.Error, subprocess.CalledProcessError) as exc:
-        parser.exit(1, f"termline: {exc}\n")
+    except (KeyError, TypeError, ValueError, OSError, relate.Error, subprocess.CalledProcessError) as exc:
+        parser.exit(1, f"termline: {plain_error(exc)}\n")
 
 
 if __name__ == "__main__":

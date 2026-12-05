@@ -1,5 +1,6 @@
 """Serve one project's vocabulary over stdio or streamable HTTP."""
 
+from .errors import plain_error
 import argparse
 import os
 from contextlib import ExitStack
@@ -29,7 +30,7 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
             if not (root / "termline.toml").is_file():
                 from mcp.types import CallToolResult, TextContent
                 return CallToolResult(isError=True, structuredContent={}, content=[TextContent(type="text", text=
-                    "No termline project here. Run /termline:setup.")])
+                    "No termline project here. Run /termline:start.")])
             project = Project(root)
             target = project.store.resolve()
             if not target.is_file():
@@ -129,7 +130,7 @@ def main(argv=None):
             raise
         parser.exit(2, "Install termline with the agent extra to run the MCP server.\n")
     except (OSError, ValueError, TypeError) as exc:
-        parser.exit(2, f"termline mcp: {exc}\n")
+        parser.exit(2, f"termline mcp: {plain_error(exc)}\n")
     return 0
 
 

@@ -44,17 +44,22 @@ On a MacBook Pro the block took 2.5 seconds through serving the export from a fr
 
 Run `/reload-plugins` with uv on your PATH. Claude gets the vocabulary skill, the MCP tools, and automatic feedback after a Markdown edit in the corpus.
 
+**Three commands decide. Only apply changes documents.**
+
 | Claude Code command | What you get |
 | --- | --- |
-| `/termline:setup [folder]` | Start the vocabulary, read the project's Markdown and propose terms for a person to review. |
-| `/termline:check [file]` | Inspect the file or all changed corpus Markdown. Confirm to fix the reported spans and check again. |
-| `/termline:lookup <phrase> [language]` | See definitions, translations, accepted and retired spellings, and forms to preserve. |
-| `/termline:review` | Compare each proposal with its nearest concept. Add, merge, reject or write your own. |
-| `/termline:rename <old> -> <new> [language]` | Inspect the plan and evidence, decide each uncertain passage, then confirm the document diff in chat. |
+| `/termline:start [folder]` | Read the corpus and open a page to choose standard names, distinguish meanings and approve new terms. |
+| `/termline:review` | Decide agent proposals and finish any glossary cards left open. |
+| `/termline:rename <old> -> <new> [language]` | Record who chose the new standard and see how many passages it affects. |
+| `/termline:apply [file or folder]` | Review all outstanding document changes together, keep exceptions, then confirm the diff in chat. |
 
-Review and rename open a local side-by-side page. Each click saves to the vocabulary CSV files. Use **Change** to reopen a saved card before applying. A numbered chat reply also works.
+**Day one**
 
-**Try the clone.** Run `uv run termline build --project examples/quickstart`, then launch Claude Code in `examples/quickstart`. Use `/plugin marketplace add ../..` there for a local install. Try `/termline:check drafts/drift.md` or `/termline:lookup "test batch" en`.
+1. Run `/termline:start` and decide the first glossary on the local review page.
+2. Run `/termline:apply` and confirm the edits you want.
+3. Agents look up the agreed names, propose missing terms, and receive automatic draft checks.
+
+To try the clone, launch Claude Code in `examples/quickstart` and use `/plugin marketplace add ../..` for the local marketplace. Ask for a term in plain language. On a review card, **Change** lets you revise a saved choice.
 
 **Share one writer.** Start the server from the repository root.
 

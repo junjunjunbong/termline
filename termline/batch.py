@@ -1,0 +1,163 @@
+"""Combine graph decisions and draft findings into a single, scoped document preview."""
+import hashlib
+import json
+import re
+from bisect import bisect_right
+from collections import defaultdict
+from pathlib import Path
+
+from . import query
+from .check import check_draft
+from .graph import uid
+from .korean import agree, particle_forms
+from .markdown import blocks
+from .passages import Sentences
+from .project import ALL_DECISIONS as ALL
+from .resolve import FLAGS, spelling
+
+
+class DocumentsChanged(ValueError):
+    pass
+
+
+def limit_path(project, path):
+    if not path:
+        return None
+    target = (project.root / path).resolve()
+    if not target.is_relative_to(project.root.resolve()) or not target.exists():
+        raise ValueError("Choose an existing file or folder inside the project.")
+    return target.relative_to(project.root.resolve()).as_posix()
+
+
+def plan(project, db, limit=None):
+    from .review import review_root
+    root = review_root(project)
+    rows = defaultdict(list)
+    # Resolve chains to the current preferred spelling in a single document edit.
+    standards = {(t["cid"], t["lang"]): t["text"] for t in db.execute(
+        "MATCH (t:Term {status:'preferred'}) RETURN t.concept_id AS cid, t.lang AS lang, t.text AS text")}
+    changes = {c["id"]: c["from_concept"] for c in project.read("changes")}
+    for change, cid in changes.items():
+        for m in query.plan(db, change)["mentions"]:
+            rows[m["path"]].append({**m, "change_id": change, "standard": standards.get((cid, m["lang"]))})
+    saved = {(r["change_id"], r["scope"]): r for r in project.read("passages")}
+    kept = {scope: r for (_, scope), r in saved.items() if r["action"] == "keep"}
+    splits = []
+    terms = project.read("terms")
+    for r in project.read("findings"):
+        if r["kind"] == "meanings" and r["status"] == "approved":
+            decision = json.loads(r["decision"])
+            if decision["choice"] == "Split":
+                lang = r["lang"]
+                names = decision["names"]
+                ids = decision.get("concept_ids", [])
+                if ids:
+                    names = [standards.get((cid, lang), name) for cid, name in zip(ids, names)]
+                # Match complete registered names first. A split of "rate" into "hit rate"
+                # and "alert rate" must never ask about the word inside either result.
+                shared = spelling(r["text"], lang)
+                patterns = {spelling(t["text"], lang) for t in terms if t["lang"] == lang}
+                patterns = [("(?P<shared>" + p + ")") if p == shared else p
+                            for p in sorted(patterns | {shared}, key=lambda p: (-len(p), p))]
+                splits.append((r, names, re.compile("|".join(patterns), FLAGS)))
+    mentions, counts, digests = [], {}, {}
+    for doc in db.execute("MATCH (d:Document) RETURN d.path AS path, d.project_path AS file, d.lang AS lang, d.digest AS digest ORDER BY path"):
+        path, lang = doc["path"], doc["lang"]
+        file = Path(doc["file"])
+        if limit and not file.is_relative_to(limit):
+            continue
+        target = (root / path).resolve()
+        if not target.is_relative_to(project.root.resolve()) or target != (project.root / file).absolute():
+            raise ValueError("Document is outside the project corpus.")
+        raw = target.read_bytes()
+        if hashlib.sha256(raw).hexdigest() != doc["digest"]:
+            raise DocumentsChanged("Document changed since scan. Prepare a new apply preview: " + str(file))
+        digests[path] = doc["digest"]
+        body = raw.decode()
+        sentences = Sentences(body)
+        hashes = {}
+        for block in blocks(path, body):
+            digest = hashlib.sha256(block.text.encode()).hexdigest()
+            for line in range(block.line, block.line + len(block.text.splitlines())):
+                hashes[line] = digest
+        candidates = []
+
+        def add(offset, surface, action, rule, reason, replacement, change, *, names=None, meanings=None, graph=None):
+            where = sentences.location(file.as_posix(), lang, offset, surface)
+            decision = kept.get(where["scope"]) or saved.get((change, where["scope"]))
+            if decision:
+                action = decision["action"]
+                replacement = decision["replacement"] or None
+                rule = "human/" + action
+            forms = particle_forms(lang, body[offset+len(surface):offset+len(surface)+3])
+            line = bisect_right(sentences.lines, offset)
+            row = dict(id=uid("apply", change, where["scope"]), change_id=change, path=path, lang=lang,
+                       line=line, col=offset-sentences.lines[line-1]+1, surface=surface, action=action,
+                       rule=rule, reason=reason, replacement=replacement, scope=where["scope"],
+                       passage_hash=hashes.get(line), location=where, particle=forms)
+            if names:
+                row["names"] = names
+                row["meanings"] = meanings
+            if graph:
+                row["mention_id"] = graph
+            if replacement and action == "rename":
+                old, new = agree(surface, replacement, forms)
+                if old != surface:
+                    row["edit"] = {"surface": old, "replacement": new}
+                if old == new:
+                    return
+            candidates.append((offset, offset+len(surface), row))
+
+        for m in rows[path]:
+            offset = sentences.lines[m["line"]-1] + m["col"]-1
+            choice = m["replacement"] if m["rule"].startswith("human/") else m["standard"] or m["replacement"]
+            add(offset, m["surface"], m["action"], m["rule"], "", choice, m["change_id"], graph=m["id"])
+        for split, names, matcher in splits:
+            for hit in matcher.finditer(body):
+                if hit.lastgroup != "shared":
+                    continue
+                add(hit.start(), hit[0], "review", "split", "Choose the meaning used in this sentence.",
+                    names[1], split["id"], names=names, meanings=json.loads(split["meanings"]))
+        for f in check_draft(db, body, lang, str(file), include_kept=True)["findings"]:
+            action = "rename" if f["suggest"] and f["kind"] in ("synonym_drift", "deprecated", "forbidden") else "review"
+            add(f["start"], f["surface"], action, f["rule"], f["message"], f["suggest"], "check/"+f["rule"])
+        # A protected occurrence takes precedence, then a split, graph evidence, and finally a draft finding.
+        def priority(entry):
+            lo, hi, row = entry
+            return (row["action"] not in ("keep", "unrelated"), "names" not in row,
+                    "mention_id" not in row, lo, lo-hi)
+        chosen = []
+        for lo, hi, row in sorted(candidates, key=priority):
+            if not any(lo < end and start < hi for start, end, _ in chosen):
+                chosen.append((lo, hi, row))
+        count = counts.setdefault(lang, dict.fromkeys(query.ACTIONS, 0))
+        for _, _, row in sorted(chosen, key=lambda e: e[0]):
+            mentions.append(row)
+            count[row["action"]] += 1
+    return {"change": ALL, "counts": counts, "mentions": mentions, "digests": digests}
+
+
+def card(project, db, row, evidence):
+    from .review import rename_card
+    extra = {}
+    if row.get("mention_id"):
+        mid = row["mention_id"]
+        extra = rename_card(project, db, {**row, "id": mid}, row["change_id"], evidence.why(mid))
+    elif row["lang"] != "en":
+        alignment = db.execute(
+            "MATCH (p:Passage)-[:IN]->(:Document {path:$path}), "
+            "(p)-[link:TRANSLATION_OF]->(s:Passage {lang:'en'}) "
+            "WHERE p.digest=$digest AND p.line <= $line "
+            "RETURN p.line AS line,p.text AS local,s.text AS source,link.method AS method ORDER BY line DESC LIMIT 1",
+            {"path": row["path"], "digest": row["passage_hash"], "line": row["line"]}).fetchone()
+        if alignment:
+            local, english = Sentences(alignment["local"]), Sentences(alignment["source"]).sentences
+            offset = local.lines[row["line"]-alignment["line"]] + row["col"]-1
+            index = bisect_right(local.starts, offset)-1
+            if len(english) == len(local.sentences) and 0 <= index < len(english):
+                extra["english"] = english[index]
+            else:
+                extra["english_passage"] = alignment["source"]
+            extra["why"] = {"rule": row["rule"], "alignment": alignment}
+    return {**extra, **row, **row["location"], "reason": extra.get("reason") or row["reason"],
+            "replacement": row["replacement"] or extra.get("replacement")}

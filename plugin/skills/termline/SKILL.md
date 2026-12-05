@@ -14,7 +14,7 @@ description: Use the shared vocabulary before naming a concept, introducing an a
 
    `termline_propose({"text":"snapshot window","definition":"Interval during which a snapshot may start","lang":"en","proposed_by":"docs-agent"})`
 
-3. Before a project-wide rename, read the plan for the change ID from the project's changes table. Show the `rename` mentions, preserve `keep` and `unrelated` passages, and bring `review` mentions to the person. In Claude Code the person starts `/termline:rename`, decides uncertain passages and confirms the document edits in chat.
+3. Before a project-wide rename, read the plan for the change ID from the project's changes table. Show the `rename` mentions, preserve `keep` and `unrelated` passages, and bring `review` mentions to the person. In Claude Code the person records the standard with `/termline:rename`. Only `/termline:apply` brings documents up to date after the person confirms the preview.
 
    `termline_plan({"change_id":"master=control plane","lang":"ko"})`
 

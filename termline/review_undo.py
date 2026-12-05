@@ -30,6 +30,8 @@ def rows(text):
 def key(table, row):
     if table == "terms":
         return row["concept_id"], row["lang"], row["text"]
+    if table == "changes":
+        return row["id"], row.get("lang", ""), row.get("from_term", "")
     return row["id"]
 
 
@@ -83,7 +85,7 @@ class Undo:
             originals = {}
             try:
                 for table, entry in read(self.path).items():
-                    if table not in {"proposals", "concepts", "terms", "passages"}:
+                    if table not in {"proposals", "concepts", "terms", "passages", "findings", "changes"}:
                         raise ValueError("Unknown vocabulary table in undo record.")
                     path = project.vocab / (table + ".csv")
                     current = {key(table, r): r for r in project.read(table)}

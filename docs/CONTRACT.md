@@ -50,7 +50,7 @@ Importers write these files: `termline import markdown-table FILE --columns "Eng
 
 ## Store schema
 
-Labels: `Concept, Term, Rule, Source, Change, Document, Passage, Mention, Proposal, PassageDecision`.
+Labels: `Concept, Term, Rule, Source, Change, Document, Passage, Mention, Proposal, Finding, PassageDecision`.
 
 Relationships: `(Term)-[:NAMES]->(Concept)`, `(Term)-[:REPLACED_BY]->(Term)`, `(Term)-[:TRANSLATES]->(Term)`, `(Term|Rule|Change|Document)-[:FROM]->(Source)`, `(Rule)-[:APPLIES_TO]->(Concept)`, `(Change)-[:RETIRES|ADOPTS]->(Term)`, `(Passage)-[:IN]->(Document)`, `(Passage)-[:TRANSLATION_OF]->(Passage)`, `(Mention)-[:IN]->(Passage)`, `(Mention)-[:REFERS_TO]->(Concept)`, `(Mention)-[:DECIDED_BY]->(Rule)`, `(Mention)-[:FOR_CHANGE]->(Change)`, `(Mention)-[:SUGGESTS]->(Term)`, `(Mention)-[:HAS_FORM]->(Term)`, `(Proposal)-[:SIMILAR_TO {score, method}]->(Concept)`, `(Proposal)-[:BECAME]->(Term)`.
 
@@ -91,11 +91,13 @@ The CLI includes `init`, `import`, `build`, `scan`, `plan`, `why`, `apply`, `che
 
 `termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
 
-The Claude Code marketplace at `.claude-plugin/marketplace.json` installs `plugin/` and serves those tools for `CLAUDE_PROJECT_DIR`. Its commands are `/termline:setup [folder]`, `/termline:check [file]`, `/termline:lookup <phrase> [language]`, `/termline:review`, and `/termline:rename <old> -> <new> [language]`. People invoke review and rename. The vocabulary skill loads automatically. After a corpus Markdown edit, a read-only hook gives Claude findings through `PostToolUse` additional context. It stays silent when the store is busy. [Claude Code invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
+The Claude Code marketplace at `.claude-plugin/marketplace.json` installs `plugin/` and serves those tools for `CLAUDE_PROJECT_DIR`. People invoke all four commands. `/termline:start [folder]` prepares the first glossary review. `/termline:review` includes agent proposals and unfinished start cards. `/termline:rename OLD -> NEW [language]` records the decision maker and date. Only `/termline:apply [path]` edits documents, after an explicit confirmation of its combined preview. The vocabulary skill loads automatically. After a corpus Markdown edit, a read-only hook gives Claude findings through `PostToolUse` additional context. It stays silent when the store is busy. [Claude Code invocation control](https://code.claude.com/docs/en/skills#control-who-invokes-a-skill)
 
 With `include_forms=true`, the lookup tool returns each concept's registered `forms` as language, text and status. It includes exact names and scored candidates at or above the local coined-term threshold. The default lookup retains its original result.
 
-`termline reject PROPOSAL_ID` records a human rejection. `termline record-rename OLD NEW --project DIR --decided-by PERSON [--date YYYY-MM-DD] [--lang LANG]` records the preferred and deprecated spellings in the vocabulary CSV files. New change rows include `from_term` and `lang`; existing rows remain readable. Build and scan publish the recorded decision. The rename command previews the plan across languages before the person authorizes a document write.
+`termline reject PROPOSAL_ID` records a human rejection. `termline record-rename OLD NEW --project DIR --decided-by PERSON [--date YYYY-MM-DD] [--lang LANG]` records the preferred and deprecated spellings in the vocabulary CSV files. New change rows include `from_term` and `lang`; existing rows remain readable. Build and scan publish the recorded decision. The rename command reports the number of affected passages per language.
+
+SessionStart uses the top-level `systemMessage` field for a one-line notice visible to the person. The notice checks the queue and remaining passages after dependency preparation, and stays silent with no work, no project or a busy writer. [Claude Code hook JSON output](https://code.claude.com/docs/en/hooks#json-output) · [SessionStart](https://code.claude.com/docs/en/hooks#sessionstart)
 
 ## Viewer file
 
@@ -124,7 +126,7 @@ The project vocabulary is the source for a rebuild. New changes record one row p
 - `proposals.csv` has `id,text,lang,definition,proposed_by,date,status,decision,concept_id,term_id,edited_text,edited_definition,decided_on`. The original submission remains visible after an edit. A decision is add, merge, edit-add, edit-merge or reject. New concepts and adopted spellings also enter `concepts.csv` and `terms.csv`. Pending similarity scores come from the built vocabulary.
 - `passages.csv` has `id,change_id,scope,path,lang,sentence,occurrence,occurrences,start,surface,action,replacement,date`. The project-relative file, exact sentence, its occurrence among identical sentences, their count, and the offset and spelling identify the choice. Offsets count Unicode code points. Keep suppresses checks on that span. Rename may carry custom wording. Changed context requires a new decision.
 - Build compiles the decision tables and scans available working-tree corpora. Recorded passage choices also require their configured corpus at rebuild. A legacy project with store-only proposals migrates them on build. A publisher with a live HTTP store should stop it before rebuilding or opening a human review.
-- The plugin stdio server discovers `termline.toml` at each tool call and builds an initialized project's missing store on demand. Before setup, tools return `No termline project here. Run /termline:setup.` Setup with a subfolder remembers its relative path in the open folder's local `.cache/termline-review/active-project` for the tools, commands and hook. Setup without an argument selects the open folder.
+- The plugin stdio server discovers `termline.toml` at each tool call and builds an initialized project's missing store on demand. Before start, tools return `No termline project here. Run /termline:start.` Start with a subfolder remembers its relative path in the open folder's local `.cache/termline-review/active-project` for the tools, commands and hook. Start without an argument selects the open folder.
 
 Run the following from the project with the agent extra installed. The plugin's `page` helper exposes these same operations. Each prepare creates an ignored local session and prints its ID and items. Rename items include the graph evidence returned by why.
 
@@ -143,3 +145,25 @@ Suggest also reads stdin and writes `SESSION/suggestions.json`. The input is a J
 Session arguments accept the bare ID, its printed project-relative folder or its absolute folder inside this project. **Change** reverses the saved decision on that card and reopens it. The local session retains the information needed to undo that choice until the rename is applied.
 
 For a Korean rename that changes an attached particle, a plan mention also includes `edit` with the full `surface` and `replacement` spans. The top-level fields retain the term spellings. The page preview, text plan and patch use the inflected spans. Writing the project's corpus refreshes the store before returning. Applying to a separate copy leaves the source project's index intact.
+
+## Starting a glossary and applying its decisions
+
+A fresh plugin project includes Markdown throughout the chosen folder. Its `lang = "auto"` uses an English or Korean path component first, then Hangul in the text. Existing corpus configuration takes precedence.
+
+`termline review prepare --findings FILE` reads a JSON array, validates every entry against the corpus, and returns a session of newly filed cards. Use `--findings -` to read stdin. The finding formats are:
+
+```json
+[
+  {"kind":"variants","definition":"Fraction of positive cases found.","forms":[{"lang":"en","text":"recall"},{"lang":"en","text":"hit rate"},{"lang":"ko","text":"검출률"}]},
+  {"kind":"meanings","text":"window","lang":"en","meanings":[{"definition":"A time interval.","file":"docs/metrics.md","line":3},{"definition":"An application view.","file":"docs/metrics.md","line":5}]},
+  {"kind":"new","text":"pause interval","lang":"en","definition":"Time between runs."}
+]
+```
+
+The engine counts matched spellings across Markdown blocks, including counts by document language, using the same spelling rules as the scanner. For meanings it verifies each cited line and extracts the sentence. Review without a findings file also includes outstanding cards from earlier sessions. The spelling group identity is independent of ordering, counts and example wording.
+
+- `findings.csv` has `id,kind,text,lang,definition,forms,meanings,status,decision,date`. The JSON columns preserve spellings with counts, cited examples, and the human selection. Build copies these rows into Finding nodes. A new-term submission uses the ordinary proposal ledger.
+- Standards create a preferred term in each selected language, deprecated alternatives, and a change per retired spelling. A split records two concepts, their definitions, and the shared spelling. Its passage decisions use the finding ID in `passages.csv`. Check-only decisions use `check/RULE`. Each decision still requires its exact sentence and span. When a person deliberately retains the shared spelling inside custom wording, apply remembers that occurrence in its resulting sentence.
+- For suggestions, variants use `"choice":"Standards","values":{"en":"recall","ko":"검출률"}`. Meanings use `"choice":"One","values":{"definition":"…"}` or `"choice":"Split","values":{"names":["scoring period","alert display"]}`. All entries include the item ID and a reason. Split passage choices are A, B or Keep. Opening without a suggestions file displays the cards without labels. **Approve all new terms** applies only to outstanding new-term cards.
+- `termline review prepare --all [--path PATH]` rebuilds the index, combines all changes, splits and check findings, and limits the review and write to the chosen project file or directory. The preview follows current preferred terms through successive renames, preserves graph keep decisions, and includes the evidence for uncertain passages. A matching preview token is required for the write. A successful apply rescans the corpus.
+- A numbered chat reply can use `1 standards {"en":"recall","ko":"검출률"}`, `2 one {"definition":"…"}`, or `2 split {"names":["scoring period","alert display"]}`. For a split passage use `1 a`, `1 b`, `1 keep` or `1 change to your wording`.

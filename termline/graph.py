@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 import relate
 
-LABELS = ("Change", "Source", "Rule", "Concept", "Term", "Document", "Passage", "Mention", "Proposal", "PassageDecision")
+LABELS = ("Change", "Source", "Rule", "Concept", "Term", "Document", "Passage", "Mention", "Proposal", "PassageDecision", "Finding")
 EDGES = (
     ("Change", "FROM", "Source"),
     ("Change", "RETIRES", "Term"),

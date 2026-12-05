@@ -81,7 +81,7 @@ def test_package(installed):
     assert entry["name"] == market["name"] == manifest["name"] == "termline"
     assert (source / "skills/termline/SKILL.md").samefile(ROOT / "skills/termline/SKILL.md")
     assert (installed / "skills/termline/SKILL.md").read_bytes() == (ROOT / "skills/termline/SKILL.md").read_bytes()
-    assert (installed / "commands/check.md").is_file()
+    assert (installed / "commands/apply.md").is_file()
     assert not {"data", "stores", "eval", "web", ".venv"} & {p.name for p in installed.iterdir()}
     hooks = read_json(installed / "hooks/hooks.json")["hooks"]
     matcher = hooks["PostToolUse"][0]["matcher"]
@@ -193,29 +193,29 @@ def flow(installed, data, root, *args, success=True):
 
 def test_workflow_commands(installed):
     commands = {p.stem: p.read_text() for p in (installed / "commands").glob("*.md")}
-    assert set(commands) == {"setup", "check", "lookup", "review", "rename"}
+    assert set(commands) == {"start", "review", "rename", "apply"}
     for name, content in commands.items():
         frontmatter, body = content.split("---\n")[1:]
-        assert ("disable-model-invocation: true" in frontmatter) == (name in {"review", "rename"})
+        assert "disable-model-invocation: true" in frontmatter
         assert 'sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}"' in body
     assert "user-invocable: false" in (installed / "skills/termline/SKILL.md").read_text().split("---")[1]
 
 
-def test_workflow_setup_lookup_review(installed, dependencies, project, tmp_path):
+def test_workflow_start_lookup_review(installed, dependencies, project, tmp_path):
     from termline.project import build
 
     def run(*args, success=True):
         return flow(installed, dependencies, project.root, *args, success=success)
 
-    # The setup command supplies Claude with the original documents, including a new project's root-level Markdown.
+    # The start command supplies Claude with the original documents, including a new project's root-level Markdown.
     nested = project.root / "new handbook"
     nested.mkdir()
     (nested / "README.md").write_text("A pause interval is the time between evaluation runs.\n")
     data = tmp_path / "fresh dependencies"
-    inventory = flow(installed, data, project.root, "--folder", "new handbook", "setup")
+    inventory = flow(installed, data, project.root, "--folder", "new handbook", "start")
     assert inventory["markdown"] == ["README.md"] and (nested / "termline.toml").is_file()
     assert (nested / "vocab/terms.csv").is_file()
-    assert "docs/ko/evaluation.md" in run("setup")["markdown"]
+    assert "docs/ko/evaluation.md" in run("start")["markdown"]
     lookup = run("lookup", "test batch", "--lang", "en")["matches"][0]
     assert lookup["definition"] == "A set of examples scored together in one evaluation run."
     assert lookup["use"] == {"en": "evaluation batch", "ko": "평가 묶음"}
@@ -227,11 +227,11 @@ def test_workflow_setup_lookup_review(installed, dependencies, project, tmp_path
                              ("writing panel", "People who edit the handbook."),
                              ("ink pulse", "A brief flash of ink.")):
         assert run("propose", text, "--definition", definition, "--lang", "en",
-                   "--proposed-by", "termline:setup")["status"] == "pending"
+                   "--proposed-by", "termline:start")["status"] == "pending"
     rows = run("review")["pending"]
     ids = [p["id"] for p in rows]
     assert [p["number"] for p in rows] == [1, 2, 3]
-    assert all(p["similar"] and "score" in p["similar"][0] and p["proposed_by"] == "termline:setup" for p in rows)
+    assert all(p["similar"] and "score" in p["similar"][0] and p["proposed_by"] == "termline:start" for p in rows)
     assert "No such concept" in run("review", "--ids", *ids, "--decisions", "1 approve, 2 merge into absent",
                                     success=False)
     assert run("review")["pending"] == rows
@@ -251,7 +251,7 @@ def test_workflow_setup_lookup_review(installed, dependencies, project, tmp_path
                "--proposed-by", "writer")["status"] == "rejected"
 
 
-def test_workflow_check_changed_and_fix(installed, dependencies, project):
+def test_workflow_changed_markdown_report(installed, dependencies, project):
     root = project.root
     subprocess.run(["git", "init", "-q", str(root)], check=True)
     # Use an uncommitted Git index; all three working-tree states have independent coverage.
@@ -274,14 +274,7 @@ def test_workflow_check_changed_and_fix(installed, dependencies, project):
         ("synonym_drift", "score guide", 1, "scoring guide", "one-term"),
         ("deprecated", "test batch", 1, "evaluation batch", "term-status"),
     ]
-    staged.write_bytes(b"changed\n" + raw)
-    assert "changed" in check("docs/en/staged.md", "--fix", first["fix_token"], success=False)
-    assert staged.read_bytes() == b"changed\n" + raw
-    staged.write_bytes(raw)
-    fixed = check("docs/en/staged.md", "--fix", first["fix_token"])
-    assert [f["surface"] for f in fixed["files"][0]["findings"]] == ["QZX"]
-    assert staged.read_bytes() == raw.replace(b"score guide", b"scoring guide").replace(
-        b"test batch", b"evaluation batch").replace(b"Scoring Guidebook", b"scoring guide")
+    assert staged.read_bytes() == raw
     assert (root / "docs/en/untracked.md").read_bytes() == raw
 
 
@@ -309,10 +302,8 @@ def test_workflow_rename(installed, dependencies, project):
     assert any(c["id"] == cid for c in project.read("changes"))
     assert [(t["text"], t["status"]) for t in project.read("terms") if t["text"] in {"scoring guide","scoring manual"}] == [
         ("scoring guide","deprecated"), ("scoring manual","preferred")]
-    assert "Plan changed" in rename("--apply", cid, "--token", "stale", success=False)
-    applied = rename("--apply", cid, "--token", result["plan_token"])
-    assert any(p["file"] == "docs/en/evaluation.md" for p in applied["diff_summary"])
-    assert (project.root / "docs/en/evaluation.md").read_bytes() == before.replace(b"scoring guide", b"scoring manual")
+    assert result["affected"]["en"] > 0 and result["next"] == "Run /termline:apply."
+    assert (project.root / "docs/en/evaluation.md").read_bytes() == before
 
 
 def test_workflow_decision_cli(project, capsys):
@@ -368,14 +359,53 @@ def test_same_server_before_and_after_init(installed, tmp_path):
                      "check":{"text":"draft","lang":"en"}, "plan":{"change_id":"draft"}, "why":{"mention_id":"draft"}}
             for name, arguments in calls.items():
                 result = await client.call_tool("termline_" + name, arguments)
-                assert [c.text for c in result.content] == ["No termline project here. Run /termline:setup."]
+                assert [c.text for c in result.content] == ["No termline project here. Run /termline:start."]
             init(root)
             reply = await client.call_tool("termline_lookup", {"text":"draft"})
             assert not reply.isError and reply.structuredContent == {"query":"draft","matches":[]}
             p = await client.call_tool("termline_propose", calls["propose"])
             assert not p.isError and p.structuredContent["status"] == "pending"
             assert "draft" in (root / "vocab/proposals.csv").read_text()
-            flow(installed, tmp_path/"plugin data", root, "--folder", "handbook", "setup")
+            flow(installed, tmp_path/"plugin data", root, "--folder", "handbook", "start")
             nested = await client.call_tool("termline_propose", calls["propose"])
             assert not nested.isError and "draft" in (root/"handbook/vocab/proposals.csv").read_text()
     asyncio.run(asyncio.wait_for(exercise(), timeout=90))
+
+
+def test_startup_notice(installed, dependencies, project, tmp_path):
+    from termline import api
+    from termline.project import Project, build, init
+    def invoke(root):
+        start = time.monotonic()
+        proc = subprocess.run(plugin_command(installed, hook_entry(installed, "SessionStart")),
+                              env=environment(installed, root, dependencies), text=True,
+                              capture_output=True, check=True, timeout=3)
+        assert time.monotonic() - start < 1
+        assert proc.stderr == ""
+        return proc.stdout
+    api.propose(project.store, "ink pulse", "A cycle marker.", "en", "writer")
+    message = json.loads(invoke(project.root))
+    assert message == {"systemMessage":"1 glossary item waits for /termline:review · 4 places need /termline:apply"}
+    with connect(project.store, False):
+        assert invoke(project.root) == ""
+    project.store.unlink()
+    assert json.loads(invoke(project.root)) == message
+    assert not project.store.exists()
+    assert invoke(tmp_path) == ""
+    init(tmp_path)
+    build(Project(tmp_path))
+    assert invoke(tmp_path) == ""
+
+
+def test_start_auto_language_keeps_hook_and_translation_links(installed, dependencies, tmp_path):
+    root = tmp_path / "team"
+    shutil.copytree(ROOT/"examples/quickstart/docs", root/"notes")
+    result = flow(installed, dependencies, root, "start")
+    assert "notes/ko/release.md" in result["markdown"]
+    from termline.project import Project
+    with connect(Project(root).store) as db:
+        assert db.execute("MATCH (:Passage)-[e:TRANSLATION_OF]->(:Passage) RETURN count(e) AS n").fetchone()["n"] > 0
+    target = root/"notes/ko/extra.markdown"
+    target.write_text("XYZ 결과를 확인한다.")
+    payload = json.loads(edit(installed, dependencies, root, target))
+    assert "termline check (ko)" in payload["hookSpecificOutput"]["additionalContext"]

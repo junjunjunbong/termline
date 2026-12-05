@@ -1,5 +1,6 @@
 """CLI for project authors, writers, and reviewers."""
 
+from .errors import plain_error
 import argparse
 import copy
 import importlib
@@ -46,6 +47,7 @@ def lookup_forms(store, text, lang=None):
 
 def record_rename(project, old, new, lang, decided_by, day=None):
     """Publish a validated vocabulary edit. Repeating the same decision reuses its ID."""
+    from .project import explicit_changes
     old, new, decided_by = old.strip(), new.strip(), decided_by.strip()
     if not old or not new or not decided_by or normalize(old) == normalize(new):
         raise ValueError("Supply different old and new terms and the human decision maker.")
@@ -71,25 +73,7 @@ def record_rename(project, old, new, lang, decided_by, day=None):
             raise ValueError("New spelling already belongs to another concept in this language.")
         target = owners[0] if owners else None
         change_id = uid("change", cid, lang, normalize(old), normalize(new))
-        # Freeze a legacy multilingual change before updating the current spellings.
-        if any(c["from_concept"] == cid and not c.get("from_term") for c in changes):
-            effective = compile_vocab(staged).nodes["Term"]
-            for term in terms:
-                if term["concept_id"] == cid:
-                    tid = uid("t", cid, term["lang"], normalize(term["text"]))
-                    term["status"] = effective[tid]["status"]
-        expanded = []
-        for previous in changes:
-            if previous["from_concept"] != cid or previous.get("from_term"):
-                expanded.append(previous)
-                continue
-            for retiring in terms:
-                if retiring["concept_id"] == cid and retiring["status"] == "deprecated":
-                    preferred = next(t for t in terms if t["concept_id"] == cid and t["lang"] == retiring["lang"]
-                                     and t["status"] == "preferred")
-                    expanded.append({**previous, "lang": retiring["lang"], "from_term": retiring["text"],
-                                     "to_term": preferred["text"]})
-        changes = expanded
+        changes = explicit_changes(staged, cid, terms, changes)
         change = next((c for c in changes if c["from_concept"] == cid and c.get("lang") == lang
                        and c.get("from_term") == former["text"] and normalize(c["to_term"]) == normalize(new)), None)
         if change is None:
@@ -471,7 +455,7 @@ def main(argv=None):
     except api.StalePlan as exc:
         if args.format == "json":
             parser.exit(2, json_text({"error": "Document changed since scan", "stale": exc.stale}) + "\n")
-        parser.exit(2, f"termline: {exc}\n")
+        parser.exit(2, f"termline: {plain_error(exc)}\n")
     except (ValueError, OSError, subprocess.CalledProcessError, re.error, relate.Error) as exc:
-        parser.exit(2, f"termline: {exc}\n")
+        parser.exit(2, f"termline: {plain_error(exc)}\n")
     return 0
