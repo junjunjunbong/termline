@@ -9,7 +9,15 @@ from functools import lru_cache
 
 DIMENSIONS = 256
 COINED_THRESHOLD = 0.56
-EXISTING_THRESHOLD = 0.78
+EXISTING_THRESHOLD = 0.92
+EXISTING_MARGIN = 0.12
+DEFINITION_THRESHOLD = 0.75
+
+
+def unambiguous(ranked):
+    return bool(ranked and ranked[0][1] >= EXISTING_THRESHOLD and (
+        len(ranked) == 1 or ranked[0][1] - ranked[1][1] >= EXISTING_MARGIN
+    ))
 
 
 def normalize(text):
@@ -78,10 +86,55 @@ class Catalog:
             self.neighbors[row["id"]].setdefault(row["text"], grams(row["text"]))
             self.translations[row["id"]].add(row["text"])
 
+    def _definition_challenger(self, named, definition, active):
+        """Find stronger definition evidence for a different active concept."""
+        proposed = normalize(definition)
+        original = self.concepts[named]["definition"]
+        if not proposed or proposed == normalize(original):
+            return None
+        query = grams(proposed)
+        named_score = lexical(query, grams(original))
+        best, best_score = None, 0.0
+        for cid in sorted(active - {named}):
+            other = self.concepts[cid]["definition"]
+            if normalize(other) == proposed:
+                return cid
+            score = lexical(query, grams(other))
+            if score >= DEFINITION_THRESHOLD and score - named_score >= EXISTING_MARGIN and score > best_score:
+                best, best_score = cid, score
+        return best
+
+    def proposal_match(self, text, definition):
+        definition = definition or ""
+        form = normalize(text)
+        active = {cid for cid, c in self.concepts.items() if c["status"] == "active"}
+        owners = active.intersection(cid for cid, _ in self.exact.get(form, ()))
+        owners.update(cid for cid in active if normalize(self.concepts[cid]["name"]) == form)
+        if not owners:
+            ranked = self.rank(text, definition)
+            return ("existing" if unambiguous(ranked) else "pending"), ranked
+
+        # Preserve the similarity scores as evidence. Name ownership decides
+        # the match. Include every owner and the challenger even outside top-k.
+        scores = dict(self.rank(text, definition, limit=None))
+        for cid in owners:
+            scores.setdefault(cid, 1.0)
+        required = sorted(owners, key=lambda cid: (-scores[cid], cid))
+        if len(required) == 1:
+            challenger = self._definition_challenger(required[0], definition, active)
+            if challenger is not None:
+                required.append(challenger)
+                if challenger not in scores:
+                    scores[challenger] = lexical(grams(definition), grams(self.concepts[challenger]["definition"]))
+        ranked = [(cid, scores[cid]) for cid in required]
+        others = [(cid, score) for cid, score in scores.items() if cid not in required]
+        return ("existing" if len(required) == 1 else "pending"), ranked + others[:max(0, 5 - len(ranked))]
+
     def rank(self, text, definition="", limit=5):
         if not self.concepts or not normalize(text):
             return []
         query = grams(text)
+        definition_grams = grams(definition)
         rows = self.db.execute(
             "MATCH (c:Concept) SEARCH c IN (VECTOR INDEX concept_vector FOR $vec LIMIT $n) "
             "SCORE AS score RETURN c.id AS id, score",
@@ -100,5 +153,8 @@ class Catalog:
             score += 0.035 * translated * (1 - score)
             if any(normalize(s) == normalize(text) for s in self.neighbors[cid]):
                 score = 1.0
+            if definition_grams:
+                agreement = lexical(definition_grams, grams(self.concepts[cid]["definition"]))
+                score = 0.8 * score + 0.2 * agreement
             ranked.append((cid, round(score, 5)))
         return sorted(ranked, key=lambda pair: (-pair[1], pair[0]))[:limit]

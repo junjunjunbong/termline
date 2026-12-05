@@ -2,48 +2,80 @@
 
 from collections import defaultdict
 
-from .graph import Graph, connect, uid, writer
-from .similarity import EXISTING_THRESHOLD, Catalog, concept_vector, normalize
+from .graph import Graph, transaction, uid
+from .similarity import Catalog, concept_vector, normalize
+
+
+def saved_candidates(db, pid):
+    return [(r["id"], r["score"]) for r in db.execute(
+        "MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->(c:Concept) "
+        "RETURN c.id AS id, e.score AS score ORDER BY score DESC, id", {"id": pid}
+    )]
+
+
+def assess(db, catalog, proposal):
+    pid = proposal["id"]
+    status, ranked = catalog.proposal_match(proposal["text"], proposal["definition"])
+    if status != proposal["status"]:
+        db.execute("MATCH (p:Proposal {id:$id}) SET p.status=$status", {"id": pid, "status": status})
+    if dict(ranked) != dict(saved_candidates(db, pid)):
+        db.execute("MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->() DELETE e", {"id": pid})
+        db.execute(
+            "UNWIND $rows AS row MATCH (p:Proposal {id:$id}), (c:Concept {id:row.id}) "
+            "CREATE (p)-[:SIMILAR_TO {score:row.score, method:'vector, term neighbors and definition'}]->(c)",
+            {"id": pid, "rows": [{"id": cid, "score": score} for cid, score in ranked]},
+        )
+    return status, ranked
+
+
+def refresh_proposals(db):
+    rows = db.execute("MATCH (p:Proposal) WHERE p.status <> 'approved' RETURN properties(p) AS p").fetchall()
+    if rows:
+        catalog = Catalog(db)
+        for row in rows:
+            assess(db, catalog, row["p"])
 
 
 def propose(store, text, definition, lang, proposed_by):
     if not all(s and s.strip() for s in (text, lang, proposed_by)):
         raise ValueError("A proposal needs text, language and author")
-    pid = uid("proposal", normalize(text), definition, lang, proposed_by)
-    with writer(store), connect(store, False) as db:
-        db.autocommit = False
+    form = normalize(text)
+    submission_id = uid("proposal", form, definition, lang, proposed_by)
+    lang = normalize(lang)
+    key = uid("proposal", form, lang)
+    with transaction(store) as db:
         catalog = Catalog(db)
-        prior = db.execute("MATCH (p:Proposal {id:$id}) RETURN p.status AS status", {"id": pid}).fetchone()
+        prior = db.execute(
+            "MATCH (p:Proposal {key:$key}) RETURN properties(p) AS p", {"key": key}
+        ).fetchone()
         if prior:
-            status = prior["status"]
-            ranked = [
-                (r["id"], r["score"])
-                for r in db.execute(
-                    "MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->(c:Concept) "
-                    "RETURN c.id AS id, e.score AS score ORDER BY score DESC, id",
-                    {"id": pid},
-                )
-            ]
-            if status == "approved":
-                row = db.execute(
-                    "MATCH (:Proposal {id:$id})-[:BECAME]->(:Term)-[:NAMES]->(c:Concept) RETURN c.id AS id",
-                    {"id": pid},
-                ).fetchone()
-                ranked = [(row["id"], 1.0), *(pair for pair in ranked if pair[0] != row["id"])]
-                status = "existing"
+            proposal = prior["p"]
         else:
-            ranked = [(cid, score) for cid, score in catalog.rank(text, definition) if score >= 0.23]
-            status = "existing" if ranked and ranked[0][1] >= EXISTING_THRESHOLD else "pending"
-            props = dict(
-                id=pid, text=text, lang=lang, definition=definition, proposed_by=proposed_by, status=status
-            )
-            db.execute("CREATE (p:Proposal) SET p += $props", {"props": props})
-            for cid, score in ranked:
-                db.execute(
-                    "MATCH (p:Proposal {id:$p}), (c:Concept {id:$c}) "
-                    "CREATE (p)-[e:SIMILAR_TO]->(c) SET e.score=$score, e.method=$method",
-                    {"p": pid, "c": cid, "score": score, "method": "vector and term neighbors"},
-                )
+            # Preserve older author-specific IDs so outstanding approvals still work.
+            legacy = db.execute("MATCH (p:Proposal) WHERE p.key IS NULL "
+                                "RETURN properties(p) AS p ORDER BY p.id")
+            proposal = next((r["p"] for r in legacy if normalize(r["p"]["lang"]) == lang
+                             and normalize(r["p"]["text"]) == form), None)
+            if proposal is None:
+                # Public IDs reproduce the first submission in saved transcripts.
+                # The separate key makes later authors reuse that same record.
+                proposal = dict(id=submission_id, text=text.strip(), definition=definition, proposed_by=proposed_by,
+                                lang=lang, status="pending", key=key)
+                db.execute("CREATE (p:Proposal) SET p += $props", {"props": proposal})
+            else:
+                db.execute("MATCH (p:Proposal {id:$id}) SET p.key=$key", {"id": proposal["id"], "key": key})
+        pid = proposal["id"]
+        if proposal["status"] == "approved":
+            row = db.execute(
+                "MATCH (:Proposal {id:$id})-[:BECAME]->(:Term)-[:NAMES]->(c:Concept) RETURN c.id AS id",
+                {"id": pid},
+            ).fetchone()
+            ranked = [(row["id"], 1.0), *(pair for pair in saved_candidates(db, pid) if pair[0] != row["id"])]
+            status = "existing"
+        else:
+            # Compare the original submission against today's vocabulary. A new
+            # competing concept can make yesterday's confident match ambiguous.
+            status, ranked = assess(db, catalog, proposal)
         similar = [
             {
                 "concept_id": cid,
@@ -53,7 +85,6 @@ def propose(store, text, definition, lang, proposed_by):
             }
             for cid, score in ranked
         ]
-        db.commit()
     message = (
         "This already exists as " + similar[0]["preferred"] + "."
         if status == "existing" and similar
@@ -63,8 +94,7 @@ def propose(store, text, definition, lang, proposed_by):
 
 
 def approve(store, proposal_id, concept_id=None):
-    with writer(store), connect(store, False) as db:
-        db.autocommit = False
+    with transaction(store) as db:
         p = db.execute(
             "MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": proposal_id}
         ).fetchone()
@@ -84,13 +114,9 @@ def approve(store, proposal_id, concept_id=None):
         if concept_id and concept_id not in catalog.concepts:
             raise ValueError(f"No such concept: {concept_id}")
         if not concept_id and p["status"] == "existing":
-            best = db.execute(
-                "MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->(c:Concept) "
-                "RETURN c.id AS id ORDER BY e.score DESC, c.id LIMIT 1",
-                {"id": proposal_id},
-            ).fetchone()
-            if best:
-                concept_id = best["id"]
+            status, ranked = catalog.proposal_match(p["text"], p["definition"])
+            if status == "existing":
+                concept_id = ranked[0][0]
         cid = concept_id or uid("c", p["lang"], normalize(p["text"]))
         if cid not in catalog.concepts:
             concept = dict(
@@ -130,7 +156,6 @@ def approve(store, proposal_id, concept_id=None):
             "MATCH (p:Proposal {id:$p}), (t:Term {id:$t}) CREATE (p)-[:BECAME]->(t) SET p.status='approved'",
             {"p": proposal_id, "t": tid},
         )
-        db.commit()
     return {"term_id": tid, "concept_id": cid}
 
 
@@ -178,14 +203,6 @@ def restore(db, graph):
                 and peer["status"] == "preferred"
             ):
                 graph.edge("Term", "TRANSLATES", "Term", tid, peer["id"])
-    supported = {
-        pid
-        for (pid, _), edge in graph.edges["Proposal", "SIMILAR_TO", "Concept"].items()
-        if edge["score"] >= EXISTING_THRESHOLD
-    }
-    for p in graph.nodes["Proposal"].values():
-        if p["status"] == "existing" and p["id"] not in supported:
-            p["status"] = "pending"
     words = defaultdict(list)
     for t in graph.nodes["Term"].values():
         words[t["concept_id"]].append(t["text"])

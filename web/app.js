@@ -1,10 +1,10 @@
-import {h, empty, exampleMention, url} from "./ui.js";
+import {h, empty, exampleMention, heading, language, table, url} from "./ui.js";
 import {changePlan} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
 
 const main = document.querySelector("main");
-const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence"};
+const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
 const last = {};
 let data;
 let selectedChange;
@@ -29,8 +29,13 @@ applyTheme();
 
 document.querySelector(".skip").onclick = event => { event.preventDefault(); main.focus(); };
 
+const file = new URLSearchParams(location.search).get("data") || "quickstart.json.gz";
+const selector = document.querySelector("#dataset");
+if (![...selector.options].some(o => o.value === file)) selector.append(h("option", {value: file}, file));
+selector.value = file;
+selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) + "#plan");
+
 async function load() {
-  const file = new URLSearchParams(location.search).get("data") || "k8s-current.json.gz";
   if (!file.endsWith(".json.gz") || /[/\\]/.test(file)) throw Error("Choose a .json.gz filename inside web/data.");
   const response = await fetch("./data/" + encodeURIComponent(file));
   if (!response.ok) throw Error(file + " could not be opened (HTTP " + response.status + ").");
@@ -51,7 +56,19 @@ async function load() {
   for (const key of ["meta", "plans", "evidence", "stats"]) {
     if (!json[key] || typeof json[key] !== "object" || Array.isArray(json[key])) throw Error("Invalid export field: " + key);
   }
+  json.checks ??= [];
+  if (!Array.isArray(json.checks)) throw Error("Invalid export field: checks");
   return json;
+}
+
+function checks({data}) {
+  return [heading("Draft checks", "Findings from the exported drafts."),
+    ...(data.checks.length ? data.checks.map(draft => h("section", {class: "panel"},
+      h("div", {class: "detail-title"}, h("h2", {}, draft.path), h("span", {class: "lang-tag"}, language(draft.lang))),
+      draft.findings.length ? table(["Finding", "Text", "Offsets", "Advice"], draft.findings.map(f =>
+        h("tr", {}, h("td", {}, f.kind), h("td", {lang: draft.lang}, f.surface),
+          h("td", {}, f.start + "–" + f.end), h("td", {}, f.message))))
+        : h("p", {}, "No findings."))) : [empty("No drafts checked", "This export has no draft checks.")])];
 }
 
 function nav(view) {
@@ -79,7 +96,7 @@ function render() {
   }
   const ctx = {data, params, replace, selectedChange, plan, example,
     back: last.plan || url("plan", {change: selectedChange})};
-  const draw = Object.hasOwn(names, view) ? {plan: changePlan, vocabulary, evidence}[view] : null;
+  const draw = Object.hasOwn(names, view) ? {plan: changePlan, vocabulary, evidence, checks}[view] : null;
   main.replaceChildren(...(typeof draw === "function" ? draw(ctx) :
     [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")]));
   remember();
@@ -88,7 +105,7 @@ function render() {
 
 try {
   data = await load();
-  document.querySelector("#store-name").textContent = (data.meta.store || data.meta.name).split("/").pop();
+  selector.title = data.meta.store;
   document.querySelector("#footer").append(h("span", {}, "Read-only vocabulary snapshot"),
     h("span", {class: "mono", title: data.meta.rev}, data.meta.name, data.meta.rev ? " · " + data.meta.rev.slice(0, 12) : ""));
   render();

@@ -16,7 +16,12 @@
     <div class="bar">
       <a href="#plan" class="brand" aria-label="termline home"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>termline</a>
       <nav id="screens" aria-label="Screens"></nav>
-      <div class="store-id" title="Exported Relate store"><span class="store-dot"></span><span id="store-name">Store snapshot</span></div>
+      <label class="store-id">Dataset
+        <select id="dataset">
+          <option value="quickstart.json.gz">Quickstart</option>
+          <option value="k8s-current.json.gz">Kubernetes</option>
+        </select>
+      </label>
       <button id="theme" class="theme-button" title="Switch color theme" aria-label="Switch color theme">◐</button>
     </div>
   </header>

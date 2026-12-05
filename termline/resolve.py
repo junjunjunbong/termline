@@ -110,17 +110,21 @@ class Policy:
             if row["order"] >= -1 and row["concept_id"] in ("", cid):
                 groups[row["kind"]].append(row)
         self.rules = []
+        self.translated = {}
         self.prose = []
         for kind in KINDS:
             rows = groups[kind]
             custom = [r for r in rows if r["order"] >= 0]
             for r in custom or rows:
                 pattern = re.compile(r["pattern"], FLAGS) if r["pattern"] else None
+                if kind in {"translated", "translated-history"}:
+                    self.translated.setdefault(kind, []).append((r, pattern))
+                    continue
                 self.rules.append((r, pattern))
                 if kind == "prose" and pattern:
                     self.prose.append(pattern)
 
-    def decide(self, path, block, line, span, index, *, peer=None, old=None, new=None):
+    def decide(self, path, block, line, span, index):
         for rule, pattern in self.rules:
             kind = rule["kind"]
             if kind == "context":
@@ -130,10 +134,6 @@ class Policy:
             elif kind == "history":
                 before = re.split(r"[.!?]\s+|[;|]", line[: span[0]])[-1]
                 matched = (pattern or HISTORY).search(before)
-            elif kind == "translated-history":
-                matched = peer and old and old.search(peer.text) and (pattern or HISTORY).search(peer.text)
-            elif kind == "translated":
-                matched = peer and new and old and prose_successor(peer, old, new)
             elif pattern:
                 matched = covers(pattern, line, span)
             elif kind == "git-ref":

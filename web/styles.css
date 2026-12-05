@@ -62,7 +62,7 @@ code, pre, .mono, .path, .lang-tag { font-family: var(--mono); }
 #screens a:hover, .subnav a:hover { color: var(--accent); }
 #screens a[aria-current] { color: var(--accent); border-bottom-color: var(--accent); }
 .store-id { margin-left: auto; display: flex; align-items: center; gap: 8px; font: .77rem var(--mono); color: var(--muted); }
-.store-dot { width: 8px; height: 8px; border: 2px solid var(--accent); border-radius: 50%; }
+.store-id select { padding: 5px 8px; }
 .theme-button { border-radius: 50%; width: 32px; height: 32px; padding: 0; font-size: 1.2rem; }
 main { padding: 33px 0 38px; min-height: calc(100vh - 150px); }
 main > * + * { margin-top: 19px; }
@@ -203,7 +203,7 @@ mark { color: var(--spot-ink); background: var(--spot); border-radius: 2px; font
   .bar, main, footer { width: calc(100% - 28px); }
   .bar { flex-wrap: wrap; gap: 9px; padding-top: 10px; }
   #screens { order: 2; width: 100%; margin: 0; gap: 0; }
-  #screens a { padding: 7px 13px; }
+  #screens a { padding: 7px 8px; }
   .store-id { font-size: .68rem; }
   main { padding-top: 24px; }
   .page-heading { flex-direction: column; align-items: stretch; gap: 13px; }

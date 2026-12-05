@@ -9,6 +9,7 @@ const {JSDOM} = require("jsdom");
 const web = path.join(__dirname, "..");
 const fixture = fs.readFileSync(path.join(web, "data", "k8s-current.json.gz"));
 const data = JSON.parse(gunzipSync(fixture));
+const quick = fs.readFileSync(path.join(web, "data", "quickstart.json.gz"));
 const entry = pathToFileURL(path.join(web, "app.js")).href;
 let boots = 0;
 
@@ -17,7 +18,15 @@ async function boot(suffix = "", response = fixture, status = 200) {
     url: "http://localhost/" + suffix, pretendToBeVisual: true,
   });
   const w = dom.window;
-  Object.assign(global, {window: w, document: w.document, location: w.location, history: w.history,
+  // jsdom implements hash changes but delegates full-page navigation to the host.
+  const navigations = [];
+  const location = {
+    get search() { return w.location.search; },
+    get hash() { return w.location.hash; },
+    set hash(value) { w.location.hash = value; },
+    assign(target) { navigations.push(target); },
+  };
+  Object.assign(global, {window: w, document: w.document, location, history: w.history,
     localStorage: w.localStorage, matchMedia: () => ({matches: false, addEventListener() {}}),
     requestAnimationFrame: w.requestAnimationFrame.bind(w)});
   w.DecompressionStream = DecompressionStream;
@@ -29,7 +38,7 @@ async function boot(suffix = "", response = fixture, status = 200) {
     return new Response(response, {status});
   };
   await import(entry + "?run=" + ++boots);
-  return {dom, requests};
+  return {dom, requests, navigations};
 }
 
 const find = (selector, root = document) => {
@@ -55,7 +64,23 @@ async function go(fn) {
 const openHash = hash => go(() => { location.hash = hash; });
 
 async function check() {
-  const first = await boot();
+  const demo = await boot("", quick);
+  assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
+  assert.equal(find("#dataset").value, "quickstart.json.gz");
+  assert.deepEqual([...find("#dataset").options].map(o => o.textContent), ["Quickstart", "Kubernetes"]);
+  await openHash("checks");
+  assert.match(find("main").textContent, /No findings\./);
+  assert.match(find("main").textContent, /drafts\/drift.md/);
+  assert.deepEqual([...find("tbody").rows].map(row => row.cells[1].textContent),
+    JSON.parse(gunzipSync(quick)).checks[1].findings.map(f => f.surface));
+  await openHash("vocabulary?tab=proposals");
+  assert.match(find("main").textContent, /pause interval/);
+  assert.match(find("main").textContent, /Candidate concept/);
+  find("#dataset").value = "k8s-current.json.gz";
+  find("#dataset").dispatchEvent(new window.Event("change", {bubbles: true}));
+  assert.deepEqual(demo.navigations, ["?data=k8s-current.json.gz#plan"]);
+  demo.dom.window.close();
+  const first = await boot(demo.navigations[0]);
   assert.deepEqual(first.requests, ["./data/k8s-current.json.gz"]);
   assert.equal(find("h1").textContent, "Change plan");
   const change = data.changes[0].id;
@@ -105,7 +130,7 @@ async function check() {
   find(".section-head .text-button").click();
   assert.equal(find(".count").textContent, rows.length.toLocaleString("en") + " matched");
 
-  await openHash("vocabulary");
+  await openHash("vocabulary?id=role");
   assert.ok(find(".concept-detail").textContent.includes("Kubernetes control plane"));
   assert.ok(find(".concept-detail").textContent.includes("Deprecated"));
   await go(() => find('.concept-detail a[href*="id=translated"]').click());
@@ -116,6 +141,7 @@ async function check() {
   await openHash("vocabulary?tab=terms");
   field("Language", "ko");
   field("Status", "preferred");
+  field("Term", "컨트롤 플레인");
   assert.equal(find("tbody").rows.length, 1);
   await go(() => find("tbody td:last-child a").click());
   assert.equal(find(".source.selected h2").textContent, "glossary");

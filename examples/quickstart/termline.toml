@@ -1,6 +1,14 @@
 store = "quickstart.rl"
 vocab = "vocab"
 
+[[checks]]
+path = "drafts/clean.md"
+lang = "en"
+
+[[checks]]
+path = "drafts/drift.md"
+lang = "en"
+
 [[corpus]]
 root = "docs"
 include = ["**/*.md"]

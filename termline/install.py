@@ -1,4 +1,4 @@
-"""Print a stdio configuration or install it in the current Claude Code project."""
+"""Print an MCP client configuration or install it in the current Claude Code project."""
 
 import argparse
 import json
@@ -66,20 +66,27 @@ def install_claude(entry):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="termline install-agent", description=__doc__)
     parser.add_argument("--client", choices=("claude-code", "codex", "print"), required=True)
-    parser.add_argument("--store", type=Path, required=True)
+    target = parser.add_mutually_exclusive_group(required=True)
+    target.add_argument("--store", type=Path, help="launch a stdio server for this store")
+    target.add_argument("--url", help="connect to a running streamable HTTP server")
     parser.add_argument("--write", action="store_true", help="install project files for Claude Code")
     args = parser.parse_args(argv)
     server_args = ["mcp", "--store", str(args.store)]
     command = "termline"
     if args.client == "print":
-        print(shlex.join([command, *server_args]))
+        print(args.url or shlex.join([command, *server_args]))
     elif args.client == "codex":
         print("# Add to .codex/config.toml in your trusted project.")
         print("[mcp_servers.termline]")
-        print(f"command = {json.dumps(command)}")
-        print("args = " + json.dumps(server_args, ensure_ascii=False).replace("\x7f", "\\u007f"))
+        if args.url:
+            print(f"url = {json.dumps(args.url, ensure_ascii=False)}")
+        else:
+            print(f"command = {json.dumps(command)}")
+            print("args = " + json.dumps(server_args, ensure_ascii=False).replace("\x7f", "\\u007f"))
     else:
-        entry = {"type": "stdio", "command": command, "args": server_args}
+        entry = {"type": "http", "url": args.url} if args.url else {
+            "type": "stdio", "command": command, "args": server_args
+        }
         if args.write:
             try:
                 install_claude(entry)

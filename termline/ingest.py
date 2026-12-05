@@ -11,7 +11,7 @@ from pathlib import Path, PurePosixPath
 
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .markdown import align, blocks, occurrences
-from .resolve import FLAGS, Policy, spelling
+from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
 
 MEDIA = set(
     ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx .rl".split()
@@ -134,9 +134,11 @@ class Scanner:
         self.old = {
             c: combined(t for t in ts if t["status"] == "deprecated") for c, ts in self.terms.items()
         }
-        self.new = {
-            c: combined(t for t in ts if t["status"] == "preferred") for c, ts in self.terms.items()
-        }
+        self.adopted = [
+            (term, re.compile(self.patterns[term["id"]], FLAGS))
+            for tid in {tid for _, tid in graph.edges["Change", "ADOPTS", "Term"]}
+            if (term := graph.nodes["Term"][tid])["concept_id"] in self.terms
+        ]
         flat = [t for ts in self.terms.values() for t in ts]
         self.selection = combined(flat)
         self.forms = defaultdict(list)
@@ -147,7 +149,24 @@ class Scanner:
         self.match = re.compile("|".join(f"(?P<f{i}>{p})" for i, p in enumerate(patterns)) or "(?!)", FLAGS)
         self.by_group = {f"f{i}": self.forms[p] for i, p in enumerate(patterns)}
 
-    def mentions(self, doc, passage, path, lang, block, peer):
+    def source_facts(self, passage, block):
+        """Record what the source says, independently of any translated text."""
+        for term, pattern in self.adopted:
+            cid = term["concept_id"]
+            if prose_successor(block, self.old[cid], pattern):
+                self.graph.edge("Passage", "USES", "Term", passage, term["id"])
+            if self.old[cid].search(block.text):
+                for rule, regex in self.policies[cid].translated["translated-history"]:
+                    if (regex or HISTORY).search(block.text):
+                        for old in self.terms[cid]:
+                            if old["status"] == "deprecated" and re.search(
+                                self.patterns[old["id"]], block.text, FLAGS
+                            ):
+                                self.graph.edge("Passage", "USES", "Term", passage, old["id"],
+                                                history_rule=rule["id"])
+                        break
+
+    def mentions(self, doc, passage, path, lang, block, translated):
         g = self.graph
         for match, i, line, span in occurrences(block, self.match):
             forms = self.by_group[match.lastgroup]
@@ -162,13 +181,23 @@ class Scanner:
                 if used:
                     mid = uid("m", doc, block.line + i, span[0], cid)
                 used.add(cid)
-                rule = self.policies[cid].decide(
-                    path, block, line, span, i, peer=peer, old=self.old[cid], new=self.new[cid]
-                )
+                policy = self.policies[cid]
+                rule = policy.decide(path, block, line, span, i)
                 target = self.preferred.get((cid, lang))
-                if rule["action"] == "rename" and (
-                    not target or len({f["concept_id"] for f in candidates}) > 1
-                ):
+                ambiguous = not target or len({f["concept_id"] for f in candidates}) > 1
+                link_rules = {}
+                if (translated and t["status"] == "deprecated" and rule["kind"] in {"prose", "fallback"}
+                        and rule["action"] in {"rename", "review"}):
+                    if not ambiguous:
+                        link_rules["history_candidates"] = [
+                            r["id"] for r, _ in policy.translated["translated-history"]
+                        ]
+                        link_rules["target_term"] = target["id"]
+                        if rule["kind"] == "fallback":
+                            link_rules["translation_rule"] = policy.translated["translated"][0][0]["id"]
+                    if rule["kind"] == "fallback" and rule["action"] == "rename":
+                        rule = g.nodes["Rule"]["builtin/unconfirmed"]
+                if rule["action"] == "rename" and ambiguous:
                     rule = g.nodes["Rule"]["builtin/ambiguous"]
                 if rule["action"] == "rename" and t["status"] != "deprecated":
                     rule = g.nodes["Rule"]["builtin/registered"]
@@ -180,6 +209,7 @@ class Scanner:
                     end=match.end(),
                     line=block.line + i,
                     col=span[0] + 1,
+                    **link_rules,
                 )
                 for rel, label, key in (
                     ("IN", "Passage", passage),
@@ -242,7 +272,6 @@ class Scanner:
                 if doc in g.nodes["Document"]:
                     raise ValueError(f"Corpus definitions overlap at {path}")
                 links = pairs.get(lang, [])
-                peers = {i: docs[primary][j] for i, j, _, _ in links}
                 g.node(
                     "Document",
                     doc,
@@ -259,9 +288,12 @@ class Scanner:
                     b = seq[i]
                     pid = uid("p", doc, b.line)
                     passages[lang, i] = pid
-                    g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang)
+                    g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang,
+                           digest=hashlib.sha256(b.text.encode()).hexdigest())
                     g.edge("Passage", "IN", "Document", pid, doc)
-                    self.mentions(doc, pid, path, lang, b, peers.get(i))
+                    if lang == primary:
+                        self.source_facts(pid, b)
+                    self.mentions(doc, pid, path, lang, b, bool(primary and lang != primary))
             for lang, links in pairs.items():
                 for i, j, method, basis in links:
                     if (lang, i) in passages:
@@ -277,10 +309,53 @@ class Scanner:
         return rev
 
 
+def resolve_translation_links(db):
+    # Source history has precedence over prose. Each decision records both ends
+    # of the exact alignment and the local decision used for the ablation.
+    base = """
+        MATCH (m:Mention)-[:IN]->(p:Passage)-[:TRANSLATION_OF]->(s:Passage)
+        MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
+        MATCH (m)-[ref:REFERS_TO]->(original:Concept)
+        MATCH (m)-[:HAS_FORM]->(form:Term)
+    """
+    record = """
+        MATCH (concept:Concept {id: CASE WHEN rule.referent_id IS NULL OR rule.referent_id=''
+                                    THEN form.concept_id ELSE rule.referent_id END})
+        OPTIONAL MATCH (m)-[suggestion:SUGGESTS]->(prev:Term)
+        CREATE (m)-[:DECIDED_BY {translated_passage:p.id, source_passage:s.id,
+                local_rule:local.id, local_action:local.action, local_concept:original.name,
+                local_replacement:prev.text}]->(rule)
+        CREATE (m)-[:REFERS_TO]->(concept)
+        DELETE decision, ref, suggestion
+    """
+    db.execute(base + """
+        MATCH (s)-[use:USES]->(:Term)-[:NAMES]->(:Concept {id:form.concept_id})
+        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + record)
+    db.execute(base + """
+        MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
+        MATCH (rule:Rule {id:m.translation_rule})
+        WHERE decision.source_passage IS NULL
+        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
+    """ + record)
+    db.execute("""
+        MATCH (m:Mention)-[decision:DECIDED_BY]->(rule:Rule {action:'rename'})
+        WHERE decision.source_passage IS NOT NULL
+        MATCH (t:Term {id:m.target_term})
+        CREATE (m)-[:SUGGESTS]->(t)
+    """)
+
+
 def scan(project):
     with writer(project.store):
         with connect(project.store) as db:
             graph = Graph.read(db, set(LABELS) - CORPUS)
+        graph.node(
+            "Rule", "builtin/unconfirmed", kind="fallback", action="review", order=-2,
+            pattern="", concept_id="", source_id="",
+            rationale="The translation needs source evidence for the adopted term.",
+        )
         graph.node(
             "Rule",
             "builtin/ambiguous",
@@ -320,7 +395,8 @@ def scan(project):
             revisions.append(Scanner(graph, cfg).scan(root, prefix))
         for c in graph.nodes["Change"].values():
             c["rev"] = ", ".join(dict.fromkeys(revisions))
-        graph.publish(project.store)
+            c["translation_links"] = True
+        graph.publish(project.store, after_write=resolve_translation_links)
     return {
         "documents": len(graph.nodes["Document"]),
         "passages": len(graph.nodes["Passage"]),

@@ -1,4 +1,4 @@
-import {actions, badge, cap, empty, h, heading, language, number, paginate, properties, searchBox,
+import {actions, badge, cap, empty, h, heading, language, number, paginate, searchBox,
   select, sourceLinks, sourceUrl, table, url} from "./ui.js";
 
 const statusOrder = ["preferred", "allowed", "deprecated", "forbidden"];
@@ -120,7 +120,11 @@ function proposals({data}) {
   const pending = data.proposals.filter(p => p.status === "pending");
   const others = data.proposals.filter(p => p.status !== "pending");
   const records = rows => rows.map(p => h("details", {class: "rule"},
-    h("summary", {}, h("strong", {}, p.text || p.id), statusTag(p.status)), properties(p)));
+    h("summary", {}, h("strong", {}, p.text || p.id), statusTag(p.status)),
+    h("p", {}, p.definition), h("small", {}, [p.proposed_by, p.lang, p.id].filter(Boolean).join(" · ")),
+    p.similar?.length ? table(["Candidate concept", "Similarity"], p.similar.map(c =>
+      h("tr", {}, h("td", {}, h("a", {href: url("vocabulary", {id: c.concept_id})}, c.concept)),
+        h("td", {}, c.score.toFixed(3))))) : null));
   return h("section", {class: "panel"},
     pending.length ? [h("h2", {class: "section-head"}, "Proposal queue"), records(pending)] :
       empty("The proposal queue is empty", "Agents can propose new terms for a vocabulary owner to review."),

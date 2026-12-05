@@ -2,7 +2,8 @@
 
 import hashlib
 import os
-from contextlib import closing, contextmanager
+import time
+from contextlib import closing, contextmanager, nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -22,6 +23,7 @@ EDGES = (
     ("Document", "FROM", "Source"),
     ("Passage", "IN", "Document"),
     ("Passage", "TRANSLATION_OF", "Passage"),
+    ("Passage", "USES", "Term"),
     ("Mention", "IN", "Passage"),
     ("Mention", "REFERS_TO", "Concept"),
     ("Mention", "DECIDED_BY", "Rule"),
@@ -40,24 +42,68 @@ def uid(prefix, *parts):
 
 
 @contextmanager
-def writer(store):
+def writer(store, *, timeout=None):
     # A directory lock also survives atomic replacement of the store itself.
     import fcntl
 
+    if isinstance(store, relate.Connection):
+        # The HTTP service already owns the publication lock and connection.
+        yield
+        return
     parent = Path(store).resolve().parent
     parent.mkdir(parents=True, exist_ok=True)
     fd = os.open(parent, os.O_RDONLY)
     try:
-        fcntl.flock(fd, fcntl.LOCK_EX)
+        if timeout is None:
+            fcntl.flock(fd, fcntl.LOCK_EX)
+        else:
+            deadline = time.monotonic() + timeout
+            while True:
+                try:
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                    break
+                except BlockingIOError:
+                    wait_for_store(store, deadline)
         yield
     finally:
         os.close(fd)
 
 
+def wait_for_store(store, deadline):
+    if time.monotonic() >= deadline:
+        raise ValueError(
+            f"Store is busy: {store}. Close the writer or connect to its termline MCP HTTP server."
+        )
+    time.sleep(0.05)
+
+
 def connect(store, read_only=True):
+    if isinstance(store, relate.Connection):
+        return nullcontext(store)
     if not Path(store).is_file():
         raise ValueError(f"Store does not exist: {store}. Run termline build first.")
-    return closing(relate.connect(str(store), read_only=read_only))
+    deadline = time.monotonic() + 1
+    while True:
+        try:
+            return closing(relate.connect(str(store), read_only=read_only))
+        except relate.OperationalError as exc:
+            if "storage locked" not in str(exc).lower():
+                raise
+            wait_for_store(store, deadline)
+
+
+@contextmanager
+def transaction(store):
+    with writer(store, timeout=1), connect(store, False) as db:
+        db.autocommit = False
+        try:
+            yield db
+            db.commit()
+        except BaseException:
+            db.rollback()
+            raise
+        finally:
+            db.autocommit = True
 
 
 class Graph:
@@ -111,10 +157,12 @@ class Graph:
             )
         db.execute("CREATE VECTOR INDEX concept_vector FOR (c:Concept) ON (c.vector)")
 
-    def publish(self, store):
+    def publish(self, store, after_write=None):
         store = Path(store)
         with TemporaryDirectory(dir=store.parent) as scratch:
             target = Path(scratch) / "graph.rl"
             with closing(relate.connect(str(target))) as db:
                 self.write(db)
+                if after_write:
+                    after_write(db)
             os.replace(target, store)

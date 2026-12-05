@@ -80,3 +80,14 @@ def test_home_is_not_a_project(tmp_path, monkeypatch):
     with pytest.raises(SystemExit):
         install.main(["--client", "claude-code", "--store", "terms.rl", "--write"])
     assert not list(tmp_path.iterdir())
+
+
+def test_shared_http_configuration(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    url = "http://127.0.0.1:8765/mcp"
+    install.main(["--client", "claude-code", "--url", url, "--write"])
+    assert json.loads(Path(".mcp.json").read_text())["mcpServers"]["termline"] == {"type": "http", "url": url}
+    assert install.CLAUDE_SKILL.is_file()
+    capsys.readouterr()
+    install.main(["--client", "codex", "--url", url])
+    assert tomllib.loads(capsys.readouterr().out)["mcp_servers"]["termline"] == {"url": url}

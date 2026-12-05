@@ -14,6 +14,7 @@ except ImportError:  # Python 3.10
     from ._vendor import tomli as tomllib
 
 from .graph import Graph, connect, uid, writer
+from .proposals import refresh_proposals, restore
 from .similarity import concept_vector, normalize
 
 HEADERS = {
@@ -261,11 +262,9 @@ def build(project):
     with writer(project.store):
         graph = compile_vocab(project)
         if project.store.exists():
-            from .proposals import restore
-
             with connect(project.store) as db:
                 restore(db, graph)
-        graph.publish(project.store)
+        graph.publish(project.store, after_write=refresh_proposals if graph.nodes["Proposal"] else None)
     return {
         "store": str(project.store),
         "concepts": len(graph.nodes["Concept"]),

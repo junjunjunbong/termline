@@ -1,26 +1,26 @@
-"""Serve one project's vocabulary over MCP stdio."""
+"""Serve one project's vocabulary over stdio or streamable HTTP."""
 
 import argparse
 import os
+from contextlib import ExitStack
 from importlib import import_module
 from pathlib import Path
 from typing import Any
 
 
-def create_server(store: Path):
+def create_server(store, **settings):
     from mcp.server.fastmcp import FastMCP
     from mcp.types import ToolAnnotations
 
-    store = store.resolve()
     app = FastMCP("termline", instructions=(
         "Look up terms before naming anything. Propose a missing term, check every "
         "draft, and consult the plan and its evidence before making a rename."
-    ))
+    ), **settings)
     read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
-    write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, openWorldHint=False)
+    write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
-    # The API owns each connection, including read-only mode for the four reads.
-    # Import on dispatch so listing the tools does not load the database engine.
+    # HTTP tools share a thread-affine connection. Synchronous SDK handlers
+    # finish on the server event loop before the next database call starts.
     @app.tool(annotations=read)
     def termline_lookup(text: str, lang: str | None = None) -> dict[str, Any]:
         """Look up a concept before naming it. Use its preferred text and preserve keep_forms."""
@@ -40,12 +40,15 @@ def create_server(store: Path):
         return import_module("termline.api").check(store, text, lang, path)
 
     @app.tool(annotations=read)
-    def termline_plan(change_id: str, lang: str | None = None) -> dict[str, Any]:
+    def termline_plan(change_id: str, lang: str | None = None, translation_links: bool = True) -> dict[str, Any]:
         """Before a rename, list decisions by mention.
 
         Apply rename suggestions, preserve keep and unrelated mentions, and inspect review decisions.
         """
-        return import_module("termline.api").plan(store, change_id, lang)
+        plan = import_module("termline.api").plan
+        if translation_links:
+            return plan(store, change_id, lang)
+        return plan(store, change_id, lang, translation_links=False)
 
     @app.tool(annotations=read)
     def termline_why(mention_id: str) -> dict[str, Any]:
@@ -70,6 +73,7 @@ def main(argv=None):
     location = parser.add_mutually_exclusive_group()
     location.add_argument("--store", type=Path)
     location.add_argument("--project", type=Path, default=Path("."))
+    parser.add_argument("--http", metavar="HOST:PORT", help="serve multiple clients at /mcp")
     args = parser.parse_args(argv)
     try:
         # Claude supplies the project root even when opened in a subdirectory.
@@ -77,14 +81,27 @@ def main(argv=None):
         store = root / args.store if args.store else project_store(root / args.project)
         if not store.is_file():
             raise ValueError(f"Store file does not exist: {store}")
-        app = create_server(store)
+        with ExitStack() as resources:
+            if args.http is None:
+                create_server(store.resolve()).run(transport="stdio")
+            else:
+                host, sep, port = args.http.rpartition(":")
+                if not host or not sep or not port.isdigit() or not 0 < int(port) <= 65535:
+                    raise ValueError("Expected --http HOST:PORT, for example 127.0.0.1:8765")
+                from .graph import connect, writer
+
+                # Synchronize opening with atomic build/scan publication. Once
+                # open, Relate's own lock excludes other readers and writers.
+                with writer(store, timeout=1):
+                    db = resources.enter_context(connect(store, False))
+                app = create_server(db, host=host.strip("[]"), port=int(port))
+                app.run(transport="streamable-http")
     except ModuleNotFoundError as exc:
         if exc.name not in {"mcp", "tomli"}:
             raise
         parser.exit(2, "Install termline with the agent extra to run the MCP server.\n")
     except (OSError, ValueError, TypeError) as exc:
         parser.exit(2, f"termline mcp: {exc}\n")
-    app.run(transport="stdio")
     return 0
 
 

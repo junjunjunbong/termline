@@ -114,3 +114,81 @@ def test_incoming_allowed_term_can_be_promoted_by_change(project):
     scan(project)
     assert api.lookup(project.store, "test batch", "en")["matches"][0]["query_status"] == "deprecated"
     assert api.plan(project.store, "name-the-batch", "en")["counts"]["en"]["rename"] == 1
+
+
+def test_similar_score_names_need_separate_concepts(project):
+    concepts, terms = project.read("concepts"), project.read("terms")
+    concepts.append(dict(id="latency", name="response time", definition="Latency in milliseconds.", status="active"))
+    terms.append(dict(concept_id="latency", lang="en", text="response time", status="preferred", note="", source_id=""))
+    for cid, name, denominator in [
+        ("all", "answer coverage score", "all questions"),
+        ("attempted", "attempted answer coverage score", "attempted questions"),
+    ]:
+        concepts.append(dict(id=cid, name=name, definition=f"Correct answers divided by {denominator}.", status="active"))
+        terms.append(dict(concept_id=cid, lang="en", text=name, status="preferred", note="", source_id=""))
+        terms.append(dict(concept_id=cid, lang="en", text="coverage score", status="allowed", note="", source_id=""))
+    project.save("terms", terms)
+    project.save("concepts", concepts)
+    build(project)
+    decision = api.propose(project.store, "coverage score", concepts[-1]["definition"], "en", "editor")
+    assert decision["similar"][0]["concept_id"] == "attempted"
+    assert [s["concept_id"] for s in decision["similar"][:2]] == ["attempted", "all"]
+    assert decision["status"] == "pending"
+    # A registered spelling alone cannot justify a different proposed meaning.
+    other = api.propose(project.store, "answer coverage score", "Latency in milliseconds.", "en", "editor")
+    assert other["status"] == "pending"
+    assert {"all", "latency"} <= {candidate["concept_id"] for candidate in other["similar"]}
+    assert api.propose(project.store, "score guide", "How reviewers assign a score", "en", "writer")["status"] == "existing"
+
+
+def test_unique_preferred_name_accepts_paraphrase_on_propose_rebuild_and_approval(project):
+    args = ("ＳＣＯＲＩＮＧ   Guide", "A handbook for marking submissions.", "en", "writer")
+    proposal = api.propose(project.store, *args)
+    assert proposal["status"] == "existing" and proposal["similar"][0]["concept_id"] == "guide"
+    build(project)
+    with connect(project.store) as db:
+        assert db.execute("MATCH (p:Proposal) RETURN p.status AS status").fetchone()["status"] == "existing"
+    assert api.propose(project.store, *args) == proposal
+    assert api.approve(project.store, proposal["proposal_id"])["concept_id"] == "guide"
+
+
+@pytest.mark.parametrize("suffix", ["", " Only an editor can release it."])
+def test_exact_name_with_other_concepts_definition_requires_review(project, suffix):
+    definition = next(c["definition"] for c in project.read("concepts") if c["id"] == "gate")
+    proposal = api.propose(project.store, "scoring guide", definition + suffix, "en", "writer")
+    assert proposal["status"] == "pending"
+    assert {"guide", "gate"} <= {candidate["concept_id"] for candidate in proposal["similar"]}
+
+
+def test_only_active_owners_count_after_vocab_changes(project):
+    text = "scoring guide"
+    definition = next(c["definition"] for c in project.read("concepts") if c["id"] == "guide")
+    args = (text, definition, "en", "writer")
+    first = api.propose(project.store, *args)
+    assert first["status"] == "existing"
+    terms = project.read("terms")
+    terms.append(dict(concept_id="gate", lang="en", text=text, status="allowed", note="", source_id=""))
+    project.save("terms", terms)
+    build(project)
+    shared = api.propose(project.store, *args)
+    assert shared["proposal_id"] == first["proposal_id"]
+    assert shared["status"] == "pending"
+    assert {"guide", "gate"} <= {s["concept_id"] for s in shared["similar"]}
+    concepts = project.read("concepts")
+    next(c for c in concepts if c["id"] == "gate")["status"] = "retired"
+    project.save("concepts", concepts)
+    build(project)
+    again = api.propose(project.store, *args)
+    assert again["proposal_id"] == first["proposal_id"]
+    assert again["status"] == "existing" and again["similar"][0]["concept_id"] == "guide"
+
+
+def test_legacy_proposal_id_survives_normalized_replay(project):
+    with connect(project.store, False) as db:
+        db.execute("CREATE (:Proposal {id:'prior', text:'Pause  interval', lang:'en', "
+                   "definition:'Original meaning', proposed_by:'alice', status:'pending'})")
+    result = api.propose(project.store, "ＰＡＵＳＥ interval", "Another definition", " EN ", "bob")
+    assert result["proposal_id"] == "prior" and result["status"] == "pending"
+    assert api.approve(project.store, "prior")["term_id"]
+    assert api.propose(project.store, "pause interval", "", "en", "carol")["status"] == "existing"
+    assert api.propose(project.store, "pause interval", "", "fr", "carol")["proposal_id"] != "prior"

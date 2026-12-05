@@ -115,6 +115,46 @@ def changed_draft(store, project, base, lang):
     return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}
 
 
+def export_drafts(project):
+    for entry in project.config.get("checks", []):
+        path = Path(entry["path"])
+        root = project.root.resolve()
+        file = root / path
+        if (path.is_absolute() or ".." in path.parts or file.resolve() != file
+                or not eligible(path.as_posix(), ["**/*"])):
+            raise ValueError(f"Expected a project-relative draft path: {path}")
+        yield path.as_posix(), entry["lang"], file.read_bytes().decode()
+
+
+def query_value(value):
+    if isinstance(value, relate.Vector):
+        return list(value.values)
+    if hasattr(value, "to_dict"):
+        return value.to_dict()
+    if hasattr(value, "isoformat"):
+        return value.isoformat()
+    if isinstance(value, bytes):
+        return value.hex()
+    return str(value)
+
+
+def print_query(store, cypher, fmt):
+    with connect(store, read_only=True) as db:
+        cursor = db.execute(cypher)
+        rows = [row.to_dict() for row in cursor]
+        columns = [field[0] for field in cursor.description or []]
+    if fmt == "json":
+        print(json.dumps(rows, ensure_ascii=False, indent=2, default=query_value))
+        return
+    def cell(value):
+        text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=query_value)
+        return text.replace("|", r"\|").replace("\n", "<br>")
+    print("| " + " | ".join(map(cell, columns)) + " |")
+    print("| " + " | ".join("---" for _ in columns) + " |")
+    for row in rows:
+        print("| " + " | ".join(cell(row[k]) for k in columns) + " |")
+
+
 def render(result, fmt, cmd):
     if cmd == "plan":
         print_plan(result, fmt)
@@ -184,14 +224,16 @@ def main(argv=None):
             "approve",
             "export",
             "stats",
+            "query",
             "mcp",
             "install-agent",
         )
     }
     for p in parsers.values():
-        p.add_argument("--project", default=".", type=Path)
+        p.add_argument("--project", type=Path)
         p.add_argument("--store", type=Path)
-        p.add_argument("--format", choices=("md", "json"), default="md")
+        formats = ("md", "table", "json") if p is parsers["query"] else ("md", "json")
+        p.add_argument("--format", choices=formats, default="md")
     imp = parsers["import"]
     imp.add_argument("kind", choices=("markdown-table", "csv-dictionary"))
     imp.add_argument("file", type=Path)
@@ -210,6 +252,8 @@ def main(argv=None):
         help="use stable document IDs as path references in a shareable report",
     )
     parsers["why"].add_argument("mention_id")
+    parsers["query"].add_argument("cypher")
+    parsers["plan"].add_argument("--without", choices=["translation-links"])
     parsers["apply"].add_argument("--root", type=Path)
     parsers["apply"].add_argument("--write", action="store_true")
     for name in ("lookup", "propose"):
@@ -225,6 +269,8 @@ def main(argv=None):
     parsers["check"].add_argument("--lang", required=True)
     parsers["export"].add_argument("--out", type=Path)
     args = parser.parse_args(argv)
+    use_project = args.project is not None or args.store is None
+    args.project = args.project or Path(".")
     cmd = args.cmd
     try:
         if cmd == "init":
@@ -246,7 +292,7 @@ def main(argv=None):
         else:
             store = args.store or Project(args.project).store
             if cmd == "plan":
-                result = api.plan(store, args.change, args.lang)
+                result = api.plan(store, args.change, args.lang, translation_links=not args.without)
                 if args.document_ids:
                     with connect(store) as db:
                         ids = {
@@ -286,11 +332,19 @@ def main(argv=None):
                 result = api.apply(store, args.change, root, args.lang, args.write)
             elif cmd == "export":
                 path = args.out or Path("web/data") / (Path(store).stem + ".json.gz")
-                result = api.export(store, path)
+                drafts = export_drafts(Project(args.project)) if use_project else ()
+                result = api.export(store, path, drafts=drafts)
+            elif cmd == "query":
+                print_query(store, args.cypher, args.format)
+                return 0
             else:
                 with connect(store) as db:
                     result = {**stats(db), "store_bytes": Path(store).stat().st_size}
         render(result, args.format, cmd)
+    except api.StalePlan as exc:
+        if args.format == "json":
+            parser.exit(2, json_text({"error": "Document changed since scan", "stale": exc.stale}) + "\n")
+        parser.exit(2, f"termline: {exc}\n")
     except (ValueError, OSError, subprocess.CalledProcessError, re.error, relate.Error) as exc:
         parser.exit(2, f"termline: {exc}\n")
     return 0

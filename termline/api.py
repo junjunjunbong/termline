@@ -1,4 +1,4 @@
-"""Public JSON-serializable operations. Each call owns its store connection."""
+"""Public JSON-serializable operations over a store path or shared MCP connection."""
 
 import difflib
 import gzip
@@ -17,6 +17,7 @@ from tempfile import NamedTemporaryFile
 from . import proposals, query
 from .check import check_draft
 from .graph import connect, writer
+from .markdown import blocks
 from .similarity import Catalog, normalize
 
 __all__ = ["lookup", "propose", "approve", "check", "plan", "why", "apply", "export"]
@@ -90,14 +91,30 @@ def check(store, text, lang, path=None):
         return check_draft(db, text, lang, path)
 
 
-def plan(store, change_id, lang=None):
+def plan(store, change_id, lang=None, *, translation_links=True):
     with connect(store) as db:
-        return query.plan(db, change_id, lang)
+        return query.plan(db, change_id, lang, translation_links=translation_links)
 
 
 def why(store, mention_id):
     with connect(store) as db:
         return query.evidence(db, mention_id)
+
+
+class StalePlan(ValueError):
+    def __init__(self, stale):
+        self.stale = stale
+        details = "\n".join(f"{path}: {', '.join(ids)}" for path, ids in stale.items())
+        super().__init__("Document changed since scan. Rescan before applying these mentions:\n" + details)
+
+
+def _file_bytes(path):
+    if not path.is_file() or path.is_symlink():
+        return None
+    try:
+        return path.read_bytes()
+    except (FileNotFoundError, IsADirectoryError):
+        return None
 
 
 def apply(store, change_id, root, lang=None, write=False):
@@ -114,14 +131,25 @@ def apply(store, change_id, root, lang=None, write=False):
             r["path"]: r["digest"]
             for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.digest AS digest")
         }
-    patches, updates = [], {}
+    patches, updates, stale = [], {}, {}
     for path, mentions in groups.items():
         target = (root / path).resolve()
         if not target.is_relative_to(root) or target != root / path:
             raise ValueError(f"Unsafe document path: {path}")
-        original = target.read_bytes().decode()
-        if digests[path] != hashlib.sha256(original.encode()).hexdigest():
-            raise ValueError(f"Document changed since scan: {path}. Scan the current corpus first.")
+        raw = _file_bytes(target)
+        if raw is None or digests[path] != hashlib.sha256(raw).hexdigest():
+            stale[path] = [m["id"] for m in mentions]
+            continue
+        original = raw.decode()
+        passage_hashes = {}
+        for block in blocks(path, original):
+            digest = hashlib.sha256(block.text.encode()).hexdigest()
+            for line in range(block.line, block.line + len(block.text.splitlines())):
+                passage_hashes[line] = digest
+        refused = [m["id"] for m in mentions if passage_hashes.get(m["line"]) != m["passage_hash"]]
+        if refused:
+            stale[path] = refused
+            continue
         original_lines = original.splitlines(keepends=True)
         starts, pos = [], 0
         for line in original_lines:
@@ -132,7 +160,8 @@ def apply(store, change_id, root, lang=None, write=False):
             start = starts[m["line"] - 1] + m["col"] - 1
             end = start + len(m["surface"])
             if original[start:end] != m["surface"]:
-                raise ValueError(f"Stale occurrence in {path} on line {m['line']}")
+                stale.setdefault(path, []).append(m["id"])
+                continue
             edited = edited[:start] + m["replacement"] + edited[end:]
         delta = difflib.unified_diff(
             original_lines, edited.splitlines(keepends=True), "a/" + path, "b/" + path
@@ -142,13 +171,17 @@ def apply(store, change_id, root, lang=None, write=False):
         )
         patches.append(dict(lang=mentions[0]["lang"], path=path, diff=diff))
         updates[target] = original.encode(), edited.encode()
+    if stale:
+        raise StalePlan(stale)
     if write:
         with writer(root / ".apply"), ExitStack() as cleanup:
             staged = {}
             published = []
             for target, versions in updates.items():
-                if target.read_bytes() != versions[0]:
-                    raise ValueError(f"Document changed during apply: {target.relative_to(root)}")
+                path = target.relative_to(root).as_posix()
+                if _file_bytes(target) != versions[0]:
+                    stale[path] = [m["id"] for m in groups[path]]
+                    continue
                 staged[target] = []
                 for data in versions:
                     with NamedTemporaryFile(dir=target.parent, delete=False) as f:
@@ -157,23 +190,33 @@ def apply(store, change_id, root, lang=None, write=False):
                         staged[target].append(temp)
                         f.write(data)
                         os.fchmod(f.fileno(), stat.S_IMODE(target.stat().st_mode))
+            if stale:
+                raise StalePlan(stale)
             try:
                 for target, (_, new) in staged.items():
+                    if _file_bytes(target) != updates[target][0]:
+                        path = target.relative_to(root).as_posix()
+                        raise StalePlan({path: [m["id"] for m in groups[path]]})
                     os.replace(new, target)
                     published.append(target)
-            except OSError:
+            except (OSError, StalePlan):
                 for target in reversed(published):
-                    os.replace(staged[target][0], target)
+                    if _file_bytes(target) == updates[target][1]:
+                        os.replace(staged[target][0], target)
                 raise
     return {"patches": patches, "review": review}
 
 
-def export(store, out):
+def export(store, out, *, drafts=()):
     path = Path(out)
     if path.resolve() == Path(store).resolve():
         raise ValueError("Choose a viewer output distinct from the store")
     with connect(store) as db:
         data = {}
+        data["checks"] = [
+            {"path": name, "lang": lang, "findings": check_draft(db, body, lang, name)["findings"]}
+            for name, lang, body in drafts
+        ]
         for label, key in (
             ("Concept", "concepts"),
             ("Term", "terms"),

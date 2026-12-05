@@ -44,7 +44,7 @@ function svg(tag, attrs, content) {
 // Lay out the actual directed decision paths as a tree. Shared source records
 // can appear on multiple branches; each occurrence opens the same properties.
 function pathDiagram(index, root, inspect) {
-  const branches = {Mention: ["IN", "DECIDED_BY", "SUGGESTS"], Passage: ["IN", "TRANSLATION_OF"],
+  const branches = {Mention: ["IN", "DECIDED_BY", "SUGGESTS"], Passage: ["IN", "TRANSLATION_OF", "USES"],
     Rule: ["FROM"], Term: ["TRANSLATES", "FROM"]};
   const items = [];
   const edges = [];

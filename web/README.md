@@ -1,50 +1,28 @@
-# termline viewer
+# Vocabulary viewer
 
-Open a shared vocabulary, a multilingual change plan and the evidence for individual decisions. Run this from the repository root.
-
-```sh
-python3 -m http.server --directory web
-```
-
-Open [the viewer](http://localhost:8000) in a modern browser. The server supplies the compressed snapshot, JavaScript and CSS locally. The viewer uses native gzip decompression and needs no package install or build.
-
-## A quick walkthrough
-
-- **Change plan** opens on the Kubernetes example. The totals and language table cover the whole selected change. Choose **Inspect decision** to see why the Korean wording on the persistent volumes page should change.
-- **Evidence** highlights the exact mention beside the aligned English passage. Select the suggested term, its translation or the glossary source in the graph to inspect its properties. Expand **All evidence relationships** for alignment cues, glossary line numbers and the rest of the subgraph.
-- **Back to change plan** returns to the mention filters. To compare decisions in one document, filter the language to Korean and search the path for `glossary/control-plane`. **Evidence** links open exported graphs. **Plan entry** links give the row and its store inspection command.
-- **Vocabulary** opens on the concept with the most linked terms. Browse its terms by language, search the full term list, inspect rule patterns and sources, or open the proposals queue.
-
-The theme follows the system setting until you toggle it in the header. Filtered views and individual decisions can be bookmarked.
-
-## Snapshot
-
-The static file follows the [Viewer file contract](../docs/CONTRACT.md#viewer-file). To inspect another export, put its gzip file in `web/data/` and open the viewer with `?data=your-file.json.gz`.
-
-`web/tools/make_fixture.py` is a stand-in for `termline export`. It opens the committed `stores/k8s-current.rl` read-only and calls the engine's plan and evidence functions. It exports every planned mention, every rename and review graph, and a capped sample of keeps per rule. It decodes the slice's escaped document paths, glossary text, alignment cues and passage text before writing the gzip.
-
-The fixture displays the slice's `current` as preferred, `former` as deprecated and glossary-only `listed` as allowed. Listed entries carry a glossary note. Only stored `NAMES` edges assign terms to concepts. Rules with several sources carry an optional `source_ids` array. The viewer also accepts the contract's singular `source_id`.
-
-Regenerate the stand-in from the repository root with this command.
+From the repository root, start the static server and open the viewer. Select **Quickstart** or **Kubernetes** in the dataset menu. The viewer reads the compressed files in `web/data` using the browser's gzip support. [Open viewer](http://127.0.0.1:8473/)
 
 ```sh
 export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.cache"
-uv run python web/tools/make_fixture.py
+uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 ```
 
-Kubernetes excerpts and glossary text are by the Kubernetes Authors and website contributors. The Sources view shows their revisions and licenses. See the [pinned website license](https://github.com/kubernetes/website/blob/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f/LICENSE).
+- **Change plan** shows per-language totals. Filter by document, action or rule and open a mention.
+- **Evidence** highlights the mention and aligned source passage. The graph shows which term the source uses and which rule decided the action. Select a node to inspect its properties.
+- **Vocabulary** lists terms, rules and sources. **Proposals** shows the submitted definition, status and ranked concepts.
+- **Draft checks** shows the project-relative draft, language, findings, offsets and suggestions for each checked draft. A clean draft has its own entry.
 
-The browser viewer reads the exported snapshot. Relate's WASM build opens in-memory and OPFS databases and has no native single-file `.rl` import. The committed store can be queried with the [engine commands](../docs/ENGINE.md). See the [Relate WebAssembly reference](https://relatedb.ai/docs/reference/api/wasm/).
+## Regenerate the snapshots
 
-## Verification
-
-Run the project checks with the cache settings above.
+Run the quickstart walkthrough through its proposal step to populate the store, then export both projects. The shipped Kubernetes store contains the pinned corpus. The CLI reads the quickstart's configured drafts when making its export. A custom export in the same directory can be opened with `?data=your-file.json.gz`. [Export contract](../docs/CONTRACT.md#viewer-file) · [Kubernetes license](https://github.com/kubernetes/website/blob/d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f/LICENSE)
 
 ```sh
-uv run --with pytest pytest -q
+cp examples/quickstart/quickstart.rl examples/quickstart/snapshot.rl
+uv run termline export --project examples/quickstart --store examples/quickstart/snapshot.rl --out web/data/quickstart.json.gz
+uv run termline export --project packs/kubernetes --out web/data/k8s-current.json.gz
 ```
 
-The optional Node DOM check opens the real gzip, validates coverage and highlight offsets for every exported graph, and exercises the filters, links, node inspector, vocabulary sections and theme. It also loads an alternate export with a second change, a forbidden term and a pending proposal. Its DOM dependency is only used for testing.
+The optional DOM test loads both real exports, exercises the screens and verifies highlight offsets for every exported Kubernetes evidence graph.
 
 ```sh
 npm install --prefix .cache/viewer-check --cache .cache/npm --no-audit --no-fund jsdom@27

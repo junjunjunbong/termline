@@ -1,16 +1,20 @@
 """Read the plan, evidence subgraph and validation denominators from Relate."""
 from collections import deque
 from functools import lru_cache
+import hashlib
 
 from .graph import LABELS
 
 ACTIONS = ("rename", "keep", "review", "unrelated")
 
 
-def plan(db, change, lang=None):
-    decision = db.execute("MATCH (c:Change {id:$id}) RETURN c.rev AS rev", {"id": change}).fetchall()
+def plan(db, change, lang=None, *, translation_links=True):
+    decision = db.execute("MATCH (c:Change {id:$id}) RETURN c.rev AS rev, "
+                          "c.translation_links AS links", {"id": change}).fetchall()
     if not decision:
         raise ValueError(f"No such change in the store: {change}")
+    if not translation_links and decision[0]["rev"] and not decision[0]["links"]:
+        raise ValueError("Scan this store again to compare translation-link decisions.")
     languages = sorted(row["lang"] for row in db.execute("MATCH (d:Document) RETURN DISTINCT d.lang AS lang"))
     if lang and lang not in languages and not db.execute(
         "MATCH (t:Term {lang:$lang}) RETURN t.id AS id LIMIT 1", {"lang": lang}
@@ -24,12 +28,21 @@ def plan(db, change, lang=None):
     rows = db.execute(
         "MATCH (m:Mention)-[:FOR_CHANGE]->(:Change {id:$change}) "
         "MATCH (m)-[:IN]->(p:Passage)-[:IN]->(d:Document) " + predicate +
-        "MATCH (m)-[:DECIDED_BY]->(r:Rule) MATCH (m)-[:REFERS_TO]->(c:Concept) "
+        "MATCH (m)-[decision:DECIDED_BY]->(r:Rule) MATCH (m)-[:REFERS_TO]->(c:Concept) "
         "OPTIONAL MATCH (m)-[:SUGGESTS]->(t:Term) "
         "RETURN m.id AS id, d.lang AS lang, d.path AS path, m.line AS line, m.col AS col, "
-        "m.surface AS surface, r.action AS action, c.name AS concept, r.id AS rule, t.text AS replacement "
-        "ORDER BY lang, path, line, col", params).fetchall()
+        "m.surface AS surface, p.digest AS passage_hash, "
+        "CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text, "
+        "CASE WHEN $local THEN coalesce(decision.local_action,r.action) ELSE r.action END AS action, "
+        "CASE WHEN $local THEN coalesce(decision.local_concept,c.name) ELSE c.name END AS concept, "
+        "CASE WHEN $local THEN coalesce(decision.local_rule,r.id) ELSE r.id END AS rule, "
+        "CASE WHEN $local AND decision.local_rule IS NOT NULL THEN decision.local_replacement "
+        "ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
+        {**params, "local": not translation_links}).fetchall()
     for row in rows:
+        legacy = row.pop("legacy_text")
+        if legacy is not None:
+            row["passage_hash"] = hashlib.sha256(legacy.encode()).hexdigest()
         counts[row["lang"]][row["action"]] += 1
     return {"change": change, "rev": decision[0]["rev"], "counts": counts, "mentions": rows}
 

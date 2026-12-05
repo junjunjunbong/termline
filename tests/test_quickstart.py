@@ -42,12 +42,12 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
     monkeypatch.setattr(sys, "stdin", StringIO("시험 묶음"))
     assert run("check", "-", "--lang", "ko")["counts"] == {"deprecated": 1}
     result = run("plan", "--change", "name-the-batch", "--lang", "ko")
-    assert result["counts"]["ko"] == {"rename": 2, "keep": 1, "review": 0, "unrelated": 0}
+    assert result["counts"]["ko"] == {"rename": 1, "keep": 1, "review": 1, "unrelated": 0}
     first = result["mentions"][0]
     evidence = run("why", first["id"])
     assert "TRANSLATION_OF" in {e["rel"] for e in evidence["edges"]}
     preview = run("apply", "--change", "name-the-batch")
-    assert len(preview["patches"]) == 2 and len(preview["review"]) == 1
+    assert len(preview["patches"]) == 2 and len(preview["review"]) == 2
     dest = tmp_path / "quickstart.json.gz"
     assert run("export", "--out", str(dest))["bytes"] == dest.stat().st_size
     data = json.loads(gzip.decompress(dest.read_bytes()))
@@ -61,6 +61,7 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
         "plans",
         "evidence",
         "proposals",
+        "checks",
         "documents",
         "stats",
     }
@@ -68,6 +69,9 @@ def test_quickstart_commands(tmp_path, capsys, monkeypatch):
     assert all(set(d) == {"id", "lang", "path"} for d in data["documents"])
     assert set(data["meta"]) == {"name", "rev", "built_at", "store"}
     assert data["meta"]["name"] == "quickstart" and data["proposals"][0]["status"] == "approved"
+    for item in data["checks"]:
+        assert item["findings"] == run("check", str(root / item["path"]), "--lang", item["lang"])["findings"]
+    assert [len(item["findings"]) for item in data["checks"]] == [0, 4]
 
 
 def test_apply_preserves_literals_reviews_crlf_and_final_line(project):
@@ -138,3 +142,97 @@ def test_apply_rolls_back_publish_failure(project, monkeypatch):
     with pytest.raises(OSError, match="simulated"):
         api.apply(project.store, "name-the-batch", root, write=True)
     assert before == {p: p.read_bytes() for p in root.rglob("*.md")}
+
+
+def test_passage_hashes_and_all_stale_mentions(project, capsys):
+    import hashlib
+    from termline.graph import connect
+
+    root = project.root / "docs"
+    rows = api.plan(project.store, "name-the-batch")["mentions"]
+    with connect(project.store) as db:
+        hashes = {r["id"]: hashlib.sha256(r["body"].encode()).hexdigest() for r in db.execute(
+            "MATCH (m:Mention)-[:IN]->(p:Passage) RETURN m.id AS id, p.text AS body"
+        )}
+    assert all(m["passage_hash"] == hashes[m["id"]] for m in rows)
+    stale = {}
+    for m in rows:
+        if m["action"] == "rename":
+            stale.setdefault(m["path"], []).append(m["id"])
+    for path in stale:
+        file = root / path
+        file.write_bytes(file.read_bytes().replace(b"\n", b"\r\n"))
+    before = {p: p.read_bytes() for p in root.rglob("*.md")}
+    with pytest.raises(SystemExit) as error:
+        main(["apply", "--project", str(project.root), "--change", "name-the-batch", "--write", "--format", "json"])
+    assert error.value.code == 2
+    assert json.loads(capsys.readouterr().err)["stale"] == stale
+    assert before == {p: p.read_bytes() for p in before}
+
+
+def test_without_links_equals_scan_without_graph_step(project, monkeypatch):
+    from termline import ingest
+
+    change = "name-the-batch"
+    enabled = api.plan(project.store, change)
+    local = api.plan(project.store, change, translation_links=False)
+    assert enabled != local
+    assert enabled == api.plan(project.store, change)
+    post_scan = ingest.resolve_translation_links
+
+    def remove_alignment(db):
+        db.execute("MATCH ()-[e:TRANSLATION_OF]->() DELETE e")
+        post_scan(db)
+
+    monkeypatch.setattr(ingest, "resolve_translation_links", remove_alignment)
+    scan(project)
+    assert api.plan(project.store, change) == local
+
+
+def test_apply_checks_passage_hash_even_when_file_digest_matches(project):
+    from termline.graph import connect
+
+    mention = "m-df3a3c59c732cb4acbc1"
+    with connect(project.store, False) as db:
+        db.execute("MATCH (:Mention {id:$id})-[:IN]->(p:Passage) SET p.digest='stale'", {"id": mention})
+    root = project.root / "docs"
+    before = {p: p.read_bytes() for p in root.rglob("*.md")}
+    with pytest.raises(api.StalePlan) as error:
+        api.apply(project.store, "name-the-batch", root, write=True)
+    assert error.value.stale == {"ko/evaluation.md": [mention]}
+    assert before == {p: p.read_bytes() for p in before}
+
+
+def test_read_only_query_cli(project, capsys):
+    args = ["query", "--store", str(project.store)]
+    cypher = "MATCH (c:Concept) RETURN count(c) AS concepts"
+    main([*args, "--format", "table", cypher])
+    assert capsys.readouterr().out.splitlines() == ["| concepts |", "| --- |", "| 4 |"]
+    main([*args, "--format", "json", cypher])
+    assert json.loads(capsys.readouterr().out) == [{"concepts": 4}]
+    main([*args, "--format", "json", "MATCH (t:Term)-[e:NAMES]->() RETURN t,e LIMIT 1"])
+    assert set(json.loads(capsys.readouterr().out)[0]) == {"t", "e"}
+    before = project.store.read_bytes()
+    with pytest.raises(SystemExit) as error:
+        main([*args, "MATCH (c:Concept) SET c.name='changed'"])
+    assert error.value.code == 2 and "read-only" in capsys.readouterr().err.lower()
+    assert project.store.read_bytes() == before
+
+
+def test_apply_detects_edit_while_another_file_is_published(project, monkeypatch):
+    root = project.root / "docs"
+    first, second = root / "en/evaluation.md", root / "ko/evaluation.md"
+    original = first.read_bytes()
+    external = second.read_bytes() + b"\nAn edit made during apply.\n"
+    publish = api.os.replace
+
+    def concurrent_edit(src, dst):
+        publish(src, dst)
+        if dst == first:
+            second.write_bytes(external)
+
+    monkeypatch.setattr(api.os, "replace", concurrent_edit)
+    with pytest.raises(api.StalePlan) as error:
+        api.apply(project.store, "name-the-batch", root, write=True)
+    assert error.value.stale == {"ko/evaluation.md": ["m-df3a3c59c732cb4acbc1"]}
+    assert first.read_bytes() == original and second.read_bytes() == external

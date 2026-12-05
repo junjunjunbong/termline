@@ -33,6 +33,8 @@ source_lang = "en"
 rule = "same-path-after-lang-prefix"
 ```
 
+A project may list draft inputs for export as `[[checks]]` entries with a project-relative `path` and a `lang`.
+
 `vocab/` holds UTF-8 CSV files with a header row:
 
 - `concepts.csv`: `id,name,definition,status` (status `active` or `retired`)
@@ -51,6 +53,8 @@ Relationships: `(Term)-[:NAMES]->(Concept)`, `(Term)-[:REPLACED_BY]->(Term)`, `(
 
 Every node has a string `id`. Concepts carry a vector of their name, definition and terms for similarity search (a deterministic local embedding; no network model).
 
+A source `Passage` links to an observed `Term` with `USES`. A graph-derived `DECIDED_BY` edge records the `translated_passage` and `source_passage` IDs of the `TRANSLATION_OF` edge it used, plus the local decision for comparison. Passage `digest` is the SHA-256 of its UTF-8 text.
+
 ## Python API (`termline/api.py`)
 
 All functions return JSON-serializable dicts. `store` is a path; functions open and close Relate themselves.
@@ -65,18 +69,22 @@ approve(store, proposal_id, concept_id=None) -> {"term_id", "concept_id"}
 check(store, text, lang, path=None) -> {"findings": [{"start", "end", "surface",
     "kind": "deprecated|forbidden|unregistered|synonym_drift|undefined_abbreviation",
     "concept_id", "suggest", "rule", "message"}], "counts": {kind: n}}
-plan(store, change_id, lang=None) -> {"change", "rev", "counts": {lang: {action: n}},
-    "mentions": [{"id", "lang", "path", "line", "col", "surface", "action", "concept", "rule", "replacement"}]}
+plan(store, change_id, lang=None, *, translation_links=True) -> {"change", "rev", "counts": {lang: {action: n}},
+    "mentions": [{"id", "lang", "path", "line", "col", "surface", "action", "concept", "rule", "replacement", "passage_hash"}]}
 why(store, mention_id) -> {"nodes": [{"label", "id", ...}], "edges": [{"from": [label, id], "rel", "to": [label, id], ...}]}
 apply(store, change_id, root, lang=None, write=False) -> {"patches": [{"lang", "path", "diff"}], "review": [mention_id]}
-export(store, out) -> {"path", "bytes"}   # writes the viewer file below
+export(store, out, *, drafts=()) -> {"path", "bytes"}   # optional (relative path, lang, text) triples
 ```
 
 ## Command line
 
-`termline init | import | build | scan | plan | why | apply | check | lookup | propose | approve | export | stats | mcp | install-agent`. Every command takes `--project DIR` (default `.`) or `--store PATH`, and `--format md|json` where output is tabular. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git.
+`termline query --store PATH "CYPHER"` runs on a read-only connection and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
+
+`termline init | import | build | scan | plan | why | apply | check | lookup | propose | approve | export | stats | query | mcp | install-agent`. Every command takes `--project DIR` (default `.`) or `--store PATH`, and `--format md|json` where output is tabular. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git.
 
 ## Tool server
+
+`termline mcp --http HOST:PORT` serves the same tools at the streamable HTTP endpoint `/mcp` through one store connection. `install-agent --url URL` configures clients for that endpoint. Stdio opens per call and briefly retries a busy store. Proposals reuse the first record for the normalized text and language across clients and authors.
 
 `termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
 
@@ -87,10 +95,13 @@ export(store, out) -> {"path", "bytes"}   # writes the viewer file below
 ```json
 {"meta": {"name", "rev", "built_at", "store"}, "concepts": [], "terms": [], "rules": [], "sources": [],
  "changes": [], "plans": {"<change_id>": <plan>}, "evidence": {"<mention_id>": <why>},
- "proposals": [], "documents": [{"id", "lang", "path"}], "stats": {}}
+ "proposals": [], "documents": [{"id", "lang", "path"}], "stats": {},
+ "checks": [{"path", "lang", "findings": []}]}
 ```
 
 `evidence` holds every rename and review mention and up to 50 keep mentions per rule.
+
+Each check holds the findings from `check` for that draft. Store-only exports with no draft inputs use an empty list. Viewers may treat a missing list in an older export as empty.
 
 ## Repository hygiene
 

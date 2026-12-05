@@ -1,17 +1,16 @@
 import pytest
 
-from termline.ingest import Scanner
-from termline.markdown import Block, blocks
-from termline.project import Project, compile_vocab, markdown_table
+from termline.api import plan
+from termline.ingest import Scanner, scan
+from termline.markdown import blocks
+from termline.project import Project, build, compile_vocab, markdown_table
 
 
-def decisions(text, path="content/en/docs/page.md", english=None):
+def decisions(text, path="content/en/docs/page.md"):
     project = Project("packs/kubernetes")
     graph = compile_vocab(project)
     engine = Scanner(graph, project.config["corpus"][0])
-    peer = Block(1, "paragraph", english) if english else None
-    return [engine.policies["role"].decide(path, b, line, m.span(), i, peer=peer,
-                                          old=engine.old["role"], new=engine.new["role"])["id"]
+    return [engine.policies["role"].decide(path, b, line, m.span(), i)["id"]
             for b in blocks(path, text) for i, line in enumerate(b.text.splitlines())
             for m in engine.old["role"].finditer(line)]
 
@@ -44,13 +43,28 @@ def test_occurrence_precedence(text, rules):
 
 def test_context_and_alignment_rules():
     assert decisions("master | 마스터 |", "content/ko/docs/contribute/localization_ko.md") == ["glossary"] * 2
-    assert decisions("마스터가 동작한다.", english="The control plane handles this.") == ["translated"]
-    assert decisions("마스터가 동작한다.", english="Read [the page](/docs/control-plane).") == ["unclear"]
-    assert decisions("마스터가 동작한다.", english="The master and the control plane communicate.") == ["unclear"]
-    assert decisions("마스터라 한다.", english="These were historically called masters.") == ["tense"]
     assert decisions("* Added HA to master", "content/en/blog/kubernetes-release-abc.md") == ["dated-record"]
     assert decisions("Use a multi-master cluster.", "content/en/blog/today.md") == ["role"]
     assert decisions("image: master", "content/en/examples/pod.yaml") == ["code"]
+
+
+def test_graph_alignment_rules(tmp_path):
+    project = Project("packs/kubernetes", tmp_path / "example.rl")
+    cfg = project.config["corpus"][0]
+    cfg.update(root=str(tmp_path), rev="")
+    sources = ["The control plane handles this.", "Read [the page](/docs/control-plane).",
+               "The master and the control plane communicate.", "These were historically called masters."]
+    for lang, paragraphs in [("en", sources), ("ko", ["마스터가 동작한다."] * len(sources))]:
+        tree = tmp_path / "content" / lang
+        tree.mkdir(parents=True)
+        (tree / "page.md").write_text("\n\n".join(paragraphs))
+    build(project)
+    scan(project)
+    change = project.read("changes")[0]["id"]
+    rows = plan(project.store, change, "ko")["mentions"]
+    assert [m["rule"] for m in rows] == ["translated", "unclear", "unclear", "tense"]
+    local = plan(project.store, change, "ko", translation_links=False)["mentions"]
+    assert [m["rule"] for m in local] == ["unclear"] * len(sources)
 
 
 def test_glossary_uses_only_terminology_table():

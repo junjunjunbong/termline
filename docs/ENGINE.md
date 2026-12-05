@@ -11,7 +11,6 @@ export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.ca
 Q=examples/quickstart
 P=packs/kubernetes
 CHANGE='master=control plane'
-PLAN=data/plans/current_master_control-plane
 
 uv run termline build --project "$Q"
 uv run termline scan --project "$Q"
@@ -48,23 +47,43 @@ A term occurrence has an exact surface, position and passage offsets. Lines and 
 
 The scanner looks for registered spellings, longest alternatives first. ASCII word boundaries keep a term out of longer words. Spaces in a multiword form can match a hyphen or line wrap. Korean stems can take particles. The default scan retains all included documents and their passages and matches registered forms. The pack option `mentions = "changes"` selects changed concepts, retains old and preferred passages plus aligned counterparts, and resolves the deprecated mentions. `english_plurals = true` admits a simple English plural suffix during scan.
 
-The resolver tests context at the occurrence's position. Git refs and other URL destinations come first, followed by keys, vocabulary literals, lookup IDs, flags and explicit other senses. Stable metadata fields, fenced or inline code, text assets and compound identifiers follow. A code comment can contain prose. The remaining tests consider document context, quotations, historical wording, the aligned passage and explicit prose rules. The default prose fallback renames a deprecated form. A pack can send ambiguous prose to review.
+The resolver tests context at the occurrence's position. Git refs and other URL destinations come first, followed by keys, vocabulary literals, lookup IDs, flags and explicit other senses. Stable metadata fields, fenced or inline code, text assets and compound identifiers follow. A code comment can contain prose. The remaining local tests consider document context, quotations, historical wording and explicit prose rules. The default prose fallback renames a deprecated source form. In a configured translation tree an unresolved occurrence starts in review, including when the source file or passage is missing. Explicit local prose rules can independently authorize a rename.
 
 A scoped CSV rule can specialize a context kind. Authored rules for the kind replace its built-in detector for that concept, in CSV order. Include a rule with an empty pattern to retain the generic detector alongside exceptions. Most regexes must cover the mention. A `history` regex tests the preceding clause. A `context` regex sees the path, block kind and line separated by newlines. A context rule for an unrelated sense yields to an explicit prose match at that occurrence. `source_id` on a corpus and the optional `change_sources` table attach provenance to documents and decisions.
 
-Translation pairing removes the language prefix and joins matching suffixes. Within a document pair, unique anchors include heading IDs, URLs, inline literals and technical names. The aligner keeps mutually strongest anchors in order, then pairs a gap by position only when the entire sequence of block kinds agrees. A source passage containing the successor in prose can support a translated rename. Historical use of the former term in the source passage can trigger review. Renamed files, reordered sections and paraphrases can leave passages unpaired. Alignment accuracy across the full corpus has yet to be measured.
+Translation pairing removes the language prefix and joins matching suffixes. Within a document pair, unique anchors include heading IDs, URLs, inline literals and technical names. The aligner keeps mutually strongest anchors in order, then pairs a gap by position only when the entire sequence of block kinds agrees. Renamed files, reordered sections and paraphrases can leave passages unpaired. Alignment accuracy across the full corpus has yet to be measured.
+
+### The cross-language decision
+
+Python records local context, the aligned passage pairs and the terms used by each source passage. An adopted form in prose produces a `USES` edge. URLs, flags, code, quotes and source passages that still use the former term cannot supply that evidence. The scanner also records historical uses of deprecated forms.
+
+Before publishing the scan, Relate matches this path for candidates left in review. The mention must belong to the change that adopted the observed term.
+
+```cypher
+MATCH (m:Mention)-[:IN]->(p:Passage)-[:TRANSLATION_OF]->(s:Passage)
+MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
+```
+
+The Cypher update replaces the local decision with the applicable translation rule and adds the suggested preferred term in the document language. The new `DECIDED_BY` edge names the source and translated passage IDs. A separate history match takes precedence when the source describes the old name historically. Local protections remain in force. The actual writes are in `resolve_translation_links`. [Scan implementation](../termline/ingest.py) · [Query a stored decision](QUERIES.md)
+
+`plan --without translation-links` reads the local action, rule, referent and suggestion saved before the graph step. It leaves the store available for a normal plan immediately afterward. A test removes the physical alignment edges before the Cypher update and compares the resulting full plan with the ablation. Run `uv run --with pytest pytest -q tests/test_quickstart.py::test_without_links_equals_scan_without_graph_step`.
 
 ## Vocabulary operations
 
-- `lookup` matches a form, name or concept ID and returns the definition and preferred forms by language. Literal keep rules and examples observed in protected contexts supply the keep forms. An unknown phrase returns ranked candidates.
-- `propose` saves a proposal with weighted `SIMILAR_TO` edges. A strong match returns `existing` and its preferred term. Other proposals enter the review queue. `approve` creates a concept or attaches the term to a chosen concept. Approval with no concept ID uses the best match for an existing proposal and creates a concept for a pending proposal. A language with an existing preferred form receives the approved alias as allowed. Repeated approval returns the original term ID.
-- `check` accepts a file or stdin. `check --diff BASE` checks whole changed texts for context and reports findings on changed lines. Findings carry exact offsets, a rule, a suggestion where available and a message. A successful check returns its findings with exit status zero, including when the draft needs edits.
-- `plan` returns decisions per language and action. `why` follows outgoing evidence edges to the rule, referent, source documents, terms and available translations. `apply` previews unified diffs and returns review IDs. `--write` changes only rename spans after checking all affected files. A stale file aborts the batch.
-- `export` writes the compressed viewer payload. It includes the full plans, all rename and review evidence and up to 50 keep explanations for each rule. Inspect the export-limit test with `uv run --with pytest pytest -q tests/test_quickstart.py::test_export_evidence_limit`.
+- `lookup` resolves a form, name or concept ID to preferred forms by language and known protected spellings. Unknown text returns ranked candidates.
+- `propose` keys a proposal by NFKC-normalized, case-folded, whitespace-normalized text and language. The first submission supplies the saved author and definition. Replays return the original ID, including IDs from older stores. Approving creates a concept or attaches an alias to a human-selected concept. A repeated approval returns the saved term ID.
+- A normalized concept name or registered form belonging to one active concept resolves to that concept, even with a paraphrased definition. A name shared by active concepts stays pending. A unique name also goes to review when the proposed definition matches another active concept's definition exactly or has strong character n-gram agreement with it and a clear lead over the named concept. The response includes both candidates. Approval and vocabulary rebuilds use the same matching rule.
+- For non-exact names, Relate searches a signed character n-gram vector of each concept's name, definition and terms. Ranking also uses spelling overlap and translation neighbors. A supplied definition contributes to the proposal score. The top candidate needs a high score and a clear margin over the runner-up.
+- Run `uv run python -c 'from termline.similarity import DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD; print(DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD)'` to inspect the settings. The vector has 256 dimensions. The coined-name threshold is 0.56. A non-exact proposal needs a score of 0.92 and a lead of 0.12. To challenge a unique exact name with a similar definition, the other definition needs at least 0.75 agreement and the same 0.12 lead. [Relate vector search](https://relatedb.ai/docs/guides/cypher/vector-search/)
+- `check` accepts a file, stdin or a Git diff. It checks complete text for context and can filter findings to changed lines. Findings are advisory and include character offsets, rule and suggestion.
+- `plan` records the SHA-256 digest of each mention’s exact UTF-8 passage. `apply` validates file digests, passage hashes and occurrence spans before publishing any edit. A missing or modified rename file refuses the batch and reports the affected IDs by path. `--format json` writes that list to stderr. `--write` stages edited files and restores already-published files on replacement failure. The default previews the same diffs.
+- `export --project` writes the plans, evidence, proposal candidates and live checks of the configured draft files. Store-only export needs no corpus checkout. The evidence limit for keeps is exercised by `uv run --with pytest pytest -q tests/test_quickstart.py::test_export_evidence_limit`.
 
-The search index holds a signed, normalized character n-gram vector derived from each concept's name, definition and registered terms. Search runs in Relate. Python combines cosine similarity with the best character-gram overlap among neighboring terms and a smaller contribution from explicit translation edges. Exact terms receive the highest score. Ties use the concept ID. Matching uses Unicode normalization and works with Korean text. Similar spelling supplies a review cue. Different words with the same meaning can have a low score.
+### Shared access
 
-The stored vector has 256 dimensions. A coined-name candidate needs a score of 0.56, and a proposal needs 0.78 for the existing-concept response. Inspect the settings with `uv run python -c 'from termline.similarity import DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD; print(DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD)'`. The pinned Relate version is 1.4.0 (`uv run python -c 'from importlib.metadata import version; print(version("relate-db"))'`). The integration test creates a vector index, reloads its stored concept vector and queries the nearest concept with Cypher `SEARCH`. Run `uv run --with pytest pytest -q tests/test_api.py::test_lookup_exact_unknown_and_index`. [Relate vector search](https://relatedb.ai/docs/guides/cypher/vector-search/)
+A writable Relate single-file store excludes even read-only opens from another process. The HTTP MCP server keeps one thread-affine writable connection. Every client calls the same tools on that server. Proposal lookup, decision and insertion share one transaction. Stdio opens and closes on each call, briefly retrying lock failures. The read-only query command uses Relate's own read-only connection mode. [Relate lock behavior](https://relatedb.ai/docs/guides/operate/two-processes-one-store/) · [Python connection modes](https://relatedb.ai/docs/reference/api/python/) · [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+
+Run `uv sync --extra agent` followed by `uv run --with pytest pytest -q tests/test_shared_store.py`. The HTTP test initializes two independent SDK clients, releases them to propose the same normalized term with different authors and definitions, checks both responses and counts proposal nodes after shutdown. The stdio test holds a competing writer, observes the busy message and releases the lock during the next call.
 
 ### Draft checks
 
@@ -79,39 +98,40 @@ These checks use spelling and local structure. Arbitrary lowercase inventions, l
 
 ## Kubernetes regression
 
-The pack imports the Korean localization glossary at the pinned website revision. The refresh read 257 complete rows and added zero duplicate terms (`uv run termline import markdown-table .cache/localization_ko.md --columns 'English=en,한글=ko' --source-id glossary --project "$P"`). The pack includes citation data, explicit branch names, option names, application senses, role prose and historical records. [Pack and rebuild commands](../packs/kubernetes/README.md)
-
-The rebuilt plan matched all 2,572 baseline mention IDs and actions. No mentions were added or removed. Two rule IDs became more specific without changing the decision. The dated-record rule accounts for 35 former record keeps, and the application-page rule accounts for two former other-sense decisions. Reproduce the ID comparison and the counts below from the repository root.
+Only the Kubernetes website revision pinned in `packs/kubernetes/termline.toml` was used. Read the shipped store or regenerate it from the same pinned source checkout. [Pack commands and provenance](../packs/kubernetes/README.md)
 
 ```sh
-git show e4751c451a2bf4bccf87a402f01e81fa16014305:data/plans/current_master_control-plane.json | uv run python packs/kubernetes/compare.py
+P=packs/kubernetes
+CHANGE='master=control plane'
+uv run python packs/kubernetes/compare.py < data/plans/current_master_control-plane.json
+uv run termline plan --project "$P" --change "$CHANGE" --lang ko --without translation-links
+uv run termline why --project "$P" m-6d2369ba901337a3118c
 ```
 
-| Language | Rename | Keep | Review | Unrelated |
+The comparison command checked 2,572 committed IDs. There were zero additions, removals, action changes or rule changes. The second command gives the third row below.
+
+| Snapshot | Rename | Keep | Review | Unrelated |
 |---|---:|---:|---:|---:|
-| English | 57 | 2,010 | 125 | 37 |
-| Korean | 10 | 322 | 7 | 4 |
+| English, links enabled | 57 | 2,010 | 125 | 37 |
+| Korean, links enabled | 10 | 322 | 7 | 4 |
+| Korean, links disabled | 9 | 322 | 8 | 4 |
 
-For a Korean rename with alignment and glossary evidence, run `uv run termline why --project "$P" m-6d2369ba901337a3118c`. The regression measures agreement with the earlier engine at this snapshot. Historical recall and independent full-corpus precision remain unmeasured.
-
-The committed text plans use stable document IDs for path references. Use `why`, a default `plan`, or the viewer's document table to get the exact filename. The store and viewer retain the upstream paths and text. These commands regenerate the text reports.
+One Korean verdict changes. On the persistent-volumes page the source passage uses *control plane* and shares the literal `ClaimRef` with the translation. With the edge, the rule recommends *컨트롤 플레인*. Without it, that mention needs review. Nine other Korean renames already have local prose evidence. A historical source changes one review's rule to `tense` while preserving its action. Inspect both graph-derived decisions directly.
 
 ```sh
-uv run termline plan --project "$P" --change "$CHANGE" --document-ids --format json > "$PLAN.json"
-uv run termline plan --project "$P" --change "$CHANGE" --document-ids --format md > "$PLAN.md"
+uv run termline query --store stores/k8s-current.rl "MATCH (m:Mention)-[v:DECIDED_BY]->(r:Rule)
+WHERE v.source_passage IS NOT NULL
+RETURN v.local_action AS local, r.action AS linked, r.id AS rule, count(m) AS mentions ORDER BY rule"
 ```
 
-## Measurements
+Agreement with the pinned plan measures a regression. The independent human-edit evaluation has its own protocol and results. [Evaluation protocol](../eval/PROTOCOL.md)
 
-These elapsed times include CLI startup with the dependencies installed and the pinned corpus already present.
+## Walkthrough timing
 
-| Operation | Seconds | Command |
-|---|---:|---|
-| Quickstart vocabulary | 0.13 | `env time -p uv run termline build --project "$Q"` |
-| Quickstart scan | 0.17 | `env time -p uv run termline scan --project "$Q"` |
-| Kubernetes vocabulary | 0.31 | `env time -p uv run termline build --project "$P"` |
-| Kubernetes scan | 3.65 | `env time -p uv run termline scan --project "$P"` |
-| Kubernetes viewer export | 0.58 | `env time -p uv run termline export --project "$P" --out web/data/k8s-current.json.gz` |
-| Korean explanation | 0.15 | `env time -p uv run termline why --project "$P" m-6d2369ba901337a3118c > .cache/pvc-why.txt` |
+On a MacBook Pro with an Apple M1 Max (`system_profiler SPHardwareDataType | rg 'Model Name|Chip:'`), the earlier full walkthrough took **4.69 seconds** from `uv sync` through the first successful requests for the viewer and its quickstart export. The measurement used a fresh local clone with the candidate changes copied in, an empty project uv cache, an installed Python interpreter and no working store or virtual environment. It includes dependency downloads and both file edits. It excludes Git transfer and time spent reading the browser.
 
-The rebuilt store occupies 12,148,736 bytes. It contains 272 concepts, 514 terms, 1,249 documents and 4,239 passages. Run `uv run termline stats --project "$P" --format json`. The regression uses the generated store and the committed plan. The test suite exercises both importers, generic and pack rules, source offsets, alignment, proposals, approvals, draft checks, safe patching and viewer evidence. All 59 tests passed with `uv run --with pytest pytest -q` and with `uv run --isolated --python 3.10 --with pytest pytest -q`. Python 3.10 uses the bundled MIT-licensed TOML reader. Newer Python versions use the standard library.
+```sh
+uv run --isolated --no-project python examples/quickstart/time_walkthrough.py
+```
+
+The revised shell block ran through the final store query in **2.30 seconds** in a fresh checkout with cached dependencies (`/usr/bin/time -p sh -e .walkthrough-cli.sh`, using the README block up to the server command). The follow-up environment denied the timing script's loopback bind, so the latest measurement ends before HTTP serving.

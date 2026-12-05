@@ -12,6 +12,10 @@ dependencies = ["relate-db==1.4.0"]
 [project.optional-dependencies]
 agent = ["mcp>=1.23,<2", "tomli>=2; python_version < '3.11'"]
 
+[dependency-groups]
+# Run the transport integration tests in a fresh development checkout.
+dev = ["termline[agent]"]
+
 [project.scripts]
 termline = "termline.cli:main"
 
