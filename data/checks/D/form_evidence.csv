@@ -1,0 +1,65 @@
+lang,family,form,aligned_hits,aligned_total,aligned_rate,later_hits,later_total,later_rate,example_form,revision,path,line,evidence
+bn,old,master,0,0,not measured,0,0,not measured,masters,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/bn/docs/reference/glossary/control-plane.md,24,published wording
+bn,new,control plane,1,10,1/10 (10.0%),0,0,not measured,control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/bn/docs/concepts/overview/working-with-objects/_index.md,52,aligned line
+bn,new,কন্ট্রোল প্লেন,9,10,9/10 (90.0%),0,0,not measured,কন্ট্রোল প্লেন,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/bn/docs/concepts/cluster-administration/_index.md,86,aligned line
+bn,new,নিয়ন্ত্রণ প্যানেল,0,10,0/10 (0.0%),0,0,not measured,নিয়ন্ত্রণ প্যানেল,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/bn/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,37,published wording
+de,old,master,0,0,not measured,15,15,15/15 (100.0%),Master,9cd94e28c9c9dc6928e11b4cc27f7830da8fbeab,content/de/docs/concepts/architecture/master-node-communication.md,2,contributor edit
+de,new,control plane,13,13,13/13 (100.0%),15,15,15/15 (100.0%),Control-Plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/de/docs/concepts/architecture/control-plane-node-communication.md,2,aligned line
+de,new,Steuerungsebene,0,13,0/13 (0.0%),0,15,0/15 (0.0%),Steuerungsebene,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/de/docs/concepts/overview/components.md,17,published wording
+de,new,Steuerebene,1,13,1/13 (7.7%),2,15,2/15 (13.3%),Steuerebene,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/de/docs/reference/glossary/kube-apiserver.md,6,aligned line
+es,old,master,0,0,not measured,0,4,0/4 (0.0%),Master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/es/docs/concepts/_index.md,22,checked node role
+es,old,maestro,0,0,not measured,1,4,1/4 (25.0%),Maestro,5084bf41fc3671b107967bc0ae6a1bcf64329d10,content/es/docs/concepts/architecture/master-node-communication.md,4,contributor edit
+es,old,máster,0,0,not measured,3,4,3/4 (75.0%),Máster,5084bf41fc3671b107967bc0ae6a1bcf64329d10,content/es/docs/concepts/architecture/master-node-communication.md,17,contributor edit
+es,new,Plano de Control,12,21,12/21 (57.1%),4,4,4/4 (100.0%),Plano de Control,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/es/docs/concepts/architecture/control-plane-node-communication.md,2,aligned line
+es,new,nodo controlador,9,21,9/21 (42.9%),0,4,0/4 (0.0%),nodo controlador,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/es/docs/tasks/administer-cluster/kubeadm/adding-linux-nodes.md,39,aligned line
+fa,old,master,0,0,not measured,0,0,not measured,masters,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/fa/docs/reference/glossary/control-plane.md,24,published wording
+fa,new,control plane,14,14,14/14 (100.0%),0,0,not measured,control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/fa/docs/concepts/workloads/controllers/deployment.md,1144,aligned line
+fr,old,master,0,0,not measured,27,27,27/27 (100.0%),Master,7ba952a4e0c6f7a327b7c3858bc560b8af1c4f98,content/fr/docs/concepts/architecture/master-node-communication.md,2,contributor edit
+fr,old,maître,0,0,not measured,0,27,0/27 (0.0%),maître,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/fr/docs/concepts/_index.md,28,checked node role
+fr,new,control plane,5,52,5/52 (9.6%),0,27,0/27 (0.0%),control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/fr/docs/concepts/services-networking/service.md,511,aligned line
+fr,new,plan de contrôle,44,52,44/52 (84.6%),27,27,27/27 (100.0%),plan de contrôle,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/fr/docs/concepts/architecture/cloud-controller.md,36,aligned line
+hi,old,मास्टर,0,0,not measured,0,0,not measured,मास्टर,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/hi/docs/reference/glossary/control-plane.md,25,published wording
+hi,new,control plane,1,7,1/7 (14.3%),0,0,not measured,Control Plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/hi/docs/reference/glossary/control-plane.md,2,aligned line
+hi,new,कंट्रोल प्लेन,5,7,5/7 (71.4%),0,0,not measured,कंट्रोल प्लेन,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/hi/docs/reference/glossary/cluster.md,18,aligned line
+hi,new,कण्ट्रोल प्लेन,2,7,2/7 (28.6%),0,0,not measured,कण्ट्रोल प्लेन,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/hi/docs/reference/glossary/kubectl.md,13,aligned line
+id,old,master,0,0,not measured,13,13,13/13 (100.0%),Master,9fda1f1ffb470372f38a5e02d6f070529c45d5d0,content/id/docs/concepts/architecture/master-node-communication.md,2,contributor edit
+id,new,control plane,16,17,16/17 (94.1%),13,13,13/13 (100.0%),Control Plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/id/docs/concepts/architecture/control-plane-node-communication.md,2,aligned line
+id,new,bidang kontrol,1,17,1/17 (5.9%),0,13,0/13 (0.0%),bidang kontrol,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/id/docs/concepts/overview/kubernetes-api.md,7,aligned line
+it,old,master,0,0,not measured,6,6,6/6 (100.0%),Master,6d0a8dc1932cd97b0e81b154d10332d81da88943,content/it/docs/concepts/architecture/master-node-communication.md,3,contributor edit
+it,old,nodo principale,0,0,not measured,0,6,0/6 (0.0%),nodo principale,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/it/docs/concepts/_index.md,22,checked node role
+it,new,control plane,11,11,11/11 (100.0%),6,6,6/6 (100.0%),Control Plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/it/docs/concepts/architecture/control-plane-node-communication.md,2,aligned line
+it,new,piano di controllo,0,11,0/11 (0.0%),1,6,1/6 (16.7%),piano di controllo,93262be5cf7101101e7ae71693fc2d593fbf32d4,content/it/docs/concepts/architecture/control-plane-node-communication.md,11,contributor edit
+ja,old,master,0,1,0/1 (0.0%),0,22,0/22 (0.0%),master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ja/docs/setup/production-environment/tools/kubeadm/high-availability.md,31,checked node role
+ja,old,マスター,1,1,1/1 (100.0%),22,22,22/22 (100.0%),マスター,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ja/docs/tasks/administer-cluster/dns-horizontal-autoscaling.md,186,aligned line
+ja,new,コントロールプレーン,71,71,71/71 (100.0%),22,22,22/22 (100.0%),コントロールプレーン,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ja/blog/_posts/2026/kubernetes-v1-37-release/index.md,254,aligned line
+pl,old,master,0,0,not measured,14,15,14/15 (93.3%),Master,735259f7326e30191cf5826efafe2473b07b771c,content/pl/docs/concepts/overview/components.md,23,contributor edit
+pl,old,master (declined),0,0,not measured,2,15,2/15 (13.3%),masterem,6b1effe886e784bb24f8e09807dcac34ca423732,content/pl/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,75,contributor edit
+pl,old,węzeł główny,0,0,not measured,1,15,1/15 (6.7%),węzeł główny,6b1effe886e784bb24f8e09807dcac34ca423732,content/pl/docs/tutorials/kubernetes-basics/explore/explore-intro.html,77,contributor edit
+pl,new,control plane,0,22,0/22 (0.0%),1,15,1/15 (6.7%),Control Plane,d30b591c954fd4a6ee5da372b388ed17c13b8d91,content/pl/docs/tutorials/kubernetes-basics/explore/explore-intro.html,77,contributor edit
+pl,new,warstwa sterowania,21,22,21/22 (95.5%),15,15,15/15 (100.0%),warstwy sterowania,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/pl/docs/concepts/architecture/_index.md,33,aligned line
+pt-br,old,master,1,1,1/1 (100.0%),9,10,9/10 (90.0%),master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/pt-br/docs/tasks/debug/debug-application/debug-service.md,520,aligned line
+pt-br,old,mestre,0,1,0/1 (0.0%),1,10,1/10 (10.0%),mestre,2318028ec43fae92e28901a81dcb01a46c43903c,content/pt-br/docs/concepts/architecture/master-node-communication.md,56,contributor edit
+pt-br,new,control plane,3,32,3/32 (9.4%),9,10,9/10 (90.0%),control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/pt-br/docs/concepts/architecture/_index.md,32,aligned line
+pt-br,new,Camada de Gerenciamento,27,32,27/32 (84.4%),1,10,1/10 (10.0%),Camada de Gerenciamento,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/pt-br/docs/concepts/architecture/control-plane-node-communication.md,5,aligned line
+pt-br,new,plano de controle,1,32,1/32 (3.1%),0,10,0/10 (0.0%),plano de controle,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/pt-br/docs/reference/setup-tools/kubeadm/kubeadm-token.md,8,aligned line
+ru,old,master,0,0,not measured,0,2,0/2 (0.0%),master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ru/docs/concepts/_index.md,56,checked node role
+ru,old,мастер,0,0,not measured,2,2,2/2 (100.0%),Мастер,924b9e4754af81fea3722567944513c428648cfb,content/ru/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,38,contributor edit
+ru,old,главный узел,0,0,not measured,0,2,0/2 (0.0%),главный узел,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ru/docs/concepts/_index.md,22,checked node role
+ru,old,ведущий узел,0,0,not measured,1,2,1/2 (50.0%),ведущий узел,924b9e4754af81fea3722567944513c428648cfb,content/ru/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,38,contributor edit
+ru,new,control plane,4,22,4/22 (18.2%),2,2,2/2 (100.0%),control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ru/docs/concepts/architecture/nodes.md,13,aligned line
+ru,new,управляющий слой,22,22,22/22 (100.0%),0,2,0/2 (0.0%),управляющего слоя,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/ru/docs/concepts/architecture/_index.md,33,aligned line
+ru,new,плоскость управления,0,22,0/22 (0.0%),0,2,0/2 (0.0%),Плоскость управления,0ad241f4056fbe90d05e51ccf1a3e85cd07f7781,content/ru/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,41,contributor edit
+uk,old,master,0,1,0/1 (0.0%),0,0,not measured,master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/uk/docs/reference/glossary/control-plane.md,27,published wording
+uk,old,майстер,1,1,1/1 (100.0%),0,0,not measured,майстер,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/uk/docs/tasks/administer-cluster/dns-horizontal-autoscaling.md,171,aligned line
+uk,new,control plane,2,70,2/70 (2.9%),0,0,not measured,control-plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/uk/docs/reference/glossary/kubeadm.md,18,aligned line
+uk,new,панель управління,68,70,68/70 (97.1%),0,0,not measured,панелі управління,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/uk/blog/_posts/2024/diy-create-your-own-cloud-with-kubernetes-part-3/index.md,49,aligned line
+vi,old,master,0,0,not measured,0,0,not measured,Master,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/vi/docs/reference/glossary/master.md,2,published wording
+vi,new,control plane,26,26,26/26 (100.0%),0,0,not measured,control plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/vi/docs/concepts/architecture/self-healing.md,25,aligned line
+vi,new,tầng điểu khiển,1,26,1/26 (3.8%),0,0,not measured,tầng điểu khiển,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/vi/docs/reference/glossary/kube-apiserver.md,6,aligned line
+vi,new,Tầng điều khiển,0,26,0/26 (0.0%),0,0,not measured,Tầng điều khiển,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/vi/docs/reference/glossary/control-plane.md,6,published wording
+zh-cn,old,master,0,3,0/3 (0.0%),8,12,8/12 (66.7%),Master,6aa1f9dac8dd5a99ae732e981302160818c4cd8e,content/zh-cn/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html,36,contributor edit
+zh-cn,old,主节点,0,3,0/3 (0.0%),2,12,2/12 (16.7%),主节点,bff88bd57d124391901991b0951226f8e4ff0eca,content/zh-cn/docs/reference/glossary/kube-controller-manager.md,7,contributor edit
+zh-cn,old,主控节点,0,3,0/3 (0.0%),2,12,2/12 (16.7%),主控节点,bde9b47337993da9bc872eb1397b7edde117aa5c,content/zh-cn/docs/concepts/cluster-administration/_index.md,131,contributor edit
+zh-cn,new,control plane,7,129,7/129 (5.4%),5,12,5/12 (41.7%),Control Plane,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/zh-cn/docs/reference/glossary/control-plane.md,2,aligned line
+zh-cn,new,控制平面,74,129,74/129 (57.4%),6,12,6/12 (50.0%),控制平面,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/zh-cn/blog/_posts/2023/kubeadm-use-etcd-learner-mode.md,3,aligned line
+zh-cn,new,控制面,34,129,34/129 (26.4%),2,12,2/12 (16.7%),控制面,d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f,content/zh-cn/docs/concepts/architecture/control-plane-node-communication.md,2,aligned line

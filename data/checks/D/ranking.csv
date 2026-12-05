@@ -1,0 +1,16 @@
+lang,docs,blog,other,paired_en_new_lines,paired_pages,paired_text,old_forms,new_forms,dominant,aligned_hits,aligned_total,team_form,glossary,stale_candidates,stale,later_rows,later_files,median_days,max_days,whitelist,quantity_gate,form_gate,qualifies
+bn,106,3,24,69,115,463,master,কন্ট্রোল প্লেন / control plane / নিয়ন্ত্রণ প্যানেল,কন্ট্রোল প্লেন,9,10,,no,1,0,0,0,,,0,0,1,0
+de,142,2,15,126,128,129,master,control plane / Steuerebene / Steuerungsebene,control plane,13,13,,no,13,11,15,4,1356,1558,0,1,1,1
+es,270,3,19,207,249,291,máster / maestro / master,Plano de Control / nodo controlador,Plano de Control,12,21,,no,23,21,4,1,1497.0,1497,1,1,0,0
+fa,164,0,21,82,184,186,master,control plane,control plane,14,14,,no,1,0,0,0,,,0,0,1,0
+fr,375,1,15,357,362,447,master / maître,plan de contrôle / control plane,plan de contrôle,44,52,,no,28,23,27,4,2450,2541,0,1,1,1
+hi,115,0,7,40,112,377,मास्टर,कंट्रोल प्लेन / कण्ट्रोल प्लेन / control plane,कंट्रोल प्लेन,5,7,,no,1,0,0,0,,,0,0,0,0
+id,294,2,10,304,254,352,master,control plane / bidang kontrol,control plane,16,17,,no,44,36,13,4,74,368,2,1,1,1
+it,61,1,14,69,65,72,master / nodo principale,control plane / piano di controllo,control plane,11,11,,no,21,14,6,1,160.0,160,0,1,1,1
+ja,605,47,19,628,633,873,マスター / master,コントロールプレーン,コントロールプレーン,71,71,コントロールプレーン,yes,25,18,22,9,247.5,869,0,1,1,1
+pl,81,0,7,65,86,89,master / master (declined) / węzeł główny,warstwa sterowania / control plane,warstwa sterowania,21,22,warstwa sterowania,yes,8,1,15,7,143,554,0,1,1,1
+pt-br,366,8,12,225,306,384,master / mestre,Camada de Gerenciamento / control plane / plano de controle,Camada de Gerenciamento,27,32,camada de gerenciamento,yes,5,2,10,2,367.0,845,0,0,1,0
+ru,162,1,16,104,151,241,мастер / ведущий узел / главный узел / master,управляющий слой / control plane / плоскость управления,управляющий слой,22,22,,no,10,10,2,1,773.0,773,1,1,1,1
+uk,595,100,19,474,711,756,майстер / master,панель управління / control plane,панель управління,68,70,панель управління,yes,10,0,0,0,,,1,0,1,0
+vi,227,1,15,164,230,234,master,control plane / tầng điểu khiển / Tầng điều khiển,control plane,26,26,,no,0,0,0,0,,,0,0,1,0
+zh-cn,1703,364,79,1177,1981,2415,master / 主节点 / 主控节点,控制平面 / 控制面 / control plane,控制平面,74,129,控制平面 / 控制面,yes,11,2,12,7,830.0,2268,2,1,1,1

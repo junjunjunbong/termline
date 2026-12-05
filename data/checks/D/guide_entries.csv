@@ -1,0 +1,31 @@
+lang,path,line,entry,kind
+id,content/id/docs/contribute/localization_id.md,185,| Control Plane | ... | ... | ... |,team guide
+id,content/id/docs/contribute/localization_id.md,239,"| Master | Master | Tetap, Master juga adalah Master dalam Bahasa | https://kbbi.kemdikbud.go.id/entri/master |",team guide
+pl,content/pl/docs/contribute/localization-pl.md,47,control plane | warstwa sterowania,team guide
+pt-br,content/pt-br/docs/contribute/localization_pt-br.md,80,| control plane                                | camada de gerenciamento                     |,team guide
+uk,content/uk/docs/contribute/localization_uk.md,76,control plane | панель управління |,team guide
+uk,content/uk/docs/contribute/localization_uk.md,77,control-plane node | вузол панелі управління |,team guide
+uk,content/uk/docs/contribute/localization_uk.md,107,master | master |,team guide
+zh-cn,content/zh-cn/docs/contribute/localization_zh.md,390,- control plane，控制平面，或控制面,team guide
+zh-cn,content/zh-cn/docs/contribute/localization_zh.md,440,- master node，主控节点,team guide
+ja,content/ja/docs/contribute/localization.md,114,1. [APIリソースの一覧](/docs/reference/kubernetes-api/)または[標準化用語集](/docs/reference/glossary/?all=true)に対象の用語が掲載されている場合は、掲載されている用語で表記します。,team guide
+bn,content/bn/docs/reference/glossary/control-plane.md,2,title: কন্ট্রোল প্লেন,reference control-plane
+de,content/de/docs/reference/glossary/control-plane.md,2,title: Control Plane,reference control-plane
+de,content/de/docs/reference/glossary/master.md,2,title: Master,reference master
+fa,content/fa/docs/reference/glossary/control-plane.md,2,title: Control Plane,reference control-plane
+fa,content/fa/docs/reference/glossary/master.md,2,title: Master,reference master
+fr,content/fr/docs/reference/glossary/control-plane.md,2,title: Plan de Contrôle,reference control-plane
+fr,content/fr/docs/reference/glossary/master.md,2,title: Master,reference master
+hi,content/hi/docs/reference/glossary/control-plane.md,2,title: कंट्रोल प्लेन (Control Plane),reference control-plane
+id,content/id/docs/reference/glossary/control-plane.md,2,title: Control Plane,reference control-plane
+it,content/it/docs/reference/glossary/control-plane.md,2,title: Control Plane,reference control-plane
+it,content/it/docs/reference/glossary/master.md,2,title: Master,reference master
+ja,content/ja/docs/reference/glossary/control-plane.md,2,title: コントロールプレーン,reference control-plane
+pt-br,content/pt-br/docs/reference/glossary/control-plane.md,2,title: Camada de gerenciamento,reference control-plane
+ru,content/ru/docs/reference/glossary/control-plane.md,2,title: Управляющий слой (Control Plane),reference control-plane
+uk,content/uk/docs/reference/glossary/control-plane.md,2,title: Панель управління,reference control-plane
+uk,content/uk/docs/reference/glossary/master.md,2,title: Master,reference master
+vi,content/vi/docs/reference/glossary/control-plane.md,2,title: Control Plane,reference control-plane
+vi,content/vi/docs/reference/glossary/master.md,2,title: Master,reference master
+zh-cn,content/zh-cn/docs/reference/glossary/control-plane.md,2,title: 控制平面（Control Plane）,reference control-plane
+zh-cn,content/zh-cn/docs/reference/glossary/master.md,2,title: Master,reference master

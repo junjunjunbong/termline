@@ -1,0 +1,3 @@
+Text excerpts, terminology and document coordinates derive from Kubernetes documentation and its localization contributors, [kubernetes/website](https://github.com/kubernetes/website). The inventory uses revision `d1d4cc6b9a60eb78e6943a64cea4b2da99ae0f4f`. Historical records identify their own commits.
+
+The source documentation is licensed under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Check D selected and aligned passages and added classifications. GitHub contributor and PR metadata are recorded as facts. The report describes selection limits and the public record for each handle.
