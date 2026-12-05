@@ -89,6 +89,16 @@ Review counts as a miss. termline found all 110 English lines and referred 78 to
 
 The submitted engine adds Korean word boundaries, checks on paragraph-position links, and changes to proposal and language handling. Re-running it on the pinned snapshot changes one of 2,572 decisions. The Korean compound 마스터노드 goes to review. [Pinned regression](docs/ENGINE.md#kubernetes-regression)
 
+**MDN Web Docs renamed *Feature Policy* to *Permissions Policy*.** This second real case was registered and scored once in the same way. The W3C renamed the specification, and MDN's English pages followed in one migration. A separate run built the answer key from MDN's Git history without seeing termline's method. [MDN protocol](eval/mdn/PROTOCOL.md) · [Registered MDN scores](eval/mdn/results/scores.md)
+
+| Check against contributor edits | termline | Skip URLs and code | Find-and-replace |
+|---|---:|---:|---:|
+| Kept occurrences changed anyway (damage) | **3 / 81** | 15 / 81 | 18 / 81 |
+| English lines renamed automatically | 105 / 108 | 107 / 108 | 107 / 108 |
+| Translated lines renamed automatically | 0 / 7 | 3 / 7 | 3 / 7 |
+
+No method changed 63 of the 81 kept occurrences, which are API names such as `FeaturePolicy`. Of the 18 written as words, termline changed 3: a heading on Firefox's experimental-features page and two hidden HTML comments on the privacy page. The MDN pack protects API and header names, macros and code, as the protocol records. Neither the Japanese nor the Chinese glossary had the new name, so termline renamed none of the 7 translated lines. It sent the two lines that use the English name to a person, kept an English gloss in parentheses, and did not see four Japanese lines that use the local name 機能ポリシー. Find-and-replace scores 3 because any rename on a line counts. On two Chinese lines it wrote the English name where translators wrote 权限策略.
+
 **Which terms did the agents use?** Three Claude Sonnet 5.5 agents wrote Methods, Results and a Korean summary from the same notes.
 
 | Vocabulary available | Findings in final drafts | Model requests |
