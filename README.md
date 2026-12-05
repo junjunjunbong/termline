@@ -62,7 +62,20 @@ termline connects vocabulary proposals, document mentions and translated passage
 
 ## Validation
 
-The evaluation protocol compares termline decisions with edits made by human maintainers. The pinned Kubernetes regression is available now. The scorer publishes the independent results separately. [Evaluation protocol](eval/PROTOCOL.md) · [Pinned regression and translation-link comparison](docs/ENGINE.md#kubernetes-regression)
+termline is the product; these tests check it against decisions other people made. The protocol and answer-key hashes were fixed before scoring. Every deviation is a dated amendment, including a first attempt that stopped in the scorer before producing any score. [Evaluation protocol](eval/PROTOCOL.md) · [Results](eval/results/scores.md)
+
+**Kubernetes renamed *master* to *control plane*.** At the revision before each human edit, with vocabulary taken only from each language team's own glossary:
+
+| | termline | find-and-replace |
+|---|---:|---:|
+| Translated passages later fixed by translators, renamed | 69 / 202 | 170 / 202 |
+| … the same with translation links withheld | 25 / 202 | — |
+| English lines later renamed by contributors, renamed | 32 / 110 | 110 / 110 |
+| English occurrences contributors left unchanged in the same files, changed (damage) | **0 / 58** | 51 / 58 |
+
+termline is conservative by design. It renames only with evidence and sends the rest to a person: of the 110 English lines, the other 78 went to review, so every one was found; of the 202 translated passages, 98 went to review and 34 were missed because the team glossaries do not list the local old spelling (for example Japanese マスター). Translation links in the graph are what turn review into a confident rename: withholding them drops confident renames from 69 to 25. The registered metric counts review as a miss. [Breakdown, post hoc](eval/posthoc/breakdown.json) · [Pinned regression](docs/ENGINE.md#kubernetes-regression)
+
+**Agents keep one vocabulary.** Three Claude Sonnet 5.5 agents drafted Methods, Results and a Korean summary from the same notes. termline check findings in the final drafts: no vocabulary 12, vocabulary pasted into the prompt 5, termline tools 0. One live sample per condition on a task and vocabulary we wrote, so this shows behavior, not an effect size. [Recording and report](examples/agents/runs/field-trial/report.md)
 
 ## Model and key
 
