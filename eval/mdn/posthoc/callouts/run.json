@@ -1,0 +1,1372 @@
+{
+  "amendment": 1,
+  "code_revision": "b488305c4883506cee76e29dd82ccf3daa8dfeaa",
+  "finished": "2026-12-05T17:31:42.290402+00:00",
+  "keys_sha256": {
+    "english_renames.csv": "4a1436990398683c6349248693f752ed7e3b2e434dda680826b3e5de65270d64",
+    "english_retained.csv": "022c7c4a4115fa71bd96711aff908e8fe19f8db52e33ff104c32c483e62bc0bb",
+    "local_fixes.csv": "587baf4dd8b6a6bac945050e4b8ac9f95350989fd5d1fc60c40043a859004e53"
+  },
+  "manifest_sha256": "80063df6c03ef3c713e7ccf7ecfd2616a20d1c5bb0edeed29df6f1434a03fe8e",
+  "mode": "after-the-fact",
+  "name": "callouts",
+  "pages": [
+    {
+      "build_seconds": 0.07116716599557549,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/glossary/forbidden_header_name/index.md",
+      "plan_seconds": 0.0030225420487113297,
+      "read_seconds": 0.03961879195412621,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11764212499838322
+    },
+    {
+      "build_seconds": 0.07402254198677838,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/mozilla/firefox/experimental_features/index.md",
+      "plan_seconds": 0.0032655419781804085,
+      "read_seconds": 0.03916537499753758,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.141175624972675
+    },
+    {
+      "build_seconds": 0.06875504198251292,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/absoluteorientationsensor/index.md",
+      "plan_seconds": 0.0030434579821303487,
+      "read_seconds": 0.0386352080386132,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11547266703564674
+    },
+    {
+      "build_seconds": 0.0646289589931257,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/accelerometer/accelerometer/index.md",
+      "plan_seconds": 0.0031105829984880984,
+      "read_seconds": 0.037637958012055606,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10966850002296269
+    },
+    {
+      "build_seconds": 0.05913320800755173,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/accelerometer/index.md",
+      "plan_seconds": 0.003076499968301505,
+      "read_seconds": 0.03664966701762751,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10342712502460927
+    },
+    {
+      "build_seconds": 0.06700445897877216,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/ambientlightsensor/ambientlightsensor/index.md",
+      "plan_seconds": 0.0030044580344110727,
+      "read_seconds": 0.03729020798346028,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11146820796420798
+    },
+    {
+      "build_seconds": 0.06449012499069795,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/ambientlightsensor/index.md",
+      "plan_seconds": 0.0030198750318959355,
+      "read_seconds": 0.036229749966878444,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10838862496893853
+    },
+    {
+      "build_seconds": 0.06357808294706047,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/credentialscontainer/get/index.md",
+      "plan_seconds": 0.003049959021154791,
+      "read_seconds": 0.03760270803468302,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10833712498424575
+    },
+    {
+      "build_seconds": 0.06418899999698624,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/document/domain/index.md",
+      "plan_seconds": 0.003032666980288923,
+      "read_seconds": 0.03734995803097263,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10920041601639241
+    },
+    {
+      "build_seconds": 0.06664533301955089,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/document/featurepolicy/index.md",
+      "plan_seconds": 0.003297666960861534,
+      "read_seconds": 0.03730020800139755,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11139725003158674
+    },
+    {
+      "build_seconds": 0.05937604099744931,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/document/pictureinpictureenabled/index.md",
+      "plan_seconds": 0.0030989169608801603,
+      "read_seconds": 0.037711459037382156,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10363025002880022
+    },
+    {
+      "build_seconds": 0.06040770799154416,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/element/requestfullscreen/index.md",
+      "plan_seconds": 0.003076207998674363,
+      "read_seconds": 0.03844991698861122,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10844587499741465
+    },
+    {
+      "build_seconds": 0.0682201249874197,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/featurepolicy/allowedfeatures/index.md",
+      "plan_seconds": 0.003625458979513496,
+      "read_seconds": 0.03761250001844019,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11406158399768174
+    },
+    {
+      "build_seconds": 0.06224754196591675,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/featurepolicy/allowsfeature/index.md",
+      "plan_seconds": 0.003266916028223932,
+      "read_seconds": 0.036900167004205287,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10685204202309251
+    },
+    {
+      "build_seconds": 0.062380333023611456,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/featurepolicy/features/index.md",
+      "plan_seconds": 0.003345375007484108,
+      "read_seconds": 0.036733082961291075,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10684070800198242
+    },
+    {
+      "build_seconds": 0.06610749999526888,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md",
+      "plan_seconds": 0.003591999993659556,
+      "read_seconds": 0.037085791991557926,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1113676669774577
+    },
+    {
+      "build_seconds": 0.06063287501456216,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/featurepolicy/index.md",
+      "plan_seconds": 0.003525083011481911,
+      "read_seconds": 0.036631416995078325,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10540733300149441
+    },
+    {
+      "build_seconds": 0.06511333299567923,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/fullscreen_api/index.md",
+      "plan_seconds": 0.0031943339854478836,
+      "read_seconds": 0.03770858299685642,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11282312497496605
+    },
+    {
+      "build_seconds": 0.05982491601025686,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/gravitysensor/gravitysensor/index.md",
+      "plan_seconds": 0.003102625021710992,
+      "read_seconds": 0.03725741698872298,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1045672080363147
+    },
+    {
+      "build_seconds": 0.06767504202434793,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/gyroscope/gyroscope/index.md",
+      "plan_seconds": 0.003055958019103855,
+      "read_seconds": 0.038185874989721924,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11313316703308374
+    },
+    {
+      "build_seconds": 0.0569904160220176,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/gyroscope/index.md",
+      "plan_seconds": 0.0030900840065442026,
+      "read_seconds": 0.036798374960199,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10164629097562283
+    },
+    {
+      "build_seconds": 0.06557554198661819,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/htmliframeelement/featurepolicy/index.md",
+      "plan_seconds": 0.0032090829918161035,
+      "read_seconds": 0.037658207991626114,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11073879100149497
+    },
+    {
+      "build_seconds": 0.06201841699657962,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/linearaccelerationsensor/index.md",
+      "plan_seconds": 0.003296665963716805,
+      "read_seconds": 0.03703020804096013,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10701224999502301
+    },
+    {
+      "build_seconds": 0.06327187496935949,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/linearaccelerationsensor/linearaccelerationsensor/index.md",
+      "plan_seconds": 0.003605458012316376,
+      "read_seconds": 0.03863675001775846,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11028137500397861
+    },
+    {
+      "build_seconds": 0.063098041980993,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/magnetometer/index.md",
+      "plan_seconds": 0.0032637910335324705,
+      "read_seconds": 0.03892208298202604,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10999820794677362
+    },
+    {
+      "build_seconds": 0.064503583998885,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/magnetometer/magnetometer/index.md",
+      "plan_seconds": 0.003080583002883941,
+      "read_seconds": 0.039652249950449914,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11160333396401256
+    },
+    {
+      "build_seconds": 0.07247687497874722,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/mediadevices/getusermedia/index.md",
+      "plan_seconds": 0.003908917016815394,
+      "read_seconds": 0.03881699999328703,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.12555075000273064
+    },
+    {
+      "build_seconds": 0.061536792025435716,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/navigator/canshare/index.md",
+      "plan_seconds": 0.0029436660115607083,
+      "read_seconds": 0.038570874952711165,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10706783295609057
+    },
+    {
+      "build_seconds": 0.06341516703832895,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/navigator/getbattery/index.md",
+      "plan_seconds": 0.0033684580121189356,
+      "read_seconds": 0.03811841597780585,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10870079102460295
+    },
+    {
+      "build_seconds": 0.06545883399667218,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/navigator/getgamepads/index.md",
+      "plan_seconds": 0.0030848330352455378,
+      "read_seconds": 0.03810541599523276,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11081358301453292
+    },
+    {
+      "build_seconds": 0.051050417008809745,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/navigator/share/index.md",
+      "plan_seconds": 0.0030962920282036066,
+      "read_seconds": 0.03708054102025926,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.09609362500486895
+    },
+    {
+      "build_seconds": 0.06492633302696049,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/orientationsensor/index.md",
+      "plan_seconds": 0.00300529197556898,
+      "read_seconds": 0.037631082988809794,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11023304099217057
+    },
+    {
+      "build_seconds": 0.061758666997775435,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/payment_request_api/index.md",
+      "plan_seconds": 0.0030772080062888563,
+      "read_seconds": 0.03761408303398639,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10763891600072384
+    },
+    {
+      "build_seconds": 0.06275833398103714,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/picture-in-picture_api/index.md",
+      "plan_seconds": 0.0032016659970395267,
+      "read_seconds": 0.037145041045732796,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10939029103610665
+    },
+    {
+      "build_seconds": 0.05696208297740668,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/relativeorientationsensor/index.md",
+      "plan_seconds": 0.0028021250036545098,
+      "read_seconds": 0.03718924999702722,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10134745802497491
+    },
+    {
+      "build_seconds": 0.05828595801722258,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/relativeorientationsensor/relativeorientationsensor/index.md",
+      "plan_seconds": 0.0028996249893680215,
+      "read_seconds": 0.03509812499396503,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10042637499282137
+    },
+    {
+      "build_seconds": 0.06524354103021324,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/reporting_api/index.md",
+      "plan_seconds": 0.003239791956730187,
+      "read_seconds": 0.03560829197522253,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10883041698252782
+    },
+    {
+      "build_seconds": 0.05837029201211408,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/screen_capture_api/index.md",
+      "plan_seconds": 0.003099749970715493,
+      "read_seconds": 0.03432550001889467,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10155250004027039
+    },
+    {
+      "build_seconds": 0.06206395901972428,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/screen_capture_api/using_screen_capture/index.md",
+      "plan_seconds": 0.0028663749690167606,
+      "read_seconds": 0.0353642079862766,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10958704201038927
+    },
+    {
+      "build_seconds": 0.06457320798654109,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/screen_wake_lock_api/index.md",
+      "plan_seconds": 0.0035164589644409716,
+      "read_seconds": 0.03402358299354091,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10856991598848253
+    },
+    {
+      "build_seconds": 0.06767600000603124,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/sensor/index.md",
+      "plan_seconds": 0.0030223329667933285,
+      "read_seconds": 0.036777000001166016,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11203133297385648
+    },
+    {
+      "build_seconds": 0.06885395804420114,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/sensor_apis/index.md",
+      "plan_seconds": 0.0036048750043846667,
+      "read_seconds": 0.03710099996533245,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11724904197035357
+    },
+    {
+      "build_seconds": 0.06511983304517344,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/serial/getports/index.md",
+      "plan_seconds": 0.003034957975614816,
+      "read_seconds": 0.038883374945726246,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11118616594467312
+    },
+    {
+      "build_seconds": 0.06940079102059826,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/serial/requestport/index.md",
+      "plan_seconds": 0.003064209013246,
+      "read_seconds": 0.0448934169835411,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1217792080133222
+    },
+    {
+      "build_seconds": 0.05663904204266146,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/web_share_api/index.md",
+      "plan_seconds": 0.0030598329612985253,
+      "read_seconds": 0.03809637494850904,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10146479198010638
+    },
+    {
+      "build_seconds": 0.06029145797947422,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/webxr_device_api/index.md",
+      "plan_seconds": 0.003037167014554143,
+      "read_seconds": 0.03708854201249778,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10624425002606586
+    },
+    {
+      "build_seconds": 0.05906245799269527,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/webxr_device_api/permissions_and_security/index.md",
+      "plan_seconds": 0.003126292023807764,
+      "read_seconds": 0.03723191702738404,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.10464637499535456
+    },
+    {
+      "build_seconds": 0.06525241601048037,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/window/gamepadconnected_event/index.md",
+      "plan_seconds": 0.0030485839815810323,
+      "read_seconds": 0.03817512496607378,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11087937495904043
+    },
+    {
+      "build_seconds": 0.06939558399608359,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/window/gamepaddisconnected_event/index.md",
+      "plan_seconds": 0.003129415970761329,
+      "read_seconds": 0.03791325003840029,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11459470901172608
+    },
+    {
+      "build_seconds": 0.059612249955534935,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/xrsystem/issessionsupported/index.md",
+      "plan_seconds": 0.0030402500415220857,
+      "read_seconds": 0.037026000034529716,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1045829170034267
+    },
+    {
+      "build_seconds": 0.06368870899314061,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/api/xrsystem/requestsession/index.md",
+      "plan_seconds": 0.003297708055470139,
+      "read_seconds": 0.036727790953591466,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11203029099851847
+    },
+    {
+      "build_seconds": 0.06714145897421986,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/html/element/iframe/index.md",
+      "plan_seconds": 0.003172708034981042,
+      "read_seconds": 0.037670332996640354,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11713412497192621
+    },
+    {
+      "build_seconds": 0.07511262502521276,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/feature_policy/index.md",
+      "plan_seconds": 0.005106624972540885,
+      "read_seconds": 0.03845424996688962,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1268373749917373
+    },
+    {
+      "build_seconds": 0.07082775002345443,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/accelerometer/index.md",
+      "plan_seconds": 0.003785666951444,
+      "read_seconds": 0.03959812497487292,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11915029195370153
+    },
+    {
+      "build_seconds": 0.07110558304702863,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/ambient-light-sensor/index.md",
+      "plan_seconds": 0.0038340419996529818,
+      "read_seconds": 0.03845491696847603,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11828654201235622
+    },
+    {
+      "build_seconds": 0.07169000001158565,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/autoplay/index.md",
+      "plan_seconds": 0.0038777919835411012,
+      "read_seconds": 0.03985362499952316,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.12030262500047684
+    },
+    {
+      "build_seconds": 0.0629802499897778,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/battery/index.md",
+      "plan_seconds": 0.003833124996162951,
+      "read_seconds": 0.03891304100397974,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11057254101615399
+    },
+    {
+      "build_seconds": 0.06694583303760737,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/camera/index.md",
+      "plan_seconds": 0.0038668339839205146,
+      "read_seconds": 0.03876662498805672,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11432220798451453
+    },
+    {
+      "build_seconds": 0.06449854199308902,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/display-capture/index.md",
+      "plan_seconds": 0.003835833049379289,
+      "read_seconds": 0.03849149995949119,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11161849997006357
+    },
+    {
+      "build_seconds": 0.06913474999601021,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/document-domain/index.md",
+      "plan_seconds": 0.003843374957796186,
+      "read_seconds": 0.0379318330087699,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11553466698387638
+    },
+    {
+      "build_seconds": 0.07245416700607166,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/encrypted-media/index.md",
+      "plan_seconds": 0.0038235000101849437,
+      "read_seconds": 0.03710108302766457,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11803725000936538
+    },
+    {
+      "build_seconds": 0.06768712500343099,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/fullscreen/index.md",
+      "plan_seconds": 0.00432120799086988,
+      "read_seconds": 0.0387652080389671,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11642462504096329
+    },
+    {
+      "build_seconds": 0.07144566695205867,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/gamepad/index.md",
+      "plan_seconds": 0.004285083035938442,
+      "read_seconds": 0.03959616704378277,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.12075741699663922
+    },
+    {
+      "build_seconds": 0.066739666974172,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/geolocation/index.md",
+      "plan_seconds": 0.004129500011913478,
+      "read_seconds": 0.04021216701949015,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1165039999759756
+    },
+    {
+      "build_seconds": 0.0717979579931125,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/gyroscope/index.md",
+      "plan_seconds": 0.0039017079980112612,
+      "read_seconds": 0.038154250010848045,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11843649996444583
+    },
+    {
+      "build_seconds": 0.07496829202864319,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/index.md",
+      "plan_seconds": 0.0065180829842574894,
+      "read_seconds": 0.03921829198952764,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.13108179200207815
+    },
+    {
+      "build_seconds": 0.05691062496043742,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/magnetometer/index.md",
+      "plan_seconds": 0.0038870000280439854,
+      "read_seconds": 0.038505125034134835,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1039474590215832
+    },
+    {
+      "build_seconds": 0.06416158395586535,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/microphone/index.md",
+      "plan_seconds": 0.003926416044123471,
+      "read_seconds": 0.03919137502089143,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11201683402759954
+    },
+    {
+      "build_seconds": 0.06736091600032523,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/midi/index.md",
+      "plan_seconds": 0.0038623750442638993,
+      "read_seconds": 0.037796666962094605,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11388666700804606
+    },
+    {
+      "build_seconds": 0.057313375000376254,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/payment/index.md",
+      "plan_seconds": 0.0040025420021265745,
+      "read_seconds": 0.03950779198203236,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1057056249701418
+    },
+    {
+      "build_seconds": 0.06913237500702962,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/picture-in-picture/index.md",
+      "plan_seconds": 0.003902166965417564,
+      "read_seconds": 0.04083529202034697,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11869358399417251
+    },
+    {
+      "build_seconds": 0.0660676250117831,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/publickey-credentials-get/index.md",
+      "plan_seconds": 0.003787207999266684,
+      "read_seconds": 0.03926433395827189,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11417924996931106
+    },
+    {
+      "build_seconds": 0.06662595801753923,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/screen-wake-lock/index.md",
+      "plan_seconds": 0.0038563329726457596,
+      "read_seconds": 0.03939554200042039,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11465474998112768
+    },
+    {
+      "build_seconds": 0.06847958301659673,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/speaker-selection/index.md",
+      "plan_seconds": 0.004031999967992306,
+      "read_seconds": 0.03814595902804285,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11553929204819724
+    },
+    {
+      "build_seconds": 0.07026591600151733,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/usb/index.md",
+      "plan_seconds": 0.003826708998531103,
+      "read_seconds": 0.03864316700492054,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11731970799155533
+    },
+    {
+      "build_seconds": 0.06713408301584423,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/web-share/index.md",
+      "plan_seconds": 0.003809667017776519,
+      "read_seconds": 0.038308999966830015,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11389291699742898
+    },
+    {
+      "build_seconds": 0.06033445801585913,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/feature-policy/xr-spatial-tracking/index.md",
+      "plan_seconds": 0.003916041983757168,
+      "read_seconds": 0.037619124981574714,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.1069177080062218
+    },
+    {
+      "build_seconds": 0.07061329099815339,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/http/headers/index.md",
+      "plan_seconds": 0.003163916990160942,
+      "read_seconds": 0.036957416974473745,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.12099970795679837
+    },
+    {
+      "build_seconds": 0.07441970898071304,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/media/autoplay_guide/index.md",
+      "plan_seconds": 0.004628749971743673,
+      "read_seconds": 0.048018625006079674,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.13763787498464808
+    },
+    {
+      "build_seconds": 0.0727551250020042,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/privacy/index.md",
+      "plan_seconds": 0.003749999974388629,
+      "read_seconds": 0.03804145799949765,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.12225766701158136
+    },
+    {
+      "build_seconds": 0.06779050000477582,
+      "en_rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "kind": "english",
+      "path": "files/en-us/web/security/same-origin_policy/index.md",
+      "plan_seconds": 0.0031552499858662486,
+      "read_seconds": 0.040298915992025286,
+      "rev": "73425a9a49afe00f5f55aeb8135089a47356d496",
+      "seconds": 0.11748937499942258
+    },
+    {
+      "build_seconds": 0.06701195798814297,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/accelerometer/index.md",
+      "plan_seconds": 0.004971209040377289,
+      "read_seconds": 0.0618811669992283,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.13452858402160928
+    },
+    {
+      "build_seconds": 0.07231762498850003,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/ambient-light-sensor/index.md",
+      "plan_seconds": 0.003959875029977411,
+      "read_seconds": 0.06756312499055639,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.14431729103671387
+    },
+    {
+      "build_seconds": 0.0740230000228621,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/autoplay/index.md",
+      "plan_seconds": 0.0034478330053389072,
+      "read_seconds": 0.05663258396089077,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.13454337499570101
+    },
+    {
+      "build_seconds": 0.054428790987003595,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/battery/index.md",
+      "plan_seconds": 0.003276584029663354,
+      "read_seconds": 0.05228241701843217,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11038383300183341
+    },
+    {
+      "build_seconds": 0.06355154199991375,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/camera/index.md",
+      "plan_seconds": 0.0034360410063527524,
+      "read_seconds": 0.05088670802069828,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11825491604395211
+    },
+    {
+      "build_seconds": 0.061105625005438924,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/display-capture/index.md",
+      "plan_seconds": 0.003300291020423174,
+      "read_seconds": 0.05206295900279656,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11693050002213567
+    },
+    {
+      "build_seconds": 0.05773104197578505,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/document-domain/index.md",
+      "plan_seconds": 0.003356000001076609,
+      "read_seconds": 0.05062841600738466,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11211795796407387
+    },
+    {
+      "build_seconds": 0.062285416992381215,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/encrypted-media/index.md",
+      "plan_seconds": 0.0037469170056283474,
+      "read_seconds": 0.05306345800636336,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11960104200989008
+    },
+    {
+      "build_seconds": 0.06560420797904953,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/fullscreen/index.md",
+      "plan_seconds": 0.00363016698975116,
+      "read_seconds": 0.05335862498031929,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.12317374994745478
+    },
+    {
+      "build_seconds": 0.0701489580096677,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/geolocation/index.md",
+      "plan_seconds": 0.00367687497055158,
+      "read_seconds": 0.055813750019297004,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.13020220800535753
+    },
+    {
+      "build_seconds": 0.0690131249721162,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/index.md",
+      "plan_seconds": 0.0060957500245422125,
+      "read_seconds": 0.05293412500759587,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.1294657500111498
+    },
+    {
+      "build_seconds": 0.06696354201994836,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/microphone/index.md",
+      "plan_seconds": 0.0036615830031223595,
+      "read_seconds": 0.05354270798852667,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.12461083300877362
+    },
+    {
+      "build_seconds": 0.061864875024184585,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/midi/index.md",
+      "plan_seconds": 0.0037540829507634044,
+      "read_seconds": 0.05326291697565466,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.11931370798265561
+    },
+    {
+      "build_seconds": 0.06386079196818173,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/payment/index.md",
+      "plan_seconds": 0.003487250010948628,
+      "read_seconds": 0.053047250024974346,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.12082337500760332
+    },
+    {
+      "build_seconds": 0.06826179195195436,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/screen-wake-lock/index.md",
+      "plan_seconds": 0.003562375030014664,
+      "read_seconds": 0.053186000033747405,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.125465625023935
+    },
+    {
+      "build_seconds": 0.06301845802227035,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/web-share/index.md",
+      "plan_seconds": 0.0035034999600611627,
+      "read_seconds": 0.055067375011276454,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.12202158302534372
+    },
+    {
+      "build_seconds": 0.06459825002821162,
+      "en_rev": "45bfd3304749f27c4dc1ae674ad75391bc4a68f3",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/feature-policy/xr-spatial-tracking/index.md",
+      "plan_seconds": 0.003782375017181039,
+      "read_seconds": 0.05485908396076411,
+      "rev": "2f3d00586129f591fea80a3cc7cfaeac5fc0fd81",
+      "seconds": 0.1237567089847289
+    },
+    {
+      "build_seconds": 0.08508937497390434,
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "path": "files/ja/web/http/headers/permissions-policy/index.md",
+      "plan_seconds": 0.006413292023353279,
+      "read_seconds": 0.07052762503735721,
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "seconds": 0.16346358403097838
+    },
+    {
+      "build_seconds": 0.07936529198195785,
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "path": "files/ja/web/http/permissions_policy/index.md",
+      "plan_seconds": 0.004593166988343,
+      "read_seconds": 0.06822199997259304,
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "seconds": 0.15316783398156986
+    },
+    {
+      "build_seconds": 0.06460987497121096,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/mozilla/firefox/releases/123/index.md",
+      "plan_seconds": 0.0034215000341646373,
+      "read_seconds": 0.07451850001234561,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14382083399686962
+    },
+    {
+      "build_seconds": 0.07045537501107901,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/api/navigator/getbattery/index.md",
+      "plan_seconds": 0.0036622919724322855,
+      "read_seconds": 0.07369250000920147,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14838199998484924
+    },
+    {
+      "build_seconds": 0.061150832974817604,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/api/screen_wake_lock_api/index.md",
+      "plan_seconds": 0.0032306250068359077,
+      "read_seconds": 0.07106179202673957,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13642645900836214
+    },
+    {
+      "build_seconds": 0.07060062495293096,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/accelerometer/index.md",
+      "plan_seconds": 0.003659500041976571,
+      "read_seconds": 0.08511008304776624,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.15980437502730638
+    },
+    {
+      "build_seconds": 0.06666616600705311,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/ambient-light-sensor/index.md",
+      "plan_seconds": 0.003625374985858798,
+      "read_seconds": 0.06989512499421835,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14062983298208565
+    },
+    {
+      "build_seconds": 0.06432595901424065,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/camera/index.md",
+      "plan_seconds": 0.0035106659634038806,
+      "read_seconds": 0.06979733298067003,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.139439707971178
+    },
+    {
+      "build_seconds": 0.06371154199587181,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/display-capture/index.md",
+      "plan_seconds": 0.003597250033635646,
+      "read_seconds": 0.06991500000003725,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13772112503647804
+    },
+    {
+      "build_seconds": 0.06660008296603337,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/document-domain/index.md",
+      "plan_seconds": 0.00379520800197497,
+      "read_seconds": 0.07009329204447567,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14094620803371072
+    },
+    {
+      "build_seconds": 0.07103179197292775,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/encrypted-media/index.md",
+      "plan_seconds": 0.0037239579833112657,
+      "read_seconds": 0.07184983300976455,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14709245797712356
+    },
+    {
+      "build_seconds": 0.07417641603387892,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/fullscreen/index.md",
+      "plan_seconds": 0.004216666973661631,
+      "read_seconds": 0.07542116701370105,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.15441604203078896
+    },
+    {
+      "build_seconds": 0.07477250002557412,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/geolocation/index.md",
+      "plan_seconds": 0.0038550840108655393,
+      "read_seconds": 0.07428733294364065,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.15346216695616022
+    },
+    {
+      "build_seconds": 0.06820329203037545,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/microphone/index.md",
+      "plan_seconds": 0.0036279159830883145,
+      "read_seconds": 0.06961691699689254,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.14189358399016783
+    },
+    {
+      "build_seconds": 0.06673666700953618,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/midi/index.md",
+      "plan_seconds": 0.003517540986649692,
+      "read_seconds": 0.06802587502170354,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13873400003649294
+    },
+    {
+      "build_seconds": 0.0661223329952918,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/payment/index.md",
+      "plan_seconds": 0.0035432089935056865,
+      "read_seconds": 0.06859383301343769,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13870166597189382
+    },
+    {
+      "build_seconds": 0.06528333300957456,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/screen-wake-lock/index.md",
+      "plan_seconds": 0.0037497080047614872,
+      "read_seconds": 0.06780808401526883,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13740649999817833
+    },
+    {
+      "build_seconds": 0.06748670799424872,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/web-share/index.md",
+      "plan_seconds": 0.003538459015544504,
+      "read_seconds": 0.06816316698677838,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13966200000140816
+    },
+    {
+      "build_seconds": 0.06488479196559638,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/http/reference/headers/permissions-policy/xr-spatial-tracking/index.md",
+      "plan_seconds": 0.0038466249825432897,
+      "read_seconds": 0.06846683303592727,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13774725003167987
+    },
+    {
+      "build_seconds": 0.0819259169511497,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/media/guides/autoplay/index.md",
+      "plan_seconds": 0.003973708022385836,
+      "read_seconds": 0.06901741703040898,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.15659483399940655
+    },
+    {
+      "build_seconds": 0.06899545795749873,
+      "en_rev": "0916e1754652f3a7c663ef031faa26c98f492023",
+      "kind": "translation",
+      "path": "files/ja/web/security/same-origin_policy/index.md",
+      "plan_seconds": 0.002936959033831954,
+      "read_seconds": 0.06522533303359523,
+      "rev": "f762886640bb06a0485b22c2005d8ae30de5c804",
+      "seconds": 0.13861291599459946
+    },
+    {
+      "build_seconds": 0.07811100000981241,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/glossary/forbidden_header_name/index.md",
+      "plan_seconds": 0.0030307089909911156,
+      "read_seconds": 0.06777866597985849,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.14944754098542035
+    },
+    {
+      "build_seconds": 0.06298266694648191,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/accelerometer/index.md",
+      "plan_seconds": 0.003179208026267588,
+      "read_seconds": 0.06609345803735778,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.13276541599771008
+    },
+    {
+      "build_seconds": 0.06421887502074242,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/document/domain/index.md",
+      "plan_seconds": 0.003178291954100132,
+      "read_seconds": 0.07118095800979063,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.13919620803790167
+    },
+    {
+      "build_seconds": 0.07058379100635648,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/document/pictureinpictureenabled/index.md",
+      "plan_seconds": 0.003177542006596923,
+      "read_seconds": 0.0717840840225108,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.14604420901741832
+    },
+    {
+      "build_seconds": 0.06558920798124745,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/picture-in-picture_api/index.md",
+      "plan_seconds": 0.003560209006536752,
+      "read_seconds": 0.07292979198973626,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.14297733397688717
+    },
+    {
+      "build_seconds": 0.060318458010442555,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/screen_capture_api/index.md",
+      "plan_seconds": 0.0035897920024581254,
+      "read_seconds": 0.07005912502063438,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.13495908299228176
+    },
+    {
+      "build_seconds": 0.06268329196609557,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/screen_capture_api/using_screen_capture/index.md",
+      "plan_seconds": 0.003481791995000094,
+      "read_seconds": 0.07061724999221042,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.14194887498160824
+    },
+    {
+      "build_seconds": 0.06639379204716533,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/sensor_apis/index.md",
+      "plan_seconds": 0.0037348329788073897,
+      "read_seconds": 0.07125641696620733,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.14233883400447667
+    },
+    {
+      "build_seconds": 0.06425395800033584,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/api/xmlhttprequest/index.md",
+      "plan_seconds": 0.0032088750158436596,
+      "read_seconds": 0.06923720898339525,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.13795091700740159
+    },
+    {
+      "build_seconds": 0.06609574996400625,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/http/feature_policy/index.md",
+      "plan_seconds": 0.0038990420289337635,
+      "read_seconds": 0.05291637498885393,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.12371062499005347
+    },
+    {
+      "build_seconds": 0.06508774997200817,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/http/headers/feature-policy/autoplay/index.md",
+      "plan_seconds": 0.0037083339993841946,
+      "read_seconds": 0.05354216601699591,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.12287987500894815
+    },
+    {
+      "build_seconds": 0.06806970899924636,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/http/headers/feature-policy/camera/index.md",
+      "plan_seconds": 0.003734791011083871,
+      "read_seconds": 0.05296587495831773,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.12520616699475795
+    },
+    {
+      "build_seconds": 0.09253962500952184,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/http/headers/feature-policy/index.md",
+      "plan_seconds": 0.0046986250090412796,
+      "read_seconds": 0.06072974996641278,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.15892354096286
+    },
+    {
+      "build_seconds": 0.06961566704558209,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/http/headers/feature-policy/picture-in-picture/index.md",
+      "plan_seconds": 0.003945915959775448,
+      "read_seconds": 0.05393820797326043,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.12799420801457018
+    },
+    {
+      "build_seconds": 0.07860508299199864,
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "path": "files/zh-cn/web/media/autoplay_guide/index.md",
+      "plan_seconds": 0.004555500054266304,
+      "read_seconds": 0.07328074995893985,
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "seconds": 0.15869754197774455
+    }
+  ],
+  "predictions_sha256": "d00d735c6edbac2641b220621fdb56b227d370eeac5c10c5937d62452b9e098c",
+  "seconds": 16.724232500011567,
+  "started": "2026-12-05T17:31:25.565911+00:00",
+  "uncommitted_method": false,
+  "versions": {
+    "git": "git version 2.54.0 (Apple Git-157)",
+    "python": "3.11.15",
+    "relate-db": "1.4.0",
+    "termline": "0.1.0"
+  },
+  "vocabulary_sha256": {
+    "changes.csv": "2bff4230700acc01957c4072fe622dfe473426822352b5724027c7beea32eb47",
+    "concepts.csv": "4e9bd3b7a5a06a63e91f08699933f5c95321d04bb3513c0aa943c79005bc07ff",
+    "rules.csv": "2131f99c008850406faf66fec13e4f2351bddc9c49415cfea74a7072c062f3fc",
+    "sources.csv": "28b451c031547d06586548a02e6b08613ce336214eecac66e0cd03dd005eda96",
+    "terms.csv": "db710037ee66d8903dba7b22300a3ba8a4771c99d63e09e83fb95f5dcc5eca3e"
+  }
+}

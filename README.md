@@ -99,6 +99,8 @@ The submitted engine adds Korean word boundaries, checks on paragraph-position l
 
 No method changed 63 of the 81 kept occurrences, which are API names such as `FeaturePolicy`. Of the 18 written as words, termline changed 3: a heading on Firefox's experimental-features page and two hidden HTML comments on the privacy page. The MDN pack protects API and header names, macros and code, as the protocol records. Neither the Japanese nor the Chinese glossary had the new name, so termline renamed none of the 7 translated lines. It sent the two lines that use the English name to a person, kept an English gloss in parentheses, and did not see four Japanese lines that use the local name 機能ポリシー. Find-and-replace scores 3 because any rename on a line counts. On two Chinese lines it wrote the English name where translators wrote 权限策略.
 
+**After the fact: MDN note boxes.** After scoring we found that two renamed lines sat in MDN note boxes, which Markdown marks like quotations, so termline had kept their wording. The MDN pack now reads note boxes as prose. Run once more on the same inputs and key, termline renames 107 of 108 English lines and still changes 3 of 81 kept occurrences. The registered result above stays as it is. [MDN Amendment 1](eval/mdn/PROTOCOL.md#amendment-1-2026-12-06-after-the-fact) · [After-the-fact scores](eval/mdn/posthoc/callouts/scores.md)
+
 **Which terms did the agents use?** Three Claude Sonnet 5.5 agents wrote Methods, Results and a Korean summary from the same notes.
 
 | Vocabulary available | Findings in final drafts | Model requests |
