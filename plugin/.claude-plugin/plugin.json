@@ -4,6 +4,7 @@
   "description": "Write with your team's precise domain terms in every language. When a term changes, review the edits before applying them.",
   "author": {"name": "junjunjunbong"},
   "repository": "https://github.com/junjunjunbong/termline",
+  "license": "Apache-2.0",
   "mcpServers": {
     "termline": {
       "command": "sh",

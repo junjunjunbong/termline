@@ -147,3 +147,7 @@ The optional GitHub pull-request check reviews changed Markdown lines, plans new
 ## Model and key
 
 Lookup, proposals, checks, plans, exports, the viewer, the review page and the MCP server run locally without a model key. Replay the recorded trial with `uv run python examples/agents/run.py --replay field-trial`. For a new live trial, set `ANTHROPIC_API_KEY` in the launching shell. The recording used Anthropic Claude Sonnet 5.5 (`claude-sonnet-5-5`). [Demo setup](examples/agents/README.md) · [Recorded settings](examples/agents/runs/field-trial/manifest.json)
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE). Bundled third-party components and their licenses are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
