@@ -1,0 +1,36 @@
+# Evaluation protocol (pre-registered)
+
+Registered on 2026-12-05, after the method was committed (`d305212`) and before any scored run. Answer-key files and their hashes are in [EVAL_FREEZE.md](../docs/EVAL_FREEZE.md). Each scored run happens once; its raw outputs are committed with the code revision that produced them. Any later method change is reported as a separate post-hoc result next to the registered one.
+
+termline is the product. These tests check it against decisions other people made.
+
+## Test 1. Rename recall across translations
+
+- **Key.** Korean: `data/checks/B/ko_fix_commits.csv`, scored rows of the `master` family (76 rows in 26 files per check B). Other languages: `data/checks/D/local_fixes.csv.gz`, rows with `use=published` (126 rows, 10 languages per check D). The 9 Korean `whitelist` rows are reported as not attempted: termline has no registered change for that family, and all 9 are paraphrases.
+- **Input.** For each `eval_rev`, build the Kubernetes pack at that revision with the change `master=control plane`. Vocabulary per language comes from that language team's own glossary entries (`data/checks/D/guide_entries.csv`, the Korean guide for Korean) and nothing from the key. Later diffs, after-lines and future commits are never read by the predictor.
+- **Prediction and score.** The action of the mention at `(eval_rev, eval_path, eval_line)` for the old term. `rename` is a hit; `review`, `keep`, `unrelated` or no mention is a miss.
+- **Report.** Recall overall (micro), per language, and macro-averaged by file; the same with translation links withheld (ablation); the count of rows whose page was moved or deleted before the evaluation revision.
+
+## Test 2. Keep accuracy and rename recall on English contributor edits
+
+- **Key.** `data/checks/D/english_renames.csv.gz` (110 renamed lines with `use=published`) and `data/checks/D/english_retained.csv.gz` (rows with `eligible=1`: 58 positions contributors left unchanged in the same files).
+- **Input.** The English tree at the parent of each contributor commit.
+- **Score.** Renamed lines: `rename` is a hit. Retained positions: `keep` or `unrelated` is correct, `rename` is damage, `review` is reported separately. Also apply the plan and verify that every retained token keeps its original spelling.
+- **Report.** Rename recall, keep accuracy, damage count, file-macro scores.
+
+## Baselines (same inputs, same scorer)
+
+1. Find-and-replace: every whole-word old form is a rename.
+2. Find-and-replace that skips URLs and fenced or inline code.
+3. Optional, if a model key is available: one long-context model call per document asked to list the occurrences to rename. Model, prompt and cost are recorded.
+
+## Test 3. Agents keep one vocabulary (examples/agents)
+
+- **Setup.** A research-writing task with a registered vocabulary in English and Korean. Several agents each draft a section from the same notes. Three conditions: no vocabulary; the vocabulary pasted into the prompt; termline tools (lookup, propose, check) through one shared server.
+- **Model.** One Anthropic model fixed before the run and recorded with its settings; same prompts and seeds across conditions; transcripts committed for key-free replay.
+- **Score (by `termline check`, rules fixed before the run).** Per concept, the number of distinct names across agents; uses of deprecated or forbidden terms; unregistered coined terms; undefined abbreviations; proposals filed and their outcome.
+- **Caveat stated with the result.** The task and vocabulary are ours, so this shows behavior under controlled conditions, not an effect size on real projects.
+
+## Test 4. Term adherence on an external benchmark (optional)
+
+WMT 2025 terminology, English to Russian, the 200 seeded rows in `data/checks/C/selection.json`, official scorer, with and without the termline lookup tool. Run only if time allows; the data stays uncommitted under its CC BY-NC 4.0 license.
