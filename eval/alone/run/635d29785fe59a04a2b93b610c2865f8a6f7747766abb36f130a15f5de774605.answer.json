@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Komponen di Control Plane yang bertugas mengamati pod yang baru dibuat dan belum di-<i>assign</i> ke suatu node dan kemudian akan memilih sebuah node dimana pod baru tersebut akan dijalankan."
+    },
+    {
+      "line": 13,
+      "new": " Komponen di Control Plane yang bertugas mengamati pod yang baru dibuat dan belum di-<i>assign</i> ke suatu node dan kemudian akan memilih sebuah node dimana pod baru tersebut akan dijalankan."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {
+      "line": 23,
+      "new": "## Warstwa sterowania — częsci składowe"
+    },
+    {
+      "line": 25,
+      "new": "Komponenty *warstwy sterowania* odpowiadają za sterowanie klastrem. Podejmują ogólne decyzje dotyczące klastra (np. zlecanie zadań), wykrywają i reagują na zdarzenia w klastrze (przykładowo, start nowego {{< glossary_tooltip text=\"poda\" term_id=\"pod\">}}, kiedy wartość `replicas` dla deploymentu nie zgadza się z faktyczną liczbą replik)."
+    },
+    {
+      "line": 27,
+      "new": "Komponenty *warstwy sterowania* mogą być uruchomione na dowolnej maszynie w klastrze. Dla uproszczenia skrypty instalacyjne zazwyczaj startują wszystkie składniki na tej samej maszynie i jednocześnie nie pozwalają na uruchamianie na niej kontenerów użytkowników. Na stronie [Tworzenie Wysoko Dostępnych Klastrów](/docs/admin/high-availability/) jest więcej informacji o konfiguracji z *wieloma maszynami wirtualnymi obsługującymi warstwę sterowania*."
+    }
+  ],
+  "uncertain": []
+}

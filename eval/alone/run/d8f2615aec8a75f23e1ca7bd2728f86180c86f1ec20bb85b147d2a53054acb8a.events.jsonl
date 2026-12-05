@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458f-627f-7a21-afb6-f62fb083a593"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\"rename\":[{\"line\":29,\"new\":\"このテストフレームワークはKubeletのテストにローカルコントロールプレーンを起動するため、Kubeletをローカルホストに設定します(`--api-servers=\\\"http://localhost:8080\\\"`)。他にも配慮するべきKubeletフラグがいくつかあります:\"}],\"uncertain\":[]}"}}
+{"type":"turn.completed","usage":{"input_tokens":16143,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":212,"reasoning_output_tokens":105}}

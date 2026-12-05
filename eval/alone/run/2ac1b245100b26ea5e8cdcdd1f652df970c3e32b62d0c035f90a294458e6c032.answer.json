@@ -1,0 +1,14 @@
+{
+  "rename": [
+    {"line": 2, "new": "title: Kommunikation zwischen Control Plane und Nodes"},
+    {"line": 9, "new": "Dieses Dokument katalogisiert die Kommunikationspfade zwischen der Control Plane (eigentlich dem Apiserver) und des Kubernetes-Clusters."},
+    {"line": 17, "new": "## Cluster zur Control Plane"},
+    {"line": 19, "new": "Alle Kommunikationspfade vom Cluster zur Control Plane enden beim Apiserver (keine der anderen Komponenten der Control Plane ist dafür ausgelegt, Remote-Services verfügbar zu machen)."},
+    {"line": 30, "new": "Die Komponenten der Control Plane kommunizieren auch über den sicheren Port mit dem Cluster-Apiserver."},
+    {"line": 32, "new": "Der Standardbetriebsmodus für Verbindungen vom Cluster (Knoten und Pods, die auf den Knoten ausgeführt werden) zur Control Plane ist daher standardmäßig gesichert und kann über nicht vertrauenswürdige und/oder öffentliche Netzwerke laufen."},
+    {"line": 34, "new": "## Control Plane zum Cluster"},
+    {"line": 36, "new": "Es gibt zwei primäre Kommunikationspfade von der Control Plane (Apiserver) zum Cluster."},
+    {"line": 66, "new": "Kubernetes unterstützt SSH-Tunnel zum Schutz der Control Plane -> Cluster Kommunikationspfade."}
+  ],
+  "uncertain": []
+}

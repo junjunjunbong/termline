@@ -1,0 +1,23 @@
+{
+  "answer_sha256": "4316d2ebc8a0423e1c8403ee55835d752ceca3eba853cc975609562501bb6e7a",
+  "cli_version": "codex-cli 0.174.0",
+  "document": "746fa30ceeff614dce5abdf028570df37e1ce09a2c6e40a9c29d8a1be0b44115",
+  "ended": "2026-12-05T09:36:34.163631+00:00",
+  "exit_code": 0,
+  "last_event": "turn.completed",
+  "model": "gpt-6.2-sol",
+  "other_activity": [
+    "error"
+  ],
+  "prompt_sha256": "76cb5e02c9a703fd385d4f8c911c862ab148be8b280363e742bb9d233a8db4af",
+  "reasoning_effort": "xhigh",
+  "started": "2026-12-05T09:35:55.229155+00:00",
+  "unreadable_events": 0,
+  "usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 0,
+    "input_tokens": 17119,
+    "output_tokens": 1091,
+    "reasoning_output_tokens": 765
+  }
+}

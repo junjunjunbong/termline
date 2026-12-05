@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 18,
+      "new": "      # this toleration is to have the daemonset runnable on 컨트롤 플레인 nodes"
+    },
+    {
+      "line": 19,
+      "new": "      # remove it if your 컨트롤 플레인 nodes can't run pods"
+    }
+  ],
+  "uncertain": []
+}

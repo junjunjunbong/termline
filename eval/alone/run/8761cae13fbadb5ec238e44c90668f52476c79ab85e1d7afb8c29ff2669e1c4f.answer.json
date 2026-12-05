@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 31,
+      "new": "**IMPORTANT:** For configurations with two or more control plane nodes, the encryption configuration file must be the same!"
+    },
+    {
+      "line": 134,
+      "new": "Your config file contains keys that can decrypt content in etcd, so you must properly restrict permissions on your control plane nodes so only the user who runs the kube-apiserver can read it."
+    }
+  ],
+  "uncertain": []
+}

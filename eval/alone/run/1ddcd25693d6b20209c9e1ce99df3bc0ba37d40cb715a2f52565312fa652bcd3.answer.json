@@ -1,0 +1,7 @@
+{
+  "rename": [
+    {"line": 18, "new": "      # this toleration is to have the daemonset runnable on control plane nodes"},
+    {"line": 19, "new": "      # remove it if your control plane nodes can't run pods"}
+  ],
+  "uncertain": []
+}

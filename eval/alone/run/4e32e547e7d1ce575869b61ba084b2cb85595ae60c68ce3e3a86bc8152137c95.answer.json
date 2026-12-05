@@ -1,0 +1,7 @@
+{
+  "rename": [
+    {"line": 7, "new": "  Komponen di Control Plane yang menjalankan kontroler."},
+    {"line": 14, "new": " Komponen di Control Plane yang menjalankan kontroler."}
+  ],
+  "uncertain": []
+}

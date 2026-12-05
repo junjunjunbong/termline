@@ -1,0 +1,12 @@
+{
+  "rename": [
+    {"line": 14, "new": "the services necessary to run [pods](/docs/concepts/workloads/pods/pod/) and is managed by the control plane"},
+    {"line": 147, "new": "The node controller is a Kubernetes control plane component which manages various"},
+    {"line": 192, "new": "cases when a large number of nodes have problems with reaching the control plane"},
+    {"line": 193, "new": "(e.g. because the control plane has networking problems). Starting with 1.4, the node"},
+    {"line": 211, "new": "might become partitioned from the control plane while the others remain connected. If"},
+    {"line": 220, "new": "case, the node controller assumes that there's some problem with control plane"},
+    {"line": 246, "new": "  - `--node-status-update-frequency` - Specifies how often kubelet posts node status to the control plane."}
+  ],
+  "uncertain": []
+}

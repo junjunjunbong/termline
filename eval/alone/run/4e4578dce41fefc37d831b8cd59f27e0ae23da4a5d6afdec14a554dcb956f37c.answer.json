@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {
+      "line": 23,
+      "new": "plugin. The KMS plugin, which is implemented as a gRPC server and deployed on the same host(s) as the Kubernetes control plane node(s), is responsible for all communication with the remote KMS."
+    },
+    {
+      "line": 40,
+      "new": "To implement a KMS plugin, you can develop a new plugin gRPC server or enable a KMS plugin already provided by your cloud provider. You then integrate the plugin with the remote KMS and deploy it on the Kubernetes control plane node."
+    },
+    {
+      "line": 75,
+      "new": "Ensure that the KMS plugin runs on the same host(s) as the Kubernetes control plane node(s)."
+    }
+  ],
+  "uncertain": []
+}

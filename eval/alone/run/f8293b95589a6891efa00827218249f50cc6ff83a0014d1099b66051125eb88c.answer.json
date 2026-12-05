@@ -1,0 +1,16 @@
+{
+  "rename": [
+    {"line": 2, "new": "title: Komunikasi Control Plane-Node"},
+    {"line": 9, "new": "Dokumen ini menjelaskan tentang jalur-jalur komunikasi di antara klaster Kubernetes dan Control Plane yang sebenarnya hanya berhubungan dengan apiserver saja."},
+    {"line": 18, "new": "## Klaster menuju Control Plane"},
+    {"line": 20, "new": "Semua jalur komunikasi dari klaster menuju Control Plane diterminasi pada apiserver."},
+    {"line": 21, "new": "Tidak ada komponen apapun di dalam Control Plane, selain apiserver, yang terekspos ke luar untuk diakses dari servis <i>remote</i>."},
+    {"line": 34, "new": "Komponen-komponen Control Plane juga berkomunikasi dengan apiserver melalui port yang aman di dalam klaster."},
+    {"line": 35, "new": "Akibatnya, untuk konfigurasi yang umum dan standar, semua koneksi dari klaster (node-node dan pod-pod yang berjalan di atas node tersebut) menuju Control Plane sudah terhubung dengan aman."},
+    {"line": 36, "new": "Dan juga, klaster dan Control Plane bisa terhubung melalui jaringan publik dan/atau yang tak terpercaya (<i>untrusted</i>)."},
+    {"line": 38, "new": "## Control Plane menuju Klaster"},
+    {"line": 40, "new": "Ada dua jalur komunikasi utama dari Control Plane (apiserver) menuju klaster."},
+    {"line": 70, "new": "Kubernetes menyediakan tunnel SSH untuk mengamankan jalur komunikasi Control Plane -> Klaster."}
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,1 @@
+{"rename":[{"line":218,"new":"このルールの唯一の例外は、一定の期間以上の（コントロールプレーンで`terminated-pod-gc-threshold`によって判断される）SucceededまたはFailedの`phase`を持つPodは期限切れになり自動的に破棄されます。"}],"uncertain":[]}

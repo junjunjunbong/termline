@@ -1,0 +1,962 @@
+{
+  "absent": [],
+  "documents": [
+    {
+      "id": "117ebceec2dd5179857fa0b582a00ee7f1560d89a5293cea188b8a77bfd99b36",
+      "language": "es",
+      "path": "content/es/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 7119,
+      "prompt_sha256": "516a21ad371bbf10a8f299f205c82cb79d8cb0e674fad9c9da7c1d2f81a2c119",
+      "revision": "002aeb0809448c014a5f73e9085129cba1f87554",
+      "target_lines": 58
+    },
+    {
+      "id": "abe7f1d1c9cb51513b6b8624029e86c237389c1f8dd63bb0fa8df7559a1a74d3",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/services-networking/service.md",
+      "prompt_bytes": 119189,
+      "prompt_sha256": "f9e034bc4b52d71f78fb0ef04127ad1289f0365cd7f9ef7d5f73dd2d05ad5681",
+      "revision": "00e20afc8a63be5485e9cd49738f8649bac0d25f",
+      "target_lines": 1270
+    },
+    {
+      "id": "16800d107ec016de885acefb00f3dffeb25b966bbd36631dc2874b067dafc09a",
+      "language": "en",
+      "path": "content/en/docs/setup/best-practices/cluster-large.md",
+      "prompt_bytes": 9278,
+      "prompt_sha256": "71203084c7f989bfd96a65422685ead9f2092dbe78423ff1c57c96dbe533cc4b",
+      "revision": "0703805305dd1c348641fa6eaa43295f4e73e2e0",
+      "target_lines": 127
+    },
+    {
+      "id": "77df0656fddc625a03e18c8221e83376af91f3ce29c2a1641298700a9c4af476",
+      "language": "id",
+      "path": "content/id/docs/reference/glossary/kube-apiserver.md",
+      "prompt_bytes": 3081,
+      "prompt_sha256": "aea985a457c0eb7f301dbcebbae87bc445f7f2b2908f5a87b46ef4b2ebe63535",
+      "revision": "075d40d7fd52a8187161758120aa3b32ccaed437",
+      "target_lines": 19
+    },
+    {
+      "id": "1f5ac88da13c5e3d8dbb43931736a85ae30f265119bb0657a1e1e3479338a95d",
+      "language": "ko",
+      "path": "content/ko/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+      "prompt_bytes": 14209,
+      "prompt_sha256": "8cff7b357db6a0e735d2fff7cee95027ec1f0cbf3327f518016b6fc63f6b8549",
+      "revision": "0a6e7bf8f4edc7b796644e06bff902a103ecf75d",
+      "target_lines": 108
+    },
+    {
+      "id": "67f657ee1985214e26b96264be94b6a20044f2af437b32fc31f2fe662e7185d8",
+      "language": "ko",
+      "path": "content/ko/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+      "prompt_bytes": 13475,
+      "prompt_sha256": "c0d70f29e9c52ea5060a88a52b7c59d4d62b42b5fd3e4978842b7d2112d80a1b",
+      "revision": "0a6e7bf8f4edc7b796644e06bff902a103ecf75d",
+      "target_lines": 126
+    },
+    {
+      "id": "4e32e547e7d1ce575869b61ba084b2cb85595ae60c68ce3e3a86bc8152137c95",
+      "language": "id",
+      "path": "content/id/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 2856,
+      "prompt_sha256": "713bf719b55ab3fcf8f59e7f160642766c8e1e24f16c3fcf0cf5fc3662cff3a9",
+      "revision": "0afe61c0da859c8ea1c105bed91889a48d3d14c1",
+      "target_lines": 19
+    },
+    {
+      "id": "635d29785fe59a04a2b93b610c2865f8a6f7747766abb36f130a15f5de774605",
+      "language": "id",
+      "path": "content/id/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 3310,
+      "prompt_sha256": "7a3202238f901fb452ee6febd9ec29ae1804e2b8cabade345c97ca2bb49cda92",
+      "revision": "0afe61c0da859c8ea1c105bed91889a48d3d14c1",
+      "target_lines": 18
+    },
+    {
+      "id": "c4f4f66c524f03d23037b4cc919b76419839846686ded20557d8aba6489be21c",
+      "language": "ko",
+      "path": "content/ko/docs/tasks/administer-cluster/highly-available-master.md",
+      "prompt_bytes": 12081,
+      "prompt_sha256": "64f8a06490c54685010e750f3b6fc1935598e08668405168bec29ef2c8be516b",
+      "revision": "0b3ee6bbd500214f8e2491e700848bd3d6052610",
+      "target_lines": 207
+    },
+    {
+      "id": "c7ce577e2682e625e6f24a76c1928276df6cb8f5febaecd23da26a86d47055de",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 53122,
+      "prompt_sha256": "55d1748cd577d5babe1b20484760400ea1aa4ab4ba6ced15c46f3c927cf4b7f2",
+      "revision": "0e19aed5dc0c8088809343e62d572494505916d4",
+      "target_lines": 444
+    },
+    {
+      "id": "feff9a48576a859422735d79ce12d59a7a13b3b3d33a6b9a9f164f93deb8dc77",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "prompt_bytes": 44141,
+      "prompt_sha256": "c1929ad3c4bce423ff8429a9e737a1dd9b4d9972796891f3ba5126c2ed2e5b54",
+      "revision": "0e54ed2d3742c1ad2147a216efcf2bea7748de9f",
+      "target_lines": 408
+    },
+    {
+      "id": "2ac1b245100b26ea5e8cdcdd1f652df970c3e32b62d0c035f90a294458e6c032",
+      "language": "de",
+      "path": "content/de/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 7604,
+      "prompt_sha256": "970f16d6b0ee908062147b71047456a5fda8b9088965fb1fdeda021fa404e704",
+      "revision": "164f8485c70be51ec76e05860545ae828b57bb96",
+      "target_lines": 72
+    },
+    {
+      "id": "7da20114907378d1c63aa3811ba1951c835c862a6f3703882ebb0a05545fd4b0",
+      "language": "en",
+      "path": "content/en/docs/reference/setup-tools/kubeadm/implementation-details.md",
+      "prompt_bytes": 38666,
+      "prompt_sha256": "51da0a871be414e7960d2bd495492cf1ed064842b67f5119f7c482e765584f15",
+      "revision": "16e460faa1863ac108af219e9efcf37d66c4d622",
+      "target_lines": 532
+    },
+    {
+      "id": "df86407b2e5552d4eedfe18b562a0ec0a0acaea27ed1acab929ebe4edbdf4f86",
+      "language": "pl",
+      "path": "content/pl/docs/reference/glossary/kube-apiserver.md",
+      "prompt_bytes": 3527,
+      "prompt_sha256": "7f917c40283d6c33be43cbf97f3a2e1c760256f6c00759d18693f8632464b657",
+      "revision": "17e45d842c402c73950355db30a4450c7a0fea15",
+      "target_lines": 24
+    },
+    {
+      "id": "b77b2e618719975cef95a2512d86dd7a45c2ad3af3ddd5f23aea202fab41659b",
+      "language": "fr",
+      "path": "content/fr/docs/concepts/overview/components.md",
+      "prompt_bytes": 11739,
+      "prompt_sha256": "a97af7010704fd6da5b425ad2aa62d464a8dc95089d9c0a19860102915742984",
+      "revision": "1a4b3988ae6eede0507ebe83851a80cc785e0c77",
+      "target_lines": 129
+    },
+    {
+      "id": "c699a6355ff61866786b85d02576561232bb3013c0aeb274e4646a96241b80a5",
+      "language": "en",
+      "path": "content/en/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 31530,
+      "prompt_sha256": "49eac7dda9962ccc4ae543958b7eab4bc1e612be7cdff527f632d06294faf89d",
+      "revision": "1b1917c16c13d6c5d786b69bd52f93c98b31bed8",
+      "target_lines": 579
+    },
+    {
+      "id": "e4a5780d8307b43908d871ee545e2a18667a24aa3367370a7b60519cad766db9",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+      "prompt_bytes": 13060,
+      "prompt_sha256": "433e50fbb799d4b82efc0e46ade16915ddaa31db9770d8fde8f1d9024841aa93",
+      "revision": "1c1e5f21e45343e10c133220174ce8fa638ea2c9",
+      "target_lines": 108
+    },
+    {
+      "id": "33d38e9bfddb06a24ae05d908663d47f36f3e6b8b803f763098a2bc0e1673925",
+      "language": "ko",
+      "path": "content/ko/docs/setup/production-environment/windows/user-guide-windows-containers.md",
+      "prompt_bytes": 29661,
+      "prompt_sha256": "8912a7b7db60e3dac2aa326006476c1232bc18c69db7ef1a020e11301b4bef11",
+      "revision": "1cd35c2a42e9d65007e344d278b2f1c66101fa2d",
+      "target_lines": 293
+    },
+    {
+      "id": "a61ce0565f1b91a9872e1c18501839e8c29e2dd33e700f9e680d24de2ea1dca9",
+      "language": "ja",
+      "path": "content/ja/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 41336,
+      "prompt_sha256": "acc395d29a97237650f9425eac85e8d7fbd50e7c2c1003444c194bb6bad14443",
+      "revision": "1ea8a1701c396913d9d644f3d0046678bea3e8ba",
+      "target_lines": 237
+    },
+    {
+      "id": "70a89646b8442f119a3f81098942e0d27ff48b5eefa42945ef957ed1fd08ebcf",
+      "language": "en",
+      "path": "content/en/docs/concepts/storage/volumes.md",
+      "prompt_bytes": 63694,
+      "prompt_sha256": "6199344fc23f46e06cb84077eba13b57dfdeb7667e99ebbec23090fdcb86bf97",
+      "revision": "1f433637fed8101b436e121868c8c087346b4721",
+      "target_lines": 1493
+    },
+    {
+      "id": "0a6ce0b8c49fd3fbb9fded31cdebd248a49c7145c43fbde089156e927308bf4a",
+      "language": "ko",
+      "path": "content/ko/docs/reference/glossary/cluster.md",
+      "prompt_bytes": 3292,
+      "prompt_sha256": "ef669c450a29bf5eeb58121404d6216273412d48471811e9cb2e0900c711fb7d",
+      "revision": "207c65404292e913f3146b01a2f139e57f468977",
+      "target_lines": 17
+    },
+    {
+      "id": "29f748f54d3a00eb1d0a3f48d947155e493b9dbcbdb37452ada43fb12c6a64be",
+      "language": "ko",
+      "path": "content/ko/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 3012,
+      "prompt_sha256": "be54727017ff38e423f776f22eade5dd1fd70d920b2dc45e449e982c04370195",
+      "revision": "207c65404292e913f3146b01a2f139e57f468977",
+      "target_lines": 18
+    },
+    {
+      "id": "e8721eb8227c869f0ea7b9a12e063cf433859bdd6da88f17014c91f86a7922a7",
+      "language": "ko",
+      "path": "content/ko/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 3191,
+      "prompt_sha256": "0924aa5eb5de1a7c0b7c7df53064fe3cfaf3a3472420b4094c84df0c035bb5c5",
+      "revision": "207c65404292e913f3146b01a2f139e57f468977",
+      "target_lines": 18
+    },
+    {
+      "id": "208776abee2cfc3762b68f8f2ad787cf68141165a686a38ec39fee2930b081e6",
+      "language": "pt-br",
+      "path": "content/pt-br/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 7281,
+      "prompt_sha256": "393ce301e6246427b8adbe5a93555d97edd3c9d6b57ac536e19096ef049dacfb",
+      "revision": "2318028ec43fae92e28901a81dcb01a46c43903c",
+      "target_lines": 105
+    },
+    {
+      "id": "6c4440f2fbed99b86d2cb03925f9ce74b19a59fefa5eae8811ef693cd0f1e814",
+      "language": "fr",
+      "path": "content/fr/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 7518,
+      "prompt_sha256": "644505bc3dd8bba2b278b9fbd9b4ee6a0e849a6e68964bcea0d1d8d248a57d43",
+      "revision": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+      "target_lines": 75
+    },
+    {
+      "id": "a3a6d7fbbea0cf5e7d327bca4ff5224f4eb745ecc4c7129ccba52886388400ec",
+      "language": "fr",
+      "path": "content/fr/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 38613,
+      "prompt_sha256": "2ce7e9cdb1dd77571cac0149eef07130883531550ca1664b1180e64abe997e93",
+      "revision": "2bdd12a88eca9f35d7e2aea3c8c4e20bdb48b17f",
+      "target_lines": 234
+    },
+    {
+      "id": "ff386d9424a4d081cfca1eb8e0bc36f2fab3c5be1f3348e4c0c1effced98b9c0",
+      "language": "ja",
+      "path": "content/ja/docs/concepts/workloads/pods/pod-lifecycle.md",
+      "prompt_bytes": 41247,
+      "prompt_sha256": "51e929edac56487f96a2e3a772a426d3578830baa037e9721bb289ba219b4c31",
+      "revision": "306d3f0ca221c934074a85befb1251a7a153081c",
+      "target_lines": 330
+    },
+    {
+      "id": "3561ed2ce45d16a0a2e7ef9d950bfb9b8055680e5d11e649eb518bd222a0ab58",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/storage/volumes.md",
+      "prompt_bytes": 125243,
+      "prompt_sha256": "161d68b29b9dba217974d4dca940e3a12bec9b8b8f42f8fbc635ada8cf9b6b1e",
+      "revision": "32cf18ecd20444a14d6595c5a28eda78927995f6",
+      "target_lines": 1488
+    },
+    {
+      "id": "2fe8993d4fe2a51417fc27e826bc74fd0d46c22618bbdab239c4ac038750bfa2",
+      "language": "en",
+      "path": "content/en/docs/tasks/debug-application-cluster/monitor-node-health.md",
+      "prompt_bytes": 8440,
+      "prompt_sha256": "8edd7739da35c63229220238fa2e9d8453f5188bea52d0ec669b462dd41e36fd",
+      "revision": "34e8b55fafba2c1b6e012a06e391574e50036ee7",
+      "target_lines": 181
+    },
+    {
+      "id": "a22eda551f48e23a10181401c28628af70f615480618777f12d3b46301b8c1b7",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/concepts/cluster-administration/_index.md",
+      "prompt_bytes": 14293,
+      "prompt_sha256": "93919ce3b60c34d826cc48017609910327867b2a633c507525b068aeb693722a",
+      "revision": "381209aed8f27d2e2cbd830bf97c933041f02dfe",
+      "target_lines": 147
+    },
+    {
+      "id": "c25428f7e0efac0889dd0661ca2a078fb746a83725911708e8b1ce2e8ea79996",
+      "language": "en",
+      "path": "content/en/docs/concepts/architecture/control-plane-node-communication.md",
+      "prompt_bytes": 7679,
+      "prompt_sha256": "52654e17927c882e6c8651a7fd90977662a64f82984c3eb49949c23b9be4e911",
+      "revision": "3c3b91d34840802897147895b8427124139068bb",
+      "target_lines": 124
+    },
+    {
+      "id": "76b9fda5c34926654c7cb7003005f7d6cb610f9a391dec3a5c5a209ca788ebd9",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/cluster-administration/_index.md",
+      "prompt_bytes": 11789,
+      "prompt_sha256": "5849042e583b01f4329073457211444d9d9ecada89cd866ec4741c522c72cb1e",
+      "revision": "46f365220982582e9bf753e1ddf4cdab90099813",
+      "target_lines": 71
+    },
+    {
+      "id": "78951ef4438ac270f9a30f07ef4e7f34c130bbf162a8ea123d9e3b889850756e",
+      "language": "pt-br",
+      "path": "content/pt-br/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+      "prompt_bytes": 17712,
+      "prompt_sha256": "302f9f6696fe6c2df0755f60636e00bd0f5220f12339f63f8957cd9b23e107d6",
+      "revision": "52ac6f811ce710105c5eb621ada65a951ba33035",
+      "target_lines": 115
+    },
+    {
+      "id": "52b547274f79d952207135be824f8950d09db1b7e5b0e540e0a96270e5191288",
+      "language": "en",
+      "path": "content/en/docs/concepts/cluster-administration/_index.md",
+      "prompt_bytes": 6268,
+      "prompt_sha256": "ec79efa23615ef09f37c8fb4bac08b00be68294ae6543860287827148be16f5f",
+      "revision": "549c08c428cbe4f6f2b7f258f5d2191df3776ab3",
+      "target_lines": 75
+    },
+    {
+      "id": "f38a1bbcfa2b5528783a7a03af1cd9e5ebb6b075a4423215a9899cb65d8f5552",
+      "language": "en",
+      "path": "content/en/docs/reference/command-line-tools-reference/kubelet-tls-bootstrapping.md",
+      "prompt_bytes": 26087,
+      "prompt_sha256": "eef99313c59d27d0524d3c71cda23d201f310fb189e76b71a71f065cfbf9d3b9",
+      "revision": "55a6fd25392838caded57e447bbb4dff8f9650f5",
+      "target_lines": 474
+    },
+    {
+      "id": "5335c9cb1114b7cc7fc72e934d0d6872b8dc3c5394291de9a12a65a165e2fe0f",
+      "language": "en",
+      "path": "content/en/docs/concepts/architecture/control-plane-node-communication.md",
+      "prompt_bytes": 7556,
+      "prompt_sha256": "fa4ddb730b9cc3d3b3fffa4fd1ffd6d089af95d24a36ffc7b2077c9061e1720a",
+      "revision": "5750f0682205f6f58a2b2ffa093e4ed9a226d5a9",
+      "target_lines": 70
+    },
+    {
+      "id": "dc6e6318e179ba2fd01fafbb855e9b848c6aeeeb0d44d8848768d377f6401663",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+      "prompt_bytes": 20315,
+      "prompt_sha256": "412bd10c093695a8ea991c0ae563be3ea9aa651ae5fd1a78dc36a171a1a2ae25",
+      "revision": "594aa2157efeb01150b19b574e6a028dc6d1968f",
+      "target_lines": 136
+    },
+    {
+      "id": "ba5c66c7799a5330258cce011e0760babacc6f6d766aa979484ed1c269a1cabe",
+      "language": "en",
+      "path": "content/en/docs/setup/best-practices/node-conformance.md",
+      "prompt_bytes": 5111,
+      "prompt_sha256": "ce03f0c76ab0045a5e9c1926c8697130f52d28ae993b1734c36e188d3cce8141",
+      "revision": "59ee6ed38d074e7ea5426858357fe8047fe6c9a7",
+      "target_lines": 93
+    },
+    {
+      "id": "a3bf2f155579a1d2dcd142167abe7eb62ed534ed837b4cb07993d046789465ff",
+      "language": "en",
+      "path": "content/en/docs/tasks/administer-cluster/highly-available-control-plane.md",
+      "prompt_bytes": 11424,
+      "prompt_sha256": "e577ab5d3b3393216a105b5fa66f952b89e9ff8d1a45bb14b400bf2339f8d393",
+      "revision": "5d4f35d5ebff2cbcf0194119f640059cd3c2f08f",
+      "target_lines": 218
+    },
+    {
+      "id": "83aac6ac2b824a44964f656c9c7ad792a5790be84e150206273273e5b375c306",
+      "language": "ru",
+      "path": "content/ru/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+      "prompt_bytes": 24013,
+      "prompt_sha256": "25e01eaf1c94ac81f84df1657e2a26f18e259733b675b5e4bfb744e68d9ba511",
+      "revision": "5d5ba138a0d704bca977ac8350d0418b281a6fe7",
+      "target_lines": 145
+    },
+    {
+      "id": "e041e42cceaf683f739bf48a49b145e18f599b770d14aab27e5e2e96f5e3a786",
+      "language": "en",
+      "path": "content/en/docs/reference/setup-tools/kubeadm/implementation-details.md",
+      "prompt_bytes": 38801,
+      "prompt_sha256": "76994a702453751b0e95081531644771c669450e42b13811e8a543ddf25d48ca",
+      "revision": "64ebeb3645a876b62ef845901789cf01e50c393a",
+      "target_lines": 532
+    },
+    {
+      "id": "4d781d9def0ff17c8193de4dbc2605398b6e127521467d16ea73ba61bfb801ae",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 67482,
+      "prompt_sha256": "21f8b0b4b3730d9597666e96d1f0ef44c078d9f09ba19bbe813cb74254c8c406",
+      "revision": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+      "target_lines": 579
+    },
+    {
+      "id": "21388d07abcd2b503aac26b347f25050312d96c0e01b43c6459d5dcd964e5229",
+      "language": "ko",
+      "path": "content/ko/examples/controllers/daemonset.yaml",
+      "prompt_bytes": 4304,
+      "prompt_sha256": "e437dd5b9292e696beba5241ce48172ef6d19e5fe1c39f0467d844eed00f6129",
+      "revision": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+      "target_lines": 45
+    },
+    {
+      "id": "8115a3d7db6a05264c01441bf485ea9f6283ae5d2ee95d6e7865c64da3900da2",
+      "language": "ko",
+      "path": "content/ko/examples/controllers/fluentd-daemonset-update.yaml",
+      "prompt_bytes": 4538,
+      "prompt_sha256": "5096ae98dec1a832e2a6c21350624c96aa672b890a49a8e8eef380bbd863a0c4",
+      "revision": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+      "target_lines": 48
+    },
+    {
+      "id": "f016da550c5c06184a787a1fa4a9ecd0396d85c1aceeb197fc1b5fa01ed41c63",
+      "language": "ko",
+      "path": "content/ko/examples/controllers/fluentd-daemonset.yaml",
+      "prompt_bytes": 4251,
+      "prompt_sha256": "29f42e45d4a8492f36bee35c3ba08af77c1e76e4c527e2d5c3d1efc0c4654c07",
+      "revision": "68ab7c8aeb9532d111154cfd612f66ac862f6915",
+      "target_lines": 42
+    },
+    {
+      "id": "d44c9edd092b1db7fe70dcad6e4367a4c9f8c82a475fc8777311e4707d21034a",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 39438,
+      "prompt_sha256": "d7f571efbb7cc63fa0290cfb297462073bace2819c24641fb8f6877899504fb9",
+      "revision": "6b3329701cb2914e37606b4353e522cc7913ed52",
+      "target_lines": 314
+    },
+    {
+      "id": "465ae853d7e395b120442dbf73960f4a749b86c2ce20a59bfbf3b2196d3fed51",
+      "language": "ja",
+      "path": "content/ja/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "prompt_bytes": 67461,
+      "prompt_sha256": "2c8e788abf215616bef4708021e2002ec688bfe30719375f2d6b090dc840675c",
+      "revision": "6b4712e47d81a53caddf8428c9e0c781f0fc0e02",
+      "target_lines": 680
+    },
+    {
+      "id": "8761cae13fbadb5ec238e44c90668f52476c79ab85e1d7afb8c29ff2669e1c4f",
+      "language": "en",
+      "path": "content/en/docs/tasks/administer-cluster/encrypt-data.md",
+      "prompt_bytes": 11661,
+      "prompt_sha256": "7c962d04b271d15a829dc83b14308d4b82985b67b47b06054a3b8cabe3604ef9",
+      "revision": "6b6c7a2df8d68b2744ee16ff2d32fca2f2fc9a2d",
+      "target_lines": 221
+    },
+    {
+      "id": "f8293b95589a6891efa00827218249f50cc6ff83a0014d1099b66051125eb88c",
+      "language": "id",
+      "path": "content/id/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 7639,
+      "prompt_sha256": "5c015b16645ca9e6025b0c1d58052ea3bface6c902afb255059f3a6fdcf8652a",
+      "revision": "6ecca925b879776792142c796822194ede3722e2",
+      "target_lines": 77
+    },
+    {
+      "id": "3327f2b45e9448bd2c8667a55090c06bdd8034c768f2403ec4180acc79711e8c",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/tasks/administer-cluster/encrypt-data.md",
+      "prompt_bytes": 33656,
+      "prompt_sha256": "11fd089b00df064abaea04060d27077c204b4352e5d5b9be16960f9913d39022",
+      "revision": "7059282cdb91f7438f0db8c195c3aa8e109e89a4",
+      "target_lines": 393
+    },
+    {
+      "id": "355844c09f1a37ea4c35d7244936c6e923544b7ac7d098e130361575c9cda410",
+      "language": "ko",
+      "path": "content/ko/docs/tutorials/services/source-ip.md",
+      "prompt_bytes": 29412,
+      "prompt_sha256": "731d0b5efff5569d21e6372e7699eb8add1b850c59623305821b87c63c70354c",
+      "revision": "7094fbb5ab3558dd73d117edbf586db17eac4155",
+      "target_lines": 353
+    },
+    {
+      "id": "d8f2615aec8a75f23e1ca7bd2728f86180c86f1ec20bb85b147d2a53054acb8a",
+      "language": "ja",
+      "path": "content/ja/docs/setup/best-practices/node-conformance.md",
+      "prompt_bytes": 9468,
+      "prompt_sha256": "9c7cfb5c068d45d01f2466489c0bc3bb973cd7c9420e452d9da4608b83f2fd3f",
+      "revision": "71af97ed70ba90cc71f05e26597cac836f5de1d6",
+      "target_lines": 81
+    },
+    {
+      "id": "746fa30ceeff614dce5abdf028570df37e1ce09a2c6e40a9c29d8a1be0b44115",
+      "language": "pl",
+      "path": "content/pl/docs/concepts/overview/components.md",
+      "prompt_bytes": 14348,
+      "prompt_sha256": "76cb5e02c9a703fd385d4f8c911c862ab148be8b280363e742bb9d233a8db4af",
+      "revision": "735259f7326e30191cf5826efafe2473b07b771c",
+      "target_lines": 115
+    },
+    {
+      "id": "a14b8543e0e5cfc374b9120277db71fd1beec8b02efce12ff618d11801b04a48",
+      "language": "pl",
+      "path": "content/pl/docs/reference/glossary/cluster.md",
+      "prompt_bytes": 3440,
+      "prompt_sha256": "72cb4aafbc5f56cf0611aa06d47433b9dd9cc53fdc0b4c9fa31a3105c78c445a",
+      "revision": "735259f7326e30191cf5826efafe2473b07b771c",
+      "target_lines": 17
+    },
+    {
+      "id": "9759bd9673b5003e087264ad3bbb4e291755d99129d5a922a994a2fd0f3d6645",
+      "language": "pl",
+      "path": "content/pl/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 3024,
+      "prompt_sha256": "96b15f56811b5c80e9683194655ef23c65ec1e0d21539ca0acb5a9cab4ef701d",
+      "revision": "735259f7326e30191cf5826efafe2473b07b771c",
+      "target_lines": 18
+    },
+    {
+      "id": "b4f08c801b8b5d21b9dd9ecc0dfe833bc766a7cce85fc36d21c47c52788e7384",
+      "language": "pl",
+      "path": "content/pl/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 3210,
+      "prompt_sha256": "9dbd52d0b2ebe4589fc7eb46aa68a545d2f832226176433a129e55430bc60f80",
+      "revision": "735259f7326e30191cf5826efafe2473b07b771c",
+      "target_lines": 17
+    },
+    {
+      "id": "b9e40512a4df719e296d66e50adcdeb1e7fd38ad30786e9455695ce487797569",
+      "language": "ja",
+      "path": "content/ja/docs/concepts/overview/components.md",
+      "prompt_bytes": 15292,
+      "prompt_sha256": "eb7318e13f7fb1d02cb7fbcb377c9215b23e41353f8ce7db1d7a31a26558b61d",
+      "revision": "7874c4d53653acbfe8e39d03bea71ebee29d5a23",
+      "target_lines": 122
+    },
+    {
+      "id": "6bfcab2d045b0d170391438fc884a6ffe76f4f2e605a88cf66efcae098eeb667",
+      "language": "ko",
+      "path": "content/ko/docs/setup/best-practices/cluster-large.md",
+      "prompt_bytes": 15563,
+      "prompt_sha256": "7dfc61478f8f2d64e9689f539b2d6b907c1f5ce9fe451abdaa800cf9ee1c516a",
+      "revision": "7ad462732815aa318c954f9993d1686d69524ac9",
+      "target_lines": 122
+    },
+    {
+      "id": "7f506aa8ba8af011fc59ba5a3b6132a747c2ab2ca558c19ba9a3467e8262bbab",
+      "language": "ko",
+      "path": "content/ko/docs/setup/best-practices/node-conformance.md",
+      "prompt_bytes": 9007,
+      "prompt_sha256": "690bb8426177484d36a888e693d9c932af4cfe979b77c767e23fe65c26b865fd",
+      "revision": "7ad462732815aa318c954f9993d1686d69524ac9",
+      "target_lines": 78
+    },
+    {
+      "id": "e0c5d1c02643158ff437386918e83b96c0a57c96a1811c24cf4c2118850ca5d4",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 3843,
+      "prompt_sha256": "2424903080c271f7c513ffd1f7aec1c374011b981d9a21674ecd3d734028f6ef",
+      "revision": "8359e556a8aa799648c605fc18a83afb2c74cfe6",
+      "target_lines": 46
+    },
+    {
+      "id": "5ef747aae4700262b26156a945b3121429a865348d087c85e67cc9f312f1082e",
+      "language": "en",
+      "path": "content/en/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+      "prompt_bytes": 7562,
+      "prompt_sha256": "eb286ef6b9ffaff611de827d0b21a12cd21d3990f3d95b6f9f3b18c02a99905d",
+      "revision": "843be43d2ade63c148be4f8a3053e90c64807347",
+      "target_lines": 108
+    },
+    {
+      "id": "fa7baefb52846a0ce3310b0fef93f13fa6a240c5418c7e17d2b61ece41368809",
+      "language": "zh-cn",
+      "path": "content/zh-cn/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+      "prompt_bytes": 25112,
+      "prompt_sha256": "9f3ba0eb29f9de1b5715e8a88597643b5db278452244145da5f7942a280d8f13",
+      "revision": "8ab89bff256d26fbd3029dbb44f94a753df6812c",
+      "target_lines": 222
+    },
+    {
+      "id": "90d08e666ec8d5302cd836391ad1767b25d7c5a09a6d011ba26890c42e1895ad",
+      "language": "en",
+      "path": "content/en/docs/concepts/overview/components.md",
+      "prompt_bytes": 7841,
+      "prompt_sha256": "4b30129e2ededbd7496410abbcddd28e8ea936fff1f4b66cb94492ff779ff80b",
+      "revision": "8f8bb5c2bfad2d1c973792b98f5d5d466aabe5a0",
+      "target_lines": 129
+    },
+    {
+      "id": "20a54f182cce0aa87c072f4c5030393c8d55b0e7b7abb359afc4808b86105206",
+      "language": "en",
+      "path": "content/en/docs/reference/glossary/cluster.md",
+      "prompt_bytes": 2356,
+      "prompt_sha256": "02715b5d72e4541934452284fbe09bef55f323513ac11509fdfb383f8f082c91",
+      "revision": "8f8bb5c2bfad2d1c973792b98f5d5d466aabe5a0",
+      "target_lines": 17
+    },
+    {
+      "id": "ade5bf18957659ec79b85ec0cbc1701f09b1508e4933f49679f34d63ba463ba9",
+      "language": "en",
+      "path": "content/en/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 2265,
+      "prompt_sha256": "b39df7892dd4bda48dd21f51d92e6d71619eb38ab216dadf20e589b73797ddba",
+      "revision": "8f8bb5c2bfad2d1c973792b98f5d5d466aabe5a0",
+      "target_lines": 18
+    },
+    {
+      "id": "34c613ab14805c0b21e31f2d77dd46a0440f8d3b54a1a68364b933e880cf1e22",
+      "language": "en",
+      "path": "content/en/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 2345,
+      "prompt_sha256": "cc1f28084ebadc1ace312283dac0e107b01c1de09018e838cb6030cafcc6247f",
+      "revision": "8f8bb5c2bfad2d1c973792b98f5d5d466aabe5a0",
+      "target_lines": 18
+    },
+    {
+      "id": "ee227dd13e4cd2787b650a9fc5e829d9ec22f797cab88766f40615f20d0ad6c2",
+      "language": "ko",
+      "path": "content/ko/docs/tasks/administer-cluster/highly-available-control-plane.md",
+      "prompt_bytes": 21980,
+      "prompt_sha256": "2ab65687f42e2a9a6acbb9cff338fdf9c7dfb64c1f4920d7a6f019b081de896b",
+      "revision": "98cdc3685f379a019839a5e4ee00d4b262340791",
+      "target_lines": 212
+    },
+    {
+      "id": "c00bac9d6d4551f7781b416c0b6c9c744bc627b0795cd1d1edf39ce96a0637a7",
+      "language": "en",
+      "path": "content/en/docs/tasks/administer-cluster/highly-available-master.md",
+      "prompt_bytes": 11009,
+      "prompt_sha256": "33f0058eb29cbc7c3e836537a097bd8865d7bae525b0c357ee450a62482a87a5",
+      "revision": "9f8abfadd0c458d5df3cec55a15c104924f97df5",
+      "target_lines": 210
+    },
+    {
+      "id": "e80980e88b7f08dffb945de2860e0267be80317d43b9b1ed810360c9c0cbc2c7",
+      "language": "en",
+      "path": "content/en/docs/setup/production-environment/tools/kubeadm/troubleshooting-kubeadm.md",
+      "prompt_bytes": 22665,
+      "prompt_sha256": "d3f73f1bd2d9db64891fba097cd7a2d4f3c8183d32f4205c44feffd52ee76311",
+      "revision": "a4a78f435cf1f2011e4dd018cf6442acdbcab7cf",
+      "target_lines": 418
+    },
+    {
+      "id": "acc4224504100a5d5c3c2bf0ee331a27fdd19d60a37f29be022301d12ed70809",
+      "language": "en",
+      "path": "content/en/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 23416,
+      "prompt_sha256": "37e848786d16cf0bacf42f28f9849235e2e90c51a14a96b18e80a04de4772752",
+      "revision": "a54e81ece4548689b88b955c240aa5e1a9534b38",
+      "target_lines": 401
+    },
+    {
+      "id": "8f9d0085b129b5aa08dd8e1d7121104e128d7887844fca071cfbea6c58aeade6",
+      "language": "en",
+      "path": "content/en/docs/tutorials/services/source-ip.md",
+      "prompt_bytes": 15618,
+      "prompt_sha256": "fa20ceedb374c8abdbfb9420a29596476af89b8645d19d99eb6444eac1e9e9a6",
+      "revision": "a869f00509cea5e00ccbd3b770f47e060c4d1cd4",
+      "target_lines": 408
+    },
+    {
+      "id": "e4d4efff8036573ffa92ce05bbd5750877ac1386f67a2d3fa8379a819f8ddfe4",
+      "language": "en",
+      "path": "content/en/docs/concepts/architecture/nodes.md",
+      "prompt_bytes": 19329,
+      "prompt_sha256": "cba4d6318a660079baf1d43aacbe98f63f86dc688c69ba0415df4a1ef647dcd3",
+      "revision": "ad4505dade01dcf2438656ce35436135954a5034",
+      "target_lines": 318
+    },
+    {
+      "id": "9cca0278bf885d2df08975b02991bcc8cb7400634b7520bfc2b94a9f4483bfdb",
+      "language": "en",
+      "path": "content/en/examples/admin/cloud/ccm-example.yaml",
+      "prompt_bytes": 4129,
+      "prompt_sha256": "3340d25eb1d89f1f183f9ccb6e19c5dabd66d3106a154e195322bb77f5b10440",
+      "revision": "aef172862ab54c33e57d6aaefb8ffbd147f9dde7",
+      "target_lines": 69
+    },
+    {
+      "id": "1ddcd25693d6b20209c9e1ce99df3bc0ba37d40cb715a2f52565312fa652bcd3",
+      "language": "en",
+      "path": "content/en/examples/controllers/daemonset.yaml",
+      "prompt_bytes": 2920,
+      "prompt_sha256": "b52d245cf1849098a44cf8fc52e22434dbb69dab1ffc99bd2727758aa4929521",
+      "revision": "aef172862ab54c33e57d6aaefb8ffbd147f9dde7",
+      "target_lines": 45
+    },
+    {
+      "id": "b11b379861dfda9e154a2cc297b2aec1248d5d85051c57a8002dc1d17d5d4e43",
+      "language": "en",
+      "path": "content/en/examples/controllers/fluentd-daemonset-update.yaml",
+      "prompt_bytes": 3004,
+      "prompt_sha256": "bd35766e7fc32807395cecf89f21de7097a65aa0f8eb01b614dcf7c2d8c21a2a",
+      "revision": "aef172862ab54c33e57d6aaefb8ffbd147f9dde7",
+      "target_lines": 48
+    },
+    {
+      "id": "8a5ac5bd9df48f2c9967a42122411464a1a2ac938f27b81594529c7ed7a4108e",
+      "language": "en",
+      "path": "content/en/examples/controllers/fluentd-daemonset.yaml",
+      "prompt_bytes": 2848,
+      "prompt_sha256": "8972b5110f5b2b0e37903d9ad20c167c957c07fef5022e25e575f8815b6033c1",
+      "revision": "aef172862ab54c33e57d6aaefb8ffbd147f9dde7",
+      "target_lines": 42
+    },
+    {
+      "id": "29ca23bec3eaed350f7f29cdbbf6d04a1bc053eb8162063e3ba913f727d8df91",
+      "language": "ko",
+      "path": "content/ko/docs/tasks/tools/install-kubectl-linux.md",
+      "prompt_bytes": 14520,
+      "prompt_sha256": "1bf059513607b21097027ca8176e472d2bcdc38362cd3f880e92d1ac60615bdd",
+      "revision": "b181193907a2d463429dab9d6105a9156b7ce74e",
+      "target_lines": 203
+    },
+    {
+      "id": "4a32427599c9118337d79686d36ca61a57115073dd25be855b206829329cf193",
+      "language": "ko",
+      "path": "content/ko/docs/tasks/tools/install-kubectl-macos.md",
+      "prompt_bytes": 11601,
+      "prompt_sha256": "e394d0fcce0df676b0980d60ac5902ccdaf558156394eedaffee8eebc7978beb",
+      "revision": "b181193907a2d463429dab9d6105a9156b7ce74e",
+      "target_lines": 160
+    },
+    {
+      "id": "68e627360b4bf2873b04d9fea9f4bc935e6f50c90e6da44fdcd5b271db85b9f9",
+      "language": "ko",
+      "path": "content/ko/docs/tasks/tools/install-kubectl-windows.md",
+      "prompt_bytes": 12602,
+      "prompt_sha256": "31ce5f16d7a5456b651a6cb3d8786959d1e11230e3950f3a1e1f97f76127570b",
+      "revision": "b181193907a2d463429dab9d6105a9156b7ce74e",
+      "target_lines": 179
+    },
+    {
+      "id": "3ffcc9461714cf98986073f74dff01a96c1409682e47c82820527617fd1df9dd",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/architecture/control-plane-node-communication.md",
+      "prompt_bytes": 14251,
+      "prompt_sha256": "c160833edccc7c018586dc0addbfb865415f75f142e3d8bbb16bc57257ae3231",
+      "revision": "b86347d72a084d990d0bc1be1ef89dc443f3d12b",
+      "target_lines": 66
+    },
+    {
+      "id": "d024b2f3e0534007ac739e01825af4d3feb4a74e6b01b1770424c738feb0c98a",
+      "language": "en",
+      "path": "content/en/docs/tasks/tools/install-kubectl-linux.md",
+      "prompt_bytes": 7763,
+      "prompt_sha256": "d54538110d1b119025e1a2438d049fcf29b5e9c4efcb9613a25313723bb3ec12",
+      "revision": "b890226ee2895422702e3d31164220f146da3573",
+      "target_lines": 195
+    },
+    {
+      "id": "ac6131697b8011c527dd7dc9bd9aac9dac4c7cea3c99859e2be6de6803e76e31",
+      "language": "en",
+      "path": "content/en/docs/tasks/tools/install-kubectl-macos.md",
+      "prompt_bytes": 6136,
+      "prompt_sha256": "ba2b246a44aafeaeed1d633cdca31ec179cc0476555faa3fddd1d77e7c577fc2",
+      "revision": "b890226ee2895422702e3d31164220f146da3573",
+      "target_lines": 160
+    },
+    {
+      "id": "ce0123d7a21ad430b5ba2b2623fc6d5c488589a219a2bcabfdd9852b9ce5d78c",
+      "language": "en",
+      "path": "content/en/docs/tasks/tools/install-kubectl-windows.md",
+      "prompt_bytes": 7460,
+      "prompt_sha256": "e393a3bc8ea72593ca605d0ac62bd05c795b8ae8eb6b5da773c5a24f275df004",
+      "revision": "b890226ee2895422702e3d31164220f146da3573",
+      "target_lines": 179
+    },
+    {
+      "id": "4e4578dce41fefc37d831b8cd59f27e0ae23da4a5d6afdec14a554dcb956f37c",
+      "language": "en",
+      "path": "content/en/docs/tasks/administer-cluster/kms-provider.md",
+      "prompt_bytes": 10020,
+      "prompt_sha256": "da7dc61fd7d5a8402b10c5748c730c4cc1b7615ec46613f0bc13c5a5b607e0c5",
+      "revision": "bcc5507d797a55ea26d765c23c724add00d3b4c2",
+      "target_lines": 191
+    },
+    {
+      "id": "d2e63209ae73ea85c123034d08f2407c5f63eb674ba627fa0b99090860c26649",
+      "language": "fr",
+      "path": "content/fr/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm.md",
+      "prompt_bytes": 66766,
+      "prompt_sha256": "147f79c54a84d6a1314fecf76104d378a9b01625ccff57183db4aed6eb0242b4",
+      "revision": "c2e1e7b9176ad1435800f28827f5f90d89577fda",
+      "target_lines": 685
+    },
+    {
+      "id": "35e232c9ca6668106deef297eb122b25581cb42ce168fec397fb51b32f534480",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/overview/components.md",
+      "prompt_bytes": 14220,
+      "prompt_sha256": "54fa7798ae51c9c68d215ddce38d4f96e81324d48e5ffdf0e7609e35adf12959",
+      "revision": "c8ce9801a599f59f238d000d0d5193e825d182b6",
+      "target_lines": 132
+    },
+    {
+      "id": "e7ecae1e4d7be1bdf76cde4f215e30c8d7cb6d17a8a69d20b309ac7f1bdc34a1",
+      "language": "ja",
+      "path": "content/ja/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 8430,
+      "prompt_sha256": "438e64e5d8f21fcd78fb487c88156b0df395081d854362ccce05e9878ab918b5",
+      "revision": "c9c77d2bc52cdae63198ca3fe777e88f4069b8e3",
+      "target_lines": 72
+    },
+    {
+      "id": "c61e85b417aa54de9d919ec5e4e53673f7b1131fb401ca0e19ada94d6242234f",
+      "language": "de",
+      "path": "content/de/docs/reference/glossary/kube-apiserver.md",
+      "prompt_bytes": 3181,
+      "prompt_sha256": "c4235d5e133a58e9d70a090d7b61e62d9009cd19019e8e8c97566d68a7c5cd34",
+      "revision": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+      "target_lines": 19
+    },
+    {
+      "id": "e0ae19d70c6ccf38d64f8a68425aeac34a34d04fc3cb0e24675d07b444dab156",
+      "language": "de",
+      "path": "content/de/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 2998,
+      "prompt_sha256": "be4e36006108305ce0e3e7a0ebc90e0934758cf072add379b4f5ccba14b0360a",
+      "revision": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+      "target_lines": 19
+    },
+    {
+      "id": "642241fae3056f8d255bd2ef5f0d8b15f625752d1149e860540b74f383938733",
+      "language": "de",
+      "path": "content/de/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 3293,
+      "prompt_sha256": "d71416cbe203cf4f6226dfd8f17ba279bbab326aa331ff7347573ed35a1dcc17",
+      "revision": "cb27724d3e9176f3fa0680a566159f0e4ff18d01",
+      "target_lines": 19
+    },
+    {
+      "id": "301bd779d7b34f3c0b09f485562c2fa9a6728375eee9df47a4269c2067ff3f62",
+      "language": "ja",
+      "path": "content/ja/docs/reference/glossary/kube-apiserver.md",
+      "prompt_bytes": 3384,
+      "prompt_sha256": "428b5d95e5cdbc611e2aabb17e5f7af3aac0d8cd40ba6403cb7520cafa1170cf",
+      "revision": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "target_lines": 18
+    },
+    {
+      "id": "ee8773eeef09693ade3837f87b474241543783a4121a6a847a687c1311977ad9",
+      "language": "ja",
+      "path": "content/ja/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 3077,
+      "prompt_sha256": "e623fab583e6d689505ae91fca70b86f6e8406795a76c974dd9c951c54569c70",
+      "revision": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "target_lines": 18
+    },
+    {
+      "id": "c94e3ad1992852c217f2c4d1b4067913e6b4d107ca67813dd04ff0c68949a6aa",
+      "language": "ja",
+      "path": "content/ja/docs/reference/glossary/kube-scheduler.md",
+      "prompt_bytes": 3479,
+      "prompt_sha256": "9381625c6c42967c49207851499635eeb710dbe0a2c0d7259cc3eee0f812e381",
+      "revision": "cb2b9f34f1d1718bcbb1d93740185919c4fb4812",
+      "target_lines": 17
+    },
+    {
+      "id": "b6def153090bb45827fdc080c157441db26f61e980a78b0dfc9261eab31f4856",
+      "language": "ko",
+      "path": "content/ko/docs/concepts/security/overview.md",
+      "prompt_bytes": 25019,
+      "prompt_sha256": "b9785f48024091378ae19532b83896e86186fbba32807e3c456247c91be53169",
+      "revision": "ccc0444c4d7452e145c4336d021fec2067d95aeb",
+      "target_lines": 163
+    },
+    {
+      "id": "df83e59c9701892a2dc10947962fa3322549c55cbef9eccae2fe6d70756e7e40",
+      "language": "it",
+      "path": "content/it/docs/concepts/architecture/master-node-communication.md",
+      "prompt_bytes": 6578,
+      "prompt_sha256": "64ac4ad4e24024058f27e549ddb651d42df3595eb02081dc87bd40db36b01aa6",
+      "revision": "cd93cad54fca2f2ba6f752516c3ee9e8e2137c9f",
+      "target_lines": 95
+    },
+    {
+      "id": "d6aebc2623149e8ce7ccf713f3f0930b6908d90dc3114b379703024d6b83c6c0",
+      "language": "en",
+      "path": "content/en/docs/concepts/security/overview.md",
+      "prompt_bytes": 14007,
+      "prompt_sha256": "7c3cbab3602ff0b5b2cc5ed6fca13faf88101077c36e9b2fdb9a934ec985e699",
+      "revision": "d4f302e848df5e6cfc8790e7a798ed42175a18b7",
+      "target_lines": 165
+    },
+    {
+      "id": "fd226a68aae8c33f80d9e4145293da587482050061aff0984b8260787da5e6ec",
+      "language": "en",
+      "path": "content/en/docs/setup/production-environment/tools/kubeadm/high-availability.md",
+      "prompt_bytes": 18974,
+      "prompt_sha256": "a5f78e01492587ef37efa2973bbbe376ea17021d7ed93e14dc09920b8ae80a7e",
+      "revision": "e7e99ccf60a601ebcff6994a9ca29182dc6bfff0",
+      "target_lines": 375
+    },
+    {
+      "id": "e1878cc25101feaeb5917e40a37d4ce7b6ad16d3c39ca1d30f2dfcef869ebd72",
+      "language": "zh-cn",
+      "path": "content/zh-cn/examples/controllers/fluentd-daemonset.yaml",
+      "prompt_bytes": 4207,
+      "prompt_sha256": "06addaf1abe3fb1c8bfed17d32e0bf0c2a890a81d72105f93d3ff389079a6134",
+      "revision": "ed23f394e2e63ddaafa64e1436121e9307444374",
+      "target_lines": 42
+    },
+    {
+      "id": "efe5e0941537e9dc81a972390d46978c5cfc6bcc8822f40c4c1e84767b6e1c97",
+      "language": "en",
+      "path": "content/en/docs/tasks/administer-cluster/guaranteed-scheduling-critical-addon-pods.md",
+      "prompt_bytes": 3170,
+      "prompt_sha256": "c08ae474c89fa102cd932a6376d45171e60b7858b055dd562fe296210534a68a",
+      "revision": "ee85c6c6c687f0a411587d51092b8f996d3599ae",
+      "target_lines": 32
+    },
+    {
+      "id": "86c19003e1b54f5412285e44975b5c9cacd88aeef30571a0266066319f9043b3",
+      "language": "ko",
+      "path": "content/ko/docs/reference/glossary/kube-controller-manager.md",
+      "prompt_bytes": 3081,
+      "prompt_sha256": "461eb627bb260e5c5f61678a9292c17d93f6c8cf868cac30003e0f242486e52c",
+      "revision": "eed4b02959205f3f6a2ef95ba25dfeae659e9937",
+      "target_lines": 18
+    },
+    {
+      "id": "580b4a96c676aaa3ca7e74fc25c7b9f0be07b3dc76a6a8a0a47a4adedbeccb6a",
+      "language": "ko",
+      "path": "content/ko/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+      "prompt_bytes": 16945,
+      "prompt_sha256": "343fbe82aa6843500f2d88c51a83876563d1d41992e07cc9327a4c67bf5adb98",
+      "revision": "eed4b02959205f3f6a2ef95ba25dfeae659e9937",
+      "target_lines": 143
+    },
+    {
+      "id": "e8cae2849495e20b186e591c9a1b44bb0f0a6857ee69d088d1af0ce18e1f52a4",
+      "language": "pl",
+      "path": "content/pl/docs/tutorials/kubernetes-basics/create-cluster/cluster-intro.html",
+      "prompt_bytes": 13725,
+      "prompt_sha256": "725445e632bd14c03f4c723efa8390bfce329a191f47874307aae881a2bc53d0",
+      "revision": "f20afa3bd26b9d4a3d87975ccd8d0fe899dbc929",
+      "target_lines": 108
+    },
+    {
+      "id": "3e6659b7d297c8442c0562b1b245c515ff2195723240c5b59a2dde0757aafb39",
+      "language": "pl",
+      "path": "content/pl/docs/tutorials/kubernetes-basics/explore/explore-intro.html",
+      "prompt_bytes": 16540,
+      "prompt_sha256": "6b9ebe0a9fdf26f8db32fe057c5fac1f87f2ef9caf7a57279d75e951ea3699ab",
+      "revision": "f20afa3bd26b9d4a3d87975ccd8d0fe899dbc929",
+      "target_lines": 143
+    },
+    {
+      "id": "7bd99a7b34ea71a8b2d4fa12d1d186aa8955698ad010f7cab3550dc17aa51a2d",
+      "language": "ko",
+      "path": "content/ko/docs/reference/glossary/kube-apiserver.md",
+      "prompt_bytes": 3199,
+      "prompt_sha256": "369dee1b8ad005635371ef759370bd37ded8fb647f2b173872a9c88f4fe66ebf",
+      "revision": "f351718930dc83059879eb40ac30ab7914fbc809",
+      "target_lines": 18
+    },
+    {
+      "id": "9288ee84811b85545b4aa0af3fa32a9f10caca7a6bd2ce5dc62e1b4802861edc",
+      "language": "en",
+      "path": "content/en/docs/tutorials/kubernetes-basics/deploy-app/deploy-intro.html",
+      "prompt_bytes": 7100,
+      "prompt_sha256": "5f75b3d37485393ae32e48bb666dff905d966e2db5820edc3e8be156d29d660f",
+      "revision": "f381ec8dc3ac60f5afa9d928d76fe17737ff6d25",
+      "target_lines": 114
+    },
+    {
+      "id": "a604ad39c7c744aa9b46be072f772b237246274e5f506f656ecfdaf43d795650",
+      "language": "en",
+      "path": "content/en/docs/setup/production-environment/windows/user-guide-windows-containers.md",
+      "prompt_bytes": 15024,
+      "prompt_sha256": "9d4f88b5c5e9931050146224bcf08031b9fa5e2b5366c6cbbb11c1c65dce826f",
+      "revision": "f4708197277f805c9d683d1dd730224083095c95",
+      "target_lines": 298
+    }
+  ],
+  "fixture": false,
+  "method_revision": "f04b2a9941bcead437b2d083fb68ecedd2c2489d",
+  "template_sha256": "d2445c569421a2807809568bd5636c94123461c0c74d8edcc69e0f158e28ed9b"
+}

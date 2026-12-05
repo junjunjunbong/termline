@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {"line": 3, "new": "title: Comunicazione Control Plane-Node"},
+    {"line": 10, "new": "Questo documento cataloga i percorsi di comunicazione tra il Control Plane (in realtà il"},
+    {"line": 21, "new": "## Cluster to Control Plane"},
+    {"line": 23, "new": "Tutti i percorsi di comunicazione dal cluster al Control Plane terminano in"},
+    {"line": 47, "new": "I componenti del Control Plane comunicano anche con l'apiserver del cluster sulla porta sicura."},
+    {"line": 50, "new": "(nodi e pod in esecuzione sui nodi) sul Control Plane è protetto per impostazione predefinita"},
+    {"line": 53, "new": "## Control Plane to Cluster"},
+    {"line": 55, "new": "Esistono due percorsi di comunicazione principali dal Control Plane (apiserver) al"}
+  ],
+  "uncertain": []
+}

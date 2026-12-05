@@ -1,0 +1,21 @@
+{
+  "rename": [
+    {
+      "line": 136,
+      "new": "![ha-control-plane-gce](/images/docs/ha-master-gce.png)"
+    },
+    {
+      "line": 159,
+      "new": "### Control plane service & kubelets"
+    },
+    {
+      "line": 166,
+      "new": "* in case of an HA control plane, the IP points to the load balancer in-front of the control plane nodes."
+    },
+    {
+      "line": 216,
+      "new": "[Automated HA control plane deployment - design doc](https://git.k8s.io/community/contributors/design-proposals/cluster-lifecycle/ha_master.md)"
+    }
+  ],
+  "uncertain": []
+}

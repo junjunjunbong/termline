@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Komponente der Control Plane, die neu erstellte Pods überwacht, denen kein Node zugewiesen ist. Sie wählt den Node aus, auf dem sie ausgeführt werden sollen."
+    },
+    {
+      "line": 13,
+      "new": " Komponente der Control Plane, die neu erstellte Pods überwacht, denen kein Node zugewiesen ist. Sie wählt den Node aus, auf dem sie ausgeführt werden sollen."
+    }
+  ],
+  "uncertain": []
+}

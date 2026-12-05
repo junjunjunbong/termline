@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Komponente der Control Plane, die die Kubernetes-API verfügbar macht. Es ist das Frontend für die Kubernetes-Steuerebene."
+    },
+    {
+      "line": 14,
+      "new": " Komponente der Control Plane, die die Kubernetes-API verfügbar macht. Es ist das Frontend für die Kubernetes-Steuerebene."
+    }
+  ],
+  "uncertain": []
+}

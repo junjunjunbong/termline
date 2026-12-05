@@ -1,0 +1,8 @@
+{
+  "rename": [
+    {"line": 2, "new": "# It assumes that your control plane nodes can run pods and have the role node-role.kubernetes.io/master"},
+    {"line": 62, "new": "      # this is to have the daemonset runnable on control plane nodes"},
+    {"line": 66, "new": "      # this is to restrict CCM to only run on control plane nodes"}
+  ],
+  "uncertain": []
+}

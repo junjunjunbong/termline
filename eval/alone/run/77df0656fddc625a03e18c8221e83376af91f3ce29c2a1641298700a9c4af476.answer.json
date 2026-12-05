@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Komponen di Control Plane yang mengekspos API Kubernetes. Merupakan <i> front-end </i> dari <i> kontrol plane </i> Kubernetes."
+    },
+    {
+      "line": 14,
+      "new": " Komponen di Control Plane yang mengekspos API Kubernetes. Merupakan <i> front-end </i> dari <i> kontrol plane </i> Kubernetes."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458e-68b3-7b01-915d-a25a68994ea4"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 125,\n      \"new\": \"* [Control Plane-Node communication](/docs/concepts/architecture/master-node-communication/)\"\n    },\n    {\n      \"line\": 131,\n      \"new\": \"* [控制平面与节点之间的通信](/zh-cn/docs/concepts/architecture/control-plane-node-communication/)\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":17071,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":238,"reasoning_output_tokens":135}}

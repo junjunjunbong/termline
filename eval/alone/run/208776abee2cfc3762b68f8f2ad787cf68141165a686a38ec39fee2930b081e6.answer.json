@@ -1,0 +1,41 @@
+{
+  "rename": [
+    {
+      "line": 5,
+      "new": "title: Comunicação entre Node e camada de gerenciamento"
+    },
+    {
+      "line": 12,
+      "new": "Este documento cataloga os caminhos de comunicação entre a camada de gerenciamento (o"
+    },
+    {
+      "line": 23,
+      "new": "## Cluster para a camada de gerenciamento"
+    },
+    {
+      "line": 25,
+      "new": "Todos os caminhos de comunicação do cluster para a camada de gerenciamento terminam no"
+    },
+    {
+      "line": 26,
+      "new": "apiserver (nenhum dos outros componentes da camada de gerenciamento são projetados para expor"
+    },
+    {
+      "line": 51,
+      "new": "(nodes e pods em execução nos Nodes) para a camada de gerenciamento é protegido por padrão"
+    },
+    {
+      "line": 54,
+      "new": "## Camada de gerenciamento para o Cluster"
+    },
+    {
+      "line": 56,
+      "new": "Existem dois caminhos de comunicação primários da camada de gerenciamento (apiserver) para o"
+    },
+    {
+      "line": 97,
+      "new": "O Kubernetes suporta túneis SSH para proteger o Servidor da camada de gerenciamento -> caminhos de comunicação no cluster. Nesta configuração, o apiserver inicia um túnel SSH para cada nó"
+    }
+  ],
+  "uncertain": []
+}

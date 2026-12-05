@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a24591-f82e-7d71-94f3-193601c01063"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 34,\n      \"new\": \"                control plane schedules the application instances included in that Deployment to run on individual Nodes in the\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":15235,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":84,"reasoning_output_tokens":22}}

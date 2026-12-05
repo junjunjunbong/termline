@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Składnik *warstwy sterowania*, który monitoruje tworzenie nowych podów i przypisuje im węzły, na których powinny zostać uruchomione."
+    },
+    {
+      "line": 13,
+      "new": "Składnik *warstwy sterowania*, który monitoruje tworzenie nowych podów i przypisuje im węzły, na których powinny zostać uruchomione."
+    }
+  ],
+  "uncertain": []
+}

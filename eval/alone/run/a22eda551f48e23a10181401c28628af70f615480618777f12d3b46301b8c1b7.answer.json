@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 125,
+      "new": "* [Control Plane-Node communication](/docs/concepts/architecture/master-node-communication/)"
+    },
+    {
+      "line": 131,
+      "new": "* [控制平面与节点之间的通信](/zh-cn/docs/concepts/architecture/control-plane-node-communication/)"
+    }
+  ],
+  "uncertain": []
+}

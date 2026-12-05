@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 34,
+      "new": "                control plane schedules the application instances included in that Deployment to run on individual Nodes in the"
+    }
+  ],
+  "uncertain": []
+}

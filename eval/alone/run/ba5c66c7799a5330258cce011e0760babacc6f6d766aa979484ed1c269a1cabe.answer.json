@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 30,
+      "new": "because the test framework starts a local control plane to test Kubelet. There are some"
+    }
+  ],
+  "uncertain": []
+}

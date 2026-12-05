@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Składnik *warstwy sterowania* odpowiedzialny za uruchamianie kontrolerów."
+    },
+    {
+      "line": 14,
+      "new": " Składnik *warstwy sterowania* odpowiedzialny za uruchamianie {{< glossary_tooltip text=\"kontrolerów\" term_id=\"controller\" >}}."
+    }
+  ],
+  "uncertain": []
+}

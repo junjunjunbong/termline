@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 282,
+      "new": "이 법칙에 대한 유일한 예외는 일정 기간(컨트롤 플레인의 `terminated-pod-gc-threshold`에 의해 결정되는)"
+    }
+  ],
+  "uncertain": []
+}

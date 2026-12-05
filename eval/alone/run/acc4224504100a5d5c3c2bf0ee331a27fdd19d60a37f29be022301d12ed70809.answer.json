@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {
+      "line": 95,
+      "new": "  - `--node-status-update-frequency` - Specifies how often kubelet posts node status to the control plane."
+    },
+    {
+      "line": 294,
+      "new": "availability zone might become partitioned from the control plane while the others remain"
+    },
+    {
+      "line": 303,
+      "new": "case, the node controller assumes that there is some problem with control plane"
+    }
+  ],
+  "uncertain": []
+}

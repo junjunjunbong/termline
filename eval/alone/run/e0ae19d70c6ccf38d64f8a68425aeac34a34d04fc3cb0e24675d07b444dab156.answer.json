@@ -1,0 +1,7 @@
+{
+  "rename": [
+    {"line": 7, "new": "  Komponente auf dem Knoten der Control Plane, auf dem Controller ausgeführt werden."},
+    {"line": 14, "new": " Komponente auf dem Knoten der Control Plane, auf dem {{< glossary_tooltip text=\"controllers\" term_id=\"controller\" >}} ausgeführt werden."}
+  ],
+  "uncertain": []
+}

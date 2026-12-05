@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 42,
+      "new": "* [Managing a cluster](/docs/tasks/administer-cluster/cluster-management/) describes several topics related to the lifecycle of a cluster: creating a new cluster, upgrading your cluster’s control plane and worker nodes, performing node maintenance (e.g. kernel upgrades), and upgrading the Kubernetes API version of a running cluster."
+    },
+    {
+      "line": 67,
+      "new": "  * [Control Plane-Node communication](/docs/concepts/architecture/master-node-communication/)"
+    }
+  ],
+  "uncertain": []
+}

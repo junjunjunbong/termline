@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  コントロールプレーン上に存在し、コントローラーを実行するコンポーネントです。"
+    },
+    {
+      "line": 14,
+      "new": " コントロールプレーン上に存在し、{{< glossary_tooltip text=\"controllers\" term_id=\"controller\" >}}を実行するコンポーネントです。"
+    }
+  ],
+  "uncertain": []
+}

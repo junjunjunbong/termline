@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458f-4690-71c2-8f62-0765c11e27c2"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 233,\n      \"new\": \"你的配置文件包含可以解密 etcd 内容的密钥，因此你必须正确限制控制平面节点的访问权限，\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":22555,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":111,"reasoning_output_tokens":41}}

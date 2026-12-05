@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458d-55da-7c23-bda3-e9bebf51b711"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 282,\n      \"new\": \"이 법칙에 대한 유일한 예외는 일정 기간(컨트롤 플레인의 `terminated-pod-gc-threshold`에 의해 결정되는)\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":24700,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":113,"reasoning_output_tokens":36}}

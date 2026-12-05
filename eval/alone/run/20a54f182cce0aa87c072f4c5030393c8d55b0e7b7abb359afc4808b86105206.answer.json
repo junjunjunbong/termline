@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "   A set of machines, called nodes, that run containerized applications managed by Kubernetes. A cluster has at least one worker node and at least one control plane node. "
+    },
+    {
+      "line": 14,
+      "new": "A set of machines, called nodes, that run containerized applications managed by Kubernetes. A cluster has at least one worker node and at least one control plane node. "
+    },
+    {
+      "line": 17,
+      "new": "The worker node(s) host the pods that are the components of the application. The control plane node(s) manages the worker nodes and the pods in the cluster. Multiple control plane nodes are used to provide a cluster with failover and high availability."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458e-0915-75e1-8843-2795920ad992"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 7,\n      \"new\": \"  컨트롤러를 구동하는 컨트롤 플레인 상의 컴포넌트.\"\n    },\n    {\n      \"line\": 14,\n      \"new\": \" {{< glossary_tooltip text=\\\"컨트롤러\\\" term_id=\\\"controller\\\" >}}를 구동하는 컨트롤 플레인 상의 컴포넌트.\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":14339,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":180,"reasoning_output_tokens":61}}

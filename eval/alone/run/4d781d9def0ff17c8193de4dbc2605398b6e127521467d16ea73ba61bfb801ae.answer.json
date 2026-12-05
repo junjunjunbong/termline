@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 96,
+      "new": "  - `--node-status-update-frequency` - 얼마나 자주 kubelet이 컨트롤 플레인에 노드 상태를 게시할 지 정의."
+    },
+    {
+      "line": 338,
+      "new": "하나의 가용성 영역이 컨트롤 플레인으로부터 분할되어 질 수도 있기 때문이다."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,29 @@
+{
+  "rename": [
+    {
+      "line": 9,
+      "new": "ノードは、以前には `ミニオン` としても知られていた、Kubernetesにおけるワーカーマシンです。1つのノードはクラスターの性質にもよりますが、1つのVMまたは物理的なマシンです。各ノードには[Pod](/ja/docs/concepts/workloads/pods/pod/)を動かすために必要なサービスが含まれており、コントロールプレーンのコンポーネントによって管理されています。ノード上のサービスには[コンテナランタイム](/ja/docs/concepts/overview/components/#container-runtime)、kubelet、kube-proxyが含まれています。詳細については、設計ドキュメントの[Kubernetes Node](https://git.k8s.io/community/contributors/design-proposals/architecture/architecture.md#the-kubernetes-node)セクションをご覧ください。"
+    },
+    {
+      "line": 118,
+      "new": "ノードコントローラーは、ノードのさまざまな側面を管理するKubernetesのコントロールプレーンのコンポーネントです。"
+    },
+    {
+      "line": 144,
+      "new": "Kubernetes 1.4では、コントロールプレーンに問題が発生した場合の対処方法を改善するように、ノードコントローラーのロジックをアップデートしています（コントロールプレーンのネットワークに問題があるため）"
+    },
+    {
+      "line": 151,
+      "new": "これらのポリシーがアベイラビリティーゾーンごとに実装されているのは、1つのアベイラビリティーゾーンがコントロールプレーンから分割される一方、他のアベイラビリティーゾーンは接続されたままになる可能性があるためです。"
+    },
+    {
+      "line": 157,
+      "new": "このような場合、ノードコントローラーはコントロールプレーンとの接続に問題があると見なし、接続が回復するまですべての退役を停止します。"
+    },
+    {
+      "line": 177,
+      "new": "  - `--node-status-update-frequency` - kubeletがノードのステータスをコントロールプレーンにPOSTする頻度の指定"
+    }
+  ],
+  "uncertain": []
+}

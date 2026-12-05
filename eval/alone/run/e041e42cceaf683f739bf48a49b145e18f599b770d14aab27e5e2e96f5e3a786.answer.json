@@ -1,0 +1,41 @@
+{
+  "rename": [
+    {
+      "line": 35,
+      "new": "   - `kubeadm join --token <token> <control-plane-ip>:<control-plane-port>`"
+    },
+    {
+      "line": 209,
+      "new": "3. Static Pod manifest generation for control plane components can be invoked individually with the [`kubeadm init phase control-plane all`](/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/#cmd-phase-control-plane) command"
+    },
+    {
+      "line": 347,
+      "new": "2. Upload of control plane configuration can be invoked individually with the [`kubeadm init phase upload-config`](/docs/reference/setup-tools/kubeadm/kubeadm-init-phase/#cmd-phase-upload-config) command"
+    },
+    {
+      "line": 418,
+      "new": "1. The access to the `cluster-info` ConfigMap _is not_ rate-limited. This may or may not be a problem if you expose your control plane"
+    },
+    {
+      "line": 433,
+      "new": "- The credentials (`ca.crt` and `token`) to the control plane come from the ServiceAccount"
+    },
+    {
+      "line": 434,
+      "new": "- The location of the control plane comes from a ConfigMap"
+    },
+    {
+      "line": 450,
+      "new": "This is split into discovery (having the Node trust the Kubernetes control plane) and TLS bootstrap (having the Kubernetes control plane trust the Node)."
+    },
+    {
+      "line": 490,
+      "new": "    model since others can potentially impersonate the Kubernetes control plane."
+    },
+    {
+      "line": 505,
+      "new": "The TLS bootstrap mechanism uses the shared token to temporarily authenticate with the Kubernetes control plane to submit a certificate"
+    }
+  ],
+  "uncertain": []
+}

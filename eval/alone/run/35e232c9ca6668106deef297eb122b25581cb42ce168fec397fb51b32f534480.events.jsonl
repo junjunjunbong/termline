@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a24590-f4ae-7291-be3f-b3b36446e8c5"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 33,\n      \"new\": \"사용자 컨테이너는 해당 머신 상에 동작시키지 않는다. 여러 VM에 걸친 컨트롤 플레인 설치 예제를 보려면\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":17109,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":371,"reasoning_output_tokens":293}}

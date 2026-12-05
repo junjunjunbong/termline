@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458f-c93b-7ab3-8f3d-665dca1ac1a0"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 25,\n      \"new\": \"1. 테스트 프레임워크는 Kublet을 테스트하기 위해 로컬 컨트롤 플레인을 시작하기 때문에, Kublet이 localhost를 가르키도록 `--api-servers=\\\"http://localhost:8080\\\"`를 사용한다. 고려해야 할 다른 Kubelet 플래그들은 다음과 같다.\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":15989,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":137,"reasoning_output_tokens":26}}

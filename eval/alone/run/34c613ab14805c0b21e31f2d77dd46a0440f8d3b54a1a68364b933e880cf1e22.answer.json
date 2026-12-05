@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  Component on the control plane node that watches newly created pods that have no node assigned, and selects a node for them to run on."
+    },
+    {
+      "line": 13,
+      "new": " Component on the control plane node that watches newly created pods that have no node assigned, and selects a node for them to run on."
+    }
+  ],
+  "uncertain": []
+}

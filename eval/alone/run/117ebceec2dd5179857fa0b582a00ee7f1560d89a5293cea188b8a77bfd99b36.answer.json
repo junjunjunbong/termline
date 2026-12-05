@@ -1,0 +1,41 @@
+{
+  "rename": [
+    {
+      "line": 4,
+      "new": "title: Comunicación Nodo-Plano de control"
+    },
+    {
+      "line": 11,
+      "new": "Este documento cataloga las diferentes vías de comunicación entre el nodo del plano de control (en realidad el apiserver) y el clúster de Kubernetes. La intención es permitir a los usuarios personalizar sus instalaciones para proteger sus configuraciones de red de forma que el clúster pueda ejecutarse en una red insegura. (o en un proveedor de servicios en la nube con direcciones IP públicas)"
+    },
+    {
+      "line": 17,
+      "new": "### Clúster a plano de control"
+    },
+    {
+      "line": 19,
+      "new": "Todos los canales de comunicación desde el clúster hacia el plano de control terminan en el apiserver (ningún otro componente del plano de control está diseñado para exponer servicios remotos). En un despliegue típico, el apiserver está configurado para escuchar conexiones remotas en un canal seguro cómo HTTPS en el puerto (443) con una o más formas de [autenticación de clientes](/docs/reference/access-authn-authz/authentication/) habilitada. Una o más formas de [autorización](/docs/reference/access-authn-authz/authorization/) deberían ser habilitadas, especialmente si se permiten [peticiones anónimas](/docs/reference/access-authn-authz/authentication/#anonymous-requests)"
+    },
+    {
+      "line": 26,
+      "new": "Los componentes del plano de control también se comunican con el apiserver del clúster a través de un puerto seguro."
+    },
+    {
+      "line": 28,
+      "new": "Como resultado, el modo de operación por defecto para conexiones desde el clúster (nodos y pods ejecutándose en nodos) al plano de control es seguro por defecto y puede correr en redes públicas y/o inseguras."
+    },
+    {
+      "line": 30,
+      "new": "## Plano de control a Clúster"
+    },
+    {
+      "line": 32,
+      "new": "Hay dos vías de comunicación primaria desde el plano de control (apiserver) al clúster. La primera es desde el apiserver al proceso kubelet que se ejecuta en cada nodo del clúster. La segunda es desde el apiserver a cualquier nodo, pod, o servicio a través de la funcionalidad proxy del apiserver."
+    },
+    {
+      "line": 55,
+      "new": "Kubernetes ofrece soporte para túneles SSH que protegen la comunicación  Plano de control -> Clúster. En este modo de configuración, el apiserver inicia un túnel SSH a cada nodo en el clúster (conectando al servidor SSH en el puerto 22) y transfiere todo el tráfico destinado a un kubelet, nodo, pod o servicio a través del túnel. El túnel garantiza que dicho tráfico no es expuesto fuera de la red en la que se ejecutan los nodos."
+    }
+  ],
+  "uncertain": []
+}

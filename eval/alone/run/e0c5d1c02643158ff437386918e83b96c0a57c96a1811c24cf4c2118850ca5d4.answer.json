@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 7,
+      "new": "  控制平面中运行控制器的组件。"
+    },
+    {
+      "line": 20,
+      "new": "  Component on the control plane that runs controllers."
+    }
+  ],
+  "uncertain": []
+}

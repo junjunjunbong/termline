@@ -1,0 +1,10 @@
+{
+  "rename": [
+    {"line": 26, "new": "## Control Plane Components"},
+    {"line": 28, "new": "Control plane components provide the cluster's control plane. Control plane components make global decisions about the"},
+    {"line": 31, "new": "Control plane components can be run on any machine in the cluster. However,"},
+    {"line": 32, "new": "for simplicity, set up scripts typically start all control plane components on"},
+    {"line": 34, "new": "[Building High-Availability Clusters](/docs/admin/high-availability/) for an example setup with multiple control plane VMs."}
+  ],
+  "uncertain": []
+}

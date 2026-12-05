@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458e-3e10-7c71-b38d-4079e3244ecf"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\"rename\":[{\"line\":218,\"new\":\"このルールの唯一の例外は、一定の期間以上の（コントロールプレーンで`terminated-pod-gc-threshold`によって判断される）SucceededまたはFailedの`phase`を持つPodは期限切れになり自動的に破棄されます。\"}],\"uncertain\":[]}"}}
+{"type":"turn.completed","usage":{"input_tokens":23788,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":122,"reasoning_output_tokens":28}}

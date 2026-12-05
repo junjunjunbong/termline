@@ -1,0 +1,25 @@
+{
+  "rename": [
+    {
+      "line": 36,
+      "new": "                        <li>The <b>control plane</b> coordinates the cluster</li>"
+    },
+    {
+      "line": 74,
+      "new": "                <p><b>The control plane is responsible for managing the cluster.</b> The control plane coordinates all activities in your cluster, such as scheduling applications, maintaining applications' desired state, scaling applications, and rolling out new updates.</p>"
+    },
+    {
+      "line": 75,
+      "new": "                <p><b>A node is a VM or a physical computer that serves as a worker machine in a Kubernetes cluster.</b> Each node has a Kubelet, which is an agent for managing the node and communicating with the Kubernetes control plane. The node should also have tools for handling container operations, such as containerd or Docker. A Kubernetes cluster that handles production traffic should have a minimum of three nodes.</p>"
+    },
+    {
+      "line": 80,
+      "new": "                    <p><i>The control plane manages the cluster and the nodes that are used to host the running applications.</i></p>"
+    },
+    {
+      "line": 87,
+      "new": "                <p>When you deploy applications on Kubernetes, you tell the control plane to start the application containers. The control plane schedules the containers to run on the cluster's nodes. <b>The nodes communicate with the control plane using the <a href=\"/docs/concepts/overview/kubernetes-api/\">Kubernetes API</a></b>, which the control plane exposes. End users can also use the Kubernetes API directly to interact with the cluster.</p>"
+    }
+  ],
+  "uncertain": []
+}

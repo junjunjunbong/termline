@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 14,
+      "new": " {{< glossary_tooltip text=\"컨트롤러\" term_id=\"controller\" >}}를 구동하는 컨트롤 플레인 상의 컴포넌트."
+    }
+  ],
+  "uncertain": []
+}

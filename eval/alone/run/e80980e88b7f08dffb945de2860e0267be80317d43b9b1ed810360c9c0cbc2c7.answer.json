@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 106,
+      "new": "    [Configure cgroup driver used by kubelet on control-plane Node](/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#configure-cgroup-driver-used-by-kubelet-on-master-node)"
+    },
+    {
+      "line": 358,
+      "new": "1. Use the `node-role.kubernetes.io/master:PreferNoSchedule` taint instead of an empty slice. [Pods will get scheduled on control-plane nodes](/docs/concepts/scheduling-eviction/taint-and-toleration/), unless other nodes have capacity."
+    }
+  ],
+  "uncertain": []
+}

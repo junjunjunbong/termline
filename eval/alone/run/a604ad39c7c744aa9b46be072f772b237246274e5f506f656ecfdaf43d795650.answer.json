@@ -1,0 +1,25 @@
+{
+  "rename": [
+    {
+      "line": 29,
+      "new": "[control plane node and a worker node running Windows Server](/docs/tasks/administer-cluster/kubeadm/adding-windows-nodes)"
+    },
+    {
+      "line": 108,
+      "new": "    * Two pods listed from the Linux control plane node, use `kubectl get pods` "
+    },
+    {
+      "line": 109,
+      "new": "    * Node-to-pod communication across the network, `curl` port 80 of your pod IPs from the Linux control plane node "
+    },
+    {
+      "line": 114,
+      "new": "      from the Linux control plane node and from individual pods"
+    },
+    {
+      "line": 116,
+      "new": "    * Inbound connectivity, `curl` the NodePort from the Linux control plane node or machines outside of the cluster"
+    }
+  ],
+  "uncertain": []
+}

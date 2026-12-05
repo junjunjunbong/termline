@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 25,
+      "new": "1. 테스트 프레임워크는 Kublet을 테스트하기 위해 로컬 컨트롤 플레인을 시작하기 때문에, Kublet이 localhost를 가르키도록 `--api-servers=\"http://localhost:8080\"`를 사용한다. 고려해야 할 다른 Kubelet 플래그들은 다음과 같다."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 16,
+      "new": "For example, a v1.2 client should work with v1.1, v1.2, and v1.3 control planes."
+    }
+  ],
+  "uncertain": []
+}

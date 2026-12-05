@@ -1,0 +1,11 @@
+{
+  "rename": [
+    {"line": 16, "new": "## Composants du Plan de Contrôle"},
+    {"line": 18, "new": "Les composants du Plan de Contrôle fournissent le plan de contrôle (control plane) du cluster."},
+    {"line": 19, "new": "Les composants du Plan de Contrôle prennent des décisions globales à propos du cluster (par exemple, la planification (scheduling))."},
+    {"line": 22, "new": "Les composants du Plan de Contrôle peuvent être exécutés sur n'importe quelle machine du cluster. Toutefois,"},
+    {"line": 23, "new": "par soucis de simplicité, les scripts de mise en route démarrent typiquement tous les composants du Plan de Contrôle sur la"},
+    {"line": 25, "new": "Voir [Construire des Clusters en Haute Disponibilité](/docs/admin/high-availability/) pour une configuration d'exemple avec plusieurs VM du Plan de Contrôle."}
+  ],
+  "uncertain": []
+}

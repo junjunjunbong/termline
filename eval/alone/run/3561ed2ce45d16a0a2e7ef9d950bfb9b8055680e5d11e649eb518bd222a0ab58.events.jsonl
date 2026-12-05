@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458e-4fd4-7d90-84e3-061d4ce9ee96"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\"rename\":[{\"line\":1416,\"new\":\"접속한다. FlexVolume 드라이버 바이너리 파일은 각각의 노드(그리고 일부 경우에 컨트롤 플레인 노드)에\"}],\"uncertain\":[]}"}}
+{"type":"turn.completed","usage":{"input_tokens":47151,"cached_input_tokens":11904,"cache_write_input_tokens":0,"output_tokens":140,"reasoning_output_tokens":79}}

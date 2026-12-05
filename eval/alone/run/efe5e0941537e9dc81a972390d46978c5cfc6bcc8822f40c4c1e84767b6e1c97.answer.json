@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 12,
+      "new": "In addition to Kubernetes core components like api-server, scheduler, controller-manager running on a control plane machine"
+    },
+    {
+      "line": 13,
+      "new": "there are a number of add-ons which, for various reasons, must run on a regular cluster node (rather than the Kubernetes control plane)."
+    }
+  ],
+  "uncertain": []
+}

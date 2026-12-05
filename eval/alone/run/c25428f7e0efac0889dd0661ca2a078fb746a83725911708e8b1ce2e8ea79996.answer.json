@@ -1,0 +1,18 @@
+{
+  "rename": [
+    {"line": 6, "new": "title: Control Plane-Node Communication"},
+    {"line": 13, "new": "This document catalogs the communication paths between the control plane (really the"},
+    {"line": 24, "new": "## Cluster to Control Plane"},
+    {"line": 26, "new": "All communication paths from the cluster to the control plane terminate at the"},
+    {"line": 27, "new": "apiserver (none of the other control plane components are designed to expose remote"},
+    {"line": 50, "new": "The control plane components also communicate with the cluster apiserver over the secure port."},
+    {"line": 53, "new": "(nodes and pods running on the nodes) to the control plane is secured by default"},
+    {"line": 56, "new": "## Control Plane to Cluster"},
+    {"line": 58, "new": "There are two primary communication paths from the control plane (apiserver) to the"},
+    {"line": 100, "new": "Kubernetes supports SSH tunnels to protect the Control Plane → Cluster communication"},
+    {"line": 115, "new": "level proxy for the Control Plane → Cluster communication. The Konnectivity consists of"},
+    {"line": 117, "new": "Control Plane network and the Cluster network respectively. The Konnectivity agents"},
+    {"line": 119, "new": "All Control Plane → Cluster traffic then goes through these connections."}
+  ],
+  "uncertain": []
+}

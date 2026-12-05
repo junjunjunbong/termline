@@ -1,0 +1,7 @@
+{
+  "rename": [
+    {"line": 7, "new": "  Component on the control plane that runs controllers."},
+    {"line": 14, "new": " Component on the control plane that runs {{< glossary_tooltip text=\"controllers\" term_id=\"controller\" >}}."}
+  ],
+  "uncertain": []
+}

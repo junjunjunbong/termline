@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 22,
+      "new": "All communication paths from the nodes to the control plane terminate at the apiserver (none of the other control plane components are designed to expose remote services). In a typical deployment, the apiserver is configured to listen for remote connections on a secure HTTPS port (443) with one or more forms of client [authentication](/docs/reference/access-authn-authz/authentication/) enabled."
+    }
+  ],
+  "uncertain": []
+}

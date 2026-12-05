@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a24590-27df-7601-b5f2-a1684c972ca0"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\"line\": 7, \"new\": \"  Component on the control plane that runs controllers.\"},\n    {\"line\": 14, \"new\": \" Component on the control plane that runs {{< glossary_tooltip text=\\\"controllers\\\" term_id=\\\"controller\\\" >}}.\"}\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":14152,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":207,"reasoning_output_tokens":122}}

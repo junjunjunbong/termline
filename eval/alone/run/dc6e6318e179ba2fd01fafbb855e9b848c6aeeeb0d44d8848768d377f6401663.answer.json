@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 40,
+      "new": "                control plane schedules mentioned application instances onto individual Nodes in the cluster."
+    },
+    {
+      "line": 44,
+      "new": "                  为此，你需要创建 Kubernetes <b> Deployment </b>配置。Deployment 指挥 Kubernetes 如何创建和更新应用程序的实例。创建 Deployment 后，Kubernetes 控制平面将应用程序实例调度到集群中的各个节点上。"
+    }
+  ],
+  "uncertain": []
+}

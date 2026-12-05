@@ -1,0 +1,15 @@
+{
+  "rename": [
+    {"line": 2, "new": "title: Communication Plan de Contrôle-Node"},
+    {"line": 4, "new": "description: Communication Plan de Contrôle-Node Kubernetes"},
+    {"line": 10, "new": "Ce document répertorie les canaux de communication entre l'API du noeud du Plan de Contrôle (apiserver of a control plane node en anglais) et le reste du cluster Kubernetes."},
+    {"line": 17, "new": "## Communication du Cluster vers le Plan de Contrôle"},
+    {"line": 19, "new": "Tous les canaux de communication du cluster au Plan de Contrôle se terminent à l'apiserver (aucun des autres composants principaux n'est conçu pour exposer des services distants)."},
+    {"line": 30, "new": "Les composants du Plan de Contrôle communiquent également avec l'apiserver du cluster via le port sécurisé."},
+    {"line": 32, "new": "Par conséquent, le mode de fonctionnement par défaut pour les connexions du cluster (nœuds et pods s'exécutant sur les nœuds) au Plan de Contrôle est sécurisé par défaut et peut s'exécuter sur des réseaux non sécurisés et/ou publics."},
+    {"line": 34, "new": "## Communication du Plan de Contrôle vers le Cluster"},
+    {"line": 36, "new": "Il existe deux voies de communication principales du Plan de Contrôle (apiserver) au cluster."},
+    {"line": 68, "new": "Kubernetes prend en charge les tunnels SSH pour protéger les communications Plan de Contrôle -> cluster."}
+  ],
+  "uncertain": []
+}

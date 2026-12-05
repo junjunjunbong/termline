@@ -1,0 +1,1 @@
+{"rename":[{"line":29,"new":"このテストフレームワークはKubeletのテストにローカルコントロールプレーンを起動するため、Kubeletをローカルホストに設定します(`--api-servers=\"http://localhost:8080\"`)。他にも配慮するべきKubeletフラグがいくつかあります:"}],"uncertain":[]}

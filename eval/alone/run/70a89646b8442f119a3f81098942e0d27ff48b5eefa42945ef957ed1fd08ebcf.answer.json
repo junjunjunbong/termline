@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 1421,
+      "new": "plugin path on each node (and in some cases on control plane nodes)."
+    }
+  ],
+  "uncertain": []
+}

@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 347,
+      "new": "A service controller running on the control plane is responsible for allocating the cloud"
+    }
+  ],
+  "uncertain": []
+}

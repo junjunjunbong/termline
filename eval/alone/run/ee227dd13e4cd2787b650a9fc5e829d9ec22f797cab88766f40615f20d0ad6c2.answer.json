@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {
+      "line": 155,
+      "new": "### 컨트롤 플레인 서비스와 Kubelet"
+    },
+    {
+      "line": 162,
+      "new": "* 고가용성 컨트롤 플레인의 경우, IP 주소는 컨트롤 플레인 노드 앞의 로드밸런서를 가리킨다."
+    },
+    {
+      "line": 212,
+      "new": "[자동화된 HA 컨트롤 플레인 배포 - 제안 문서](https://git.k8s.io/community/contributors/design-proposals/cluster-lifecycle/ha_master.md)"
+    }
+  ],
+  "uncertain": []
+}

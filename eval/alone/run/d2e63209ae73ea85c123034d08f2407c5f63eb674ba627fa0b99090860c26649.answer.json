@@ -1,0 +1,26 @@
+{
+  "rename": [
+    {"line": 2, "new": "title: Création d'un Cluster à Plan de Contrôle unique avec kubeadm"},
+    {"line": 3, "new": "description: Création d'un Cluster à Plan de Contrôle unique avec kubeadm"},
+    {"line": 88, "new": "- 2 processeurs ou plus sur le nœud du Plan de Contrôle"},
+    {"line": 97, "new": "* Installer un cluster Kubernetes à Plan de Contrôle unique ou un"},
+    {"line": 114, "new": "Une fois que vous avez initialisé votre Plan de Contrôle, la kubelet s'exécute normalement."},
+    {"line": 117, "new": "### Initialiser votre nœud du Plan de Contrôle"},
+    {"line": 119, "new": "Le nœud du Plan de Contrôle est la machine sur laquelle s'exécutent les composants du control plane, y compris"},
+    {"line": 127, "new": "avec la passerelle par défaut pour annoncer l’IP du nœud du Plan de Contrôle. Pour utiliser une autre"},
+    {"line": 249, "new": "Le jeton est utilisé pour l'authentification mutuelle entre le nœud du Plan de Contrôle et les nœuds qui veulent le rejoindre."},
+    {"line": 443, "new": "Par défaut, votre cluster ne déploie pas de pods sur le nœud du Plan de Contrôle pour des raisons de sécurité."},
+    {"line": 444, "new": "Si vous souhaitez pouvoir déployer des pods sur le nœud du Plan de Contrôle, par exemple, pour un"},
+    {"line": 460, "new": "l'ont, y compris du nœud du Plan de Contrôle, ce qui signifie que le scheduler sera alors capable"},
+    {"line": 476, "new": "Si vous n'avez pas le jeton, vous pouvez l'obtenir en exécutant la commande suivante sur le nœud du Plan de Contrôle:"},
+    {"line": 492, "new": "vous pouvez créer un nouveau jeton en exécutant la commande suivante sur le nœud du Plan de Contrôle:"},
+    {"line": 503, "new": "exécutant la suite de commande suivante sur le nœud du Plan de Contrôle:"},
+    {"line": 535, "new": "### (Optionnel) Contrôler votre cluster à partir de machines autres que le nœud du Plan de Contrôle"},
+    {"line": 538, "new": "cluster, vous devez copier le fichier administrateur kubeconfig de votre nœud du Plan de Contrôle"},
+    {"line": 578, "new": "En communiquant avec le nœud du Plan de Contrôle en utilisant les informations d'identification appropriées, exécutez:"},
+    {"line": 674, "new": "* Le cluster créé ici a un seul nœud du Plan de Contrôle, avec une seule base de données etcd. Cela signifie que"},
+    {"line": 675, "new": "si le nœud du Plan de Contrôle est irrécupérable, votre cluster peut perdre ses données et peut avoir besoin d'être recréé à"},
+    {"line": 680, "new": "le répertoire des données etcd configuré par kubeadm se trouve dans `/var/lib/etcd` sur le nœud du Plan de Contrôle."}
+  ],
+  "uncertain": []
+}

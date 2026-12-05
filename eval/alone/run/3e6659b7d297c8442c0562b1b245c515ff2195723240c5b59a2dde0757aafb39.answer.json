@@ -1,0 +1,13 @@
+{
+  "rename": [
+    {
+      "line": 77,
+      "new": "                <p>Pod jest uruchamiany na <b>węźle <em>(Node)</em></b>. Węzeł jest maszyną roboczą, fizyczną lub wirtualną, w zależności od klastra. Każdy z węzłów jest zarządzany przez warstwę sterowania <em>(control plane)</em>. Węzeł może zawierać wiele podów. Warstwa sterowania Kubernetes automatycznie zleca uruchomienie podów na różnych węzłach w ramach klastra. Automatyczne zlecanie uruchomienia bierze pod uwagę zasoby dostępne na każdym z węzłów.</p>"
+    },
+    {
+      "line": 81,
+      "new": "                    <li>Kubelet, proces odpowiedzialny za komunikację pomiędzy warstwą sterowania Kubernetes i węzłami; zarządza podami i kontenerami działającymi na maszynie.</li>"
+    }
+  ],
+  "uncertain": []
+}

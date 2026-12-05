@@ -1,0 +1,9 @@
+{
+  "rename": [
+    {
+      "line": 87,
+      "new": "`/etc/kubernetes/addons/node-problem-detector` on the control plane node."
+    }
+  ],
+  "uncertain": []
+}

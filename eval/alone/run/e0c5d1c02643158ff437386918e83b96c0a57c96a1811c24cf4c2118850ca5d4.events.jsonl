@@ -1,0 +1,7 @@
+{"type":"thread.started","thread_id":"01a2458f-e0a8-7031-a2a5-c7c9d900bdb0"}
+{"type":"item.completed","item":{"id":"item_0","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_1","type":"error","message":"`[features].multi_agent` is deprecated. It still controls the V1 fallback. `[agents].enabled = false` disables subagent tools even when the model selects a subagent version, unless `[features].multi_agent_v2` is enabled."}}
+{"type":"item.completed","item":{"id":"item_2","type":"error","message":"Code Mode is unavailable because code-mode host is disabled. Code mode will fail closed; enable `features.code_mode_host` and install `codex-code-mode-host`."}}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_3","type":"agent_message","text":"{\n  \"rename\": [\n    {\n      \"line\": 7,\n      \"new\": \"  控制平面中运行控制器的组件。\"\n    },\n    {\n      \"line\": 20,\n      \"new\": \"  Component on the control plane that runs controllers.\"\n    }\n  ],\n  \"uncertain\": []\n}"}}
+{"type":"turn.completed","usage":{"input_tokens":14548,"cached_input_tokens":0,"cache_write_input_tokens":0,"output_tokens":519,"reasoning_output_tokens":437}}

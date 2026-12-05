@@ -1,0 +1,17 @@
+{
+  "rename": [
+    {"line": 2, "new": "title: kubeadmを使用したシングルコントロールプレーンクラスターの作成"},
+    {"line": 90, "new": "* Install a single control-plane Kubernetes cluster or [high availability cluster](/ja/docs/setup/production-environment/tools/kubeadm/high-availability/)"},
+    {"line": 106, "new": "After you initialize your control plane, the kubelet runs normally."},
+    {"line": 109, "new": "### コントロールプレーンノードの初期化"},
+    {"line": 124, "new": "with the default gateway to advertise the control-plane node's IP. To use a different"},
+    {"line": 471, "new": "If you do not have the token, you can get it by running the following command on the control-plane node:"},
+    {"line": 488, "new": "you can create a new token by running the following command on the control-plane node:"},
+    {"line": 500, "new": "If you don't have the value of `--discovery-token-ca-cert-hash`, you can get it by running the following command chain on the control-plane node:"},
+    {"line": 533, "new": "nodes` when run on the control-plane node."},
+    {"line": 535, "new": "### (任意) コントロールプレーンノード以外のマシンからのクラスター操作"},
+    {"line": 538, "new": "cluster, you need to copy the administrator kubeconfig file from your control-plane node"},
+    {"line": 578, "new": "Talking to the control-plane node with the appropriate credentials, run:"}
+  ],
+  "uncertain": []
+}
