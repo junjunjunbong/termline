@@ -1,0 +1,9 @@
+# Attribution
+
+The English pages are by Mozilla Contributors to [MDN Web Docs](https://github.com/mdn/content). The Japanese and Simplified Chinese pages are by Mozilla Contributors to [MDN translated content](https://github.com/mdn/translated-content). The [manifest](manifest.tsv) links the source pages at both revisions, and the [document counts](SUMMARY.md) link each parent page used for the key.
+
+We extracted term spellings, Git coordinates and counts and classified changes between revisions. Committed derived files containing MDN text remain under Creative Commons Attribution-ShareAlike 2.5 or later. Original extraction code is under the repository's Apache 2.0 license. The MDN spellings it contains retain their source license. [MDN attribution policy at the English parent](https://github.com/mdn/content/blob/73425a9a49afe00f5f55aeb8135089a47356d496/files/en-us/mdn/writing_guidelines/attrib_copyright_license/index.md#L20) · [CC BY-SA 2.5](https://creativecommons.org/licenses/by-sa/2.5/)
+
+The old and adopted specification titles come from the W3C Web Application Security Working Group. Its specification is covered by the W3C Software and Document License. [Title change](https://github.com/w3c/webappsec-permissions-policy/pull/379) · [License at adoption](https://github.com/w3c/webappsec-permissions-policy/blob/14898d1f7029fc3776413244f0852f2541fa8305/LICENSE.md)
+
+Source rows in the manifest give upstream URLs, revisions, licenses and the local fetch date in Asia/Seoul. For a conversation or pull request the revision identifies the associated landed decision. Derived rows give the repository path and SHA-256 of the delivered bytes. A derived file can combine several upstream revisions. Published URLs and revisions for these local deliverables are pending the reviewer's commit. The manifest omits its own hash to avoid self-reference.

@@ -1,0 +1,173 @@
+sha,parent_path,parent_line,parent_col,form,eligible,reason
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/mozilla/firefox/experimental_features/index.md,1924,5,Feature policy,1,Exact token at child 1924:26
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/mozilla/firefox/experimental_features/index.md,1928,18,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/mozilla/firefox/experimental_features/index.md,1962,28,featurePolicy,1,Exact token at child 1961:28
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/absoluteorientationsensor/index.md,25,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/accelerometer/accelerometer/index.md,23,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/accelerometer/index.md,25,204,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/ambientlightsensor/ambientlightsensor/index.md,19,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/ambientlightsensor/index.md,25,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,2,17,featurePolicy,1,Exact token at child 2:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,3,24,featurePolicy,1,Exact token at child 3:24
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,8,5,Feature Policy,1,Exact token at child 8:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,13,30,featurePolicy,1,Exact token at child 13:30
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,16,11,Feature Policy,1,Exact token at child 16:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,18,8,featurePolicy,1,Exact token at child 18:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,18,108,FeaturePolicy,1,Exact token at child 18:108
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/document/featurepolicy/index.md,22,14,FeaturePolicy,1,Exact token at child 22:14
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,2,8,FeaturePolicy,1,Exact token at child 2:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,3,15,FeaturePolicy,1,Exact token at child 3:15
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,8,5,Feature Policy,1,Exact token at child 8:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,10,5,FeaturePolicy,1,Exact token at child 9:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,13,21,FeaturePolicy,1,Exact token at child 13:21
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,16,11,Feature Policy,1,Exact token at child 16:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,19,16,FeaturePolicy,1,Exact token at child 19:16
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,22,55,FeaturePolicy,1,Exact token at child 22:55
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,28,17,FeaturePolicy,1,Exact token at child 28:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,48,7,featurePolicy,1,Exact token at child 48:7
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,48,32,featurePolicy,1,Exact token at child 48:32
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowedfeatures/index.md,51,17,featurePolicy,1,Exact token at child 51:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,2,8,FeaturePolicy,1,Exact token at child 2:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,3,15,FeaturePolicy,1,Exact token at child 3:15
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,5,21,FeaturePolicy,1,Exact token at child 5:21
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,8,11,Feature Policy,1,Exact token at child 8:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,11,16,FeaturePolicy,1,Exact token at child 11:16
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,19,17,FeaturePolicy,1,Exact token at child 19:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,25,17,FeaturePolicy,1,Exact token at child 25:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,50,19,Feature Policy,1,Exact token at child 50:19
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,51,7,featurePolicy,1,Exact token at child 51:7
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,51,32,featurePolicy,1,Exact token at child 51:32
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/allowsfeature/index.md,54,17,featurePolicy,1,Exact token at child 54:17
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,2,8,FeaturePolicy,1,Exact token at child 2:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,3,15,FeaturePolicy,1,Exact token at child 3:15
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,5,21,FeaturePolicy,1,Exact token at child 5:21
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,8,11,Feature Policy,1,Exact token at child 8:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,11,12,FeaturePolicy,1,Exact token at child 11:12
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,19,27,FeaturePolicy,1,Exact token at child 19:27
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,36,12,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,37,7,featurePolicy,1,Exact token at child 37:7
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,37,32,featurePolicy,1,Exact token at child 37:32
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/features/index.md,40,29,featurePolicy,1,Exact token at child 40:29
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,2,8,FeaturePolicy,1,Exact token at child 2:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,3,15,FeaturePolicy,1,Exact token at child 3:15
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,7,5,Feature Policy,1,Exact token at child 7:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,11,21,FeaturePolicy,1,Exact token at child 11:21
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,14,11,Feature Policy,1,Exact token at child 14:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,17,26,FeaturePolicy,1,Exact token at child 17:26
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,23,19,FeaturePolicy,1,Exact token at child 22:19
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,50,19,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,51,7,featurePolicy,1,Exact token at child 49:7
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,51,32,featurePolicy,1,Exact token at child 49:32
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/getallowlistforfeature/index.md,54,19,featurePolicy,1,Exact token at child 52:19
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,2,8,FeaturePolicy,1,Exact token at child 2:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,3,15,FeaturePolicy,1,Exact token at child 3:15
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,7,5,Feature Policy,1,Exact token at child 7:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,9,5,FeaturePolicy,1,Exact token at child 8:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,17,21,FeaturePolicy,1,Exact token at child 17:21
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,20,11,Feature Policy,1,Exact token at child 20:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,22,6,FeaturePolicy,1,Exact token at child 22:6
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,24,4,FeaturePolicy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,26,14,FeaturePolicy,1,Exact token at child 26:14
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,28,14,FeaturePolicy,1,Exact token at child 28:14
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,30,14,FeaturePolicy,1,Exact token at child 30:14
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/featurepolicy/index.md,32,14,FeaturePolicy,1,Exact token at child 32:14
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/fullscreen_api/index.md,84,12,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/fullscreen_api/index.md,84,112,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/gravitysensor/gravitysensor/index.md,52,65,feature policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/gravitysensor/gravitysensor/index.md,54,81,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/gyroscope/gyroscope/index.md,25,27,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/gyroscope/index.md,24,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,2,26,featurePolicy,1,Exact token at child 2:26
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,3,33,featurePolicy,1,Exact token at child 3:33
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,7,5,Feature Policy,1,Exact token at child 7:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,13,39,featurePolicy,1,Exact token at child 13:39
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,16,11,Feature Policy,1,Exact token at child 16:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,18,8,featurePolicy,1,Exact token at child 18:8
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,20,12,FeaturePolicy,1,Exact token at child 20:12
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,25,5,FeaturePolicy,1,Exact token at child 25:5
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/htmliframeelement/featurepolicy/index.md,25,41,FeaturePolicy,1,Exact token at child 25:41
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/linearaccelerationsensor/index.md,25,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/linearaccelerationsensor/linearaccelerationsensor/index.md,27,27,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/magnetometer/index.md,24,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/magnetometer/magnetometer/index.md,26,27,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/mediadevices/getusermedia/index.md,314,23,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/mediadevices/getusermedia/index.md,324,20,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/mediadevices/getusermedia/index.md,328,15,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/mediadevices/getusermedia/index.md,358,24,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/navigator/getbattery/index.md,56,87,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/navigator/getbattery/index.md,56,120,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/navigator/getgamepads/index.md,23,114,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/navigator/share/index.md,52,52,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/orientationsensor/index.md,22,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/picture-in-picture_api/index.md,87,12,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/picture-in-picture_api/index.md,87,112,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/relativeorientationsensor/index.md,25,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/relativeorientationsensor/relativeorientationsensor/index.md,26,30,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/screen_capture_api/index.md,95,12,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/screen_capture_api/index.md,95,125,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/screen_wake_lock_api/index.md,125,199,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/screen_wake_lock_api/index.md,139,4,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/screen_wake_lock_api/index.md,139,81,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/sensor/index.md,20,199,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/sensor_apis/index.md,77,33,feature policy,1,Exact token at child 91:33
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/sensor_apis/index.md,78,55,feature policy,1,Exact token at child 92:55
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/api/sensor_apis/index.md,114,44,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/html/element/iframe/index.md,38,51,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,29,6,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,41,246,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,58,29,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,62,58,feature policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,62,92,FeaturePolicy,1,Exact token at child 56:107
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,62,155,featurePolicy,1,Exact token at child 56:170
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,62,205,featurePolicy,1,Exact token at child 56:220
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,66,8,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,122,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,123,8,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,123,38,feature-policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,135,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,138,20,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,138,70,feature-policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,140,4,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/feature_policy/index.md,140,104,feature-policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/accelerometer/index.md,43,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/ambient-light-sensor/index.md,41,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/autoplay/index.md,53,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/battery/index.md,41,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/camera/index.md,47,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/display-capture/index.md,44,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/document-domain/index.md,49,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/encrypted-media/index.md,44,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/fullscreen/index.md,72,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/gamepad/index.md,72,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/geolocation/index.md,83,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/gyroscope/index.md,42,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,93,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,95,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,103,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,105,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,115,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,117,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,119,17,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,132,160,feature policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,151,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,152,23,featurePolicy,1,Exact token at child 261:23
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,152,56,FeaturePolicy,1,Exact token at child 261:56
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,153,4,Feature-Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/index.md,153,104,feature-policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/magnetometer/index.md,43,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/microphone/index.md,46,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/midi/index.md,44,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/payment/index.md,45,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/picture-in-picture/index.md,29,78,feature-policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/picture-in-picture/index.md,43,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/publickey-credentials-get/index.md,45,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/screen-wake-lock/index.md,47,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/speaker-selection/index.md,49,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/usb/index.md,44,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/web-share/index.md,43,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/http/headers/feature-policy/xr-spatial-tracking/index.md,46,10,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/privacy/index.md,5,5,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/privacy/index.md,113,29,Feature Policy,0,No matching child position under the alignment rule
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/privacy/index.md,166,11,Feature Policy,1,Exact token at child 152:11
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/privacy/index.md,174,23,feature policy,1,Exact token at child 160:23
+af967bb052695baa631c004b9b149c6f91920776,files/en-us/web/privacy/index.md,186,111,feature-policy,0,No matching child position under the alignment rule

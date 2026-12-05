@@ -1,0 +1,2 @@
+id,from_concept,to_term,decided_by,date,note
+Feature Policy=Permissions Policy,policy,Permissions Policy,W3C Web Application Security Working Group,2020-05-26,"Specification title adopted on merge. See adoption, index.bs line 2."

@@ -1,0 +1,5 @@
+concept_id,lang,text,status,note,source_id
+policy,en,Feature Policy,deprecated,"Decision from-term, index.bs line 2.",old-title
+policy,en,Permissions Policy,preferred,"Decision to-term, index.bs line 2.",adoption
+policy,ja,Feature Policy,deprecated,"Decision from-term, index.bs line 2.",old-title
+policy,zh-cn,Feature Policy,deprecated,"Decision from-term, index.bs line 2.",old-title
