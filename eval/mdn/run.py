@@ -110,7 +110,11 @@ def registered_scores(inputs):
     return json.loads((results / "scores.json").read_text(encoding="utf8"))
 
 
-def run(fixture=False, out=None, *, after_the_fact=None):
+def run(fixture=False, out=None, *, after_the_fact=None, amendment=None):
+    if (after_the_fact is None) != (amendment is None):
+        raise SystemExit("Use --after-the-fact NAME and --amendment NUMBER together.")
+    if amendment is not None and (type(amendment) is not int or amendment < 1):
+        raise SystemExit("The amendment number must be a positive integer.")
     registered = None
     if fixture:
         if after_the_fact is not None:
@@ -143,7 +147,7 @@ def run(fixture=False, out=None, *, after_the_fact=None):
                 "termline": version("termline"), "relate-db": version("relate-db"), "git": git("--version")},
                 **inputs)
     if after_the_fact is not None:
-        meta.update(name=after_the_fact, amendment=1)
+        meta.update(name=after_the_fact, amendment=amendment)
     write_json(out / "run.json", meta)
     with TemporaryDirectory(dir=CACHE) as tmp:
         audit = Path(tmp)
@@ -152,7 +156,7 @@ def run(fixture=False, out=None, *, after_the_fact=None):
                                analysis=mode))
         report = score(tables, pages, read_raw(raw), audit)
     write_json(out / "scores.json", report)
-    (out / "scores.md").write_text(markdown(report, registered=registered), encoding="utf8")
+    (out / "scores.md").write_text(markdown(report, registered=registered, amendment=amendment), encoding="utf8")
     meta.update(finished=datetime.now(timezone.utc).isoformat(), seconds=perf_counter()-clock,
                 pages=timings, predictions_sha256=digest(raw.read_bytes()))
     write_json(out / "run.json", meta)
@@ -164,8 +168,9 @@ def main():
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--fixture", action="store_true", help="Use only synthetic pages, keys and vocabulary")
     modes.add_argument("--after-the-fact", metavar="NAME", help="Compare the amended method with the registered run")
+    parser.add_argument("--amendment", type=int, metavar="NUMBER", help="Protocol amendment for --after-the-fact")
     args = parser.parse_args()
-    out = run(args.fixture, after_the_fact=args.after_the_fact)
+    out = run(args.fixture, after_the_fact=args.after_the_fact, amendment=args.amendment)
     print(f"Wrote {(out / 'scores.md').relative_to(ROOT)}")
 
 

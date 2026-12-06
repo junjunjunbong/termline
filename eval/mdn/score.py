@@ -143,13 +143,15 @@ def score(tables, pages, batches, audit):
     return dict(test1=translation, test2=english, literal_change=literal)
 
 
-def markdown(report, *, registered=None):
+def markdown(report, *, registered=None, amendment=None):
     one = report["test1"]
     lines = ["# MDN Web Docs backtest", "", "## Translation rename recall", "",
              "| Method | Hits / rows | File macro | By language | Actions on scored lines |",
              "|---|---:|---:|---|---|"]
     if registered is not None:
-        lines[:0] = ["After-the-fact result under [Amendment 1](../../PROTOCOL.md#amendment-1-2026-12-06-after-the-fact).",
+        if amendment is None:
+            raise ValueError("The comparison needs its protocol amendment number.")
+        lines[:0] = [f"After-the-fact result under [Amendment {amendment}](../../PROTOCOL.md).",
                      "", "Each pair reads **registered → after the fact**.", ""]
 
     def counts(values):

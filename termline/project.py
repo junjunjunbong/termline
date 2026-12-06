@@ -316,6 +316,8 @@ def compile_vocab(project):
     markup = project.config.get("markdown")
     if markup:
         for key, values in markup.items():
+            if key == "html_comments" and isinstance(values, bool):
+                continue
             if key not in {"frontmatter_prose", "literal_patterns", "literal_blocks", "callouts"} or not (
                 isinstance(values, list) and all(isinstance(v, str) for v in values)
             ):
@@ -326,6 +328,15 @@ def compile_vocab(project):
                options=json.dumps(markup), pattern="", concept_id="", source_id="",
                rationale="The project preserves this part of the document format.")
     for r in rules_for(project.read("rules")):
+        if r["id"] == "builtin/history" and "history" in project.config:
+            cues = project.config["history"].get("cues", {})
+            if not isinstance(cues, dict) or not all(isinstance(v, list) and
+                    all(isinstance(cue, str) and cue for cue in v) for v in cues.values()):
+                raise ValueError("History cues must be lists of regular expressions by language.")
+            for patterns in cues.values():
+                for cue in patterns:
+                    re.compile(cue, re.IGNORECASE | re.ASCII)
+            r["options"] = json.dumps(cues)
         cid = r["concept_id"]
         if any(k and k not in concepts for k in (cid, r.get("referent_id"))):
             raise ValueError(f"Unknown concept on rule {r['id']}")

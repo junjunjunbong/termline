@@ -86,12 +86,42 @@ def metadata_literals(block, allowed):
         offset += len(line)
 
 
+def html_comments(body, protected):
+    """Find comment delimiters in prose, ignoring openers shown as literal examples."""
+    protected = iter(sorted(protected))
+    span = next(protected, None)
+    end = 0
+    for opener in re.finditer(r"(\\*)<!--", body):
+        pos = opener.end() - 4
+        if pos < end or len(opener[1]) % 2:
+            continue
+        while span and span[1] <= pos:
+            span = next(protected, None)
+        if span and span[0] <= pos:
+            continue
+        close = body.find("-->", opener.end())
+        if close == -1:
+            break
+        end = close + 3
+        yield pos, end
+
+
 def mark_literals(body, seq, options):
     spans = sorted(m.span() for pattern in options.get("literal_patterns", [])
                    for m in re.finditer(pattern, body))
     starts = [0]
     for line in body.splitlines(keepends=True):
         starts.append(starts[-1] + len(line))
+    if options.get("html_comments") and "<!--" in body:
+        protected = list(spans)
+        for block in seq:
+            start = starts[block.line - 1]
+            if block.kind in {"frontmatter", "code", "asset"}:
+                protected.append((start, start + len(block.text)))
+            else:
+                for code in re.finditer(r"(?<!`)(`+)(?!`)[\s\S]*?(?<!`)\1(?!`)", block.scan_text):
+                    protected.append((start + code.start(), start + code.end()))
+        spans = sorted([*spans, *html_comments(body, protected)])
     marked = []
     first = 0
     for block in seq:

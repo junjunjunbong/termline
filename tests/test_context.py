@@ -33,6 +33,75 @@ def test_generic_contexts(text, kind):
     assert result["kind"] == kind
 
 
+@pytest.mark.parametrize("sentence", [
+    "Cedar, which was superseded by Pine, is documented below.",
+    "Cedar was replaced by\nPine.",
+    "Cedar was renamed to Pine.",
+    "Pine was renamed from Cedar.",
+    "Cedar was renamed as Pine.",
+    "Pine (formerly Cedar) is the default.",
+    "Previously Cedar, the option is now Pine.",
+    "Pine was called Cedar.",
+    "Cedar is now called Pine.",
+    "Cedar, now known as Pine, controls access.",
+    "Pine follows the older Cedar specification.",
+    "Cedar was the original name for Pine.",
+    "The earlier name for Pine was Cedar.",
+])
+def test_former_name_and_its_successor(sentence):
+    policy = Policy(rules_for([]), "tree")
+    block, = blocks("guide.md", sentence)
+    _, index, line, span = next(occurrences(block, re.compile("Cedar")))
+    assert policy.decide("guide.md", block, line, span, index, successor=re.compile(spelling("Pine"), FLAGS))[
+        "kind"] == "history"
+
+
+@pytest.mark.parametrize("sentence", [
+    "Enable Cedar.",
+    "Load Pine alongside Cedar.",
+    "Cedar was replaced by a faster option.",
+    "Enable Cedar. A flag was renamed to Pine.",
+    "The earlier name was Pine.\nEnable Cedar.",
+    "**Pine was formerly available.** Enable Cedar.",
+    "Cedar。Pine was renamed from a module.",
+    "Cedar was replaced by `Pine`.",
+    "Cedar was replaced by [another mode](/Pine).",
+    "Cedar prints `renamed to` beside Pine.",
+    "Cedar uses a file renamed to archive, and Pine uses a directory.",
+    "Cedar Pine was replaced by another mode.",
+])
+def test_incidental_cues_do_not_hide_renames(sentence):
+    policy = Policy(rules_for([]), "tree")
+    block, = blocks("guide.md", sentence)
+    _, index, line, span = next(occurrences(block, re.compile("Cedar Pine|Cedar")))
+    assert policy.decide("guide.md", block, line, span, index, successor=re.compile(spelling("Pine"), FLAGS))[
+        "action"] == "rename"
+
+
+@pytest.mark.parametrize(("lang", "old", "new", "sentence"), [
+    ("ja", "杉", "松", "松はかつて杉と呼ばれていました。"),
+    ("zh-cn", "杉木", "松木", "杉木已被松木所取代。"),
+    ("ko", "삼나무", "소나무", "삼나무에서 소나무로 이름이 변경되었다."),
+])
+def test_local_succession_cues(lang, old, new, sentence):
+    policy = Policy(rules_for([]), "tree")
+    block, = blocks("guide.md", sentence)
+    _, index, line, span = next(occurrences(block, re.compile(spelling(old, lang), FLAGS)))
+    successor = re.compile(spelling(new, lang), FLAGS)
+    assert policy.decide("guide.md", block, line, span, index, lang=lang, successor=successor)["action"] == "keep"
+    assert policy.decide("guide.md", block, line, span, index, lang="en", successor=successor)["action"] == "rename"
+
+
+def test_hidden_comments_are_opt_in_and_start_in_prose():
+    page = ("Show `<!--`, then Cedar.\n\n```html\n<!--\n```\n\n"
+            r"Show \<!-- Cedar --> too." "\n\nCedar <!-- Cedar.\n\nCedar --> Cedar. <!-- Cedar -->\n")
+    def masked(options):
+        return [block.is_literal(*m.span()) for block in blocks("guide.md", page, options)
+                for m in re.finditer("Cedar", block.text)]
+    assert masked({}) == [False] * 7
+    assert masked({"html_comments": True}) == [False, False, False, True, True, False, True]
+
+
 def test_scoped_rule_cannot_affect_other_concepts():
     custom = dict(
         id="botanical",

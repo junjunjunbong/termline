@@ -15,7 +15,7 @@ from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .korean import base_language, joined_to_word
 from .passages import Sentences
 from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
-from .resolve import FLAGS, HISTORY, Policy, prose_successor, spelling
+from .resolve import FLAGS, Policy, history_names, prose_successor, spelling
 
 MEDIA = set(
     ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx .rl".split()
@@ -180,10 +180,24 @@ class Scanner:
         for (change, tid) in graph.edges["Change", "RETIRES", "Term"]:
             retired[change].add(tid)
         self.adopted = []
+        successors = []
+        local_names = defaultdict(list)
+        for (cid, _), term in self.preferred.items():
+            local_names[cid].append(term)
         for change, tid in graph.edges["Change", "ADOPTS", "Term"]:
             term = graph.nodes["Term"][tid]
             former = combined(graph.nodes["Term"][t] for t in sorted(retired[change]))
             self.adopted.append((term, re.compile(self.patterns[tid], FLAGS), former))
+            for old_id in retired[change]:
+                old = graph.nodes["Term"][old_id]
+                edge = graph.edges["Change", "RETIRES", "Term"][change, old_id]
+                successors.append((old, edge.get("replacement"), term, local_names[old["concept_id"]]))
+        self.history_names = history_names(successors)
+        # With several changes on a concept the linked source may discuss a
+        # different pair of names. Only its shared retirements can vote.
+        self.scoped_history = {tid: set.union(*(retired[c] for c, _ in changes))
+                               for tid, changes in self.retirements.items()
+                               if len(self.changes[graph.nodes["Term"][tid]["concept_id"]]) > 1}
         flat = [t for ts in self.terms.values() for t in ts]
         scan_patterns = {t["id"]: spelling(t["text"], "ko", compounds=True)
                          if base_language(t["lang"]) == "ko" else self.patterns[t["id"]] for t in flat}
@@ -219,30 +233,29 @@ class Scanner:
         # scan below decides which of those lines actually belong to a callout.
         return self.markup.get("callouts") and self.selection.search(QUOTE_MARKER.sub(r"\1 ", text))
 
-    def source_facts(self, passage, block):
+    def matching_terms(self, match, lang):
+        forms = self.by_group[match.lastgroup]
+        return [t for t in forms if t["lang"] == lang] or forms
+
+    def source_facts(self, passage, block, lang="en", path=None):
         """Record what the source says, independently of any translated text."""
-        prose = block.prose_text()
         for term, pattern, former in self.adopted:
-            cid = term["concept_id"]
             if prose_successor(block, former, pattern, frontmatter_prose="frontmatter_prose" in self.markup):
                 self.graph.edge("Passage", "USES", "Term", passage, term["id"])
-            if self.old[cid].search(prose):
-                for rule, regex in self.policies[cid].translated["translated-history"]:
-                    if (regex or HISTORY).search(prose):
-                        for old in self.terms[cid]:
-                            if old["status"] == "deprecated" and re.search(
-                                self.patterns[old["id"]], prose, FLAGS
-                            ):
-                                self.graph.edge("Passage", "USES", "Term", passage, old["id"],
-                                                history_rule=rule["id"])
-                        break
+        for match, i, line, span in occurrences(block, self.match):
+            for old in self.matching_terms(match, lang):
+                tid = old["id"]
+                if tid in self.history_names:
+                    policy = self.policies[old["concept_id"]]
+                    rule = policy.decide(path or self.project_path, block, line, span, i, lang=lang,
+                                         successor=self.history_names[tid], source=True)
+                    if rule["kind"] == "translated-history":
+                        self.graph.edge("Passage", "USES", "Term", passage, tid, history_rule=rule["id"])
 
-    def mentions(self, doc, passage, path, lang, block, translated):
+    def mentions(self, doc, passage, path, lang, block, translated, source=None):
         g = self.graph
         for match, i, line, span in occurrences(block, self.match):
-            forms = self.by_group[match.lastgroup]
-            local = [t for t in forms if t["lang"] == lang]
-            candidates = local or forms
+            candidates = self.matching_terms(match, lang)
             used = set()
             for t in candidates:
                 cid = t["concept_id"]
@@ -253,7 +266,7 @@ class Scanner:
                     mid = uid("m", doc, block.line + i, span[0], cid)
                 used.add(cid)
                 policy = self.policies[cid]
-                rule = policy.decide(path, block, line, span, i)
+                rule = policy.decide(path, block, line, span, i, lang=lang, successor=self.history_names.get(t["id"]))
                 if (rule["kind"] != "markup" and base_language(t["lang"]) == "ko"
                         and joined_to_word(block.text, match.start(), match.end())):
                     rule = g.nodes["Rule"]["builtin/joined"]
@@ -266,6 +279,12 @@ class Scanner:
                         link_rules["history_candidates"] = [
                             r["id"] for r, _ in policy.translated["translated-history"]
                         ]
+                        if source and t["id"] in self.scoped_history:
+                            uses = g.edges["Passage", "USES", "Term"]
+                            relevant = {uses.get((source, tid), {}).get("history_rule")
+                                        for tid in self.scoped_history[t["id"]]}
+                            link_rules["history_candidates"] = [r for r in link_rules["history_candidates"]
+                                                                if r in relevant]
                         link_rules["target_term"] = target["id"]
                         if rule["kind"] == "fallback":
                             link_rules["translation_rule"] = policy.translated["translated"][0][0]["id"]
@@ -352,7 +371,8 @@ class Scanner:
             for lang, links in pairs.items():
                 keep[lang].update(i for i, j, *_ in links if j in keep[primary])
             passages = {}
-            for lang, seq in docs.items():
+            for lang in sorted(docs, key=lambda lang: lang != primary):
+                seq = docs[lang]
                 path = path_prefix + paths[lang]
                 doc = uid("d", rev, path)
                 if doc in g.nodes["Document"]:
@@ -360,6 +380,7 @@ class Scanner:
                 self.project_path = (Path(mount) / paths[lang]).as_posix()
                 self.sentences = Sentences(files[paths[lang]])
                 links = pairs.get(lang, [])
+                sources = {i: passages.get((primary, j)) for i, j, *_ in links}
                 g.node(
                     "Document",
                     doc,
@@ -383,8 +404,8 @@ class Scanner:
                            digest=hashlib.sha256(b.text.encode()).hexdigest())
                     g.edge("Passage", "IN", "Document", pid, doc)
                     if lang == primary:
-                        self.source_facts(pid, b)
-                    self.mentions(doc, pid, path, lang, b, bool(primary and lang != primary))
+                        self.source_facts(pid, b, lang, path)
+                    self.mentions(doc, pid, path, lang, b, bool(primary and lang != primary), sources.get(i))
             for lang, links in pairs.items():
                 for i, j, method, basis, consistent, check in links:
                     if (lang, i) in passages:

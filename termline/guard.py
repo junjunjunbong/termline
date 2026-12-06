@@ -62,8 +62,8 @@ def decisions(policy, path, block, lang, affected):
     for match, forms, context in policy.occurrences(block, lang, affected=affected):
         if match.span() in recorded:
             continue
-        for cid in dict.fromkeys(c for c, _ in forms):
-            rule = policy.decide(cid, path or "draft.md", context)
+        for cid, term in dict(forms).items():
+            rule = policy.decide(cid, path or "draft.md", context, term, lang)
             yield match.start(), match.end(), cid, rule
 
 

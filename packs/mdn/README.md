@@ -27,6 +27,8 @@ At registration the reviewer supplies the manifest, vocabulary and `eval/mdn/fre
 TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run
 ```
 
-The separate callout comparison writes its own predictions and scores under `eval/mdn/posthoc/callouts/`. Run it once after committing the amended method. [Amendment 1 and reviewer command](../../eval/mdn/PROTOCOL.md#amendment-1-2026-12-06-after-the-fact)
+The pack preserves hidden HTML comments. It also preserves the old title in sentences explaining that Permissions Policy superseded Feature Policy. A heading that simply lists both names still follows the ordinary rules.
+
+The original callout comparison is in `eval/mdn/posthoc/callouts/`. The separate history and comment comparison uses `--after-the-fact history --amendment 2` after the reviewer commits the method. [Amendment 2 and reviewer command](../../eval/mdn/PROTOCOL.md#amendment-2-2026-12-06-after-the-fact)
 
 MDN contributors license the upstream prose under Creative Commons Attribution-ShareAlike 2.5. Derivatives may use a later version with the same license elements. The upstream files distinguish prose and code examples. [English license](https://github.com/mdn/content/blob/eb8b7e2ae0154fe3b814349e25a95cadd1632b58/LICENSE.md) · [Translation license](https://github.com/mdn/translated-content/blob/f228e7835f93ac069a965536d697ef9be7e34cf6/LICENSE.md)

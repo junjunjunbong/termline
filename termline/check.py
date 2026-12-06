@@ -6,7 +6,7 @@ from collections import Counter, defaultdict
 
 from .ingest import configured_languages, document_language, eligible
 from .markdown import blocks, markdown_options, occurrence_contexts
-from .resolve import FLAG, FLAGS, KEY, URL, Policy, spelling
+from .resolve import FLAG, FLAGS, KEY, URL, Policy, spelling, stored_history_names
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
 ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
@@ -77,6 +77,7 @@ class DraftPolicy:
         self.db = db
         self.rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
         self.markup = markdown_options(self.rules)
+        self.history_names = stored_history_names(db)
         self.policies = {}
         patterns = defaultdict(list)
         for cid, terms in catalog.terms.items():
@@ -122,10 +123,10 @@ class DraftPolicy:
             relevant = local or choices
             yield m, relevant, (block, line, span, index)
 
-    def decide(self, cid, path, context):
+    def decide(self, cid, path, context, term, lang):
         if cid not in self.policies:
             self.policies[cid] = Policy(self.rules, cid)
-        return self.policies[cid].decide(path, *context)
+        return self.policies[cid].decide(path, *context, lang=lang, successor=self.history_names.get(term["id"]))
 
 
 def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
@@ -175,7 +176,7 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
         if all(t["status"] == "preferred" and normalize(t["text"]) == standard for _, _, t, _ in found):
             continue
         uses = [(lo, hi, t) for lo, hi, t, context in found
-                if policy.decide(cid, path, context)["action"] not in {"keep", "unrelated"}]
+                if policy.decide(cid, path, context, t, lang)["action"] not in {"keep", "unrelated"}]
         seen = {normalize(t["text"]) for _, _, t in uses}
         for lo, hi, term in uses:
             status = term["status"]

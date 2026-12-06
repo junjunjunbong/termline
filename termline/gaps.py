@@ -7,7 +7,7 @@ from functools import lru_cache
 from .graph import connect
 from .korean import HANGUL, PARTICLES, RIGHT_BOUNDARY, base_language
 from .markdown import Block, occurrences
-from .resolve import FLAGS, Policy, spelling
+from .resolve import FLAGS, Policy, spelling, stored_history_names
 
 
 # Sparse stores retain the passage text but omit mentions of preferred and
@@ -28,7 +28,7 @@ WHERE size(source_terms)>0
 RETURN c.id AS concept_id, c.name AS concept, d.lang AS lang, d.path AS path,
        p.id AS id, p.line AS line, p.kind AS kind, p.text AS text, s.id AS source_id,
        p.literal_spans AS literals, s.literal_spans AS source_literals, p.content AS content, s.content AS source_content,
-       sd.path AS source_path, s.line AS source_line, s.kind AS source_kind, s.text AS source_text,
+       sd.path AS source_path, sd.lang AS source_lang, s.line AS source_line, s.kind AS source_kind, s.text AS source_text,
        source_terms, plurals, [f IN forms WHERE f.lang=d.lang AND coalesce(p.content, p.text) =~
            CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS local_terms,
        link.method AS method, link.basis AS basis, link.consistent AS consistent, link.check AS check
@@ -68,18 +68,19 @@ def vocabulary(db, concepts):
                    "plurals": {k: patterns(*v, True)[1] for k, v in terms.items()}}
 
 
-def prose_spans(policy, path, block, term_ids, terms, plurals):
+def prose_spans(policy, path, block, term_ids, terms, plurals, lang, successors):
     """Classify the match at its scanned line and column, before applying term status."""
     for term_id in term_ids:
         matcher = patterns(*terms[term_id], plurals)[0]
         for match, index, line, span in occurrences(block, matcher):
-            decision = policy.decide(path, block, line, span, index)
+            decision = policy.decide(path, block, line, span, index, lang=lang, successor=successors.get(term_id))
             if decision["action"] not in {"keep", "unrelated"}:
                 yield match.span()
 
 
 def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
     terms, params = vocabulary(db, concepts)
+    successors = stored_history_names(db)
     params.update(lang=lang, ids=ids, path=path, word=patterns(word, lang, verbatim=True)[1] if word else None)
     rules = [r["rule"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS rule")]
     policies = {}
@@ -91,11 +92,12 @@ def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
         plurals = row.pop("plurals")
         local = Block(row["line"], row.pop("kind"), row["text"], json.loads(row.pop("literals") or "[]"),
                       row.pop("content"))
-        if any(prose_spans(policy, row["path"], local, row.pop("local_terms"), terms, plurals)):
+        if any(prose_spans(policy, row["path"], local, row.pop("local_terms"), terms, plurals, row["lang"], successors)):
             continue
         source = Block(row.pop("source_line"), row.pop("source_kind"), row["source_text"],
                        json.loads(row.pop("source_literals") or "[]"), row.pop("source_content"))
-        spans = sorted(set(prose_spans(policy, row.pop("source_path"), source, row.pop("source_terms"), terms, plurals)))
+        spans = sorted(set(prose_spans(policy, row.pop("source_path"), source, row.pop("source_terms"), terms,
+                                       plurals, row.pop("source_lang"), successors)))
         if spans:
             row["source_spans"] = [list(span) for span in spans]
             yield row

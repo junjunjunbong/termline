@@ -60,7 +60,7 @@ def test_fixture_command_and_published_metrics():
     full = batches[0]["methods"][FULL]
     actions = {(m["line"], m["col"]): m["action"] for m in full["mentions"]}
     assert {p for p, action in actions.items() if action == "rename"} == {
-        (2, 8), (3, 14), (17, 1), (19, 2), (34, 21), (36, 13), (39, 9)}
+        (2, 8), (3, 14), (17, 1), (19, 2), (34, 21), (36, 13), (39, 9), (53, 50)}
     assert all(actions[pos] == "keep" for pos in
                [(4, 19), (5, 12), (9, 5), (12, 10), (17, 51), (17, 69), (19, 39),
                 (22, 5), (25, 4), (26, 17), (29, 19), (29, 43), (34, 2), (41, 23), (43, 25), (45, 25)])
@@ -70,8 +70,8 @@ def test_fixture_command_and_published_metrics():
 
     registered = deepcopy(report)
     registered["test2"]["methods"][FULL]["damage"] = 9
-    comparison = markdown(report, registered=registered)
-    assert "After-the-fact result" in comparison.splitlines()[0] and "Amendment 1" in comparison.splitlines()[0]
+    comparison = markdown(report, registered=registered, amendment=2)
+    assert "After-the-fact result" in comparison.splitlines()[0] and "Amendment 2" in comparison.splitlines()[0]
     assert "| 9 → 0 |" in comparison
     for line in comparison.split("## Literal changes")[0].splitlines():
         if any(line.startswith(f"| {method} |") for method in (FULL, ABLATION, BLIND, SKIP)):
@@ -84,6 +84,40 @@ def test_same_translation_at_two_english_revisions(tmp_path):
     def action(batch):
         return next(m["action"] for m in batch["methods"][FULL]["mentions"] if m["line"] == 10)
     assert [action(b) for b in batches] == ["review", "rename"]
+
+
+def test_history_and_comments_in_mdn_fixture(tmp_path):
+    pages = [Page("english", "en", "before", "before", EN), Page("translation", "ja", "before", "source", JA)]
+    english, japanese = [batch["methods"][FULL]["mentions"] for batch in
+                         predict(pages, FIXTURE, FIXTURE / "vocab", tmp_path, fixture=True)]
+    assert [(m["line"], m["rule"], m["action"]) for m in english if m["line"] >= 48] == [
+        (48, "builtin/history", "keep"), (51, "builtin/markup", "keep"),
+        (53, "builtin/markup", "keep"), (53, "builtin/fallback", "rename")]
+    assert [(m["line"], m["rule"]) for m in japanese if m["line"] >= 14] == [
+        (14, "builtin/translated-history"), (16, "builtin/unconfirmed")]
+
+
+def test_pack_can_extend_history_in_its_own_language(tmp_path):
+    project = Project(PACK, store=tmp_path / "history.rl")
+    project.root, project.vocab = tmp_path, FIXTURE / "vocab"
+    project.config["history"] = {"cues": {"en": ["gave way to"]}}
+    project.config["corpus"][0].update(root="docs", include=["**/index.md"], langs={"en/": "en", "ja/": "ja"})
+    body = "Feature Policy gave way to Permissions Policy. Enable Feature Policy."
+    for lang, text in (("en", body), ("ja", "機能ポリシーを使用します。")):
+        page = tmp_path / "docs" / lang / "test/index.md"
+        page.parent.mkdir(parents=True)
+        page.write_text(text)
+    build(project)
+    assert [m["action"] for m in api.plan(project.store, CHANGE, "en")["mentions"]] == ["keep", "rename"]
+    translated, = api.plan(project.store, CHANGE, "ja")["mentions"]
+    assert translated["rule"] == "builtin/translated-history"
+    draft = api.check(project.store, body, "en")["findings"]
+    assert [f["start"] for f in draft if f["kind"] == "deprecated"] == [body.rindex("Feature Policy")]
+    edited = body.replace("Feature Policy", "Permissions Policy", 1)
+    assert [f["kind"] for f in api.check(project.store, edited, "en", before=body)["findings"]
+            if f["kind"] == "kept_spelling"] == ["kept_spelling"]
+    mixed = "権限ポリシーは以前は Feature Policy と呼ばれていました。"
+    assert not [f for f in api.check(project.store, mixed, "ja")["findings"] if f["kind"] == "deprecated"]
 
 
 @pytest.mark.parametrize("opener", [
@@ -237,6 +271,13 @@ def test_registered_comparison_requires_identical_inputs(tmp_path, monkeypatch):
     for field in inputs:
         with pytest.raises(ValueError, match=field):
             runner.registered_scores({**inputs, field: None})
+
+
+@pytest.mark.parametrize(("name", "amendment"), [("history", None), (None, 2), ("history", 0), ("history", -1)])
+def test_amendment_arguments_checked_before_io(monkeypatch, name, amendment):
+    monkeypatch.setattr(runner, "scored_output", Mock(side_effect=AssertionError("unexpected scored preflight")))
+    with pytest.raises(SystemExit, match="together|positive"):
+        run(after_the_fact=name, amendment=amendment)
 
 
 def test_freeze_and_changed_bytes(tmp_path):

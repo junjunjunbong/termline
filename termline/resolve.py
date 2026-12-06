@@ -1,5 +1,6 @@
 """Classify a single occurrence using ordered contexts and project vocabulary rules."""
 
+import json
 import re
 from collections import defaultdict
 
@@ -25,6 +26,18 @@ HISTORY = re.compile(
     r"historically (?:called|known)|formerly|previously (?:known|called)|used to be called|이전.{0,24}불렸|과거에는|예전에는",
     FLAGS,
 )
+# These cues need the successor of this particular retired spelling. HISTORY
+# above retains the existing, narrower test on the words before an occurrence.
+SUCCESSION = {
+    "en": r"\b(?:(?:superseded|replaced)\s+by|renamed\s+(?:to|from|as)|formerly|previously|"
+          r"(?:was|now)\s+called|now\s+known\s+as|historically\s+(?:called|known)|used\s+to\s+be\s+called|"
+          r"(?:older|earlier|original)\s+(?:[\w*-]+\s+){0,5}(?:specification|name))\b",
+    "ja": r"と呼ばれていました|に取って代わられ",
+    "zh": r"曾经被称为|所取代|更名为",
+    "ko": r"으?로\s+(?:이름이\s+변경(?:되|된)|대체되었)",
+}
+SENTENCE_END = re.compile(r"""[.!?]["'”’)\]*_]*(?=\s|$)|[。！？|]""")
+NAME_CONNECTOR = re.compile(r"(?:[\W_]|\b(?:the|an?|of|for|as|was|is)\b)*", re.IGNORECASE)
 COMMENT = re.compile(r"^\s*(?:#|//)\s")
 KINDS = (
     "git-ref",
@@ -111,11 +124,38 @@ def covers(pattern, line, span):
     return any(m.start() <= span[0] and span[1] <= m.end() for m in pattern.finditer(line))
 
 
+def history_names(rows):
+    """Index the adopted and localized successors by retired term ID."""
+    names = defaultdict(set)
+    for old, replacement, adopted, localized in rows:
+        patterns = names[old["id"]]
+        if replacement:
+            patterns.add(spelling(replacement, old["lang"]))
+        else:
+            for term in (adopted, *localized):
+                patterns.add(spelling(term["text"], term["lang"]))
+    return {tid: re.compile("|".join(sorted(patterns)), FLAGS) for tid, patterns in names.items()}
+
+
+def stored_history_names(db):
+    rows = db.execute("""
+        MATCH (old:Term)<-[r:RETIRES]-(:Change)-[:ADOPTS]->(new:Term)
+        MATCH (old)-[:NAMES]->(:Concept)<-[:NAMES]-(p:Term {status:'preferred'})
+        RETURN properties(old) AS old, r.replacement AS replacement, properties(new) AS adopted,
+               collect(properties(p)) AS localized
+    """)
+    return history_names((r["old"], r["replacement"], r["adopted"], r["localized"]) for r in rows)
+
+
 class Policy:
     def __init__(self, rules, cid):
         groups = defaultdict(list)
         self.markup = None
+        self.cues = {lang: [re.compile(regex, FLAGS)] for lang, regex in SUCCESSION.items()}
         for row in sorted(rules, key=lambda r: r["order"]):
+            if row["id"] == "builtin/history":
+                for lang, cues in json.loads(row.get("options") or "{}").items():
+                    self.cues.setdefault(lang.lower(), []).extend(re.compile(cue, FLAGS) for cue in cues)
             if row["id"] == "builtin/markup":
                 self.markup = row
             if row["order"] >= -1 and row["concept_id"] in ("", cid):
@@ -134,24 +174,69 @@ class Policy:
                 self.rules.append((r, pattern))
                 if kind == "prose" and pattern:
                     self.prose.append(pattern)
+        # A linked source gets the same literal and context checks. An empty
+        # translated-history pattern inherits the source's local history cues.
+        self.source_rules = []
+        for rule, pattern in self.rules:
+            if rule["kind"] == "history":
+                self.source_rules.extend((source, override or pattern)
+                                         for source, override in self.translated["translated-history"])
+            else:
+                self.source_rules.append((rule, pattern))
 
-    def decide(self, path, block, line, span, index):
+    def history(self, block, span, lang, successor, pattern=None):
+        text = block.prose_text()
+        lo, hi = span
+        start = block.text.rfind("\n", 0, lo) + 1 if block.kind == "frontmatter" else 0
+        stop = block.text.find("\n", hi) if block.kind == "frontmatter" else -1
+        stop = len(text) if stop == -1 else stop
+        for boundary in SENTENCE_END.finditer(text, start, lo):
+            start = boundary.end()
+        end = SENTENCE_END.search(text, hi, stop)
+        sentence = text[start:end.start() if end else stop]
+        lo, hi = lo - start, hi - start
+        before = re.split(r"[;\n]", sentence[:lo])[-1]
+        if (pattern or HISTORY).search(before):
+            return True
+        if not successor:
+            return False
+        locale = (lang or "").lower()
+        language = base_language(locale)
+        cues = self.cues.get(language, [])
+        if locale != language:
+            cues = cues + self.cues.get(locale, [])
+        for new in successor.finditer(sentence):
+            if new.start() < hi and lo < new.end():
+                continue  # A successor can contain the old spelling, or vice versa.
+            if any(covers(p, sentence, new.span()) for p in (URL, INLINE, FLAG, KEY, LOOKUP, IDENT)):
+                continue
+            for cue in ([pattern] if pattern else cues):
+                for m in cue.finditer(sentence):
+                    if any(covers(p, sentence, m.span()) for p in (URL, INLINE)):
+                        continue
+                    # The cue must connect to a name. A different rename can
+                    # occur between the two names in an unrelated clause.
+                    if any(NAME_CONNECTOR.fullmatch(sentence[m.end():a] if m.end() <= a else sentence[b:m.start()])
+                           for a, b in ((lo, hi), new.span())):
+                        return True
+        return False
+
+    def decide(self, path, block, line, span, index, *, lang="en", successor=None, source=False):
         quoted_line = line
+        start = sum(map(len, block.text.splitlines(keepends=True)[:index])) if index else 0
         if block.literals:
-            start = sum(map(len, block.text.splitlines(keepends=True)[:index]))
             if block.is_literal(start + span[0], start + span[1]):
                 return self.markup
             if block.kind == "frontmatter":
                 quoted_line = block.prose_text()[start:start + len(line)]
-        for rule, pattern in self.rules:
+        for rule, pattern in (self.source_rules if source else self.rules):
             kind = rule["kind"]
             if kind == "context":
                 matched = pattern and pattern.search(f"{path}\n{block.kind}\n{line}")
                 if matched and rule["action"] == "unrelated":
                     matched = not any(covers(p, line, span) for p in self.prose)
-            elif kind == "history":
-                before = re.split(r"[.!?]\s+|[;|]", line[: span[0]])[-1]
-                matched = (pattern or HISTORY).search(before)
+            elif kind in {"history", "translated-history"}:
+                matched = self.history(block, (start + span[0], start + span[1]), lang, successor, pattern)
             elif pattern:
                 matched = covers(pattern, line, span)
             elif kind == "git-ref":

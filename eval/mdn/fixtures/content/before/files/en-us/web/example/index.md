@@ -43,3 +43,11 @@ See {{HTTPHeader("Feature-Policy")}} and `Feature Policy`.
 > > Our agreement names Feature Policy.
 
 > The editor wrote that Feature Policy chooses a default.
+
+> [!NOTE]
+> The older Feature Policy specification
+> was superseded by Permissions Policy.
+
+<!-- Feature Policy was the working title.
+
+Keep the Feature Policy example here. --> Enable Feature Policy.

@@ -67,6 +67,40 @@ def test_graph_alignment_rules(tmp_path):
     assert [m["rule"] for m in local] == ["unclear"] * len(sources)
 
 
+def test_history_uses_the_target_of_the_recorded_change(project):
+    from termline import api
+
+    project.save("changes", [dict(id="shorten", from_concept="batch", lang="en", from_term="test batch",
+                                  to_term="eval batch", decided_by="Team")])
+    page = project.root / "docs/en/names.md"
+    page.write_text("The test batch was renamed to eval batch.\n\n"
+                    "The test batch was renamed to evaluation batch.\n")
+    build(project)
+    rows = [m for m in plan(project.store, "shorten", "en")["mentions"] if m["path"] == "en/names.md"]
+    assert [m["action"] for m in rows] == ["keep", "rename"]
+    findings = api.check(project.store, page.read_text(), "en")["findings"]
+    assert [f["start"] for f in findings if f["kind"] == "deprecated"] == [page.read_text().rindex("test batch")]
+
+
+def test_source_history_only_applies_to_the_same_change(project):
+    project.save("terms", [*project.read("terms"), dict(concept_id="batch", lang="ja", text="試行組",
+                                                      status="deprecated", source_id="handbook")])
+    project.save("changes", [
+        dict(id=change, from_concept="batch", lang=lang, from_term=old, to_term=new, decided_by="Team")
+        for change, lang, old, new in [("first", "en", "test batch", "evaluation batch"),
+                                       ("first", "ja", "テストバッチ", "評価バッチ"),
+                                       ("second", "ja", "試行組", "評価バッチ")]])
+    for lang, body in [("en", "The test batch was renamed to evaluation batch."),
+                       ("ja", "テストバッチと試行組を記録する。")]:
+        (project.root / f"docs/{lang}/history.md").write_text(body)
+    build(project)
+    def rule(change):
+        row, = [m for m in plan(project.store, change, "ja")["mentions"] if m["path"] == "ja/history.md"]
+        return row["rule"]
+    assert rule("first") == "builtin/translated-history"
+    assert rule("second") == "builtin/unconfirmed"
+
+
 def test_glossary_uses_only_terminology_table():
     body = "A | B |\n\nEnglish | 한글 | 비고\n--- | --- | ---\nmaster | 마스터 |\n\nOther | table |"
     assert list(markdown_table(body, ["English", "한글"])) == [(5, ["master", "마스터"])]

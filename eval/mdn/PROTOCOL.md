@@ -71,3 +71,15 @@ The registered result stays in `eval/mdn/results/`. After the amended method is 
 ```sh
 TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact callouts
 ```
+
+## Amendment 2 (2026-12-06, after the fact)
+
+After seeing both the registered result and the Amendment 1 result, we found that the engine changed the old title in a current sentence explaining the rename. It also changed old names inside hidden HTML comments in the registered evaluation. The history rule now checks both sides of an occurrence for the successor and a succession cue in the same sentence. The linked English source uses the same test. The MDN pack now preserves HTML comments in Markdown prose.
+
+The Firefox feature heading records the name under which the browser shipped the feature. We leave that known error open. The registered result and the Amendment 1 result remain as published.
+
+After committing the amended method, run once with the same revision manifest, vocabulary, frozen key and scorer. The command writes predictions, scores and the run receipt to `eval/mdn/posthoc/history/`. Each score pair compares the registered result with this amendment.
+
+```sh
+TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact history --amendment 2
+```

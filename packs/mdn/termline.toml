@@ -2,6 +2,7 @@ store = "../../.cache/mdn-pack.rl"
 vocab = "../../eval/mdn/vocab"
 
 [markdown]
+html_comments = true
 frontmatter_prose = ["title", "short-title"]
 literal_blocks = ["code"]
 callouts = [
