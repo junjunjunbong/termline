@@ -337,6 +337,11 @@ def compile_vocab(project):
                 for cue in patterns:
                     re.compile(cue, re.IGNORECASE | re.ASCII)
             r["options"] = json.dumps(cues)
+        if r["id"] == "builtin/historical-record" and "paths" in project.config.get("history", {}):
+            paths = project.config["history"]["paths"]
+            if not isinstance(paths, list) or not all(isinstance(p, str) and p.strip() for p in paths):
+                raise ValueError("History paths must be a list of repository path globs.")
+            r["options"] = json.dumps(paths)
         cid = r["concept_id"]
         if any(k and k not in concepts for k in (cid, r.get("referent_id"))):
             raise ValueError(f"Unknown concept on rule {r['id']}")

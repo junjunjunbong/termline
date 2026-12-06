@@ -24,6 +24,7 @@ from termline.project import Project, build
 FIXTURE = HERE / "fixtures"
 EN = "files/en-us/web/example/index.md"
 JA = "files/ja/web/example/index.md"
+RELEASE = "files/en-us/mozilla/firefox/releases/12/index.md"
 
 
 def test_fixture_command_and_published_metrics():
@@ -47,17 +48,22 @@ def test_fixture_command_and_published_metrics():
     assert report["literal_change"] == [dict(path=EN, line=19, rev="before", en_rev="before", lang="en",
                                               old_form="Feature-Policy", matches=[dict(col=39, actions=["keep"])])]
     meta = json.loads((out / "run.json").read_text())
-    assert meta["mode"] == "fixture" and len(meta["pages"]) == 3
+    assert meta["mode"] == "fixture" and len(meta["pages"]) == 4
     assert all(row["build_seconds"] > 0 and row["plan_seconds"] > 0 for row in meta["pages"])
     raw = out / "predictions.jsonl.gz"
     assert meta["predictions_sha256"] == digest(raw.read_bytes())
     batches = read_raw(raw)
     assert all(set(b) == {"analysis", "label", "vocabulary", "rev", "present", "missing", "methods"}
                for b in batches)
-    assert batches[1]["present"] == [EN, JA]
-    assert all(m["path"] == JA for m in batches[1]["methods"][FULL]["mentions"])
-    assert batches[2]["methods"][FULL]["mentions"] == []
-    full = batches[0]["methods"][FULL]
+    release, english, japanese, missing = batches
+    assert release["present"] == [RELEASE]
+    assert [(m["action"], m["rule"]) for m in release["methods"][FULL]["mentions"]] == [
+        ("review", "builtin/historical-record"), ("keep", "builtin/markup"),
+        ("keep", "builtin/history"), ("review", "builtin/weak-history")]
+    assert japanese["present"] == [EN, JA]
+    assert all(m["path"] == JA for m in japanese["methods"][FULL]["mentions"])
+    assert missing["methods"][FULL]["mentions"] == []
+    full = english["methods"][FULL]
     actions = {(m["line"], m["col"]): m["action"] for m in full["mentions"]}
     assert {p for p, action in actions.items() if action == "rename"} == {
         (2, 8), (3, 14), (17, 1), (19, 2), (34, 21), (36, 13), (39, 9), (53, 50)}
@@ -108,7 +114,7 @@ def test_pack_can_extend_history_in_its_own_language(tmp_path):
         page.parent.mkdir(parents=True)
         page.write_text(text)
     build(project)
-    assert [m["action"] for m in api.plan(project.store, CHANGE, "en")["mentions"]] == ["keep", "rename"]
+    assert [m["action"] for m in api.plan(project.store, CHANGE, "en")["mentions"]] == ["keep", "review"]
     translated, = api.plan(project.store, CHANGE, "ja")["mentions"]
     assert translated["rule"] == "builtin/translated-history"
     draft = api.check(project.store, body, "en")["findings"]
@@ -118,6 +124,16 @@ def test_pack_can_extend_history_in_its_own_language(tmp_path):
             if f["kind"] == "kept_spelling"] == ["kept_spelling"]
     mixed = "権限ポリシーは以前は Feature Policy と呼ばれていました。"
     assert not [f for f in api.check(project.store, mixed, "ja")["findings"] if f["kind"] == "deprecated"]
+
+
+def test_release_index_uses_ordinary_prose_rules(tmp_path):
+    guide = "files/en-us/mozilla/firefox/releases/index.md"
+    dest = tmp_path / "content/before" / guide
+    dest.parent.mkdir(parents=True)
+    shutil.copyfile(FIXTURE / "content/before" / RELEASE, dest)
+    page = Page("english", "en", "before", "before", guide)
+    batch, = predict([page], tmp_path, FIXTURE / "vocab", tmp_path / "cache", fixture=True)
+    assert [m["action"] for m in batch["methods"][FULL]["mentions"]] == ["rename", "keep", "keep", "review"]
 
 
 @pytest.mark.parametrize("opener", [

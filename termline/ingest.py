@@ -1,6 +1,5 @@
 """Scan working files or pinned Git blobs, pair translations, and resolve mentions."""
 
-import fnmatch
 import hashlib
 import json
 import os
@@ -8,29 +7,18 @@ import re
 import subprocess
 import unicodedata
 from collections import defaultdict
-from functools import lru_cache
 from pathlib import Path, PurePosixPath
 
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .korean import base_language, joined_to_word
 from .passages import Sentences
+from .paths import matches_glob
 from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
 from .resolve import FLAGS, Policy, history_names, prose_successor, spelling
 
 MEDIA = set(
     ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx .rl".split()
 )
-
-
-@lru_cache(maxsize=8192)
-def matches_glob(path, pattern):
-    if not pattern:
-        return not path
-    segment, *rest = pattern
-    tail = tuple(rest)
-    if segment == "**":
-        return matches_glob(path, tail) or bool(path and matches_glob(path[1:], pattern))
-    return bool(path and fnmatch.fnmatchcase(path[0], segment) and matches_glob(path[1:], tail))
 
 
 def eligible(path, includes):
@@ -248,7 +236,7 @@ class Scanner:
                 if tid in self.history_names:
                     policy = self.policies[old["concept_id"]]
                     rule = policy.decide(path or self.project_path, block, line, span, i, lang=lang,
-                                         successor=self.history_names[tid], source=True)
+                                         successor=self.history_names[tid], source=True, project_path=self.project_path)
                     if rule["kind"] == "translated-history":
                         self.graph.edge("Passage", "USES", "Term", passage, tid, history_rule=rule["id"])
 
@@ -266,7 +254,8 @@ class Scanner:
                     mid = uid("m", doc, block.line + i, span[0], cid)
                 used.add(cid)
                 policy = self.policies[cid]
-                rule = policy.decide(path, block, line, span, i, lang=lang, successor=self.history_names.get(t["id"]))
+                rule = policy.decide(path, block, line, span, i, lang=lang, successor=self.history_names.get(t["id"]),
+                                     project_path=self.project_path)
                 if (rule["kind"] != "markup" and base_language(t["lang"]) == "ko"
                         and joined_to_word(block.text, match.start(), match.end())):
                     rule = g.nodes["Rule"]["builtin/joined"]

@@ -83,3 +83,15 @@ After committing the amended method, run once with the same revision manifest, v
 ```sh
 TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact history --amendment 2
 ```
+
+## Amendment 3 (2026-12-06, after the fact)
+
+After seeing the registered result and both earlier amendment results, we found five intentional uses of the old name on current English pages. The development comparison and editorial judgments are recorded in the [method](METHOD.md#amendment-3-development-check-after-the-fact).
+
+A heading or short label that presents both names as alternatives keeps the old name. A succession cue connected to the old name alone, the immediately preceding rename sentence in the same paragraph, or a heading naming both terms can send the occurrence to review. Numbered Firefox release notes also go to review because each page describes a particular version. A person checks which name applies to the event. [MDN writing guidelines for Firefox page types](https://developer.mozilla.org/en-US/docs/MDN/Writing_guidelines/Page_structures/Page_types/Page_type_key#firefox_page_types)
+
+All earlier results stay as published. After committing this amendment, run once with the same manifest, vocabulary, frozen key and scorer. The command writes the comparison and run receipt to `eval/mdn/posthoc/past/`.
+
+```sh
+TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact past --amendment 3
+```

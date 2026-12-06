@@ -3,8 +3,10 @@
 import json
 import re
 from collections import defaultdict
+from pathlib import PurePosixPath
 
 from .korean import HANGUL, RIGHT_BOUNDARY, base_language
+from .paths import matches_glob
 
 FLAGS = re.IGNORECASE | re.ASCII
 URL = re.compile(
@@ -26,8 +28,8 @@ HISTORY = re.compile(
     r"historically (?:called|known)|formerly|previously (?:known|called)|used to be called|이전.{0,24}불렸|과거에는|예전에는",
     FLAGS,
 )
-# These cues need the successor of this particular retired spelling. HISTORY
-# above retains the existing, narrower test on the words before an occurrence.
+# These cues can suggest history. Keeping the old wording also needs its successor.
+# HISTORY retains the narrower test on the words before an occurrence.
 SUCCESSION = {
     "en": r"\b(?:(?:superseded|replaced)\s+by|renamed\s+(?:to|from|as)|formerly|previously|"
           r"(?:was|now)\s+called|now\s+known\s+as|historically\s+(?:called|known)|used\s+to\s+be\s+called|"
@@ -38,6 +40,9 @@ SUCCESSION = {
 }
 SENTENCE_END = re.compile(r"""[.!?]["'”’)\]*_]*(?=\s|$)|[。！？|]""")
 NAME_CONNECTOR = re.compile(r"(?:[\W_]|\b(?:the|an?|of|for|as|was|is)\b)*", re.IGNORECASE)
+NAME_DESCRIPTION = re.compile(
+    r"[*_]*\s*(?:[,([]|(?:is|was)\b)\s*(?:the|its|an?)\s+(?:name|title|term|spelling)\b[^,;:.!?()\n]*", FLAGS)
+PASSIVE_VERB = re.compile(r"[*_\s]*(?:(?:has|had|have|was|were|is|are|been|since|later|then)\s+)+", FLAGS)
 COMMENT = re.compile(r"^\s*(?:#|//)\s")
 KINDS = (
     "git-ref",
@@ -69,6 +74,8 @@ DEFAULTS = {
     "identifier": ("keep", "The surface is part of an identifier."),
     "quote": ("keep", "Preserve the quoted wording."),
     "history": ("keep", "The passage records the former wording."),
+    "weak-history": ("review", "This passage may refer to the term by its former name."),
+    "historical-record": ("review", "This page records events at the time. Check which name was in use."),
     "translated-history": ("review", "The source passage uses the earlier name historically."),
     "translated": ("rename", "The source passage uses the preferred term in prose."),
     "fallback": ("rename", "The registered former term occurs in prose."),
@@ -124,6 +131,75 @@ def covers(pattern, line, span):
     return any(m.start() <= span[0] and span[1] <= m.end() for m in pattern.finditer(line))
 
 
+def prose_name(text, span):
+    return not any(covers(p, text, span) for p in (URL, INLINE, FLAG, KEY, LOOKUP, IDENT))
+
+
+def alternative_label(text, former, successor):
+    """Both names must occupy the entire heading, label or table cell."""
+    label = re.sub(r"^\s*(?:#{1,6}|[-*+])\s+", "", text.strip())
+    label = re.sub(r"\s+#+$", "", label)
+    label = re.sub(r"\[([^\]\n]+)\]\([^()\s]+\)", r"\1", label)
+    now = None
+    pair = re.fullmatch(r"(.+?)\s*[(（]\s*(now\s+)?(.+?)\s*[)）]", label, FLAGS)
+    if pair:
+        left, now, right = pair.groups()
+    else:
+        parts = re.split(r"[/／]", label, maxsplit=1)
+        if len(parts) != 2:
+            return False
+        left, right = parts
+    left, right = (s.strip().strip("*_") for s in (left, right))
+    return bool((former.fullmatch(left) and successor.fullmatch(right))
+                or (not now and successor.fullmatch(left) and former.fullmatch(right)))
+
+
+def visible_successors(text, span, successor):
+    return [m.span() for m in successor.finditer(text)
+            if (m.end() <= span[0] or m.start() >= span[1]) and prose_name(text, m.span())]
+
+
+def between(text, a, b):
+    left, right = sorted((a, b))
+    return text[left[1]:right[0]]
+
+
+def sentence_context(block, span):
+    text = block.prose_text()
+    lo, hi = span
+    start, stop = 0, len(text)
+    if block.kind == "frontmatter":
+        start = block.text.rfind("\n", 0, lo) + 1
+        stop = block.text.find("\n", hi)
+        if stop == -1:
+            stop = len(text)
+    previous = ""
+    for boundary in SENTENCE_END.finditer(text, start, lo):
+        previous = "" if boundary[0] == "|" else text[start:boundary.start()]
+        start = boundary.end()
+    end = SENTENCE_END.search(text, hi, stop)
+    return text[start:end.start() if end else stop], (lo - start, hi - start), previous
+
+
+def succession(sentence, span, successor, cues):
+    """Return the strength of a cue connected to this particular occurrence."""
+    visible = visible_successors(sentence, span, successor)
+    weak = False
+    for cue in cues:
+        for m in cue.finditer(sentence):
+            if any(covers(p, sentence, m.span()) for p in (URL, INLINE)):
+                continue
+            gap = between(sentence, span, m.span())
+            connected = NAME_CONNECTOR.fullmatch(gap)
+            if visible and (connected or any(NAME_CONNECTOR.fullmatch(between(sentence, new, m.span()))
+                                             for new in visible)):
+                return "keep"
+            describes_old = span[1] <= m.start() and (PASSIVE_VERB.fullmatch(gap) or NAME_DESCRIPTION.fullmatch(gap))
+            if not successor.search(sentence) and (connected or describes_old):
+                weak = True
+    return "review" if weak else None
+
+
 def history_names(rows):
     """Index the adopted and localized successors by retired term ID."""
     names = defaultdict(set)
@@ -151,6 +227,8 @@ class Policy:
     def __init__(self, rules, cid):
         groups = defaultdict(list)
         self.markup = None
+        self.weak_history = self.record = None
+        self.record_paths = ()
         self.cues = {lang: [re.compile(regex, FLAGS)] for lang, regex in SUCCESSION.items()}
         for row in sorted(rules, key=lambda r: r["order"]):
             if row["id"] == "builtin/history":
@@ -158,6 +236,11 @@ class Policy:
                     self.cues.setdefault(lang.lower(), []).extend(re.compile(cue, FLAGS) for cue in cues)
             if row["id"] == "builtin/markup":
                 self.markup = row
+            if row["id"] == "builtin/weak-history":
+                self.weak_history = row
+            if row["id"] == "builtin/historical-record":
+                self.record = row
+                self.record_paths = [PurePosixPath(p).parts for p in json.loads(row.get("options") or "[]")]
             if row["order"] >= -1 and row["concept_id"] in ("", cid):
                 groups[row["kind"]].append(row)
         self.rules = []
@@ -185,43 +268,39 @@ class Policy:
                 self.source_rules.append((rule, pattern))
 
     def history(self, block, span, lang, successor, pattern=None):
-        text = block.prose_text()
-        lo, hi = span
-        start = block.text.rfind("\n", 0, lo) + 1 if block.kind == "frontmatter" else 0
-        stop = block.text.find("\n", hi) if block.kind == "frontmatter" else -1
-        stop = len(text) if stop == -1 else stop
-        for boundary in SENTENCE_END.finditer(text, start, lo):
-            start = boundary.end()
-        end = SENTENCE_END.search(text, hi, stop)
-        sentence = text[start:end.start() if end else stop]
-        lo, hi = lo - start, hi - start
+        sentence, (lo, hi), previous = sentence_context(block, span)
         before = re.split(r"[;\n]", sentence[:lo])[-1]
         if (pattern or HISTORY).search(before):
-            return True
+            return "keep"
         if not successor:
-            return False
+            return None
         locale = (lang or "").lower()
         language = base_language(locale)
         cues = self.cues.get(language, [])
         if locale != language:
             cues = cues + self.cues.get(locale, [])
-        for new in successor.finditer(sentence):
-            if new.start() < hi and lo < new.end():
-                continue  # A successor can contain the old spelling, or vice versa.
-            if any(covers(p, sentence, new.span()) for p in (URL, INLINE, FLAG, KEY, LOOKUP, IDENT)):
-                continue
-            for cue in ([pattern] if pattern else cues):
-                for m in cue.finditer(sentence):
-                    if any(covers(p, sentence, m.span()) for p in (URL, INLINE)):
-                        continue
-                    # The cue must connect to a name. A different rename can
-                    # occur between the two names in an unrelated clause.
-                    if any(NAME_CONNECTOR.fullmatch(sentence[m.end():a] if m.end() <= a else sentence[b:m.start()])
-                           for a, b in ((lo, hi), new.span())):
-                        return True
-        return False
+        cues = [pattern] if pattern else cues
+        evidence = succession(sentence, (lo, hi), successor, cues)
+        if evidence:
+            return evidence
+        former = re.compile(spelling(sentence[lo:hi], lang), FLAGS)
+        label = sentence if block.kind in {"table", "frontmatter"} else block.prose_text()
+        if block.kind not in {"code", "asset", "link definition"} and alternative_label(label, former, successor):
+            return "keep"
+        if any(prose_name(block.heading, old.span()) and visible_successors(block.heading, old.span(), successor)
+               for old in former.finditer(block.heading)):
+            return "review"
+        if block.kind in {"paragraph", "list"} and any(
+                prose_name(clause, m.span()) and succession(clause, m.span(), successor, cues) == "keep"
+                for clause in re.split(r"[;；]", previous) for m in former.finditer(clause)):
+            return "review"
+        return None
 
-    def decide(self, path, block, line, span, index, *, lang="en", successor=None, source=False):
+    def is_record(self, path, project_path):
+        return any(matches_glob(PurePosixPath(name).parts, pattern)
+                   for pattern in self.record_paths for name in (path, project_path) if name)
+
+    def decide(self, path, block, line, span, index, *, lang="en", successor=None, source=False, project_path=None):
         quoted_line = line
         start = sum(map(len, block.text.splitlines(keepends=True)[:index])) if index else 0
         if block.literals:
@@ -229,6 +308,7 @@ class Policy:
                 return self.markup
             if block.kind == "frontmatter":
                 quoted_line = block.prose_text()[start:start + len(line)]
+        history_review = None
         for rule, pattern in (self.source_rules if source else self.rules):
             kind = rule["kind"]
             if kind == "context":
@@ -236,7 +316,12 @@ class Policy:
                 if matched and rule["action"] == "unrelated":
                     matched = not any(covers(p, line, span) for p in self.prose)
             elif kind in {"history", "translated-history"}:
-                matched = self.history(block, (start + span[0], start + span[1]), lang, successor, pattern)
+                evidence = self.history(block, (start + span[0], start + span[1]), lang, successor, pattern)
+                matched = evidence == "keep"
+                if evidence == "review" and self.weak_history:
+                    history_review = rule if source else self.weak_history
+                elif successor and self.is_record(path, project_path):
+                    history_review = rule if source else self.record
             elif pattern:
                 matched = covers(pattern, line, span)
             elif kind == "git-ref":
@@ -282,6 +367,8 @@ class Policy:
             else:
                 matched = kind in {"fallback", "prose"}
             if matched:
+                if history_review and kind in {"prose", "fallback"} and rule["action"] == "rename":
+                    return history_review
                 return rule
         raise ValueError("No fallback rule matched")
 

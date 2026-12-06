@@ -77,7 +77,7 @@ def test_history_uses_the_target_of_the_recorded_change(project):
                     "The test batch was renamed to evaluation batch.\n")
     build(project)
     rows = [m for m in plan(project.store, "shorten", "en")["mentions"] if m["path"] == "en/names.md"]
-    assert [m["action"] for m in rows] == ["keep", "rename"]
+    assert [m["action"] for m in rows] == ["keep", "review"]
     findings = api.check(project.store, page.read_text(), "en")["findings"]
     assert [f["start"] for f in findings if f["kind"] == "deprecated"] == [page.read_text().rindex("test batch")]
 
@@ -99,6 +99,24 @@ def test_source_history_only_applies_to_the_same_change(project):
         return row["rule"]
     assert rule("first") == "builtin/translated-history"
     assert rule("second") == "builtin/unconfirmed"
+
+
+def test_historical_record_glob_on_project_path(project):
+    from termline import api
+
+    project.config["history"] = {"paths": ["docs/*/releases/*/index.md"]}
+    path = "docs/en/releases/spring/index.md"
+    dest = project.root / path
+    dest.parent.mkdir(parents=True)
+    body = "We shipped the test batch."
+    dest.write_text(body)
+    build(project)
+    mention, = [m for m in plan(project.store, "name-the-batch", "en")["mentions"]
+                if m["path"] == "en/releases/spring/index.md"]
+    assert (mention["action"], mention["rule"]) == ("review", "builtin/historical-record")
+    rewritten = body.replace("test batch", "evaluation batch")
+    findings = api.check(project.store, rewritten, "en", path, before=body)["findings"]
+    assert [f["kind"] for f in findings if f["kind"] == "needs_review"] == ["needs_review"]
 
 
 def test_glossary_uses_only_terminology_table():

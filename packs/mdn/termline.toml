@@ -1,6 +1,9 @@
 store = "../../.cache/mdn-pack.rl"
 vocab = "../../eval/mdn/vocab"
 
+[history]
+paths = ["**/files/*/mozilla/firefox/releases/[0-9]*/index.md"]
+
 [markdown]
 html_comments = true
 frontmatter_prose = ["title", "short-title"]

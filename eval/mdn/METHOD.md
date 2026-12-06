@@ -22,19 +22,6 @@ All three are in `files/<locale>/web/http/guides/permissions_policy/index.md`.
 
 The pack had no translated action changes. Neither vocabulary changed an action on a current MDN comment. The English fixture exercises comments that cross a paragraph and end beside visible prose.
 
-### Every remaining English rename
-
-Paths below start at `files/en-us/` and end in `/index.md`. Sentences are shown with visible link labels and macro display text. These classifications are editorial judgments on the current pages.
-
-| Page and line | Sentence | Judgment |
-|---|---|---|
-| `mozilla/firefox/experimental_features` 1012 | Permissions Policy / Feature policy | Wrong rename. The heading lists the name used in Firefox. |
-| `mozilla/firefox/experimental_features` 1015 | This is implemented in Firefox as **Feature Policy**, the name used in an earlier version of the specification. | Wrong rename. The sentence explains Firefox's spelling. The successor appears on the preceding line. |
-| `mozilla/firefox/releases/66` 92 | In a step along the road toward implementing support for Feature Policy in a future Firefox update, `getUserMedia()` can no longer be used in situations in which there is no proper origin for the content, such as when called from a sandboxed `<iframe>` or from a `data` URL entered into the address bar by the user. | Wrong rename. The release note describes work toward the feature under its then-current name. |
-| `mozilla/firefox/releases/92` 51 | Access to audio output devices, like speakers and headphones, is now protected by the speaker-selection feature policy (Firefox bug 1577199). | Wrong rename. The dated note describes the Firefox implementation as shipped. |
-| `web/api/webxr_device_api/startup_and_shutdown` 147 | If the session couldn't be created for some reason—such as feature policy disallowing its use or the user declining to grant permission to use the headset—the promise gets rejected. | Real leftover. This guide describes how the current mechanism can prevent a session from starting. |
-| `web/http/guides/permissions_policy` 25, column 151 | The name has changed, and so has the HTTP header syntax, so bear this in mind if you have used Feature Policy in the past, and check the browser support tables. | Wrong rename. The text addresses users of the older mechanism. The explicit rename is in the preceding sentence, whose old title stays at column 40. |
-
 ### Cue frequency
 
 These counts are physical Markdown lines matching a language's whole-sentence cue regex in [the resolver](../../termline/resolve.py), before requiring either name. Each line counts once. The MDN search used the current pages above. The Kubernetes search used all Markdown files under `content/en` and `content/ko` at current website revision `1ca71da6`.
@@ -44,4 +31,26 @@ These counts are physical Markdown lines matching a language's whole-sentence cu
 | MDN | 1,470 | 36 | 19 | 0 | 13 |
 | Kubernetes | 378 | | | | 10 |
 
-MDN's Japanese and Chinese permissions-policy guides use the past-name and replacement phrases. The Korean JavaScript introduction describes the change from LiveScript to JavaScript. In the Kubernetes tree, `content/en/docs/concepts/workloads/pods/pod-lifecycle.md` line 78 says a Pod can be “replaced by a new, near-identical Pod.” This is why a new cue without the successor leaves the previous verdict in place.
+MDN's Japanese and Chinese permissions-policy guides use the past-name and replacement phrases. The Korean JavaScript introduction describes the change from LiveScript to JavaScript. In the Kubernetes tree, `content/en/docs/concepts/workloads/pods/pod-lifecycle.md` line 78 says a Pod can be “replaced by a new, near-identical Pod.” Under Amendment 2, a cue without the successor left the previous verdict in place.
+
+## Amendment 3 development check (after the fact)
+
+We compared the linked plans with the code at the start of this change (`29c6a92`). We scanned all 14,794 current English pages at `eb8b7e2a` and all 33,347 locally available translation pages at `f228e783`. The other 4,553 translation pages were outside the sparse checkout and lacked local blobs. We scanned for the retired spellings across line breaks, included available English sources and compared occurrences by path, line, column and spelling. The registered vocabulary produced 174 occurrences and the fixture vocabulary produced 188. Both gave the same five action changes below. No translated action changed. The cue lists are the ones counted above.
+
+### Every changed sentence
+
+Paths start at `files/en-us/` and end in `/index.md`. Sentences use the visible link and macro text. The final column gives our editorial judgment. [MDN source licenses](../../packs/mdn/README.md)
+
+| Page and line | Previous → current | Sentence | Judgment |
+|---|---|---|---|
+| `mozilla/firefox/experimental_features` 1012 | rename → keep | Permissions Policy / Feature policy | Agree. The heading lists the two names as alternatives. |
+| `mozilla/firefox/experimental_features` 1015 | rename → review | This is implemented in Firefox as **Feature Policy**, the name used in an earlier version of the specification. | Agree. Firefox uses the earlier specification name. |
+| `mozilla/firefox/releases/66` 92 | rename → review | In a step along the road toward implementing support for Feature Policy in a future Firefox update, `getUserMedia()` can no longer be used in situations in which there is no proper origin for the content, such as when called from a sandboxed `<iframe>` or from a `data` URL entered into the address bar by the user. | Agree. This release anticipated a feature under its name at the time. |
+| `mozilla/firefox/releases/92` 51 | rename → review | Access to audio output devices, like speakers and headphones, is now protected by the speaker-selection feature policy (Firefox bug 1577199). | Agree. The release note describes the implementation as shipped. |
+| `web/http/guides/permissions_policy` 25, column 151 | rename → review | The name has changed, and so has the HTTP header syntax, so bear this in mind if you have used Feature Policy in the past, and check the browser support tables. | Agree. This addresses users of the older mechanism immediately after explaining the rename. |
+
+### Every remaining English rename
+
+| Page and line | Sentence | Judgment |
+|---|---|---|
+| `web/api/webxr_device_api/startup_and_shutdown` 147 | If the session couldn't be created for some reason—such as feature policy disallowing its use or the user declining to grant permission to use the headset—the promise gets rejected. | Correct rename. The guide describes the permission check that can reject a session today. |

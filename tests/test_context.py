@@ -59,7 +59,6 @@ def test_former_name_and_its_successor(sentence):
 @pytest.mark.parametrize("sentence", [
     "Enable Cedar.",
     "Load Pine alongside Cedar.",
-    "Cedar was replaced by a faster option.",
     "Enable Cedar. A flag was renamed to Pine.",
     "The earlier name was Pine.\nEnable Cedar.",
     "**Pine was formerly available.** Enable Cedar.",
@@ -90,6 +89,58 @@ def test_local_succession_cues(lang, old, new, sentence):
     successor = re.compile(spelling(new, lang), FLAGS)
     assert policy.decide("guide.md", block, line, span, index, lang=lang, successor=successor)["action"] == "keep"
     assert policy.decide("guide.md", block, line, span, index, lang="en", successor=successor)["action"] == "rename"
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("## Pine / Cedar\n\nUse Cedar here.\n\n## Setup\n\nUse Cedar here.", ["keep", "review", "rename"]),
+    ("Pine (Cedar)", ["keep"]),
+    ("- Cedar (now Pine)", ["keep"]),
+    ("## [Pine](/tree) / **Cedar** ##", ["keep"]),
+    ("Pine (now Cedar)", ["rename"]),
+    ("Run Pine / Cedar in parallel.", ["rename"]),
+    ("Cedar was replaced by a faster option.", ["review"]),
+    ("Cedar has since been replaced by a faster option.", ["review"]),
+    ("We shipped Cedar, a title used in the earlier specification.", ["review"]),
+    ("Cedar was the term used in the earlier version of the specification.", ["review"]),
+    ("Cedar loads a file that was replaced by a package.", ["rename"]),
+    ("Cedar logs the words \x60replaced by\x60.", ["rename"]),
+    ("Pine was renamed from Cedar.\nUsers of Cedar should check. Enable Cedar.", ["keep", "review", "rename"]),
+    ("Pine was renamed from Cedar.\n\nEnable Cedar.", ["keep", "rename"]),
+    ("Elm was renamed to Pine. Enable Cedar.", ["rename"]),
+    ("Cedar appears beside Pine. Enable Cedar.", ["rename", "rename"]),
+    ("## Migrating from Cedar to Pine\n\nCedar controls access.", ["rename", "review"]),
+    ("## [Pine](/Cedar)\n\nCedar controls access.", ["keep", "rename"]),
+    ("## Cedar / Cedarwood\n\nCedar controls access.", ["rename", "rename"]),
+    ("A session may fail because Cedar disallows its use.", ["rename"]),
+])
+def test_history_in_visible_context(text, expected):
+    policy = Policy(rules_for([]), "tree")
+    old = re.compile(spelling("Cedar"), FLAGS)
+    successor = re.compile(spelling("Pine"), FLAGS)
+    assert [policy.decide("guide.md", block, line, span, index, successor=successor)["action"]
+            for block in blocks("guide.md", text) for _, index, line, span in occurrences(block, old)] == expected
+
+
+def test_local_weak_history_and_sentence_boundary():
+    text = "この方式は杉と呼ばれていました。杉を使います。"
+    block, = blocks("guide.md", text)
+    policy = Policy(rules_for([]), "tree")
+    assert [policy.decide("guide.md", block, line, span, index, lang="ja", successor=re.compile("松"))["action"]
+            for _, index, line, span in occurrences(block, re.compile("杉"))] == ["review", "rename"]
+
+
+def test_overlapping_names_in_a_label():
+    block, = blocks("guide.md", "## Paper Birch / Birch")
+    policy = Policy(rules_for([]), "tree")
+    assert [policy.decide("guide.md", block, line, span, index, successor=re.compile("Paper Birch"))["action"]
+            for _, index, line, span in occurrences(block, re.compile("Birch"))] == ["keep", "keep"]
+
+
+def test_a_different_rename_in_the_previous_sentence():
+    block, = blocks("guide.md", "Cedar measures light; Elm was renamed to Pine. Enable Cedar.")
+    policy = Policy(rules_for([]), "tree")
+    _, index, line, span = list(occurrences(block, re.compile("Cedar")))[-1]
+    assert policy.decide("guide.md", block, line, span, index, successor=re.compile("Pine"))["action"] == "rename"
 
 
 def test_hidden_comments_are_opt_in_and_start_in_prose():

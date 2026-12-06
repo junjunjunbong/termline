@@ -28,6 +28,7 @@ class Block:
     literals: tuple = ()
     content: str | None = None
     opener_end: int = 0
+    heading: str = ""
 
     @property
     def scan_text(self):
@@ -238,7 +239,19 @@ def blocks(path, body, options=None):
         # keeping every match offset valid in the original Markdown.
         content = QUOTE_MARKER.sub(r"\1 ", text) if opener_end is not None else None
         result.append(Block(start + 1, kind, text, content=content, opener_end=opener_end or 0))
-    return mark_literals(body, result, options) if options else result
+    if options:
+        result = mark_literals(body, result, options)
+    heading = outer_heading = ""
+    for i, block in enumerate(result):
+        if block.content is None or block.opener_end:
+            heading = outer_heading
+        if block.kind.startswith("heading"):
+            heading = block.prose_text()
+            if block.content is None:
+                outer_heading = heading
+        elif heading and block.kind in {"paragraph", "list"}:
+            result[i] = replace(block, heading=heading)
+    return result
 
 
 def occurrences(block, matcher):
