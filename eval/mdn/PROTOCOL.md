@@ -95,3 +95,29 @@ All earlier results stay as published. After committing this amendment, run once
 ```sh
 TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.run --after-the-fact past --amendment 3
 ```
+
+## Amendment 4 (2026-12-06, after the fact, exploratory)
+
+The registered method renamed none of the seven published translation lines. At their pinned English revisions, 22 of 53 selected translations lacked an English page at the same path. Four Japanese lines used a local old spelling absent from the team vocabulary. Neither the Japanese nor the Chinese vocabulary gave a local successor. The registered result and the results of Amendments 1 to 3 stand as published; this amendment runs on the method as amended through Amendment 3. [Registered scores](results/scores.md)
+
+**Pairing.** Use every translation in the frozen revision manifest. Try its English path first. On a miss, read the configured redirect tables from the English repository at the English revision and the translated repository at the translation revision. Follow whole-page redirects and check for a real source at the recorded English revision. Keep the original target path and both revisions in every prediction. A redirect can lead to a consolidated guide. The existing passage checks decide whether the linked text supports a rename.
+
+**Finder and simulated old spelling approvals.** Run the unlimited spelling finder with the change and language in each paired or unpaired snapshot. It receives the team vocabulary and the scanned pages. Record every returned passage and proposed word before joining the key. Report whether a returned passage in the same snapshot covers each missed line, including lines already sent to review. As in Kubernetes Amendment 5, only recovered no-mention lines supply approvals. Use the physical before-line at the frozen revision and path as the person reading the passage. Require its text to agree with the corresponding line of the finder evidence. Approve a proposed word only when the finder cites that line, the word occurs there exactly, agrees with the row’s frozen old form, and is missing for that concept and language. Group approved words by concept, language and normalized spelling. Plan all translation pages again with those simulated approvals. A word can become visible on another page. A missing local standard can still send it to review.
+
+**Separate successor simulation.** Before either approval, search the scanned translation passages for an explicit bilingual gloss of the adopted name. Pool candidates only within one language and the same pair of Git revisions. For a missing local standard, use a single distinct attested suggestion. Conflicting suggestions leave the choice open. Compare it exactly with each published row’s later `new_form` and report match, mismatch or no suggestion. Separately simulate approval of the suggestion alongside the old spelling approvals, even when its later spelling differs. An approved old spelling cannot also become the standard. A later spelling never enters discovery, selection or planning.
+
+**Scoring and reproduction.** Use the published aggregate as the registered column. Recompute the full and link-withheld plans. Run the two text baselines with their registered vocabulary at every stage. Keep every published translation row in the denominator. Give rename priority, followed by review, keep (including unrelated), and no mention. Count a row as visible when its plan says rename or review. Report passage recovery separately. Preserve the raw plans, finder evidence, scores and run receipt under `eval/mdn/posthoc/translations/`.
+
+From the repository root, list the required objects without the key. The output gives the repository and a tab-separated `rev:path`. Fetch the listed commit trees and locale redirect blobs first if the listing is incomplete, then repeat it. Before scoring offline, supply every listed blob in its corresponding repository under `data/raw/mdn/`. The listing and scorer both disable lazy fetching.
+
+```sh
+uv run python -m eval.mdn.translations --list-objects
+```
+
+After committing the method, run once with the frozen key and an unused output directory.
+
+```sh
+TERMLINE_SCORED_RUN=1 uv run python -m eval.mdn.translations
+```
+
+Rehearse all stages with `uv run python -m eval.mdn.translations --fixture`.

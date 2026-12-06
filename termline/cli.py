@@ -374,6 +374,7 @@ def main(argv=None):
         p.add_argument("--format", choices=formats, default="md")
     parsers["gaps"].add_argument("--change")
     parsers["gaps"].add_argument("--lang")
+    parsers["gaps"].add_argument("--suggest", action="store_true", help="Suggest attested names for this change and language")
     parsers["gaps"].add_argument("--json", dest="format", action="store_const", const="json")
     imp = parsers["import"]
     imp.add_argument("kind", choices=("markdown-table", "csv-dictionary"))
@@ -466,7 +467,7 @@ def main(argv=None):
             elif cmd == "why":
                 result = api.why(store, args.mention_id)
             elif cmd == "gaps":
-                result = api.gaps(store, args.change, args.lang)
+                result = api.gaps(store, args.change, args.lang, suggest=args.suggest)
             elif cmd == "lookup":
                 phrase = args.text or args.phrase
                 if not phrase:

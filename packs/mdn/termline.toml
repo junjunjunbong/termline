@@ -53,3 +53,4 @@ mentions = "changes"
 [corpus.pairing]
 source_lang = "en"
 rule = "same-path-after-lang-prefix"
+redirects = ["_redirects.txt"]

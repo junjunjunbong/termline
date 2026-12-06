@@ -1,0 +1,2 @@
+# FROM-URL	TO-URL
+/en-US/docs/Web/Middle	/en-US/docs/Web/Workshop

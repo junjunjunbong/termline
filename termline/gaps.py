@@ -7,6 +7,7 @@ from functools import lru_cache
 from .graph import connect
 from .korean import HANGUL, PARTICLES, RIGHT_BOUNDARY, base_language
 from .markdown import Block, occurrences
+from .spellings import candidate_spans, glosses
 from .resolve import FLAGS, Policy, spelling, stored_history_names
 
 
@@ -78,7 +79,7 @@ def prose_spans(policy, path, block, term_ids, terms, plurals, lang, successors)
                 yield match.span()
 
 
-def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
+def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None, suggest=False):
     terms, params = vocabulary(db, concepts)
     successors = stored_history_names(db)
     params.update(lang=lang, ids=ids, path=path, word=patterns(word, lang, verbatim=True)[1] if word else None)
@@ -96,9 +97,19 @@ def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None):
             continue
         source = Block(row.pop("source_line"), row.pop("source_kind"), row["source_text"],
                        json.loads(row.pop("source_literals") or "[]"), row.pop("source_content"))
-        spans = sorted(set(prose_spans(policy, row.pop("source_path"), source, row.pop("source_terms"), terms,
+        source_path = row.pop("source_path")
+        spans = sorted(set(prose_spans(policy, source_path, source, row.pop("source_terms"), terms,
                                        plurals, row.pop("source_lang"), successors)))
         if spans:
+            if suggest:
+                row.update(source_path=source_path, source_line=source.line, spellings=[])
+                for a, b in candidate_spans(local, source, spans):
+                    i = local.text.count("\n", 0, a)
+                    start = local.text.rfind("\n", 0, a) + 1
+                    line = local.scan_text.splitlines()[i]
+                    decision = policy.decide(row["path"], local, line, (a-start, b-start), i, lang=row["lang"])
+                    if decision["action"] not in {"keep", "unrelated"}:
+                        row["spellings"].append(dict(spelling=local.text[a:b], line=local.line+i))
             row["source_spans"] = [list(span) for span in spans]
             yield row
 
@@ -114,12 +125,12 @@ def remaining_message(db, change=None, path=None):
     return ""
 
 
-def find(db, *, concepts=None, lang=None, ids=None, word=None, limit=None):
+def find(db, *, concepts=None, lang=None, ids=None, word=None, limit=None, suggest=False):
     if limit is not None and limit < 0:
         raise ValueError("Use a nonnegative passage limit.")
     groups = {}
     shown = 0
-    for row in gap_rows(db, concepts, lang=lang, ids=ids, word=word):
+    for row in gap_rows(db, concepts, lang=lang, ids=ids, word=word, suggest=suggest):
         cid, concept, language = row.pop("concept_id"), row.pop("concept"), row.pop("lang")
         group = groups.setdefault((cid, language), dict(concept_id=cid, concept=concept, lang=language,
                                                         count=0, passages=[]))
@@ -131,7 +142,38 @@ def find(db, *, concepts=None, lang=None, ids=None, word=None, limit=None):
     return {"groups": list(groups.values())}
 
 
-def gaps(store, change_id=None, lang=None, limit=None):
+def successor_suggestions(db, change, lang):
+    names = list(db.execute("MATCH (c:Change {id:$change})-[:ADOPTS]->(t:Term) "
+                       "WHERE t.text=c.to_term RETURN DISTINCT t.text AS word, t.lang AS lang, "
+                       "c.from_concept AS cid", {"change": change}))
+    rules = [r["rule"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS rule")]
+    suggestions = []
+    for name in names:
+        known = db.execute("MATCH (t:Term {concept_id:$cid,lang:$lang}) RETURN t.text AS text, t.status AS status",
+                           {"cid": name["cid"], "lang": lang})
+        known = list(known)
+        if any(r["status"] == "preferred" for r in known):
+            continue
+        policy = Policy(rules, name["cid"])
+        for row in db.execute("MATCH (p:Passage)-[:IN]->(d:Document {lang:$lang}) "
+                              "RETURN d.path AS path, properties(p) AS passage ORDER BY d.path, p.line",
+                              {"lang": lang}):
+            p = row["passage"]
+            block = Block(p["line"], p["kind"], p["text"], json.loads(p.get("literal_spans") or "[]"),
+                          p.get("content"))
+            for word, i, line, span in glosses(block, name["word"], name["lang"]):
+                if any(r["text"].casefold() == word.casefold() for r in known):
+                    continue
+                decision = policy.decide(row["path"], block, line, span, i, lang=lang)
+                if decision["action"] not in {"keep", "unrelated"}:
+                    suggestions.append(dict(spelling=word, concept_id=name["cid"], lang=lang,
+                                            path=row["path"], line=p["line"] + i, passage=p["id"], text=line))
+    return suggestions
+
+
+def gaps(store, change_id=None, lang=None, limit=None, *, suggest=False):
+    if suggest and not (change_id and lang):
+        raise ValueError("Choose a change and language to suggest spellings.")
     with connect(store) as db:
         cid = None
         if change_id is not None:
@@ -140,7 +182,10 @@ def gaps(store, change_id=None, lang=None, limit=None):
             if not change:
                 raise ValueError(f"No such change: {change_id}")
             cid = change["cid"]
-        return find(db, concepts=[cid] if cid else None, lang=lang, limit=limit)
+        result = find(db, concepts=[cid] if cid else None, lang=lang, limit=limit, suggest=suggest)
+        if suggest:
+            result["suggestions"] = successor_suggestions(db, change_id, lang)
+        return result
 
 
 def marked(text, spans):
@@ -162,6 +207,8 @@ def link_label(p):
 
 
 def print_gaps(result):
+    for row in result.get("suggestions", []):
+        print(f'Possible local successor: {row["spelling"]} ({row["path"]}, line {row["line"]})')
     if not result["groups"]:
         print("No missing local spellings found.")
     for group in result["groups"]:
@@ -169,5 +216,7 @@ def print_gaps(result):
         print(f'{group["concept"]} ({group["lang"]}): {count} passage' + ("" if count == 1 else "s"))
         for p in group["passages"]:
             print(f'  {p["path"]}, line {p["line"]}: {p["text"]}')
+            if p.get("spellings"):
+                print("  Possible spellings:", ", ".join(dict.fromkeys(s["spelling"] for s in p["spellings"])))
             print("  Source:", p["marked_source"])
             print("  Link:", link_label(p) + ".", p["check"] or "")

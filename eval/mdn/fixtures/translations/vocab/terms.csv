@@ -1,0 +1,4 @@
+concept_id,lang,text,status,note,source_id
+policy,en,Feature Policy,deprecated,,example
+policy,en,Permissions Policy,preferred,,example
+policy,fr,Feature Policy,deprecated,,example

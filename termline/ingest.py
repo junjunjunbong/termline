@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 
 from .graph import CORPUS, LABELS, Graph, connect, uid, writer
 from .korean import base_language, joined_to_word
+from .pairing import moved_source, parse_redirects, redirect_files
 from .passages import Sentences
 from .paths import matches_glob
 from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
@@ -44,9 +45,10 @@ def files_at(root, config):
         raise ValueError(f"Corpus root is missing: {root}")
     include = config.get("include", ["**/*.md"])
     prefixes = config.get("langs", {})
+    redirects = redirect_files(config)
 
     def wanted(path):
-        return eligible(path, include) and (
+        return path in redirects or eligible(path, include) and (
             not prefixes or any(path.startswith(p.rstrip("/") + "/") for p in prefixes)
         )
 
@@ -320,7 +322,11 @@ class Scanner:
             raise ValueError("Unsupported translation pairing rule")
         primary = pairing.get("source_lang")
         prefixes = sorted(cfg.get("langs", {}).items(), key=lambda item: -len(item[0]))
-        groups = defaultdict(dict)
+        tables = [(locale, files.pop(path)) for path, locale in redirect_files(cfg).items() if path in files]
+        redirects = parse_redirects(tables)
+        locales = {lang: PurePosixPath(prefix).name.lower() for prefix, lang in prefixes}
+        by_suffix = defaultdict(dict)
+        languages = {}
         for path in sorted(files):
             lang, suffix = cfg.get("lang", "en"), path
             for prefix, mapped in prefixes:
@@ -337,39 +343,52 @@ class Scanner:
                     # Unpaired files keep their own full path.
                     suffix = "./" + path
             key = suffix if primary else path
-            if lang in groups[key]:
+            if lang in by_suffix[key]:
                 raise ValueError(f"Duplicate translation for {lang}/{key}")
-            groups[key][lang] = path
-        for paths in groups.values():
+            by_suffix[key][lang] = path
+            languages[path] = lang
+
+        source_paths = {key: group[primary] for key, group in by_suffix.items() if primary in group}
+        groups = defaultdict(list)
+        for suffix, group in by_suffix.items():
+            for lang, path in group.items():
+                key = suffix
+                if redirects and suffix not in source_paths and primary in locales:
+                    key = moved_source(suffix, locales.get(lang), locales[primary], redirects,
+                                       source_paths.__contains__) or suffix
+                groups[key].append(path)
+        for key, paths in groups.items():
             sparse = cfg.get("mentions") == "changes"
-            if sparse and not any(self.selects_document(files[p]) for p in paths.values()):
+            if sparse and not any(self.selects_document(files[p]) for p in paths):
                 continue
-            docs = {lang: blocks(p, files[p], self.markup) for lang, p in paths.items()}
+            source_path = source_paths.get(key)
+            docs = {p: blocks(p, files[p], self.markup) for p in paths}
             pairs = {
-                lang: list(checked_alignment(seq, docs[primary], self.concepts_in))
-                for lang, seq in docs.items()
-                if primary in docs and lang != primary
+                p: list(checked_alignment(seq, docs[source_path], self.concepts_in))
+                for p, seq in docs.items()
+                if source_path and p != source_path
             }
             keep = {
                 l: {i for i, b in enumerate(seq) if not sparse or self.selection.search(b.scan_text)}
                 for l, seq in docs.items()
             }
             # Propagate via the source first, then to every available translation.
-            for lang, links in pairs.items():
-                keep[primary].update(j for i, j, *_ in links if i in keep[lang])
-            for lang, links in pairs.items():
-                keep[lang].update(i for i, j, *_ in links if j in keep[primary])
+            for p, links in pairs.items():
+                keep[source_path].update(j for i, j, *_ in links if i in keep[p])
+            for p, links in pairs.items():
+                keep[p].update(i for i, j, *_ in links if j in keep[source_path])
             passages = {}
-            for lang in sorted(docs, key=lambda lang: lang != primary):
-                seq = docs[lang]
-                path = path_prefix + paths[lang]
+            for p in sorted(docs, key=lambda p: p != source_path):
+                lang = languages[p]
+                seq = docs[p]
+                path = path_prefix + p
                 doc = uid("d", rev, path)
                 if doc in g.nodes["Document"]:
                     raise ValueError(f"Corpus definitions overlap at {path}")
-                self.project_path = (Path(mount) / paths[lang]).as_posix()
-                self.sentences = Sentences(files[paths[lang]])
-                links = pairs.get(lang, [])
-                sources = {i: passages.get((primary, j)) for i, j, *_ in links}
+                self.project_path = (Path(mount) / p).as_posix()
+                self.sentences = Sentences(files[p])
+                links = pairs.get(p, [])
+                sources = {i: passages.get((source_path, j)) for i, j, *_ in links}
                 g.node(
                     "Document",
                     doc,
@@ -379,14 +398,14 @@ class Scanner:
                     blocks=len(seq),
                     english_plurals=bool(cfg.get("english_plurals")),
                     aligned=len(links),
-                    paired=bool(primary in docs and len(docs) > 1),
-                    digest=hashlib.sha256(files[paths[lang]].encode()).hexdigest(),
+                    paired=bool(source_path and len(docs) > 1),
+                    digest=hashlib.sha256(files[p].encode()).hexdigest(),
                 )
                 g.edge("Document", "FROM", "Source", doc, source)
-                for i in sorted(keep[lang]):
+                for i in sorted(keep[p]):
                     b = seq[i]
                     pid = uid("p", doc, b.line)
-                    passages[lang, i] = pid
+                    passages[p, i] = pid
                     g.node("Passage", pid, line=b.line, kind=b.kind, text=b.text, lang=lang,
                            **({"content": b.content} if b.content is not None else {}),
                            **({"literal_spans": json.dumps(b.literals)} if b.literals else {}),
@@ -395,15 +414,15 @@ class Scanner:
                     if lang == primary:
                         self.source_facts(pid, b, lang, path)
                     self.mentions(doc, pid, path, lang, b, bool(primary and lang != primary), sources.get(i))
-            for lang, links in pairs.items():
+            for p, links in pairs.items():
                 for i, j, method, basis, consistent, check in links:
-                    if (lang, i) in passages:
+                    if (p, i) in passages:
                         g.edge(
                             "Passage",
                             "TRANSLATION_OF",
                             "Passage",
-                            passages[lang, i],
-                            passages[primary, j],
+                            passages[p, i],
+                            passages[source_path, j],
                             method=method,
                             basis=basis,
                             consistent=consistent,

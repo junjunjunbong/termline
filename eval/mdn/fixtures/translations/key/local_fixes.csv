@@ -1,0 +1,6 @@
+eval_rev,eval_path,eval_line,lang,use,en_rev,fix_commit,old_form,new_form
+before,files/fr/web/old-workshop/index.md,3,fr,published,source,synthetic,ancien nom,nom choisi
+before,files/fr/web/old-workshop/index.md,7,fr,published,source,synthetic,ancien nom,nom choisi
+before,files/fr/web/old-workshop/index.md,9,fr,published,source,synthetic,ancien nom,nom différent
+before,files/fr/web/notes/index.md,1,fr,published,source,synthetic,ancien nom,nom différent
+before,files/fr/web/notes/index.md,3,fr,published,source,synthetic,ancien nom,nom différent
