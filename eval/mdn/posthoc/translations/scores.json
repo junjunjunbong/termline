@@ -1,0 +1,680 @@
+{
+  "old_approvals": [],
+  "pairing": {
+    "missing_by_path": 22,
+    "recovered": 22,
+    "translations": 53
+  },
+  "rows": [
+    {
+      "approved": [],
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "lang": "zh-cn",
+      "line": 106,
+      "pairing": "review",
+      "passages": [],
+      "path": "files/zh-cn/web/api/sensor_apis/index.md",
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "row": 1,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "1ef5243c498247d5ce8e27421cd86c05b82b924d",
+      "kind": "translation",
+      "lang": "zh-cn",
+      "line": 66,
+      "pairing": "review",
+      "passages": [],
+      "path": "files/zh-cn/web/http/headers/feature-policy/index.md",
+      "rev": "670337ab37a9288655aaf15129aadb8a170d4de4",
+      "row": 2,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "lang": "ja",
+      "line": 12,
+      "pairing": "no mention",
+      "passages": [],
+      "path": "files/ja/web/http/headers/permissions-policy/index.md",
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "row": 3,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "lang": "ja",
+      "line": 34,
+      "pairing": "no mention",
+      "passages": [
+        "p-602edfa92a32b980a5f0"
+      ],
+      "path": "files/ja/web/http/headers/permissions-policy/index.md",
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "row": 4,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "lang": "ja",
+      "line": 125,
+      "pairing": "no mention",
+      "passages": [],
+      "path": "files/ja/web/http/headers/permissions-policy/index.md",
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "row": 5,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "lang": "ja",
+      "line": 143,
+      "pairing": "no mention",
+      "passages": [],
+      "path": "files/ja/web/http/headers/permissions-policy/index.md",
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "row": 6,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    },
+    {
+      "approved": [],
+      "en_rev": "367358d6847aa1766344951207dfd79d5c073a66",
+      "kind": "translation",
+      "lang": "ja",
+      "line": 2,
+      "pairing": "review",
+      "passages": [
+        "p-1f074e17249516cc9120"
+      ],
+      "path": "files/ja/web/http/permissions_policy/index.md",
+      "rev": "5055d9fbd1e519c0091d92300061d40d9686379e",
+      "row": 7,
+      "successor_approved_in_simulation": false,
+      "successor_match": "no suggestion"
+    }
+  ],
+  "stages": {
+    "Old spelling approvals": {
+      "find-and-replace": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "skip URLs and code": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "termline": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      },
+      "without translation-links": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      }
+    },
+    "Registered": {
+      "find-and-replace": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "visible": 3
+      },
+      "skip URLs and code": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "visible": 3
+      },
+      "termline": {
+        "actions": {
+          "keep": 1,
+          "no mention": 4,
+          "review": 2
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "visible": 2
+      },
+      "without translation-links": {
+        "actions": {
+          "keep": 1,
+          "no mention": 4,
+          "review": 2
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "visible": 2
+      }
+    },
+    "Successor approvals": {
+      "find-and-replace": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "skip URLs and code": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "termline": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      },
+      "without translation-links": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      }
+    },
+    "With pairing": {
+      "find-and-replace": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "skip URLs and code": {
+        "actions": {
+          "no mention": 4,
+          "rename": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0.75
+        },
+        "micro": {
+          "hits": 3,
+          "rate": 0.42857142857142855,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 1,
+            "rate": 0.2,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 2,
+            "rate": 1.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "rename",
+          "rename",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "rename"
+        ],
+        "visible": 3
+      },
+      "termline": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      },
+      "without translation-links": {
+        "actions": {
+          "no mention": 4,
+          "review": 3
+        },
+        "file_macro": {
+          "files": 4,
+          "rate": 0
+        },
+        "micro": {
+          "hits": 0,
+          "rate": 0.0,
+          "rows": 7
+        },
+        "per_language": {
+          "ja": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 5
+          },
+          "zh-cn": {
+            "hits": 0,
+            "rate": 0.0,
+            "rows": 2
+          }
+        },
+        "rows": [
+          "review",
+          "review",
+          "no mention",
+          "no mention",
+          "no mention",
+          "no mention",
+          "review"
+        ],
+        "visible": 3
+      }
+    }
+  }
+}
