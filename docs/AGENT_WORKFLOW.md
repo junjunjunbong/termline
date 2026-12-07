@@ -30,8 +30,13 @@ must be available in the client version you use.
 
 | Client | Project MCP configuration | Hooks | Agent Skill |
 |---|---|---|---|
-| Claude Code | `.mcp.json` | `.claude/settings.json` | `.claude/skills/termline/SKILL.md` |
+| Claude Code | `.mcp.json` | `.claude/settings.local.json` | `.claude/skills/termline/SKILL.md` |
 | Codex | `.codex/config.toml` | `.codex/hooks.json` | `.agents/skills/termline/SKILL.md` |
+
+Hook and MCP commands contain this machine's absolute paths. Claude Code hooks go in
+the personal `.claude/settings.local.json`; keep it and `.codex/hooks.json` out of
+version control. The commands start Python without the working directory on its
+import path, so a `termline` folder inside the documentation project is never run.
 
 Use one termline integration in each client. If the Claude Code marketplace
 plugin is already active, choose that integration or the project installation;
@@ -44,9 +49,9 @@ For example:
 
 > Update docs/en/evaluation.md to explain the evaluation batch and scoring guide.
 
-At `SessionStart`, the hook records the size and timestamps of every configured
-document and keeps the original text of a bounded set.
-At `UserPromptSubmit`, it starts a fresh turn and retrieves relevant vocabulary
+When a turn starts, the hook records the size and timestamps of every configured
+document and keeps the original text of a bounded set. `UserPromptSubmit`
+starts a fresh turn and retrieves relevant vocabulary
 from the request. It can also read up to two explicitly named configured Markdown
 files. It does not read arbitrary paths mentioned in a prompt.
 
@@ -69,29 +74,31 @@ uv run termline context --project "$TERMLINE_PROJECT" \
 
 ## 3. Let edits trigger checks
 
-`PostToolUse` compares the configured corpus and draft files with the turn's
-baseline. It reports relevant Markdown changes made through supported edit,
-patch, and terminal tools. It reports only results that are new since the
-previous event, so unrelated commands stay quiet. The hook never executes a
-terminal command from the event and never edits a document itself.
+`PostToolUse` checks a document named by an edit or patch tool. After a terminal
+command it compares the configured corpus with the turn's baseline. It reports only
+results that are new since the previous event, so unrelated commands stay quiet.
+The hook never executes a terminal command from the event and never edits a document.
 
-`Stop` checks changed configured Markdown even when an earlier edit event did
-not identify a target file. Previous text helps detect changes to protected flags,
-code spellings, and occurrences that need a person's decision. A changed glossary
-invalidates cached checks for the changed draft.
+A changed document belongs to the session whose tool named it or whose terminal
+command finished first after the change. A document another session's tool named
+is not attributed to a terminal command here. `Stop` lists changes no tool event of
+this session explained as changed elsewhere, without checking or correcting them.
 
-A modified document is checked wherever it sits in the corpus. Original text is kept
-first for documents the request names, then configured drafts, then the most recently
-modified documents. For others, the hook uses the edit event's original or the Git
-commit checked out when the turn started; if neither exists, the report says that
-protected spellings in that document were not compared.
+A modified document is checked wherever it sits in the corpus. Its original text comes,
+in order, from text kept when the turn started (documents the request names, configured
+drafts, then the most recently modified); from the edit tool's replaced text, accepted
+only for the first change the hook sees and only when its size matches the recorded
+original; or from the Git commit checked out when the turn started, if the file had no
+uncommitted change then. Otherwise the report says the original is unavailable.
+A changed glossary invalidates cached checks.
 
-For a clear fixable finding, `Stop` can ask the agent for one correction pass per
-user turn. It honors `stop_hook_active` and does not repeat that request indefinitely.
-Without a stable session identity, it cannot enforce that turn budget and does
-not block completion. Unresolved findings, failed checks, and changed files that
-were not checked must remain visible in the completion report. Large or unreadable
-documents that the turn did not change are not reported.
+`Stop` asks for at most one correction pass per user turn, and only for clear findings
+in lines the turn changed. Findings in unchanged lines are counted for the team. Mentions
+the vocabulary reserves for a person's decision are listed as "do not change". Findings
+in a document whose original is unknown are listed without a correction request. Stop
+honors `stop_hook_active`. Without a stable session identity, it cannot enforce the turn
+budget and does not block completion. Unresolved findings, failed checks, and changed
+files that were not checked remain visible in the completion report.
 
 These are advisory checks of registered spellings and local structure. They do
 not prove that every concept or translation is correct. The agent should still
@@ -145,11 +152,13 @@ Uninstall restores unchanged owned entries, preserves unrelated or subsequently 
 configuration, and reports entries it cannot safely remove. Keep the ignored
 `.cache/termline-agent` journal if you want that restoration.
 
-Per-session records live in `.cache/termline-agent/sessions`. When a session starts,
-records idle for a day drop their stored original text but keep fingerprints, findings
-and the correction budget, so a resumed session still detects its changes. Records idle
-for 30 days, Claude Code's default transcript retention, are removed. Cleanup skips any
-record in use and runs only when no other hook is active.
+Per-session records live in `.cache/termline-agent/sessions`. Each session has a small
+record (observed changes, findings and the correction budget) and two larger companion
+files (corpus fingerprints and kept original text). When a session starts, companions
+idle for a day are deleted; a resumed session fingerprints the corpus again and still
+detects the changes it already observed. Records idle for 30 days, Claude Code's
+default transcript retention, are removed. Cleanup uses file times only, skips any
+session whose hook is running, and runs only when no other hook is active.
 
 Project installations record absolute Python and project paths. After moving a checkout,
 replacing its environment, or cloning onto another machine, install in the new location.
@@ -158,13 +167,42 @@ before reinstalling. The installer preserves conflicting entries rather than rep
 
 ## Limits and verification
 
-Hooks have a 7-second runtime budget. New checks stop after 4.5 seconds; remaining changed
-documents are checked on the next event, and any still unchecked at `Stop` are listed.
-Change detection covers up to 100,000 configured Markdown files; beyond that, edits made
-with file tools are still checked, and shell edits are reported as undetectable. Original
-text is kept for up to 2,000 documents and 8 MiB per turn. Documents over 256 KiB are not
-checked automatically; when one changes, the report names it. Only configured Markdown is
+Times count from the start of the hook process; the client stops a hook after 8 seconds.
+Fingerprinting stops after 3 seconds, keeping original text after 4, and no new document
+is read or checked after 4.5. Changed documents past that point are recorded unread and
+checked on later events, including the next turn if this one ends without `Stop`.
+A document whose check reaches the 7-second limit is reported and not retried until it
+or the vocabulary changes. On a 92,684-document corpus, a terminal command or `Stop`
+with no change takes about 1.3 seconds; a file edit takes about 0.15 seconds. With
+20,000 documents changed at once, each event checks a few hundred more and
+finishes in about 5 seconds; the rest are listed as not yet checked.
+
+Change detection covers up to 100,000 configured Markdown files. Original text is kept
+for up to 2,000 documents and 8 MiB per turn. Documents over 256 KiB are not checked
+automatically; when one changes, the report names it. Only configured Markdown is
 checked. Reports are capped at 6,000 characters; Context has explicit limits.
 
-Tests exercise real stores, hooks, concurrent HTTP clients, approval, and store replacement.
-They do not establish live LLM quality, lower token cost, or every client version's behavior.
+When a waiting writer (an approval or proposal) leaves a marker beside the store, new
+readers step aside for up to a second, so frequent hook and MCP reads do not keep a
+person's approval out. A writer waits up to 5 seconds for open readers to close.
+
+### Remaining limitations
+
+- Attribution follows hook events. A file changed by a tool the hooks do not match, such
+  as another MCP server, is listed as changed elsewhere rather than checked. When two
+  sessions run terminal commands at the same moment, a change can be attributed to the
+  wrong one unless a file tool named it.
+- Terminal edits to a large corpus outside Git can leave the original unknown. Findings
+  in those documents are listed but not sent for correction, and changes to protected
+  spellings there are not compared.
+- On a coarse-timestamp file system, an edit within 2 seconds of the turn's start that
+  keeps the size and both timestamps unchanged can be missed for a document whose
+  original is not kept.
+- A very large batch is checked over several events. Until it finishes, `Stop` lists the
+  documents not yet checked instead of their findings.
+- These checks cover registered spellings and local structure. They do not show that
+  every concept or translation is correct, and only configured Markdown is checked.
+
+Tests exercise real stores, hooks, concurrent HTTP clients, approval, store replacement,
+and the cases above. They do not establish live LLM quality, lower token cost, or every
+client version's behavior.

@@ -186,3 +186,41 @@ def test_stopping_server_preserves_newer_announcement(project):
     with mcp_server.announce(project.store, "http://127.0.0.1:1/mcp", "older-run"):
         marker.write_text(json.dumps(replacement), encoding="utf-8")
     assert json.loads(marker.read_text()) == replacement
+
+
+READER_LOOP = """
+import sys, time
+from pathlib import Path
+from termline import api
+from termline.decisions import using_project
+from termline.project import Project
+project = Project(Path(sys.argv[1]))
+text = Path(sys.argv[1], "docs/en/evaluation.md").read_text()
+stop = time.monotonic() + float(sys.argv[2])
+with using_project(project):
+    while time.monotonic() < stop:
+        api.check(project.store, text, "en", "docs/en/evaluation.md")
+"""
+
+
+def test_writers_are_not_starved_by_back_to_back_readers(project):
+    from termline.decisions import using_project
+    # Three hook-like processes keep opening the store for checks, back to back.
+    readers = [subprocess.Popen([sys.executable, "-c", READER_LOOP, str(project.root), "6"])
+               for _ in range(3)]
+    try:
+        time.sleep(1.5)
+        with using_project(project):
+            for attempt in range(4):
+                began = time.monotonic()
+                api.propose(project.store, f"cool-down window {attempt}", "Time a node waits before reuse.",
+                            "en", "agent-2")
+                proposal = next(row["id"] for row in project.read("proposals")
+                                if row["text"] == f"cool-down window {attempt}")
+                api.approve(project.store, proposal, decided_by="Reviewer")
+                assert time.monotonic() - began < 3
+    finally:
+        for reader in readers:
+            reader.wait(timeout=20)
+    assert all(reader.returncode == 0 for reader in readers)
+    assert not list(project.store.parent.glob("." + project.store.name + ".writer-*"))

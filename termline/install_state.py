@@ -12,7 +12,9 @@ IGNORE = STATE.with_name(".gitignore")
 BEGIN = "# >>> termline managed MCP configuration >>>"
 END = "# <<< termline managed MCP configuration <<<"
 OWNED_FILES = {
-    "claude-code": {".mcp.json", ".claude/settings.json", ".claude/skills/termline/SKILL.md"},
+    # .claude/settings.json held hooks in earlier installs; keep it removable.
+    "claude-code": {".mcp.json", ".claude/settings.json", ".claude/settings.local.json",
+                    ".claude/skills/termline/SKILL.md"},
     "codex": {".codex/config.toml", ".codex/hooks.json", ".agents/skills/termline/SKILL.md"},
 }
 

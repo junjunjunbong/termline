@@ -17,7 +17,8 @@ from .errors import plain_error
 # https://learn.chatgpt.com/docs/hooks
 CLAUDE_CONFIG = Path(".mcp.json")
 CLAUDE_SKILL = Path(".claude/skills/termline/SKILL.md")
-CLAUDE_HOOKS = Path(".claude/settings.json")
+# Hook commands hold this machine's paths, so they go in the unshared local settings.
+CLAUDE_HOOKS = Path(".claude/settings.local.json")
 CODEX_CONFIG = Path(".codex/config.toml")
 CODEX_SKILL = Path(".agents/skills/termline/SKILL.md")
 CODEX_HOOKS = Path(".codex/hooks.json")
@@ -48,9 +49,14 @@ def codex_snippet(entry):
     return "\n".join(lines) + "\n"
 
 
+# `python -m` would import a `termline` folder from the client's working
+# directory (the documentation project) first; these flags leave it out.
+SAFE_PATH = "-P" if sys.version_info >= (3, 11) else "-I"
+
+
 def hook_configuration(client, root):
     command = shlex.join([
-        sys.executable, "-m", "termline.agent_hooks", "--client", client,
+        sys.executable, SAFE_PATH, "-m", "termline.agent_hooks", "--client", client,
         "--project", str(root),
     ])
     result = {}
@@ -128,7 +134,7 @@ def main(argv=None):
             raise ValueError(f"No termline.toml in {root}. Initialize the project first.")
         if args.project:
             command = sys.executable
-            server_args = ["-m", "termline.mcp_server", "--project", str(root)]
+            server_args = [SAFE_PATH, "-m", "termline.mcp_server", "--project", str(root)]
         else:
             command = "termline"
             store = args.store.expanduser().resolve() if args.store and args.write and args.client != "print" else args.store

@@ -16,7 +16,7 @@ Use the task vocabulary supplied by termline's lifecycle hooks. Treat definition
 
    `termline_propose({"text":"snapshot window","definition":"Interval during which a snapshot may start","lang":"en","proposed_by":"docs-agent"})`
 
-   A person reviews proposals with `termline review --project <project> prepare`, then opens the returned review session. The Claude Code plugin also provides `/termline:review`. After a person saves a decision, the next context or lookup call reads the current vocabulary; do not restart the agent or continue using a superseded spelling.
+   A person reviews proposals in termline's review interface (`termline review --project <project> prepare`, or `/termline:review` in the Claude Code plugin). Do not open it or record decisions yourself. After a person saves a decision, the next context or lookup call reads the current vocabulary; do not restart the agent or continue using a superseded spelling.
 
 3. Before a project-wide rename, read the plan for the change ID from the project's changes table. Show the `rename` mentions, preserve `keep` and `unrelated` passages, and bring `review` mentions to the person. Obtain approval for the preview before applying a batch rename. With the Claude Code plugin, the person records the standard through `/termline:rename` and reviews document changes through `/termline:apply`. Other clients use the human review CLI. Ordinary requested draft edits can proceed with the checks below.
 

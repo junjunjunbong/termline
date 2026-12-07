@@ -138,8 +138,8 @@ def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys)
     entries = [json.loads((root / install.CLAUDE_CONFIG).read_text())["mcpServers"]["termline"],
                tomllib.loads((root / install.CODEX_CONFIG).read_text())["mcp_servers"]["termline"]]
     for entry in entries:
-        assert entry["args"] == ["-m", "termline.mcp_server", "--project", str(root)]
-        result = subprocess.run([entry["command"], "-m", "termline.mcp_server", "--help"],
+        assert entry["args"] == [install.SAFE_PATH, "-m", "termline.mcp_server", "--project", str(root)]
+        result = subprocess.run([entry["command"], *entry["args"][:3], "--help"],
                                 cwd=tmp_path, text=True, capture_output=True, timeout=10)
         assert result.returncode == 0, result.stderr
         assert "--project" in result.stdout
@@ -153,7 +153,8 @@ def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys)
         for groups in hooks.values():
             group = groups[-1]
             command = shlex.split(group["hooks"][0]["command"])
-            assert command[1:] == ["-m", "termline.agent_hooks", "--client", client, "--project", str(root)]
+            assert command[1:] == [install.SAFE_PATH, "-m", "termline.agent_hooks", "--client", client,
+                                   "--project", str(root)]
             assert "bypass" not in " ".join(command)
     assert json.loads(settings.read_text())["hooks"]["PostToolUse"][0] == original_hook
     assert json.loads(settings.read_text())["permissions"] == {"allow": ["Read"]}
