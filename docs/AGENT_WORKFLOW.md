@@ -85,10 +85,19 @@ The hook never executes a terminal command from the event and never edits a docu
 Every hook first appends one line to its session's event log, without waiting for
 other hooks. A changed document belongs to this session if one of its file tools named
 it, or if the document changed while one of its terminal commands was running and no
-other session's file tool wrote that exact content. A document moved with `git mv` or
-`mv` is compared with the document it replaced. `Stop` lists other changes without
-checking or correcting them: those another agent session explains are left to it, and
-the rest are marked as changed outside this session's tool calls.
+other session's file tool wrote that exact content. A command that never reported its
+end, such as an interrupted one, counts as running until the next event. `Stop` lists
+other changes without checking or correcting them: those another agent session explains
+are left to it, and the rest are marked as changed outside this session's tool calls.
+
+A moved document is compared with the one it replaced. The source comes from a patch's
+`Move to` line, from an unchanged size and modification time, from a unique matching
+file name, or from the most similar of up to 20 documents that disappeared this turn.
+When the checked-out commit moves during the turn (`git pull`, `merge`, `checkout` or
+`rebase`), a document that matches a commit not made in this repository during the
+turn is treated as brought in by Git, not written by the agent. Text written on top of it
+is compared with that commit's version. Commits made here during the turn, including the
+agent's own, count as its edits; Git's `HEAD` reflog tells them apart.
 
 A modified document is checked wherever it sits in the corpus. Its original text comes,
 in order, from text kept when the turn started (documents the request names, configured
@@ -175,7 +184,8 @@ before reinstalling. The installer preserves conflicting entries rather than rep
 
 Times count from the start of the hook process; the client stops a hook after 8 seconds.
 Fingerprinting stops after 3 seconds, keeping original text after 4, and no new document
-is read or checked after 4.5. Changed documents past that point are recorded unread and
+is read or checked after 4.5. After 6 seconds the hook stops reviewing and saves; changed
+documents it did not reach are found again at the next event. Changed documents past that point are recorded unread and
 checked on later events, including the next turn if this one ends without `Stop`.
 A document whose check reaches the 7-second limit is reported and not retried until it
 or the vocabulary changes. On a 92,684-document corpus, a terminal command or `Stop`
@@ -201,7 +211,13 @@ person's approval out. A writer waits up to 5 seconds for open readers to close.
   not match, such as another MCP server or a background process, is listed as changed
   elsewhere rather than checked. A change made by a person or another session while
   this session's terminal command is running is attributed to this session unless a
-  file tool of the other session wrote it.
+  file tool of the other session wrote it. After this session's file tool names a
+  document, a person's later edit to it is attributed to this session too.
+- `cherry-pick`, `stash pop`, and commits a rebase rewrites during the turn count as the
+  agent's edits. If the reflog is disabled or rewritten during the turn, commits made
+  after the turn began count as the agent's, including a teammate's commit pulled then.
+- If a turn ends without `Stop`, changes of an interrupted command are not carried into
+  the next turn.
 - Terminal edits to a large corpus outside Git can leave the original unknown. Findings
   in those documents are listed but not sent for correction, and changes to protected
   spellings there are not compared.

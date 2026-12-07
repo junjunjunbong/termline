@@ -558,10 +558,10 @@ def test_hard_deadline_outside_a_check_keeps_progress(project, monkeypatch):
     monkeypatch.setattr(agent_hooks, "read_text", alarm_on_first_read)
     monkeypatch.setattr(agent_hooks.api, "check", lambda *a, **k: checks.append(a[3]) or real_check(*a, **k))
     first = shell(project, "sed -i.bak s/scoring/score/ docs/en/bulk*.md")
-    assert len(reads) == 1 and checks == []  # Nothing more is read after the alarm.
+    assert len(reads) == 1 and checks == []  # Nothing more is read or reviewed after the alarm.
     assert "exceeded the hook's time limit" in message(first)
     saved = json.loads(session_file(project).read_text())["checks"]
-    assert sum(bool(r.get("deferred")) for r in saved.values()) == 2  # Saved despite the alarm.
+    assert sum(bool(r.get("timeout")) for r in saved.values()) == 1  # Saved despite the alarm.
     stopped = handle(project, "Stop", stop_hook_active=True)
     assert len(checks) == 2  # The two deferred files; the timed-out one is not retried.
     assert message(stopped).count("Use scoring guide") == 2
@@ -905,3 +905,197 @@ def test_a_file_edit_during_a_backlog_reads_only_its_own_document(project, monke
     monkeypatch.undo()
     stopped = handle(project, "Stop")
     assert message(stopped).count("Use scoring guide") == 5 and "Use reference answer" in message(stopped)
+
+
+# Third review: bounded attribution, moves with edits, commits brought in by Git.
+
+def write_log(path, start, commands):
+    with open(path, "a", encoding="utf-8") as log:
+        for number in range(commands):
+            at = start + number * 1_000  # Short commands, all finished before the documents change.
+            log.write(json.dumps({"e": "pre", "t": at, "id": f"c{number}"}) + "\n")
+            log.write(json.dumps({"e": "post", "t": at + 500, "id": f"c{number}", "shell": True,
+                                  "named": {}}) + "\n")
+
+
+def test_attribution_stays_fast_with_long_histories_and_many_sessions(project):
+    handle(project, "UserPromptSubmit", prompt="Check the build.")
+    record = session_file(project)
+    began = json.loads(record.read_text())["at"]
+    write_log(record.with_name(record.name.replace(".json", ".log")), began + 1, 2800)
+    for peer in range(5):
+        write_log(record.with_name(f"{peer + 1:064x}.log"), began + 1, 1400)
+    # A person switches branches: many documents change outside every command.
+    time.sleep(0.05)
+    for number in range(2000):
+        (project.root / f"docs/en/page{number}.md").write_text("Read the score guide.\n", encoding="utf-8")
+    time.sleep(0.05)
+    started = time.monotonic()
+    stopped = handle(project, "Stop")
+    assert time.monotonic() - started < 3
+    assert stopped.get("decision") != "block"
+    assert "2000 configured document(s) changed outside this session's tool calls" in message(stopped)
+
+
+def test_review_stops_at_its_limit_and_continues_later(project, monkeypatch):
+    files = [project.root / f"docs/en/bulk{number}.md" for number in range(3)]
+    handle(project, "UserPromptSubmit", prompt="Write the reports.")
+    command(claude(project), lambda: [f.write_text("Read the score guide.\n", encoding="utf-8") for f in files])
+    monkeypatch.setattr(agent_hooks, "REVIEW_SECONDS", 0)
+    stopped = handle(project, "Stop", stop_hook_active=True)
+    assert "3 changed document(s) were not reviewed within the time limit" in message(stopped)
+    assert "Unresolved items remain" in message(stopped)
+    monkeypatch.undo()
+    assert message(handle(project, "Stop")).count("Use scoring guide") == 3
+
+
+def test_a_patch_that_moves_and_retitles_a_page_changes_only_the_title(project):
+    source = project.root / "docs/en/evaluation.md"
+    target = project.root / "docs/en/scoring.md"
+    codex(project, "UserPromptSubmit", prompt="Rename the evaluation page to scoring.md.")
+    text = source.read_text()
+    target.write_text(text.replace("# Evaluation", "# Scoring an evaluation batch"), encoding="utf-8")
+    source.unlink()
+    patch = ("*** Begin Patch\n*** Update File: docs/en/evaluation.md\n*** Move to: docs/en/scoring.md\n"
+             "@@\n-# Evaluation\n+# Scoring an evaluation batch\n*** End Patch")
+    codex(project, "PostToolUse", tool_name="apply_patch", tool_input={"command": patch})
+    stopped = codex(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use evaluation batch" not in message(stopped)
+
+
+@pytest.mark.parametrize("how", ["move-and-edit-in-one-command", "write-new-then-remove-old"])
+def test_a_page_moved_with_an_edit_changes_only_the_edit(project, how):
+    source = project.root / "docs/en/evaluation.md"
+    target = project.root / "docs/en/scoring-handbook.md"
+    text = source.read_text()
+    retitled = text.replace("# Evaluation", "# Scoring handbook")
+    handle(project, "UserPromptSubmit", prompt="Move the evaluation page and retitle it.")
+    if how == "move-and-edit-in-one-command":
+        def move():
+            source.rename(target)
+            target.write_text(retitled, encoding="utf-8")
+        command(claude(project), move, "mv docs/en/evaluation.md docs/en/scoring-handbook.md && sed -i ...")
+    else:
+        target.write_text(retitled, encoding="utf-8")
+        handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(target)})
+        command(claude(project), source.unlink, "rm docs/en/evaluation.md")
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use evaluation batch" not in message(stopped)
+
+
+def teammate_branch(project, line):
+    file = project.root / "docs/en/evaluation.md"
+    git(project.root, "init", "-q")
+    git(project.root, "add", "-A")
+    git(project.root, "commit", "-qm", "Start")
+    git(project.root, "checkout", "-qb", "teammate")
+    file.write_text(file.read_text() + line, encoding="utf-8")
+    git(project.root, "commit", "-qam", "Teammate's sentence")
+    git(project.root, "checkout", "-q", "-")
+    return file
+
+
+def test_commits_brought_in_by_git_are_not_sent_for_correction(project):
+    file = teammate_branch(project, "\nUse the score guide for the pilot.\n")
+    handle(project, "UserPromptSubmit", prompt="Merge the teammate branch.")
+    command(claude(project), lambda: git(project.root, "merge", "-q", "teammate"), "git merge teammate")
+    assert "score guide" in file.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use scoring guide" not in message(stopped)
+    assert "match the commit Git checked out during this turn" in message(stopped)
+
+
+def test_edits_after_a_merge_are_compared_with_the_merged_version(project):
+    file = teammate_branch(project, "\nUse the score guide for the pilot.\n")
+    handle(project, "UserPromptSubmit", prompt="Merge the teammate branch and add a note.")
+    command(claude(project), lambda: git(project.root, "merge", "-q", "teammate"), "git merge teammate")
+    merged = file.read_text()
+    file.write_text(merged + "\nAttach a truth blob.\n", encoding="utf-8")
+    handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(file)},
+           tool_response={"originalFile": merged})
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block"
+    assert "Use reference answer" in message(stopped) and "Use scoring guide" not in message(stopped)
+
+
+def test_a_later_write_by_another_session_is_left_to_it(project):
+    draft = project.root / "drafts/clean.md"
+    original = draft.read_text()
+    handle(project, "UserPromptSubmit", prompt="Polish drafts/clean.md.")
+    codex(project, "UserPromptSubmit", prompt="Add a line to drafts/clean.md.")
+    polished = original.replace("Read the scoring guide.", "Read the scoring guide first.")
+    draft.write_text(polished, encoding="utf-8")
+    handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(draft)},
+           tool_response={"originalFile": original})
+    draft.write_text(polished + "Attach a truth blob.\n", encoding="utf-8")
+    codex(project, "PostToolUse", tool_name="apply_patch",
+          tool_input={"command": "*** Begin Patch\n*** Update File: drafts/clean.md\n*** End Patch"})
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
+    assert codex(project, "Stop")["decision"] == "block"
+
+
+def test_an_interrupted_command_still_explains_its_changes(project):
+    file = project.root / "docs/en/task.md"
+    file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    handle(project, "PreToolUse", tool_name="Bash", tool_use_id="stopped", tool_input={"command": "sed ..."})
+    file.write_text("Read the score guide.\n", encoding="utf-8")
+    # The command is interrupted: no PostToolUse follows.
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+
+
+def test_command_window_lookup_does_not_scan_every_command():
+    entries = []
+    for number in range(100_000):
+        at = 1_700_000_000_000_000_000 + number * 1_000_000_000  # One short command a second.
+        entries += [{"e": "pre", "t": at, "id": str(number)},
+                    {"e": "post", "t": at + 1_000_000, "id": str(number), "shell": True}]
+    activity = agent_hooks.Activity(entries, 0)
+    inside = [[0, 0, 1_700_000_000_000_000_000 + n * 5_000_000_000 + 500_007] for n in range(10_000)]
+    outside = [[0, 0, 1_700_000_000_000_000_000 + n * 5_000_000_000 + 500_000_007] for n in range(10_000)]
+    began = time.monotonic()
+    assert all(activity.ran_during(stat) for stat in inside)
+    assert not any(activity.ran_during(stat) for stat in outside)
+    assert time.monotonic() - began < 0.5
+
+
+def test_a_teammate_commit_pushed_during_the_turn_is_still_brought_in(project):
+    file = project.root / "docs/en/evaluation.md"
+    git(project.root, "init", "-q")
+    git(project.root, "add", "-A")
+    git(project.root, "commit", "-qm", "Start")
+    handle(project, "UserPromptSubmit", prompt="Pull the latest changes.")
+    # A teammate commits in another clone while the agent works; the agent then pulls it.
+    clone = project.root.parent / "teammate-clone"
+    git(project.root.parent, "clone", "-q", str(project.root), str(clone))
+    (clone / "docs/en/evaluation.md").write_text(file.read_text() + "\nUse the score guide for the pilot.\n",
+                                                  encoding="utf-8")
+    git(clone, "commit", "-qam", "Teammate's sentence")
+    command(claude(project), lambda: git(project.root, "pull", "-q", "--no-rebase", str(clone), "HEAD"),
+            "git pull")
+    assert "score guide" in file.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use scoring guide" not in message(stopped)
+
+
+def test_the_agents_own_commit_is_still_checked(project):
+    file = project.root / "docs/en/evaluation.md"
+    git(project.root, "init", "-q")
+    git(project.root, "add", "-A")
+    git(project.root, "commit", "-qm", "Start")
+    handle(project, "UserPromptSubmit", prompt="Add a sentence and commit it.")
+
+    def edit_and_commit():
+        file.write_text(file.read_text() + "\nUse the score guide for the pilot.\n", encoding="utf-8")
+        git(project.root, "commit", "-qam", "Agent's sentence")
+
+    command(claude(project), edit_and_commit, "git commit -am 'Agent sentence'")
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)

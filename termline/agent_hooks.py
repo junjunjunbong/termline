@@ -25,6 +25,7 @@ import re  # noqa: E402
 import signal  # noqa: E402
 import subprocess  # noqa: E402
 import sys  # noqa: E402
+from bisect import bisect_right  # noqa: E402
 from contextlib import contextmanager  # noqa: E402
 from difflib import SequenceMatcher  # noqa: E402
 from itertools import accumulate  # noqa: E402
@@ -54,6 +55,7 @@ HOOK_SECONDS = 7
 WALK_SECONDS = 3.0                      # stop fingerprinting; detection is then partial
 CAPTURE_SECONDS = 4.0                   # stop keeping original text at turn start
 CHECK_SECONDS = 4.5                     # start no read or check; the rest continue next event
+REVIEW_SECONDS = 6.0                    # stop reviewing; leave time to save the record
 GIT_SECONDS = 2.0
 RACY_NS = 2_000_000_000                 # coarse timestamps cannot separate edits this close
 CLOCK_SLACK_NS = 50_000_000             # file times may lag the clock read by a hook
@@ -62,6 +64,8 @@ IDLE_DELETE_SECONDS = 30 * 24 * 3600    # Claude Code's default transcript reten
 STAGED_SECONDS = 3600                   # an interrupted write leaves a staged or orphan file
 CLAIM_SECONDS = 24 * 3600               # other sessions this recent can explain a change
 CLEANUP_SECONDS = 0.5
+MOVE_CANDIDATES = 20                    # vanished documents compared by content with a new one
+MOVE_SIMILARITY = 0.5
 IGNORED = {".git", ".venv", ".cache", ".hf", ".uv-cache", "node_modules", "__pycache__"}
 FIXABLE = {"deprecated", "forbidden", "synonym_drift", "kept_spelling"}
 EVENTS = {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"}
@@ -71,6 +75,8 @@ RECORD = re.compile(r"([0-9a-f]{64})(\.json|\.index\.json|\.text\.json|\.log|\.l
 COMPANIONS = (".index.json", ".text.json", ".log")
 STAGED_NAME = re.compile(r"\.[0-9a-f]{32}\.tmp")
 FAST_INCLUDE = re.compile(r"\*\*/\*(\.[A-Za-z0-9_-]+)")
+# Reflog subjects of commits made in this repository, as opposed to ones checked out or merged in.
+MADE_HERE = re.compile(r"^(commit|cherry-pick|revert)\b|Merge made by|\((pick|reword|edit|squash|fixup)\)")
 
 
 class HookDeadline(Exception):
@@ -192,11 +198,13 @@ class Activity:
 
     def __init__(self, entries, since):
         self.named = {}     # path -> fingerprints right after this session's file tools wrote it
-        self.windows = []   # (start, end) of this session's shell commands
+        windows = []        # (start, end) of this session's shell commands
         starts = {e.get("id"): e["t"] for e in entries if e.get("e") == "pre" and e.get("id")}
+        ended, open_starts = set(), []
         previous = since
         for entry in sorted(entries, key=lambda e: e["t"]):
             if entry.get("e") == "pre":
+                open_starts.append(entry)
                 continue
             if entry.get("e") == "post":
                 named = entry.get("named")
@@ -204,9 +212,18 @@ class Activity:
                     for path, stat in named.items():
                         self.named.setdefault(path, []).append(stat)
                 if entry.get("shell"):
+                    ended.add(entry.get("id"))
                     # Without a matching start, the command began after the previous event.
-                    self.windows.append((starts.get(entry.get("id"), previous), entry["t"]))
+                    windows.append((starts.get(entry.get("id"), previous), entry["t"]))
+            # A command that never reported its end (an interrupt) ran until this event.
+            for start in open_starts:
+                if start.get("id") not in ended:
+                    windows.append((start["t"], entry["t"]))
+            open_starts = []
             previous = entry["t"]
+        windows.sort()
+        self.starts = [start for start, _ in windows]
+        self.latest = list(accumulate((end for _, end in windows), max))
 
     def wrote(self, path, stat):
         return stat in self.named.get(path, ())
@@ -215,7 +232,9 @@ class Activity:
         """Whether a shell command was running when the document last changed."""
         changed = stat[2]  # The status-change time; renames and restored mtimes still set it.
         slack = RACY_NS if changed % 1_000_000_000 == 0 else CLOCK_SLACK_NS
-        return any(start - slack <= changed <= end + slack for start, end in self.windows)
+        # Among commands that started by then, did any end after it?
+        i = bisect_right(self.starts, changed + slack) - 1
+        return i >= 0 and self.latest[i] >= changed - slack
 
 
 def peer_activity(session, now):
@@ -464,26 +483,32 @@ def read_text(path):
 def start_git(root):
     """Begin listing uncommitted paths while the corpus is fingerprinted."""
     try:
-        head = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel", "HEAD"],
-                              capture_output=True, text=True, timeout=GIT_SECONDS)
+        head = subprocess.run(["git", "-C", str(root), "rev-parse", "--show-toplevel", "--git-path", "logs/HEAD",
+                               "HEAD"], capture_output=True, text=True, timeout=GIT_SECONDS)
         lines = head.stdout.splitlines()
-        if head.returncode or len(lines) != 2 or not re.fullmatch(r"[0-9a-f]{40,64}", lines[1]):
+        if head.returncode or len(lines) != 3 or not re.fullmatch(r"[0-9a-f]{40,64}", lines[2]):
             return None
         top = Path(lines[0]).resolve()
+        # HEAD's reflog only grows; its size now marks where this turn's entries begin.
+        reflog = os.path.join(str(root), lines[1])
+        try:
+            offset = os.path.getsize(reflog)
+        except OSError:
+            offset = None
         # Optional locks would contend with the agent's own Git commands.
         status = subprocess.Popen(["git", "--no-optional-locks", "-C", str(top), "status", "--porcelain=v1",
                                    "-z", "--untracked-files=all", "--ignore-submodules=all"],
                                   stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired):
         return None
-    return str(top), lines[1], status
+    return str(top), lines[2], status, reflog, offset
 
 
 def finish_git(started, budget):
     """The commit and the paths that differed from it, or None when unknown."""
     if started is None:
         return None
-    top, commit, status = started
+    top, commit, status, reflog, offset = started
     try:
         output, _ = status.communicate(timeout=max(0.2, min(GIT_SECONDS, CAPTURE_SECONDS - budget.spent())))
     except subprocess.TimeoutExpired:
@@ -502,7 +527,7 @@ def finish_git(started, budget):
         if item[:1] in (b"R", b"C") and position < len(items):
             dirty.append(os.path.join(top, os.fsdecode(items[position])))
             position += 1
-    return {"top": top, "commit": commit, "dirty": sorted(dirty)}
+    return {"top": top, "commit": commit, "dirty": sorted(dirty), "reflog": reflog, "offset": offset}
 
 
 def capture(project, session, budget, priority=(), files=None):
@@ -600,8 +625,8 @@ def event_original(event, file, current):
     return None
 
 
-def git_original(state, file):
-    """The document at the commit checked out when the turn started, if it was clean then."""
+def git_original(state, file, rev=None):
+    """The document at a commit (by default the turn's first), if it had no uncommitted change then."""
     baseline = state.get("git")
     if not baseline or file in set(baseline["dirty"]):
         return None
@@ -610,13 +635,101 @@ def git_original(state, file):
         return None
     relative = os.path.relpath(file, top).replace(os.sep, "/")
     try:
-        result = subprocess.run(["git", "-C", top, "show", f"{baseline['commit']}:{relative}"],
+        result = subprocess.run(["git", "-C", top, "show", f"{rev or baseline['commit']}:{relative}"],
                                 capture_output=True, timeout=.5)
     except (OSError, subprocess.TimeoutExpired):
         return None
     if result.returncode or len(result.stdout) > MAX_FILE_BYTES:
         return None
     return decoded(result.stdout)
+
+
+def blob_id(data, length):
+    """Git's object ID for file content, SHA-1 or SHA-256 by the ID's length."""
+    algorithm = hashlib.sha256 if length == 64 else hashlib.sha1
+    return algorithm(b"blob %d\0" % len(data) + data).hexdigest()
+
+
+def commits_brought_in(state, budget):
+    """{path: (commit, blob ID)} for documents that commits made before this turn changed.
+
+    When the checked-out commit moved during the turn (pull, merge, checkout,
+    rebase), the content of commits made elsewhere or earlier is not this
+    session's writing. Commits made here during the turn, such as the agent's
+    own, are; Git's reflog tells them apart, or else commit times. Returns {}
+    when the commit did not move and None when Git could not tell.
+    """
+    baseline = state.get("git")
+    if not baseline:
+        return {}
+    top, start = baseline["top"], baseline["commit"]
+    began = state["at"] // 1_000_000_000
+
+    def git(*args):
+        result = subprocess.run(["git", "--no-optional-locks", "-C", top, *args], capture_output=True,
+                                timeout=max(0.2, min(GIT_SECONDS, CHECK_SECONDS - budget.spent())))
+        if result.returncode:
+            raise OSError("git failed")
+        return result.stdout
+
+    try:
+        head = git("rev-parse", "HEAD").decode().strip()
+        if head == start:
+            return {}
+        times, parents = {}, {}
+        for line in git("log", "--max-count=2000", "--format=%H %ct %P", f"{start}..{head}").decode().splitlines():
+            commit, when, *above = line.split()
+            times[commit], parents[commit] = int(when), above
+        if head not in times:  # An older commit checked out.
+            times[head] = int(git("log", "-1", "--format=%ct", head).decode().strip())
+        new = made_during_turn(baseline)
+        if new is None:  # Without a usable reflog, by commit time.
+            new = {c for c, when in times.items() if when >= began}
+        tips = [] if head in new else [head]
+        tips += [p for c in new for p in parents.get(c, ()) if p in times and p not in new and p not in tips]
+        found = {}
+        for tip in tips:
+            items = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-ext-diff", start, tip).split(b"\0")
+            for meta, name in zip(items[::2], items[1::2]):
+                fields = meta.split()
+                if len(fields) == 5 and fields[3].strip(b"0"):  # Not a deletion.
+                    found.setdefault(os.path.join(top, os.fsdecode(name)), (tip, fields[3].decode()))
+        return found
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return None
+
+
+def made_during_turn(baseline):
+    """Commits made in this repository since the turn began, from HEAD's reflog entries."""
+    path, offset = baseline.get("reflog"), baseline.get("offset")
+    if not path or offset is None:
+        return None
+    try:
+        with open(path, "rb") as stream:
+            if os.fstat(stream.fileno()).st_size < offset:
+                return None  # Rewritten, e.g. by reflog expiry.
+            stream.seek(offset)
+            added = stream.read(4 * 1024 * 1024).decode(errors="replace")
+    except OSError:
+        return None
+    made = set()
+    for line in added.splitlines():
+        fields, _, subject = line.partition("\t")
+        parts = fields.split()
+        if len(parts) > 1 and MADE_HERE.search(subject):
+            made.add(parts[1])
+    return made
+
+
+def patch_moves(event, project):
+    """{new path: old path} for documents a patch tool moved."""
+    inputs = event.get("tool_input")
+    text = inputs if isinstance(inputs, str) else next(
+        (inputs[k] for k in ("patch", "input", "patch_text", "command")
+         if isinstance(inputs, dict) and isinstance(inputs.get(k), str)), "")
+    cwd = Path(event.get("cwd") or project.root)
+    return {os.path.abspath(cwd / new.strip()): os.path.abspath(cwd / old.strip()) for old, new in
+            re.findall(r"^\*\*\* Update File: (.+)\n\*\*\* Move to: (.+)$", text, re.M)}
 
 
 def named_documents(event, project, languages):
@@ -786,6 +899,7 @@ def handle(event, project_root, client, started=None):
         prune_sessions(directory, session.name)
     languages = Languages(project)
     named = tool_files(event, project, languages) if name == "PostToolUse" else []
+    moves = patch_moves(event, project) if name == "PostToolUse" else {}
     entry = {"e": "post" if name == "PostToolUse" else name, "t": time.time_ns()}
     if name == "PostToolUse":
         entry.update(id=tool_id, shell=shell_event(event), named={p: current_fingerprint(p) for p in named})
@@ -800,7 +914,7 @@ def handle(event, project_root, client, started=None):
         state = load_state(session)
         if name in {"SessionStart", "UserPromptSubmit"}:
             return start_turn(event, name, project, session, state, budget, languages)
-        return review_changes(event, name, project, session, state, budget, languages, named)
+        return review_changes(event, name, project, session, state, budget, languages, named, moves)
 
 
 def carried(state, session):
@@ -871,7 +985,7 @@ def outcome(record):
     return {key: value for key, value in record.items() if key != "stat"}
 
 
-def review_changes(event, name, project, session, state, budget, languages, named):
+def review_changes(event, name, project, session, state, budget, languages, named, moves):
     notes = []
     shell = name == "PostToolUse" and shell_event(event)
     started_late = state is None
@@ -906,6 +1020,8 @@ def review_changes(event, name, project, session, state, budget, languages, name
     def attribute(path, stat, info):
         """(owner, claim) of a changed document."""
         if path in turn_named or (info.get("owner") == "self" and info.get("claim") == "named"):
+            if path not in named and not mine.wrote(path, stat) and others_wrote(path, stat):
+                return "other", None  # Another session's file tool wrote it after this one.
             return "self", "named"
         if info.get("owner") == "self" or mine.ran_during(stat):
             if others_wrote(path, stat):
@@ -916,14 +1032,44 @@ def review_changes(event, name, project, session, state, budget, languages, name
     # Documents that disappeared this turn, the possible sources of moved ones.
     gone = {p: e for p, e in paths.items() if p not in current} if walk and coverage == "complete" else {}
 
-    def moved_from(path, stat):
+    def moved_from(path, stat, text=None):
+        """(source, intact) for a new document that replaces one present when the turn started."""
+        if moves.get(path) in paths:
+            return moves[path], False
         if not gone:
             return None, False
         same = [p for p, e in gone.items() if e[:2] == stat[:2]]  # A move keeps size and mtime.
         if len(same) == 1:
             return same[0], True
         alike = [p for p in gone if os.path.basename(p) == os.path.basename(path)]
-        return (alike[0], False) if len(alike) == 1 else (None, False)
+        if len(alike) == 1:
+            return alike[0], False
+        if text is None or len(gone) > MOVE_CANDIDATES:
+            return None, False
+        best, score = None, MOVE_SIMILARITY
+        for source in gone:
+            before = kept_text(source) if len(paths[source]) > 3 else git_original(state, source)
+            if before is None:
+                continue
+            matcher = SequenceMatcher(None, before.splitlines(), text.splitlines(), autojunk=False)
+            if matcher.quick_ratio() > score and matcher.ratio() > score:
+                best, score = source, matcher.ratio()
+        return best, False
+
+    brought_in = commits_brought_in(state, budget) if walk else {}
+    # When Git could not tell what a moved commit brought in, shell changes are not compared.
+    head_unknown = brought_in is None
+    brought_in = brought_in or {}
+    dirty_at_start = set((state.get("git") or {}).get("dirty", ()))
+    imported = []
+
+    def accept_import(path, stat, current_digest, commit):
+        """The checked-out commit's own version: Git brought it in; nobody wrote it here."""
+        info = files.setdefault(path, {})
+        for key in ("owner", "claim", "kept", "text", "original", "moved", "moved_intact"):
+            info.pop(key, None)
+        info.update(stat=stat, at=time.time_ns(), base=stat, digest=current_digest, rev=commit)
+        imported.append(path)
 
     def base_stat(path):
         info = files.get(path, {})
@@ -977,6 +1123,17 @@ def review_changes(event, name, project, session, state, budget, languages, name
         source = info.get("moved", path)
         if "text" in info:
             return info["text"], info["text"] == text
+        if info.get("rev"):
+            # A commit brought in this turn is the original of text written after it.
+            before = git_original(state, path, info["rev"])
+            if before is None:
+                info["original"] = "unknown"
+                return None, False
+            info["digest"] = digest(before)
+            if state.get("extra", 0) + len(before) <= MAX_SNAPSHOT_BYTES:
+                info["text"] = before
+                state["extra"] = state.get("extra", 0) + len(before)
+            return before, before == text
         if info.get("kept"):
             before = kept_text(source)
             if before is not None and digest(before) == info.get("digest"):
@@ -1006,28 +1163,40 @@ def review_changes(event, name, project, session, state, budget, languages, name
             state["extra"] = state.get("extra", 0) + len(before)
         return before, before == text
 
-    def observe(path, owner, claim, stat=None):
-        """Record who changed a document and its original fingerprint, once."""
+    def original_digest(info, source):
+        known = base_digest(source)
+        if known is not None and not info.get("rev"):
+            info["digest"] = known
+            info["kept"] = source in paths and len(paths[source]) > 3
+
+    def observe(path, owner, claim, stat=None, text=None):
+        """Record who changed a document and its original fingerprint."""
         info = files.setdefault(path, {})
         if "base" not in info:
-            source = path
             info["base"] = base_stat(path)
-            if info["base"] is None and stat is not None:
-                moved, intact = moved_from(path, stat)
-                if moved:
-                    source, info["moved"], info["base"] = moved, moved, paths[moved][:3]
-                    if intact:
-                        info["moved_intact"] = True
-            known = base_digest(source)
-            if known is not None:
-                info["digest"] = known
-                info["kept"] = source in paths and len(paths[source]) > 3
+            original_digest(info, path)
+        # A new document may replace one that vanished; look again at each review.
+        if info["base"] is None and not info.get("moved") and stat is not None:
+            moved, intact = moved_from(path, stat, text)
+            if moved:
+                info.update(moved=moved, base=paths[moved][:3])
+                info.pop("original", None)
+                if intact:
+                    info["moved_intact"] = True
+                original_digest(info, moved)
         info["owner"], info["claim"] = owner, claim
         return info
 
+    def may_have_moved(info):
+        return info.get("base", 0) is None and not info.get("moved") and bool(gone or moves)
+
+    unreviewed = 0
     with using_project(project):
         for path in order:
             stat, owner = None, None
+            if budget.expired or budget.spent() > REVIEW_SECONDS:
+                unreviewed += 1  # Found again at the next event.
+                continue
             try:
                 stat = current.get(path) or current_fingerprint(path)
                 if stat is None:
@@ -1041,7 +1210,7 @@ def review_changes(event, name, project, session, state, budget, languages, name
                 cached = previous.get(path, {})
                 # Unchanged since its check, or since a check that hit the hard deadline.
                 if (owner == "self" and cached.get("stat") == stat and cached.get("revision") == revision
-                        and ("findings" in cached or cached.get("timeout"))):
+                        and ("findings" in cached or cached.get("timeout")) and not may_have_moved(info)):
                     observe(path, owner, claim, stat)
                     checks[path] = cached
                     continue
@@ -1073,14 +1242,28 @@ def review_changes(event, name, project, session, state, budget, languages, name
                         others.append((path, stat))
                     continue
                 current_digest = digest(text)
+                if path in brought_in and path not in dirty_at_start:
+                    commit, blob = brought_in[path]
+                    if blob_id(text.encode(), len(blob)) == blob:
+                        accept_import(path, stat, current_digest, commit)
+                        continue
+                    record = files.setdefault(path, {})
+                    if record.get("rev") != commit:
+                        # Edited after Git brought in a new version: compare with that version.
+                        for key in ("digest", "kept", "text", "original"):
+                            record.pop(key, None)
+                        record["rev"] = commit
                 if base_digest(path) == current_digest:
                     refresh(path, stat)  # Touched or reverted; nothing changed.
                     continue
-                info = observe(path, owner, claim, stat)
+                info = observe(path, owner, claim, stat, text)
                 if owner == "other":
                     others.append((path, stat))
                     continue
-                before, unchanged = original(path, text, first_seen)
+                if head_unknown and claim == "shell":
+                    before, unchanged = None, False
+                else:
+                    before, unchanged = original(path, text, first_seen)
                 if unchanged:
                     refresh(path, stat)
                     continue
@@ -1120,6 +1303,9 @@ def review_changes(event, name, project, session, state, budget, languages, name
     state["checks"] = checks if walk else {**previous, **checks}
     if state.get("late"):
         notes.append("termline started tracking during this turn; earlier edits were not compared.")
+    if unreviewed:
+        notes.append(f"{unreviewed} changed document(s) were not reviewed within the time limit; "
+                     "the next event continues.")
     if name == "PostToolUse":
         save_json(session.state, state)
         # Report only this session's results that are new; unrelated calls stay quiet.
@@ -1140,7 +1326,9 @@ def review_changes(event, name, project, session, state, budget, languages, name
     def listed(items):
         return ", ".join(os.path.relpath(p, project.root) for p in sorted(items)[:10])
 
-    theirs = sorted(p for p, stat in others if others_wrote(p, stat, ran=True))
+    # Past the time limit, other changes stay unexplained rather than risk the client's deadline.
+    within = budget.spent() < REVIEW_SECONDS
+    theirs = sorted(p for p, stat in others if within and stat and others_wrote(p, stat, ran=True))
     unexplained = sorted(p for p, _ in others if p not in set(theirs))
     notes_other = []
     if theirs:
@@ -1150,6 +1338,9 @@ def review_changes(event, name, project, session, state, budget, languages, name
         notes_other.append(f"{len(unexplained)} configured document(s) changed outside this session's tool calls "
                            f"and were not checked here: {listed(unexplained)}. If you changed them, run termline "
                            "check on them.")
+    if imported:
+        notes_other.append(f"{len(imported)} configured document(s) match the commit Git checked out during "
+                           "this turn and were not treated as edits.")
     report, correctable, incomplete = report_checks(checks, project, notes)
     report = "\n".join([report, *notes_other])
     incomplete = incomplete or bool(unexplained)
