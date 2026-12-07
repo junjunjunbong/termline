@@ -1,5 +1,5 @@
 ---
-description: Decide agent proposals and unfinished glossary cards
+description: Choose terms — compare proposals, enter your own wording and save decisions
 disable-model-invocation: true
 ---
 
@@ -13,4 +13,4 @@ Use the same helper prefix through `page` for the remaining steps. With an empty
 
 If a chat decision needs a reviewer name, ask the person once and pass their answer with `--decided-by PERSON`. The session remembers it.
 
-On the page, **Edit decision** reopens a saved choice. **Decide later** leaves the card available on the next review.
+On the Choose terms page, explain that the person can select a suggestion or use **Write my own** to enter wording and definitions. Spelling cards offer **Edit text**. **Edit decision** reopens a saved choice. **Decide later** leaves the card available on the next review. Saving a vocabulary decision leaves documents unchanged; use `/termline:apply` to review and approve document updates separately.

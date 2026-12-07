@@ -97,10 +97,14 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     from mcp.types import ToolAnnotations
 
     app = FastMCP("termline", instructions=(
-        "Use termline_context for task vocabulary and reuse supplied definitions. "
-        "Look up missing or ambiguous concepts, propose missing terms without approving them, "
-        "and check complete drafts. Human approvals are visible on the next call. "
-        "Consult the plan and its evidence before an explicitly approved rename."
+        "Find terms with termline_context for a task or passage and termline_lookup for one concept. "
+        "Reuse supplied definitions. For Choose terms, submit candidates with termline_propose; "
+        "a person selects or writes the wording and approves it. Check terminology with "
+        "termline_check for drafts and termline_gaps for stored translations. For Update documents, "
+        "preview a recorded change with termline_plan and inspect its evidence with termline_why. "
+        "A vocabulary decision and approval to apply document updates are separate. "
+        "These tools cannot approve standards or apply document changes. Human decisions "
+        "are visible on the next call."
     ), **settings)
     read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
@@ -127,53 +131,79 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     # Open the store for each call. This lets human review publish a new graph
     # while clients stay connected; the next call reads the newly approved data.
     # The existing transaction/publication locks serialize vocabulary writes.
-    @app.tool(annotations=read)
+    @app.tool(title="Find terms for a task or passage", annotations=read)
     def termline_context(text: str = "", lang: str | None = None, limit: int = 12,
                          max_chars: int = 6000) -> dict[str, Any]:
-        """Get bounded task vocabulary in one call. Pending proposals are not team standards."""
+        """Find terms relevant to a task description or passage within the requested bounds.
+
+        Reuse supplied vocabulary before calling again. Returns concepts, definitions,
+        preferred forms and protected spellings. Pending proposals are counted separately
+        and are not standards. For one unknown or ambiguous term, use termline_lookup."""
         return call("task_context", text, lang, limit, max_chars)
 
-    @app.tool(annotations=read)
+    @app.tool(title="Look up a term or concept", annotations=read)
     def termline_lookup(text: str, lang: str | None = None, include_forms: bool = False) -> dict[str, Any]:
-        """Look up a concept before naming it. Use its preferred text and preserve keep_forms."""
+        """Find terms by name, concept ID or definition and compare matching concepts.
+
+        Use for one unknown or ambiguous term; use termline_context for a whole task
+        or passage. Returns preferred forms and protected spellings; include_forms
+        also returns registered forms. Confirm that a similar candidate's meaning fits."""
         if include_forms:
             return call("lookup_forms", text, lang)
         return call("lookup", text, lang)
 
-    @app.tool(annotations=read)
+    @app.tool(title="Check terminology coverage in translations", annotations=read)
     def termline_gaps(change_id: str | None = None, lang: str | None = None, limit: int = 50) -> dict[str, Any]:
-        """Find aligned translations missing a local term. Counts include passages beyond the example limit."""
+        """Check terminology coverage in stored source and translation passages.
+
+        Find translations with no registered spelling for a concept named in the source.
+        A result may be an omitted concept or an unregistered local spelling. Inspect
+        the paired evidence before proposing a term. Counts include passages beyond
+        the example limit. Use termline_check for a supplied draft."""
         return call("gaps", change_id=change_id, lang=lang, limit=limit)
 
-    @app.tool(annotations=write)
+    @app.tool(title="Propose a term for human review", annotations=write)
     def termline_propose(text: str, lang: str, proposed_by: str, definition: str | None = None,
                          concept_id: str | None = None, kind: str | None = None,
                          evidence_ids: list[str] | None = None) -> dict[str, Any]:
-        """Submit a new term with its definition, or an old-spelling or allowed-variant with its concept and gap IDs."""
+        """Submit a candidate for the Choose terms review.
+
+        Provide a definition for a new concept, or concept_id, kind and evidence_ids
+        for an old spelling or allowed variant. A person selects or writes the wording
+        and approves it. A proposal does not approve terminology or edit documents."""
         return call("propose", text, definition, lang, proposed_by, concept_id=concept_id,
                     kind=kind, evidence_ids=evidence_ids)
 
-    @app.tool(annotations=read)
+    @app.tool(title="Check terminology in draft text", annotations=read)
     def termline_check(text: str, lang: str, path: str | None = None,
                        before: str | None = None) -> dict[str, Any]:
-        """Check a complete draft. Supply its previous text to flag edits to protected or undecided names."""
+        """Check terminology in the complete supplied draft.
+
+        Provide confirmed previous text in before to detect edits to protected or
+        undecided names. Reports findings without editing text. This checks terminology,
+        not factual correctness. Use termline_gaps for stored translation coverage."""
         if before is not None:
             return call("check", text, lang, path, before=before)
         return call("check", text, lang, path)
 
-    @app.tool(annotations=read)
+    @app.tool(title="Preview a recorded term change", annotations=read)
     def termline_plan(change_id: str, lang: str | None = None, translation_links: bool = True) -> dict[str, Any]:
-        """Before a rename, list decisions by mention.
+        """Preview document updates for an existing change_id.
 
-        Apply rename suggestions, preserve keep and unrelated mentions, and inspect review decisions.
+        Returns mention decisions: rename, keep, unrelated or review. Show the preview
+        for human approval before applying document updates. Use termline_why for
+        a mention's evidence. This tool does not edit documents or approve vocabulary.
         """
         if translation_links:
             return call("plan", change_id, lang)
         return call("plan", change_id, lang, translation_links=False)
 
-    @app.tool(annotations=read)
+    @app.tool(title="Explain a term-change decision", annotations=read)
     def termline_why(mention_id: str) -> dict[str, Any]:
-        """Explain a plan mention. Follow its evidence edges to the rule, source and passage."""
+        """Explain a stored mention decision from a document-change preview.
+
+        Pass a mention_id from termline_plan to see its rule, source passage and graph
+        evidence. This explains a recorded term change, not arbitrary draft findings."""
         return call("why", mention_id)
 
     return app

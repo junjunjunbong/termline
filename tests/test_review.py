@@ -239,7 +239,7 @@ def test_local_page_socket(project):
         with urlopen(req, timeout=4) as response:
             return json.load(response)
     with urlopen(url, timeout=4) as response:
-        assert "Accept all of Claude's suggestions" in response.read().decode()
+        assert "Accept all agent suggestions" in response.read().decode()
     with pytest.raises(HTTPError) as err:
         post("accept-all", {}, "http://foreign.invalid")
     assert err.value.code == 403

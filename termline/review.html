@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Termline review</title>
+<title>termline · Review decisions</title>
 <style>
 :root { color-scheme:light dark; --bg:#f5f5f0; --paper:#fffefa; --ink:#222b27; --sub:#526458; --line:#c8d0c6; --accent:#17563d; --tint:#e3eee5; --old:#fff0cd; --new:#c8ead6; }
 @media(prefers-color-scheme:dark) {
@@ -55,7 +55,8 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:au
 @media(max-width:580px) { .grid { gap:6px } .option { padding:8px } main { padding-left:10px; padding-right:10px } }
 </style>
 <main>
-<header><div class="tag">termline</div><h1 id="title">Vocabulary review</h1>
+<header><div class="tag">termline</div><h1 id="title">Choose terms</h1>
+<p id="workflow" class="meta"></p>
 <p id="scope" hidden></p>
 <section id="link-control" hidden>
   <label class="radio"><input type="checkbox" role="switch" id="withhold"> Withhold translation links</label>
@@ -73,7 +74,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:au
 <small id="keys"></small>
 <div id="cards"></div>
 <button id="approve-new" hidden>Approve all new terms</button>
-<footer><button id="accept">Accept all of Claude's suggestions</button><button id="finish" class="primary">Finish</button></footer>
+<footer><button id="accept">Accept all agent suggestions</button><button id="finish" class="primary">Finish</button></footer>
 <p id="notice" role="status" hidden></p>
 </main>
 <script>
@@ -289,7 +290,7 @@ function renderAutomatic(preview=false){
 function savedFooter(article,item){
   const person=state.saved[item.id]?.decided_by;
   if(person) article.append(node("small","Decision by "+person));
-  article.append(node("p",state.change?"Documents are not changed until you confirm the preview":"Saved to the glossary","meta"));
+  article.append(node("p",state.change?"Saved for the document preview. Review and approve the document diff before applying it.":"Saved to the glossary. Document updates are reviewed separately.","meta"));
   if(state.editable.includes(item.id)) article.append(button("Edit decision",()=>save("undo",{id:item.id})));
 }
 function savedLabel(row){
@@ -339,7 +340,7 @@ function suggestion(article,item){
   const values=s.values ? Object.values(s.values).flat().join(" / ") : "";
   const split=item.names && (s.choice==="A" || s.choice==="B") ? item.names[s.choice==="A"?0:1] : "";
   const choice={Standards:"standard names",One:"one meaning",Split:"two concepts"}[s.choice]||s.choice;
-  article.append(node("p","Claude suggests "+choice+(values||split?" · "+(values||split):"")+" · "+s.reason,"suggestion"));
+  article.append(node("p","Agent suggests "+choice+(values||split?" · "+(values||split):"")+" · "+s.reason,"suggestion"));
   const names=s.choice==="Split"?s.values.names.map(n=>[item.lang,n]):
     s.choice==="Standards"?Object.entries(s.values):[];
   for(const [lang,name] of names){
@@ -599,7 +600,10 @@ function render(){
   }
   const overrides=(state.automatic_rows||[]).filter(i=>state.saved[i.id] && !i.rule.startsWith("human/")).length;
   const n=state.items.length+overrides, done=state.items.filter(i=>state.saved[i.id]).length+overrides;
-  byId("title").textContent=state.mode==="start"?"Start your glossary":state.mode==="apply"?"Bring documents up to date":state.change?"Rename review":"Proposal review";
+  byId("title").textContent=state.change?"Update documents":"Choose terms";
+  byId("workflow").textContent=state.change
+    ? "Review how the chosen terms will change documents. Keep, change, or write your own wording. Approve the document diff before applying it."
+    : "Compare the options or enter your own wording. Agent suggestions need your approval. Your saved choices update the glossary; document updates are reviewed separately.";
   byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;

@@ -1,6 +1,15 @@
 # termline
 
-termline keeps research agents on the team's precise domain terms in every language. In Claude Code, agents look up definitions, propose missing terms instead of coining them, and get each Markdown edit checked, including a warning when an edit respells a protected term such as a command flag. When a team changes a term, a person records the decision once. One [Relate](https://relatedb.ai) graph carries it across documents and languages, protects literals such as column names and command flags, and explains each verdict.
+termline helps teams choose project terminology and keep those decisions consistent across documents, languages and AI agents.
+
+| Function | What you do |
+|---|---|
+| **Choose terms** | Compare candidates from documents and agent proposals. Select a candidate or enter your own wording and definition; approve, reject or defer proposals. |
+| **Find terms** | Retrieve reviewed definitions, preferred names and protected spellings for a task or a particular concept. |
+| **Check terminology** | Check draft wording and find translated passages that need a local-spelling review. |
+| **Update documents** | Preview a recorded term change, inspect why each passage should change or stay, then approve the document diff. |
+
+A [Relate](https://relatedb.ai) graph connects concepts, spellings, document passages and the evidence behind each decision. Agents can find terms, check drafts and submit proposals. People choose the standards and approve project-wide document updates.
 
 Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
 
@@ -47,7 +56,7 @@ uv run termline install-agent --client both --project /absolute/path/to/project 
 
 This installs project MCP settings, the Agent Skill and lifecycle hooks while preserving unrelated settings. Accept Claude Code's project MCP prompt. In Codex, open `/hooks` to review and trust the generated hooks; installation does not grant trust.
 
-Ask either agent to update a document normally. Relevant reviewed vocabulary arrives with the task. Markdown edits are checked after tools and before the final response, including changes made through the shell. Clear errors get one correction request; unresolved meanings and new standards go to a person. A saved approval is visible on the next tool call in the same agent session.
+Ask either agent to write or edit a document normally. **Find terms** supplies relevant reviewed vocabulary with the task; both clients read the same definitions. **Check terminology** checks configured Markdown edits through lifecycle hooks and reports unavailable checks. Clear errors can receive one correction request. People resolve ambiguous meanings and new standards through **Choose terms**. A saved approval is visible on the next tool call in the same agent session. **Update documents** handles a project-wide term change through a separate preview and approval.
 
 [Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
 

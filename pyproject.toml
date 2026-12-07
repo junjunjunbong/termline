@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "termline"
 version = "0.1.0"
-description = "One vocabulary for your agents and your docs, in a Relate graph"
+description = "Choose project terms, share them with agents, and review document updates"
 requires-python = ">=3.10"
 dependencies = ["relate-db==1.4.0"]
 

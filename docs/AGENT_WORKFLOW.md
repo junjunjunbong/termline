@@ -1,10 +1,21 @@
-# Use termline during ordinary agent work
+# Choose and use project terminology with agents
 
-Connect Claude Code and Codex to the same reviewed project vocabulary.
-Ask either agent to write or edit a document. The integration supplies relevant terms,
-checks configured Markdown changes, and leaves new terminology decisions to a person.
+termline helps teams choose project terminology and keep those decisions consistent
+across documents, languages and AI agents.
 
-## 1. Prepare and connect the project
+| Function | Use it to | Agent tools and human actions |
+|---|---|---|
+| **Choose terms** | Review candidates from documents or agents, choose or edit wording and definitions, and approve, reject or defer proposals. | `termline_propose` submits a proposal; a person decides in the review interface. |
+| **Find terms** | Read the reviewed vocabulary for a task or a particular concept. | `termline_context` for a task or passage; `termline_lookup` for a term or concept. |
+| **Check terminology** | Check a draft's wording or inspect missing registered forms in translations. | `termline_check` checks draft text; `termline_gaps` finds translation passages for review. |
+| **Update documents** | Inspect a recorded term change and approve its application to documents. | `termline_plan` previews affected passages; `termline_why` explains a decision; a person approves the diff before applying it. |
+
+Automatic Context delivery and shared access from Claude Code and Codex are ways to
+find the same reviewed terms. Agents can propose and inspect changes. People choose
+the standards and approve project-wide document updates; approval and document-apply
+operations are not exposed as agent MCP tools.
+
+## Connect the project
 
 Run these commands from a termline checkout with `uv` installed. The target needs
 `termline.toml`, reviewed vocabulary, and a built store. For a new project, run
@@ -45,7 +56,7 @@ plugin is already active, choose that integration or the project installation;
 disable the duplicate plugin/server before enabling the other. The installer
 does not disable a plugin or replace a conflicting existing termline entry.
 
-## 2. Request normal document work
+## Find terms
 
 For example:
 
@@ -62,10 +73,10 @@ different concepts retain separate definitions. Missing translations remain miss
 If a generic request provides no relevant terms, the agent gets a lookup reminder
 instead of the entire glossary.
 
-The seven MCP tools are `termline_context`, `termline_lookup`, `termline_gaps`,
-`termline_propose`, `termline_check`, `termline_plan`, and `termline_why`.
-Only `termline_propose` writes a proposal. No approval, rename, or document-apply
-operation is exposed as an agent MCP tool.
+Use `termline_context` for the vocabulary relevant to a task or passage. Use
+`termline_lookup` to inspect a particular term or concept and compare definitions.
+Both serve **Find terms**. Reuse the vocabulary already supplied by a hook when it
+answers the question; another lookup is only needed for missing or ambiguous details.
 
 You can inspect retrieval without a model call:
 
@@ -74,7 +85,13 @@ uv run termline context --project "$TERMLINE_PROJECT" \
   --text "Update the test batch and score guide." --lang en --format json
 ```
 
-## 3. Let edits trigger checks
+## Check terminology
+
+`termline_check` checks supplied draft text against the registered vocabulary. For
+existing translations, `termline_gaps` finds aligned passages whose source names a
+concept but whose translation has no registered local form. The passage may omit the
+concept or use an unregistered spelling; review the paired text before proposing a term.
+These are two inspection tasks within **Check terminology**.
 
 `PostToolUse` checks a document named by an edit or patch tool. After a terminal
 command it compares the configured corpus with the turn's baseline. It reports only
@@ -121,7 +138,7 @@ These are advisory checks of registered spellings and local structure. They do
 not prove that every concept or translation is correct. The agent should still
 call `termline_check` on its full draft before finishing.
 
-## 4. Propose, review, and continue
+## Choose terms
 
 When no existing definition fits, the agent uses `termline_propose` with a name,
 definition, language, and author. A pending proposal is not a team standard.
@@ -135,9 +152,26 @@ uv run termline review --project "$TERMLINE_PROJECT" prepare
 
 Use the returned session ID with
 `uv run termline review --project "$TERMLINE_PROJECT" open SESSION`.
-Compare definitions and source evidence, then approve, edit, merge, reject, or
-defer the proposal. A saved approval is visible to another agent on its next tool
-call. Updating existing documents is a separate preview-and-apply workflow.
+The review page brings together candidates found in documents and agent proposals.
+Compare definitions and source examples, then choose the appropriate option on a card.
+Where a card offers alternatives, choose one or type your own wording or definition.
+Proposal cards also let you edit the term and definition before saving, and add an
+appropriate spelling to an existing concept. Approve, reject or defer proposals.
+Replacing an approved definition requires a separate explicit choice on the review page.
+A saved approval is visible to another agent on its next tool call.
+
+## Update documents
+
+For a recorded term change, `termline_plan` previews which passages should change,
+stay unchanged or go to a person. Use a passage's mention ID with `termline_why` to
+inspect the rule and source evidence behind that decision. A person reviews the
+choices and document diff before applying the update through the review workflow
+or the Claude Code plugin's `/termline:apply` command. Choosing a standard term and
+applying it to existing documents are separate actions.
+
+## Connection and installation details
+
+### Share reviewed vocabulary
 
 The default installation uses stdio MCP processes. Both stdio and HTTP operations
 open and close the store for each call. Writes retain the existing transaction
@@ -154,7 +188,7 @@ Other clients can connect to `http://127.0.0.1:8765/mcp`. The legacy installer
 `--url` option configures HTTP MCP from the client project directory; it cannot
 be combined with `--project` and does not install lifecycle hooks by default.
 
-## 5. Inspect, disable hooks, or remove the installation
+### Inspect, disable hooks, or remove the installation
 
 ```sh
 uv run termline install-agent --client both --project "$TERMLINE_PROJECT" --status
