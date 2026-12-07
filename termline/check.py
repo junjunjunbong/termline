@@ -129,7 +129,7 @@ class DraftPolicy:
         return self.policies[cid].decide(path, *context, lang=lang, successor=self.history_names.get(term["id"]))
 
 
-def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
+def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False):
     catalog = Catalog(db)
     policy = DraftPolicy(db, catalog)
 
@@ -175,10 +175,10 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
         # Keep its spans above for abbreviation and unregistered-name checks.
         if all(t["status"] == "preferred" and normalize(t["text"]) == standard for _, _, t, _ in found):
             continue
-        uses = [(lo, hi, t) for lo, hi, t, context in found
-                if policy.decide(cid, path, context, t, lang)["action"] not in {"keep", "unrelated"}]
-        seen = {normalize(t["text"]) for _, _, t in uses}
-        for lo, hi, term in uses:
+        decided = [(lo, hi, t, policy.decide(cid, path, context, t, lang)["action"]) for lo, hi, t, context in found]
+        uses = [(lo, hi, t, action) for lo, hi, t, action in decided if action not in {"keep", "unrelated"}]
+        seen = {normalize(t["text"]) for _, _, t, _ in uses}
+        for lo, hi, term, action in uses:
             status = term["status"]
             if status in {"deprecated", "forbidden"}:
                 kind, rule = status, "term-status"
@@ -187,6 +187,9 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None):
             else:
                 continue
             findings.append(finding(lo, hi, kind, rule, f"Use {preferred}.", cid, preferred))
+            if annotate:
+                # Agents may correct a "rename"; a "review" mention is a person's decision.
+                findings[-1]["action"] = action
 
     def registered_span(lo, hi):
         i = bisect_right(registered, (lo, len(text))) - 1

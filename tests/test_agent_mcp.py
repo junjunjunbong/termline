@@ -87,7 +87,9 @@ raise SystemExit(main(sys.argv[3:]))
             await session.initialize()
             tools = {t.name: t for t in (await session.list_tools()).tools}
             expected_names = {"termline_" + name for name in ("lookup", "gaps", "propose", "check", "plan", "why")}
-            assert set(tools) == expected_names == {name for name, _ in examples}
+            assert set(tools) == expected_names | {"termline_context"}
+            assert {name for name, _ in examples} == expected_names
+            assert tools["termline_context"].annotations.readOnlyHint
             model = fake_api(store)
             for name, example in examples:
                 tool = tools[name]

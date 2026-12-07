@@ -79,12 +79,53 @@ def wait_for_store(store, deadline):
     time.sleep(0.05)
 
 
+# A store admits many readers or one writer. Readers that open and close the
+# store in quick succession (agent hooks, MCP calls) could otherwise keep a
+# person's approval waiting until it gives up, so a waiting writer leaves a
+# marker and readers step aside until it has opened the store.
+WRITE_WAIT = 5
+INTENT_SECONDS = 10
+
+
+def _intent_prefix(store):
+    return "." + Path(store).name + ".writer-"
+
+
+@contextmanager
+def write_intent(store):
+    marker = Path(store).with_name(_intent_prefix(store) + os.urandom(8).hex())
+    marker.touch()
+    try:
+        yield
+    finally:
+        marker.unlink(missing_ok=True)
+
+
+def writer_waiting(store):
+    prefix, now = _intent_prefix(store), time.time()
+    try:
+        with os.scandir(Path(store).parent) as entries:
+            # A marker older than any writer's wait was left by a stopped process.
+            return any(e.name.startswith(prefix) and now - e.stat().st_mtime < INTENT_SECONDS for e in entries)
+    except OSError:
+        return False
+
+
 def connect(store, read_only=True):
     if isinstance(store, relate.Connection):
         return nullcontext(store)
     if not Path(store).is_file():
         raise ValueError(f"Store does not exist: {store}. Run termline build first.")
+    if not read_only:
+        with write_intent(store):
+            return _open(store, False, time.monotonic() + WRITE_WAIT)
     deadline = time.monotonic() + 1
+    while writer_waiting(store) and time.monotonic() < deadline:
+        time.sleep(0.02)
+    return _open(store, True, deadline)
+
+
+def _open(store, read_only, deadline):
     while True:
         try:
             return closing(relate.connect(str(store), read_only=read_only))

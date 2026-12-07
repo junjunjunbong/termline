@@ -29,7 +29,14 @@ def announce(store, endpoint, instance):
     try:
         yield
     finally:
-        path.unlink(missing_ok=True)
+        # Another local server may have announced itself while this one ran.
+        # Its discovery record must survive this server shutting down.
+        try:
+            if (not path.is_symlink() and path.is_file() and path.stat().st_size <= 1024
+                    and json.loads(path.read_bytes()).get("instance") == instance):
+                path.unlink(missing_ok=True)
+        except (OSError, ValueError, TypeError, AttributeError):
+            pass
 
 
 def live_endpoint(store):
@@ -90,8 +97,10 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     from mcp.types import ToolAnnotations
 
     app = FastMCP("termline", instructions=(
-        "Look up terms before naming anything. Propose a missing term, check every "
-        "draft, and consult the plan and its evidence before making a rename."
+        "Use termline_context for task vocabulary and reuse supplied definitions. "
+        "Look up missing or ambiguous concepts, propose missing terms without approving them, "
+        "and check complete drafts. Human approvals are visible on the next call. "
+        "Consult the plan and its evidence before an explicitly approved rename."
     ), **settings)
     read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
@@ -106,17 +115,24 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
             if not (root / "termline.toml").is_file():
                 from mcp.types import CallToolResult, TextContent
                 return CallToolResult(isError=True, structuredContent={}, content=[TextContent(type="text", text=
-                    "No termline project here. Run /termline:start.")])
+                    "No termline project here. Initialize and review a glossary with termline init and termline review, or use /termline:start in the Claude Code plugin.")])
             project = Project(root)
             target = project.store.resolve()
             if not target.is_file():
                 build(project)
-        module = "termline.cli" if name == "lookup_forms" else "termline.api"
+        module = {"lookup_forms": "termline.cli", "task_context": "termline.task_context"}.get(name, "termline.api")
         with using_project(project) if project else ExitStack():
             return getattr(import_module(module), name)(target, *args, **kwargs)
 
-    # HTTP tools share a thread-affine connection. Synchronous SDK handlers
-    # finish on the server event loop before the next database call starts.
+    # Open the store for each call. This lets human review publish a new graph
+    # while clients stay connected; the next call reads the newly approved data.
+    # The existing transaction/publication locks serialize vocabulary writes.
+    @app.tool(annotations=read)
+    def termline_context(text: str = "", lang: str | None = None, limit: int = 12,
+                         max_chars: int = 6000) -> dict[str, Any]:
+        """Get bounded task vocabulary in one call. Pending proposals are not team standards."""
+        return call("task_context", text, lang, limit, max_chars)
+
     @app.tool(annotations=read)
     def termline_lookup(text: str, lang: str | None = None, include_forms: bool = False) -> dict[str, Any]:
         """Look up a concept before naming it. Use its preferred text and preserve keep_forms."""
@@ -197,17 +213,11 @@ def main(argv=None):
                 host, sep, port = args.http.rpartition(":")
                 if not host or not sep or not port.isdigit() or not 0 < int(port) <= 65535:
                     raise ValueError("Expected --http HOST:PORT, for example 127.0.0.1:8765")
-                from .graph import connect, writer
-
-                # Synchronize opening with atomic build/scan publication. Once
-                # open, Relate's own lock excludes other readers and writers.
-                with writer(store, timeout=1):
-                    db = resources.enter_context(connect(store, False))
                 from .decisions import using_project, project_for
                 from .project import Project
                 project = project_for(store) if args.store else Project(root / args.project)
                 resources.enter_context(using_project(project))
-                app = create_server(db, host=host.strip("[]"), port=int(port))
+                app = create_server(store.resolve(), host=host.strip("[]"), port=int(port))
                 serve_http(app, store, host.strip("[]"), int(port))
     except ModuleNotFoundError as exc:
         if exc.name not in {"mcp", "tomli"}:
