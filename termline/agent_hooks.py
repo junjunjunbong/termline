@@ -4,10 +4,11 @@ Hooks advise the agent; they never approve terminology or edit documents.
 State is local to a client session and is not a shared source of decisions.
 
 When a turn starts, every configured Markdown document is fingerprinted by
-size and timestamps, and original text is kept for a bounded set. A changed
-document belongs to this session when this session's tool named it or this
-session's shell command preceded the change; other changes are listed, not
-corrected. Findings in text the turn changed may be corrected once. Findings
+size and timestamps, and original text is kept for a bounded set. Each hook
+first appends a line to its session's event log. A changed document belongs to
+this session when this session's file tool named it, or when it changed while
+one of this session's shell commands ran and no other session's tool wrote that
+exact content; other changes are listed, not corrected. Findings in text the turn changed may be corrected once. Findings
 elsewhere in a document, findings whose original is unknown, and mentions the
 vocabulary reserves for a person are reported without a correction request.
 """
@@ -43,7 +44,8 @@ MAX_SNAPSHOT_BYTES = 8 * 1024 * 1024    # original text kept when a turn starts
 MAX_FILES = 2000                        # documents whose original text is kept
 MAX_INDEX_FILES = 100_000               # documents fingerprinted for change detection
 MAX_STATE_BYTES = 64 * 1024 * 1024
-MAX_PEER_BYTES = 4 * 1024 * 1024        # another session's record read for its claims
+LOG_READ_BYTES = 512 * 1024             # end of this session's event log read per hook
+PEER_LOG_BYTES = 256 * 1024             # end of another session's event log read for its claims
 MAX_STORED_FINDINGS = 20
 MAX_EVENT_BYTES = 2 * 1024 * 1024
 OUTPUT_CHARS = 6000
@@ -54,17 +56,19 @@ CAPTURE_SECONDS = 4.0                   # stop keeping original text at turn sta
 CHECK_SECONDS = 4.5                     # start no read or check; the rest continue next event
 GIT_SECONDS = 2.0
 RACY_NS = 2_000_000_000                 # coarse timestamps cannot separate edits this close
-IDLE_COMPACT_SECONDS = 24 * 3600        # idle records drop fingerprints and kept text
+CLOCK_SLACK_NS = 50_000_000             # file times may lag the clock read by a hook
+IDLE_COMPACT_SECONDS = 24 * 3600        # idle records drop fingerprints, kept text and event logs
 IDLE_DELETE_SECONDS = 30 * 24 * 3600    # Claude Code's default transcript retention
 STAGED_SECONDS = 3600                   # an interrupted write leaves a staged or orphan file
-CLAIM_SECONDS = 24 * 3600               # other sessions this recent can claim a document
+CLAIM_SECONDS = 24 * 3600               # other sessions this recent can explain a change
 CLEANUP_SECONDS = 0.5
 IGNORED = {".git", ".venv", ".cache", ".hf", ".uv-cache", "node_modules", "__pycache__"}
 FIXABLE = {"deprecated", "forbidden", "synonym_drift", "kept_spelling"}
-EVENTS = {"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"}
+EVENTS = {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"}
 SHELL_TOOLS = {"Bash", "exec_command", "shell", "shell_command"}
 MARKDOWN = (".md", ".markdown")
-RECORD = re.compile(r"([0-9a-f]{64})(\.json|\.index\.json|\.text\.json|\.lock)")
+RECORD = re.compile(r"([0-9a-f]{64})(\.json|\.index\.json|\.text\.json|\.log|\.lock)")
+COMPANIONS = (".index.json", ".text.json", ".log")
 STAGED_NAME = re.compile(r"\.[0-9a-f]{32}\.tmp")
 FAST_INCLUDE = re.compile(r"\*\*/\*(\.[A-Za-z0-9_-]+)")
 
@@ -112,7 +116,7 @@ def session_directory(project):
 
 
 class Session:
-    """A session's small record plus fingerprint, original-text and lock files."""
+    """A session's small record plus fingerprint, original-text, event-log and lock files."""
 
     def __init__(self, directory, client, session_id):
         # Never accept a session identifier as a path component.
@@ -121,8 +125,9 @@ class Session:
         self.state = directory / (self.name + ".json")
         self.index = directory / (self.name + ".index.json")
         self.text = directory / (self.name + ".text.json")
+        self.log = directory / (self.name + ".log")
         self.lock = directory / (self.name + ".lock")
-        for path in (self.state, self.index, self.text, self.lock):
+        for path in (self.state, self.index, self.text, self.log, self.lock):
             if path.is_symlink():
                 raise ValueError("termline session state cannot be a symbolic link")
 
@@ -142,6 +147,94 @@ def save_json(path, value):
     with atomic_open(path, "w", encoding="utf-8") as stream:
         json.dump(value, stream, ensure_ascii=False)
     path.chmod(0o600)
+
+
+def append_log(session, entry):
+    """Record a hook event before taking any lock; small appends do not interleave."""
+    line = (json.dumps(entry, ensure_ascii=False) + "\n").encode()
+    try:
+        fd = os.open(session.log, os.O_WRONLY | os.O_APPEND | os.O_CREAT | getattr(os, "O_NOFOLLOW", 0), 0o600)
+    except OSError:
+        return
+    try:
+        os.write(fd, line)
+    except OSError:
+        pass
+    finally:
+        os.close(fd)
+
+
+def read_log(path, since, limit=LOG_READ_BYTES):
+    """Entries at or after `since` from the end of a session's event log."""
+    try:
+        fd = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+    except OSError:
+        return []
+    with os.fdopen(fd, "rb") as stream:
+        size = os.fstat(stream.fileno()).st_size
+        stream.seek(max(0, size - limit))
+        lines = stream.read(limit).split(b"\n")
+    if size > limit:
+        lines = lines[1:]  # The first line may be cut.
+    entries = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if isinstance(entry, dict) and isinstance(entry.get("t"), int) and entry["t"] >= since:
+            entries.append(entry)
+    return entries
+
+
+class Activity:
+    """The changes one session's tool calls explain, from its event log."""
+
+    def __init__(self, entries, since):
+        self.named = {}     # path -> fingerprints right after this session's file tools wrote it
+        self.windows = []   # (start, end) of this session's shell commands
+        starts = {e.get("id"): e["t"] for e in entries if e.get("e") == "pre" and e.get("id")}
+        previous = since
+        for entry in sorted(entries, key=lambda e: e["t"]):
+            if entry.get("e") == "pre":
+                continue
+            if entry.get("e") == "post":
+                named = entry.get("named")
+                if isinstance(named, dict):
+                    for path, stat in named.items():
+                        self.named.setdefault(path, []).append(stat)
+                if entry.get("shell"):
+                    # Without a matching start, the command began after the previous event.
+                    self.windows.append((starts.get(entry.get("id"), previous), entry["t"]))
+            previous = entry["t"]
+
+    def wrote(self, path, stat):
+        return stat in self.named.get(path, ())
+
+    def ran_during(self, stat):
+        """Whether a shell command was running when the document last changed."""
+        changed = stat[2]  # The status-change time; renames and restored mtimes still set it.
+        slack = RACY_NS if changed % 1_000_000_000 == 0 else CLOCK_SLACK_NS
+        return any(start - slack <= changed <= end + slack for start, end in self.windows)
+
+
+def peer_activity(session, now):
+    """Other recent sessions' tool calls, from the end of their event logs."""
+    since, peers = now - CLAIM_SECONDS * 1_000_000_000, []
+    try:
+        with os.scandir(session.directory) as listing:
+            logs = [e for e in listing if RECORD.fullmatch(e.name) and e.name.endswith(".log")
+                    and not e.name.startswith(session.name) and not e.is_symlink()]
+    except OSError:
+        return peers
+    for entry in logs:
+        try:
+            if entry.stat(follow_symlinks=False).st_mtime_ns < since:
+                continue
+        except OSError:
+            continue
+        peers.append(Activity(read_log(entry.path, since, PEER_LOG_BYTES), since))
+    return peers
 
 
 @contextmanager
@@ -199,7 +292,7 @@ def prune_sessions(directory, keep, now=None):
 
     Runs only when no other hook holds the session directory, so an active
     session's files are never removed underneath it. A record idle for a day
-    loses its fingerprints and kept text but keeps every document it saw
+    loses its fingerprints, kept text and event log but keeps every document it saw
     change, with that document's original fingerprint and digest, its findings
     and its repair budget; a resumed session fingerprints the corpus afresh and
     still compares those documents. A record idle past client transcript
@@ -236,7 +329,7 @@ def prune_sessions(directory, keep, now=None):
                         os.unlink(entry.path)
                 elif idle[match[1]] > IDLE_DELETE_SECONDS:
                     os.unlink(entry.path)
-                elif idle[match[1]] > IDLE_COMPACT_SECONDS and match[2] in (".index.json", ".text.json"):
+                elif idle[match[1]] > IDLE_COMPACT_SECONDS and match[2] in COMPANIONS:
                     os.unlink(entry.path)
             except OSError:
                 continue
@@ -650,7 +743,8 @@ def report_checks(checks, project, notes=()):
     if earlier:
         add(f"{earlier} earlier finding(s) in text this turn did not change are not part of this change; "
             "leave them for the team.")
-    incomplete = bool(errors or missed or partial or notes or person or unknown or earlier or fix or other)
+    # Earlier findings in unchanged text are the team's, not an unresolved part of this change.
+    incomplete = bool(errors or missed or partial or notes or person or unknown or fix or other)
     return "\n".join(lines), len(fix), incomplete
 
 
@@ -661,13 +755,15 @@ def handle(event, project_root, client, started=None):
         return {}
     root = Path(project_root).resolve()
     if not (root / "termline.toml").is_file():
+        if name == "PreToolUse":
+            return {}
         return {"systemMessage": "termline is not initialized in this project; terminology checks did not run."}
     cwd = event.get("cwd")
     if isinstance(cwd, str) and cwd:
         here = Path(cwd).resolve()
         if here != root and root not in here.parents:
             # Settings shared through Git or a linked worktree point at another checkout.
-            if name == "PostToolUse":
+            if name in {"PreToolUse", "PostToolUse"}:
                 return {}
             text = (f"termline hooks here are configured for {root}, but this session works in {here}. "
                     "Checks did not run for this checkout; install termline in it to check its documents.")
@@ -680,19 +776,31 @@ def handle(event, project_root, client, started=None):
         return {"systemMessage": "termline session identity is missing; changed-file coverage and the correction budget cannot be established. Validation is incomplete."}
     directory = session_directory(project)
     session = Session(directory, client, session_id)
+    tool_id = event.get("tool_use_id") if isinstance(event.get("tool_use_id"), str) else None
+    if name == "PreToolUse":
+        # Only the start time of a shell command; it never reads or decides anything.
+        if shell_event(event) and not event.get("review_only"):
+            append_log(session, {"e": "pre", "t": time.time_ns(), "id": tool_id})
+        return {}
     if name == "SessionStart":
         prune_sessions(directory, session.name)
     languages = Languages(project)
+    named = tool_files(event, project, languages) if name == "PostToolUse" else []
+    entry = {"e": "post" if name == "PostToolUse" else name, "t": time.time_ns()}
+    if name == "PostToolUse":
+        entry.update(id=tool_id, shell=shell_event(event), named={p: current_fingerprint(p) for p in named})
+    # Logged before the lock, so a later hook still sees an event whose own hook gave up.
+    append_log(session, entry)
     with directory_lock(directory), session_lock(session.lock, budget) as held:
         if not held:
             if name == "PostToolUse":
-                return {}  # The running hook for this session reports these changes.
+                return {}  # A later hook of this session checks it from the event log.
             return {"systemMessage": "termline check unavailable: another termline hook for this session "
                     "is still running. Validation is incomplete."}
         state = load_state(session)
         if name in {"SessionStart", "UserPromptSubmit"}:
             return start_turn(event, name, project, session, state, budget, languages)
-        return review_changes(event, name, project, session, state, budget, languages)
+        return review_changes(event, name, project, session, state, budget, languages, named)
 
 
 def carried(state, session):
@@ -759,33 +867,12 @@ def refingerprint(project, session, budget, state):
     return fresh
 
 
-def claimed_elsewhere(session, now):
-    """Documents other recent sessions changed through tools that named them."""
-    claims = set()
-    with os.scandir(session.directory) as listing:
-        for entry in listing:
-            match = RECORD.fullmatch(entry.name)
-            if not match or match[2] != ".json" or match[1] == session.name or entry.is_symlink():
-                continue
-            try:
-                if now - entry.stat(follow_symlinks=False).st_mtime > CLAIM_SECONDS:
-                    continue
-                other = load_json(Path(entry.path), MAX_PEER_BYTES) or {}
-                claims.update(path for path, info in other.get("files", {}).items()
-                              if isinstance(info, dict) and info.get("owner") == "self"
-                              and info.get("claim") == "named")
-            except (OSError, ValueError, AttributeError):
-                continue
-    return claims
-
-
 def outcome(record):
     return {key: value for key, value in record.items() if key != "stat"}
 
 
-def review_changes(event, name, project, session, state, budget, languages):
+def review_changes(event, name, project, session, state, budget, languages, named):
     notes = []
-    named = tool_files(event, project, languages) if name == "PostToolUse" else []
     shell = name == "PostToolUse" and shell_event(event)
     started_late = state is None
     if started_late:
@@ -807,7 +894,36 @@ def review_changes(event, name, project, session, state, budget, languages):
     # document is named by its event, so other tools need no walk.
     walk = name == "Stop" or shell
     current, coverage = corpus_index(project, budget) if walk else ({}, "complete")
-    elsewhere = claimed_elsewhere(session, time.time()) if name == "Stop" else set()
+    mine = Activity(read_log(session.log, state["at"]), state["at"])
+    turn_named = set(mine.named) | set(named)
+    peers = []
+
+    def others_wrote(path, stat, *, ran=False):
+        if not peers:
+            peers.append(peer_activity(session, time.time_ns()))
+        return any(peer.wrote(path, stat) or (ran and peer.ran_during(stat)) for peer in peers[0])
+
+    def attribute(path, stat, info):
+        """(owner, claim) of a changed document."""
+        if path in turn_named or (info.get("owner") == "self" and info.get("claim") == "named"):
+            return "self", "named"
+        if info.get("owner") == "self" or mine.ran_during(stat):
+            if others_wrote(path, stat):
+                return "other", None  # Another session's file tool wrote exactly this content.
+            return "self", "shell"
+        return "other", None
+
+    # Documents that disappeared this turn, the possible sources of moved ones.
+    gone = {p: e for p, e in paths.items() if p not in current} if walk and coverage == "complete" else {}
+
+    def moved_from(path, stat):
+        if not gone:
+            return None, False
+        same = [p for p, e in gone.items() if e[:2] == stat[:2]]  # A move keeps size and mtime.
+        if len(same) == 1:
+            return same[0], True
+        alike = [p for p in gone if os.path.basename(p) == os.path.basename(path)]
+        return (alike[0], False) if len(alike) == 1 else (None, False)
 
     def base_stat(path):
         info = files.get(path, {})
@@ -827,16 +943,19 @@ def review_changes(event, name, project, session, state, budget, languages):
         return base_digest(path) is not None and stat[1] >= files.get(path, {}).get("at", at) - RACY_NS
 
     candidates = set(named)
-    candidates.update(p for p, i in files.items() if i.get("owner") == "self" or (name == "Stop" and i.get("owner")))
-    for path, stat in current.items():
-        if base_stat(path) != stat or racy(path, stat):
-            candidates.add(path)
+    if walk:
+        # A file tool's event concerns its own documents; shell commands and Stop review the rest.
+        candidates.update(turn_named)
+        candidates.update(p for p, i in files.items() if i.get("owner") == "self" or (name == "Stop" and i.get("owner")))
+        for path, stat in current.items():
+            if base_stat(path) != stat or racy(path, stat):
+                candidates.add(path)
     stamp = project.store.stat() if project.store.is_file() else None
     revision = [stamp.st_ino, stamp.st_mtime_ns, stamp.st_size] if stamp else None
     complete = state.get("complete", True)
     texts = []
     checks, others = {}, []
-    order = sorted(candidates, key=lambda p: (p not in named, files.get(p, {}).get("owner") != "self", p))
+    order = sorted(candidates, key=lambda p: (p not in turn_named, files.get(p, {}).get("owner") != "self", p))
 
     def refresh(path, stat):
         info = files.setdefault(path, {})
@@ -855,10 +974,11 @@ def review_changes(event, name, project, session, state, budget, languages):
     def original(path, text, first_seen):
         """(original text or None, unchanged) for the turn's start."""
         info = files[path]
+        source = info.get("moved", path)
         if "text" in info:
             return info["text"], info["text"] == text
         if info.get("kept"):
-            before = kept_text(path)
+            before = kept_text(source)
             if before is not None and digest(before) == info.get("digest"):
                 return before, before == text
         if info.get("original") == "unknown":
@@ -872,7 +992,9 @@ def review_changes(event, name, project, session, state, budget, languages):
             if before is not None and base is not None and len(before.encode()) != base[0]:
                 before = None
         if before is None:
-            before = git_original(state, path)
+            before = git_original(state, source)
+        if before is None and info.get("moved_intact"):
+            before = text  # Moved with its size and modification time unchanged.
         if before is not None and info.get("digest") and digest(before) != info["digest"]:
             before = None
         if before is None:
@@ -884,15 +1006,22 @@ def review_changes(event, name, project, session, state, budget, languages):
             state["extra"] = state.get("extra", 0) + len(before)
         return before, before == text
 
-    def observe(path, owner, claim):
+    def observe(path, owner, claim, stat=None):
         """Record who changed a document and its original fingerprint, once."""
         info = files.setdefault(path, {})
         if "base" not in info:
+            source = path
             info["base"] = base_stat(path)
-            known = base_digest(path)
+            if info["base"] is None and stat is not None:
+                moved, intact = moved_from(path, stat)
+                if moved:
+                    source, info["moved"], info["base"] = moved, moved, paths[moved][:3]
+                    if intact:
+                        info["moved_intact"] = True
+            known = base_digest(source)
             if known is not None:
                 info["digest"] = known
-                info["kept"] = path in paths and len(paths[path]) > 3
+                info["kept"] = source in paths and len(paths[source]) > 3
         info["owner"], info["claim"] = owner, claim
         return info
 
@@ -905,57 +1034,51 @@ def review_changes(event, name, project, session, state, budget, languages):
                     files.pop(path, None)  # Deleted documents have nothing to check.
                     continue
                 info = files.get(path, {})
-                owner, claim = info.get("owner"), info.get("claim")
-                first_seen = owner is None
-                if first_seen:
-                    if base_stat(path) == stat and not racy(path, stat):
-                        continue
-                    owner, claim = ("self", "named") if path in named else ("self", "shell") if shell else ("other", None)
-                elif owner == "other" and path in named:
-                    owner, claim = "self", "named"
-                elif owner == "self" and claim == "shell" and path in elsewhere:
-                    owner = "other"  # Another session's tool named it.
+                first_seen = info.get("owner") is None
+                if first_seen and base_stat(path) == stat and not racy(path, stat):
+                    continue
+                owner, claim = attribute(path, stat, info)
                 cached = previous.get(path, {})
                 # Unchanged since its check, or since a check that hit the hard deadline.
                 if (owner == "self" and cached.get("stat") == stat and cached.get("revision") == revision
                         and ("findings" in cached or cached.get("timeout"))):
-                    observe(path, owner, claim)
+                    observe(path, owner, claim, stat)
                     checks[path] = cached
                     continue
                 if not budget.checking():
                     # Past the budget: defer by fingerprint alone, without reading.
-                    observe(path, owner, claim)
+                    observe(path, owner, claim, stat)
                     if owner == "self":
                         checks[path] = {"stat": stat, "deferred": True}
                     else:
-                        others.append(path)
+                        others.append((path, stat))
                     continue
                 lang = languages(path)
                 if not lang:
                     continue
                 if stat[0] > MAX_FILE_BYTES:
-                    observe(path, owner, claim)
+                    observe(path, owner, claim, stat)
                     if owner == "self":
                         checks[path] = {"stat": stat, "revision": revision,
                                         "unchecked": f"larger than {MAX_FILE_BYTES // 1024} KiB"}
                     else:
-                        others.append(path)
+                        others.append((path, stat))
                     continue
                 text, reason = read_text(path)
                 if text is None:
-                    observe(path, owner, claim)
+                    observe(path, owner, claim, stat)
                     if owner == "self":
                         checks[path] = {"stat": stat, "revision": revision, "unchecked": reason}
                     else:
-                        others.append(path)
+                        others.append((path, stat))
                     continue
                 current_digest = digest(text)
                 if base_digest(path) == current_digest:
                     refresh(path, stat)  # Touched or reverted; nothing changed.
                     continue
-                info = observe(path, owner, claim)
+                info = observe(path, owner, claim, stat)
                 if owner == "other":
-                    others.append(path)
+                    others.append((path, stat))
                     continue
                 before, unchanged = original(path, text, first_seen)
                 if unchanged:
@@ -987,13 +1110,14 @@ def review_changes(event, name, project, session, state, budget, languages):
                 # It is not retried until it or the vocabulary changes.
                 budget.expired = True
                 if owner == "self":
-                    observe(path, owner, claim)
+                    observe(path, owner, claim, stat)
                     checks[path] = {"stat": stat, "revision": revision, "timeout": True,
                                     "unchecked": "the check exceeded the hook's time limit"}
             except Exception as exc:
                 if files.get(path, {}).get("owner") == "self":
                     checks[path] = {"stat": current.get(path), "error": plain_error(exc)}
-    state["checks"] = checks
+    # Without a walk, only the named documents were reviewed; keep the other results.
+    state["checks"] = checks if walk else {**previous, **checks}
     if state.get("late"):
         notes.append("termline started tracking during this turn; earlier edits were not compared.")
     if name == "PostToolUse":
@@ -1013,15 +1137,22 @@ def review_changes(event, name, project, session, state, budget, languages):
     elif (not complete or coverage == "limit") and state.get("shell"):
         notes.append("Change detection does not cover every configured Markdown file; "
                      "shell edits to uncovered files were not detected.")
-    if others:
-        listed = ", ".join(os.path.relpath(p, project.root) for p in sorted(others)[:10])
-        notes_other = (f"{len(others)} configured document(s) changed outside this session's tool calls and "
-                       f"were not checked here: {listed}. If you changed them, run termline check on them.")
-    else:
-        notes_other = None
+    def listed(items):
+        return ", ".join(os.path.relpath(p, project.root) for p in sorted(items)[:10])
+
+    theirs = sorted(p for p, stat in others if others_wrote(p, stat, ran=True))
+    unexplained = sorted(p for p, _ in others if p not in set(theirs))
+    notes_other = []
+    if theirs:
+        notes_other.append(f"{len(theirs)} configured document(s) changed by another agent session are "
+                           f"left to it: {listed(theirs)}.")
+    if unexplained:
+        notes_other.append(f"{len(unexplained)} configured document(s) changed outside this session's tool calls "
+                           f"and were not checked here: {listed(unexplained)}. If you changed them, run termline "
+                           "check on them.")
     report, correctable, incomplete = report_checks(checks, project, notes)
-    if notes_other:
-        report += "\n" + notes_other
+    report = "\n".join([report, *notes_other])
+    incomplete = incomplete or bool(unexplained)
     repairs = state.get("repairs", 0)
     # A single correction pass per user turn, only for clear findings in text
     # this session changed; stop_hook_active is an additional client guard.

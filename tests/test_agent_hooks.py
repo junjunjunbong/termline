@@ -683,7 +683,8 @@ def test_another_sessions_document_is_not_attributed_to_this_session(project):
     assert "drafts/clean.md" not in message(posted)
     stopped = handle(project, "Stop")
     assert stopped.get("decision") != "block"
-    assert "changed outside this session's tool calls and were not checked here: drafts/clean.md" in message(stopped)
+    assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
+    assert "Unresolved items remain" not in message(stopped)
     assert codex(project, "Stop")["decision"] == "block"
 
 
@@ -696,7 +697,7 @@ def test_shell_claim_yields_to_the_session_that_named_the_document(project):
     codex(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(theirs)})
     stopped = handle(project, "Stop")
     assert stopped.get("decision") != "block"
-    assert "drafts/clean.md" in message(stopped) and "outside this session" in message(stopped)
+    assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
 
 
 def test_parallel_hooks_of_one_session_wait_for_each_other(project, monkeypatch):
@@ -766,3 +767,141 @@ def test_context_leaves_review_commands_to_a_person(project):
     started = message(handle(project, "UserPromptSubmit", prompt="Write the report."))
     assert "termline review --project" not in started
     assert "Never run approval, rejection, rename or apply commands yourself" in started
+
+
+# Second review: attribution by tool events and shell command windows.
+
+def command(send, change=None, run="sed -i.bak s/a/b/ docs/en/task.md"):
+    """The hook events a client sends around one shell command."""
+    tool_id = os.urandom(6).hex()
+    send("PreToolUse", tool_name="Bash", tool_use_id=tool_id, tool_input={"command": run})
+    if change:
+        change()
+    return send("PostToolUse", tool_name="Bash", tool_use_id=tool_id, tool_input={"command": run})
+
+
+def claude(project):
+    return lambda event, **fields: handle(project, event, **fields)
+
+
+def codex_send(project):
+    return lambda event, **fields: codex(project, event, **fields)
+
+
+def test_another_sessions_earlier_shell_change_is_not_claimed_by_a_later_command(project):
+    theirs = project.root / "drafts/clean.md"
+    handle(project, "UserPromptSubmit", prompt="Check the build.")
+    codex(project, "UserPromptSubmit", prompt="Draft drafts/clean.md.")
+    command(codex_send(project), lambda: theirs.write_text("Read the score guide. Attach a truth blob.\n",
+                                                            encoding="utf-8"),
+            "python3 write_draft.py")
+    time.sleep(0.1)
+    assert command(claude(project), run="ls") == {}
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
+    assert codex(project, "Stop")["decision"] == "block"
+
+
+def test_a_persons_edit_during_the_turn_is_not_sent_to_the_agent(project):
+    file = project.root / "docs/en/evaluation.md"
+    handle(project, "UserPromptSubmit", prompt="Check the release notes.")
+    # A person saves an edit in an editor; then the agent runs an unrelated command.
+    file.write_text(file.read_text() + "\nAsk for the score guide.\n", encoding="utf-8")
+    time.sleep(0.1)
+    assert command(claude(project), run="git status") == {}
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "changed outside this session's tool calls and were not checked here: docs/en/evaluation.md" \
+        in message(stopped)
+    assert "Unresolved items remain" in message(stopped)
+
+
+def test_an_old_claim_does_not_hide_a_later_shell_change(project):
+    file = project.root / "docs/en/release.md"
+    original = file.read_text()
+    # A finished Claude Code session once edited the page with a file tool.
+    handle(project, "UserPromptSubmit", prompt="Polish docs/en/release.md.")
+    polished = original.replace("with its owner.", "with its owner today.")
+    file.write_text(polished, encoding="utf-8")
+    handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(file)},
+           tool_response={"originalFile": original})
+    handle(project, "Stop")
+    # Later Codex changes a protected flag with sed.
+    codex(project, "UserPromptSubmit", prompt="Update the archived command.")
+    changed = polished.replace("`--test-batch`", "`--evaluation-batch`")
+    command(codex_send(project), lambda: file.write_text(changed, encoding="utf-8"),
+            "sed -i.bak s/test-batch/evaluation-batch/ docs/en/release.md")
+    stopped = codex(project, "Stop")
+    assert stopped["decision"] == "block"
+    assert "--test-batch" in message(stopped)
+    assert "outside this session" not in message(stopped)
+
+
+def test_an_edit_whose_hook_gave_up_is_checked_at_stop(project, monkeypatch):
+    draft = project.root / "drafts/clean.md"
+    original = draft.read_text()
+    handle(project, "UserPromptSubmit", prompt="Expand drafts/clean.md.")
+    record = session_file(project)
+    lock = record.with_name(record.name.replace(".json", ".lock"))
+    monkeypatch.setattr(agent_hooks, "CHECK_SECONDS", 0.2)
+    with agent_hooks.session_lock(lock, agent_hooks.Budget()) as held:
+        assert held  # Another hook of this session is still working.
+        draft.write_text(original + "Attach a truth blob.\n", encoding="utf-8")
+        assert handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(draft)},
+                      tool_response={"originalFile": original}) == {}
+    monkeypatch.undo()
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use reference answer" in message(stopped)
+
+
+@pytest.mark.parametrize("edited", [False, True], ids=["moved", "moved-and-edited"])
+def test_moving_a_page_does_not_make_its_old_text_new(project, edited):
+    source = project.root / "docs/en/evaluation.md"
+    target = project.root / "docs/en/guides/evaluation.md"
+    handle(project, "UserPromptSubmit", prompt="Move the evaluation page into guides.")
+
+    def move():
+        target.parent.mkdir()
+        source.rename(target)
+        if edited:
+            target.write_text(target.read_text() + "\nSee the scoring guide.\n", encoding="utf-8")
+
+    command(claude(project), move, "git mv docs/en/evaluation.md docs/en/guides/evaluation.md")
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use evaluation batch" not in message(stopped)
+
+
+def test_noted_earlier_findings_alone_do_not_make_a_clean_change_unresolved(project):
+    file = project.root / "docs/en/evaluation.md"
+    original = file.read_text()
+    handle(project, "UserPromptSubmit", prompt="Add a sentence to docs/en/evaluation.md.")
+    file.write_text(original + "\nPublishing happens on Fridays.\n", encoding="utf-8")
+    handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)},
+           tool_response={"originalFile": original})
+    stopped = handle(project, "Stop")
+    assert "earlier finding(s) in text this turn did not change" in message(stopped)
+    assert "Unresolved items remain" not in message(stopped)
+
+
+def test_a_file_edit_during_a_backlog_reads_only_its_own_document(project, monkeypatch):
+    files = [project.root / f"docs/en/bulk{number}.md" for number in range(5)]
+    for file in files:
+        file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update the reports.")
+    monkeypatch.setattr(agent_hooks, "CHECK_SECONDS", 0)
+    command(claude(project), lambda: [f.write_text("Read the score guide.\n", encoding="utf-8") for f in files])
+    monkeypatch.undo()
+    draft = project.root / "drafts/clean.md"
+    original = draft.read_text()
+    draft.write_text(original + "Attach a truth blob.\n", encoding="utf-8")
+    reads = []
+    real_read = agent_hooks.read_text
+    monkeypatch.setattr(agent_hooks, "read_text", lambda path: reads.append(path) or real_read(path))
+    edited = handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(draft)},
+                    tool_response={"originalFile": original})
+    assert reads == [str(draft)] and "Use reference answer" in message(edited)
+    monkeypatch.undo()
+    stopped = handle(project, "Stop")
+    assert message(stopped).count("Use scoring guide") == 5 and "Use reference answer" in message(stopped)

@@ -34,8 +34,10 @@ must be available in the client version you use.
 | Codex | `.codex/config.toml` | `.codex/hooks.json` | `.agents/skills/termline/SKILL.md` |
 
 Hook and MCP commands contain this machine's absolute paths. Claude Code hooks go in
-the personal `.claude/settings.local.json`; keep it and `.codex/hooks.json` out of
-version control. The commands start Python without the working directory on its
+the personal `.claude/settings.local.json`. The installer does not edit `.gitignore`;
+keep that file, `.codex/hooks.json` and `.mcp.json` out of version control, and install
+separately in each checkout or worktree. A copied `.mcp.json` still serves the store of
+the checkout where it was installed. The commands start Python without the working directory on its
 import path, so a `termline` folder inside the documentation project is never run.
 
 Use one termline integration in each client. If the Claude Code marketplace
@@ -78,11 +80,15 @@ uv run termline context --project "$TERMLINE_PROJECT" \
 command it compares the configured corpus with the turn's baseline. It reports only
 results that are new since the previous event, so unrelated commands stay quiet.
 The hook never executes a terminal command from the event and never edits a document.
+`PreToolUse` runs only for terminal commands and records when each one starts.
 
-A changed document belongs to the session whose tool named it or whose terminal
-command finished first after the change. A document another session's tool named
-is not attributed to a terminal command here. `Stop` lists changes no tool event of
-this session explained as changed elsewhere, without checking or correcting them.
+Every hook first appends one line to its session's event log, without waiting for
+other hooks. A changed document belongs to this session if one of its file tools named
+it, or if the document changed while one of its terminal commands was running and no
+other session's file tool wrote that exact content. A document moved with `git mv` or
+`mv` is compared with the document it replaced. `Stop` lists other changes without
+checking or correcting them: those another agent session explains are left to it, and
+the rest are marked as changed outside this session's tool calls.
 
 A modified document is checked wherever it sits in the corpus. Its original text comes,
 in order, from text kept when the turn started (documents the request names, configured
@@ -173,9 +179,12 @@ is read or checked after 4.5. Changed documents past that point are recorded unr
 checked on later events, including the next turn if this one ends without `Stop`.
 A document whose check reaches the 7-second limit is reported and not retried until it
 or the vocabulary changes. On a 92,684-document corpus, a terminal command or `Stop`
-with no change takes about 1.3 seconds; a file edit takes about 0.15 seconds. With
-20,000 documents changed at once, each event checks a few hundred more and
-finishes in about 5 seconds; the rest are listed as not yet checked.
+with no change takes about 1.3 seconds; a file edit takes about 0.15 seconds, because
+it reviews only its own document. `PreToolUse` adds about 0.08 seconds to each terminal
+command. With 20,000 documents changed at once, each terminal command or `Stop` checks
+a few hundred more and finishes in about 5 seconds; at that rate a backlog that size
+takes about 100 events, and the rest are listed as not yet checked meanwhile. A
+corpus walk that runs past 3 seconds is reported as possibly missing changes.
 
 Change detection covers up to 100,000 configured Markdown files. Original text is kept
 for up to 2,000 documents and 8 MiB per turn. Documents over 256 KiB are not checked
@@ -188,18 +197,31 @@ person's approval out. A writer waits up to 5 seconds for open readers to close.
 
 ### Remaining limitations
 
-- Attribution follows hook events. A file changed by a tool the hooks do not match, such
-  as another MCP server, is listed as changed elsewhere rather than checked. When two
-  sessions run terminal commands at the same moment, a change can be attributed to the
-  wrong one unless a file tool named it.
+- Attribution follows hook events and file times. A file changed by a tool the hooks do
+  not match, such as another MCP server or a background process, is listed as changed
+  elsewhere rather than checked. A change made by a person or another session while
+  this session's terminal command is running is attributed to this session unless a
+  file tool of the other session wrote it.
 - Terminal edits to a large corpus outside Git can leave the original unknown. Findings
   in those documents are listed but not sent for correction, and changes to protected
   spellings there are not compared.
 - On a coarse-timestamp file system, an edit within 2 seconds of the turn's start that
   keeps the size and both timestamps unchanged can be missed for a document whose
   original is not kept.
+- A tool's replaced text is trusted as the original only when its size matches the
+  recorded original, so an earlier same-size change by an unmatched tool can pass.
 - A very large batch is checked over several events. Until it finishes, `Stop` lists the
-  documents not yet checked instead of their findings.
+  documents not yet checked instead of their findings. A new proposal changes the store,
+  so cached results are checked again.
+- A moved document keeps decisions recorded for its old path only when they are recorded
+  again for the new one.
+- An agent with a terminal can still run `termline approve`, `reject`, `record-rename`,
+  `review decide` or `apply` itself. The instructions forbid it; to enforce it, deny those commands in the
+  client's permission settings.
+- Session records keep observed changes, findings and up to 8 MiB of recovered original
+  text for 30 days; after a 20,000-document batch a record can reach about 14 MB.
+- When the client's working directory is outside the configured project, the hooks only
+  say that checks did not run there.
 - These checks cover registered spellings and local structure. They do not show that
   every concept or translation is correct, and only configured Markdown is checked.
 

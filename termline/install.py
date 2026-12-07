@@ -60,12 +60,16 @@ def hook_configuration(client, root):
         "--project", str(root),
     ])
     result = {}
-    for event in ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"):
+    shells = "Bash|exec_command|shell|shell_command" if client == "codex" else "Bash"
+    for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
         group = {"hooks": [{"type": "command", "command": command, "timeout": 8}]}
+        if event == "PreToolUse":
+            # Records only when a shell command starts, to tell its changes from others'.
+            group["matcher"] = f"^({shells})$"
         if event == "PostToolUse":
             # The runtime compares corpus files; it never evaluates a shell tool's command text.
-            group["matcher"] = ("^(Write|Edit|apply_patch|Bash|exec_command|shell|shell_command)$"
-                                if client == "codex" else "^(Write|Edit|Bash)$")
+            group["matcher"] = ("^(Write|Edit|apply_patch|" + shells + ")$" if client == "codex"
+                                else "^(Write|Edit|MultiEdit|" + shells + ")$")
         result[event] = [group]
     return result
 

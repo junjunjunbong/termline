@@ -145,7 +145,9 @@ def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys)
         assert "--project" in result.stdout
     for client, path in [("claude-code", install.CLAUDE_HOOKS), ("codex", install.CODEX_HOOKS)]:
         hooks = json.loads((root / path).read_text())["hooks"]
-        assert set(hooks) == {"SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"}
+        assert set(hooks) == {"SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"}
+        assert re.fullmatch(hooks["PreToolUse"][-1]["matcher"], "Bash")
+        assert not re.fullmatch(hooks["PreToolUse"][-1]["matcher"], "Write")
         matcher = hooks["PostToolUse"][-1]["matcher"]
         assert re.fullmatch(matcher, "Bash") and re.fullmatch(matcher, "Write")
         if client == "codex":
