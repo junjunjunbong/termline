@@ -6,7 +6,6 @@ import time
 from contextlib import ExitStack
 
 import pytest
-import relate
 
 from termline import api
 from termline.graph import connect
@@ -69,6 +68,11 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
                               text=True, capture_output=True, timeout=2, check=True).stdout
     local = hook()
     assert "Use evaluation batch" in local
+    def notice():
+        return subprocess.run([sys.executable, "-EsB", "plugin/notice.py"], env=env, text=True,
+                              capture_output=True, timeout=2, check=True).stdout
+    local_notice = notice()
+    assert "/termline:apply" in json.loads(local_notice)["systemMessage"]
     log = tmp_path / "http.log"
     with ExitStack() as cleanup:
         output = cleanup.enter_context(log.open("w"))
@@ -84,16 +88,17 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
             except OSError:
                 assert time.monotonic() < deadline and process.poll() is None, log.read_text()
                 time.sleep(0.05)
-        with pytest.raises(relate.OperationalError, match="locked"):
-            relate.connect(str(project.store), read_only=True)
+        # A live service no longer monopolizes the store between requests.
+        # External human review can publish while both MCP sessions stay open.
+        with connect(project.store, False) as db:
+            assert db.execute("MATCH (c:Concept) RETURN count(c) AS n").fetchone()["n"] == 4
         assert live_endpoint(project.store) == url
         assert hook() == local
-        notice = subprocess.run([sys.executable, "-EsB", "plugin/notice.py"], env=env, text=True,
-                                capture_output=True, timeout=2, check=True)
-        assert json.loads(notice.stdout)["systemMessage"] == "A shared termline server is running; ask it for the glossary"
+        assert notice() == local_notice
         submitted = asyncio.run(asyncio.wait_for(exercise(), timeout=20))
-        with pytest.raises(ValueError, match="Store is busy.*HTTP"):
-            api.lookup(project.store, "batch")
+        assert api.lookup(project.store, "batch")["matches"][0]["use"]["en"] == "evaluation batch"
+        assert hook() == local
+        assert live_endpoint(project.store) == url
     assert not announcement_file(project.store).exists()
     with connect(project.store) as db:
         rows = db.execute("MATCH (p:Proposal) RETURN p.id AS id, p.definition AS definition")
@@ -170,3 +175,14 @@ def test_busy_hook_uses_mcp_check_and_shared_notice(project, monkeypatch, capsys
         assert calls == [("http://127.0.0.1:1234/mcp", "check", True,
                           {"text": path.read_text(), "lang":"en", "path":"docs/en/evaluation.md"})]
         assert notice.notice(project.root) == "A shared termline server is running; ask it for the glossary"
+
+
+def test_stopping_server_preserves_newer_announcement(project):
+    import json
+    from termline import mcp_server
+
+    marker = mcp_server.announcement_file(project.store)
+    replacement = {"url": "http://127.0.0.1:2/mcp", "instance": "newer-run"}
+    with mcp_server.announce(project.store, "http://127.0.0.1:1/mcp", "older-run"):
+        marker.write_text(json.dumps(replacement), encoding="utf-8")
+    assert json.loads(marker.read_text()) == replacement

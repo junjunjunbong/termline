@@ -170,7 +170,7 @@ def test_installed_server(installed, project, tmp_path):
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
             await session.initialize()
             names = {tool.name for tool in (await session.list_tools()).tools}
-            assert names == {"termline_lookup", "termline_gaps", "termline_propose", "termline_check", "termline_plan", "termline_why"}
+            assert names == {"termline_context", "termline_lookup", "termline_gaps", "termline_propose", "termline_check", "termline_plan", "termline_why"}
             result = await session.call_tool("termline_lookup", {"text": "score guide", "lang": "en"})
             assert not result.isError
             assert result.structuredContent["matches"][0]["use"]["en"] == "scoring guide"
@@ -359,7 +359,10 @@ def test_same_server_before_and_after_init(installed, tmp_path):
                      "check":{"text":"draft","lang":"en"}, "plan":{"change_id":"draft"}, "why":{"mention_id":"draft"}}
             for name, arguments in calls.items():
                 result = await client.call_tool("termline_" + name, arguments)
-                assert [c.text for c in result.content] == ["No termline project here. Run /termline:start."]
+                assert len(result.content) == 1
+                assert "No termline project here." in result.content[0].text
+                assert "termline init" in result.content[0].text
+                assert "/termline:start" in result.content[0].text
             init(root)
             reply = await client.call_tool("termline_lookup", {"text":"draft"})
             assert not reply.isError and reply.structuredContent == {"query":"draft","matches":[]}

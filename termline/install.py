@@ -1,95 +1,168 @@
-"""Print an MCP client configuration or install it in the current Claude Code project."""
+"""Connect Claude Code and Codex to a project's shared termline vocabulary."""
 
-from .errors import plain_error
 import argparse
 import json
 import shlex
+import sys
 from importlib.resources import files
 from pathlib import Path
-from .atomic import atomic_open
+
+from . import install_state as state
+from .errors import plain_error
 
 
-# Project configuration and skill discovery formats:
 # https://code.claude.com/docs/en/mcp
-# https://code.claude.com/docs/en/skills
+# https://code.claude.com/docs/en/hooks
 # https://developers.openai.com/codex/mcp/
+# https://learn.chatgpt.com/docs/hooks
 CLAUDE_CONFIG = Path(".mcp.json")
 CLAUDE_SKILL = Path(".claude/skills/termline/SKILL.md")
+CLAUDE_HOOKS = Path(".claude/settings.json")
+CODEX_CONFIG = Path(".codex/config.toml")
+CODEX_SKILL = Path(".agents/skills/termline/SKILL.md")
+CODEX_HOOKS = Path(".codex/hooks.json")
 
 
 def skill_text():
     resource = files("termline").joinpath("_agent_skill.md")
     if resource.is_file():
         return resource.read_text(encoding="utf-8")
-    # Editable install or source checkout. Wheels include this as _agent_skill.md.
     source = Path(__file__).resolve().parents[1] / "skills/termline/SKILL.md"
     return source.read_text(encoding="utf-8")
 
 
 def project_target(relative):
-    path = Path.cwd()
-    if path == Path.home().resolve():
+    """Compatibility helper for callers of the original Claude installer."""
+    root = Path.cwd().resolve()
+    if root == Path.home().resolve():
         raise ValueError("Run --write in the project directory.")
-    for part in relative.parts:
-        path = path / part
-        if path.is_symlink():
-            raise ValueError(f"Cannot install through a symbolic link: {relative}")
-    if path.exists() and not path.is_file():
-        raise ValueError(f"Expected a regular file at {relative}")
-    return path
+    return state.target(root, relative)
 
 
-def write_text(path, content):
-    if path.is_file() and path.read_text(encoding="utf-8") == content:
-        return
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with atomic_open(path, "w", encoding="utf-8") as f:
-        f.write(content)
+def codex_snippet(entry):
+    lines = ["[mcp_servers.termline]"]
+    for key in ("url", "command", "args"):
+        if key in entry:
+            value = json.dumps(entry[key], ensure_ascii=False).replace("\x7f", "\\u007f")
+            lines.append(f"{key} = {value}")
+    return "\n".join(lines) + "\n"
+
+
+def hook_configuration(client, root):
+    command = shlex.join([
+        sys.executable, "-m", "termline.agent_hooks", "--client", client,
+        "--project", str(root),
+    ])
+    result = {}
+    for event in ("SessionStart", "UserPromptSubmit", "PostToolUse", "Stop"):
+        group = {"hooks": [{"type": "command", "command": command, "timeout": 8}]}
+        if event == "PostToolUse":
+            # The runtime compares corpus files; it never evaluates a shell tool's command text.
+            group["matcher"] = ("^(Write|Edit|apply_patch|Bash|exec_command|shell|shell_command)$"
+                                if client == "codex" else "^(Write|Edit|Bash)$")
+        result[event] = [group]
+    return result
+
+
+def specifications(clients, entry, root, with_hooks):
+    result = {}
+    text = skill_text()
+    for client in clients:
+        if client == "claude-code":
+            config, skill, hooks = CLAUDE_CONFIG, CLAUDE_SKILL, CLAUDE_HOOKS
+            specs = {str(config): (state.entry, (["mcpServers", "termline"], entry))}
+        else:
+            config, skill, hooks = CODEX_CONFIG, CODEX_SKILL, CODEX_HOOKS
+            values = {k: v for k, v in entry.items() if k != "type"}
+            specs = {str(config): (state.toml, (codex_snippet(values), values))}
+        specs[str(skill)] = (state.file, (text,))
+        if with_hooks:
+            specs[str(hooks)] = (state.hooks, (hook_configuration(client, root),))
+        result[client] = specs
+    return result
 
 
 def install_claude(entry):
-    config = project_target(CLAUDE_CONFIG)
-    skill = project_target(CLAUDE_SKILL)
-    data = json.loads(config.read_text(encoding="utf-8")) if config.exists() else {}
-    if not isinstance(data, dict) or not isinstance(data.setdefault("mcpServers", {}), dict):
-        raise ValueError(".mcp.json must contain an object with an mcpServers object.")
-    data["mcpServers"]["termline"] = entry
-    write_text(skill, skill_text())
-    write_text(config, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+    root = Path.cwd().resolve()
+    project_target(CLAUDE_CONFIG)
+    return state.install(root, specifications(["claude-code"], entry, root, False))
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="termline install-agent", description=__doc__)
-    parser.add_argument("--client", choices=("claude-code", "codex", "print"), required=True)
-    target = parser.add_mutually_exclusive_group(required=True)
+    parser.add_argument("--client", choices=("claude-code", "codex", "both", "print"), required=True)
+    target = parser.add_mutually_exclusive_group()
     target.add_argument("--store", type=Path, help="launch a stdio server for this store")
     target.add_argument("--url", help="connect to a running streamable HTTP server")
-    parser.add_argument("--write", action="store_true", help="install project files for Claude Code")
+    target.add_argument("--project", type=Path, help="install in an existing termline project; enables hooks by default")
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument("--write", action="store_true", help="write the selected clients' project settings")
+    action.add_argument("--uninstall", action="store_true", help="remove unchanged files and entries owned by this installer")
+    action.add_argument("--status", action="store_true", help="show managed files without changing settings")
+    hooks = parser.add_mutually_exclusive_group()
+    hooks.add_argument("--hooks", dest="hooks", action="store_true", default=None, help="install project lifecycle hooks")
+    hooks.add_argument("--no-hooks", dest="hooks", action="store_false", help="install only MCP and the Agent Skill")
     args = parser.parse_args(argv)
-    server_args = ["mcp", "--store", str(args.store)]
-    command = "termline"
-    if args.client == "print":
-        print(args.url or shlex.join([command, *server_args]))
-    elif args.client == "codex":
-        print("# Add to .codex/config.toml in your trusted project.")
-        print("[mcp_servers.termline]")
-        if args.url:
-            print(f"url = {json.dumps(args.url, ensure_ascii=False)}")
+    root = (args.project or Path.cwd()).expanduser().resolve()
+    clients = ["claude-code", "codex"] if args.client == "both" else [args.client]
+    try:
+        if args.uninstall or args.status:
+            if args.client == "print":
+                raise ValueError("Choose a client for --status or --uninstall.")
+            if args.status:
+                print(state.dump(state.status(root, clients)), end="")
+                return 0
+            if root == Path.home().resolve():
+                raise ValueError("Run --uninstall in the project directory.")
+            changed, preserved = state.uninstall(root, clients)
+            print(f"Removed termline's managed settings from {root} ({len(changed)} files changed).")
+            for message in preserved:
+                print(message, file=sys.stderr)
+            return 1 if preserved else 0
+        if not (args.store or args.url or args.project):
+            raise ValueError("Supply --project, --store, or --url.")
+        with_hooks = args.hooks if args.hooks is not None else args.project is not None
+        if with_hooks and args.project is None:
+            raise ValueError("--hooks requires --project so hooks and MCP use the same vocabulary.")
+        if (args.project or with_hooks) and not (root / "termline.toml").is_file():
+            raise ValueError(f"No termline.toml in {root}. Initialize the project first.")
+        if args.project:
+            command = sys.executable
+            server_args = ["-m", "termline.mcp_server", "--project", str(root)]
         else:
-            print(f"command = {json.dumps(command)}")
-            print("args = " + json.dumps(server_args, ensure_ascii=False).replace("\x7f", "\\u007f"))
-    else:
+            command = "termline"
+            store = args.store.expanduser().resolve() if args.store and args.write and args.client != "print" else args.store
+            server_args = ["mcp", "--store", str(store)]
         entry = {"type": "http", "url": args.url} if args.url else {
-            "type": "stdio", "command": command, "args": server_args
+            "type": "stdio", "command": command, "args": server_args,
         }
+        if args.client == "print":
+            print(args.url or shlex.join([command, *server_args]))
+            return 0
         if args.write:
-            try:
-                install_claude(entry)
-            except (OSError, ValueError) as exc:
-                parser.exit(2, f"termline install-agent: {plain_error(exc)}\n")
-            print(f"Installed {CLAUDE_CONFIG} and {CLAUDE_SKILL}. Reopen the project in Claude Code.")
+            if root == Path.home().resolve():
+                raise ValueError("Run --write in the project directory.")
+            changed = state.install(root, specifications(clients, entry, root, with_hooks))
+            print(f"Installed termline for {', '.join(clients)} in {root} ({len(changed)} files changed).")
+            if with_hooks:
+                print("Hooks are configured; client trust and permissions remain unchanged.")
+                if "codex" in clients:
+                    print("In Codex, trust this project and review the installed hooks with /hooks.")
+                if "claude-code" in clients:
+                    print("In Claude Code, review project permissions and the new hooks with /hooks.")
+            print("Open a new session in the project to load the configuration.")
+        elif args.client == "codex":
+            print("# Add to .codex/config.toml in your trusted project.")
+            print(codex_snippet(entry), end="")
+        elif args.client == "both":
+            preview = {"claude-code": {"mcpServers": {"termline": entry}}, "codex": codex_snippet(entry)}
+            if with_hooks:
+                preview["hooks"] = {client: hook_configuration(client, root) for client in clients}
+            print(state.dump(preview), end="")
         else:
-            print(json.dumps({"mcpServers": {"termline": entry}}, ensure_ascii=False, indent=2))
+            print(state.dump({"mcpServers": {"termline": entry}}), end="")
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        parser.exit(2, f"termline install-agent: {plain_error(exc)}\n")
     return 0
 
 

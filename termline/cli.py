@@ -295,6 +295,8 @@ def render(result, fmt, cmd):
             print("No findings.")
         for f in result["findings"]:
             print(f"- {f['surface']} [{f['start']},{f['end']}): {f['message']}")
+    elif cmd == "context":
+        print(result["context"])
     elif cmd == "lookup":
         for m in result["matches"]:
             print(
@@ -350,6 +352,7 @@ def main(argv=None):
             "why",
             "apply",
             "lookup",
+            "context",
             "check",
             "propose",
             "approve",
@@ -372,6 +375,10 @@ def main(argv=None):
         elif p is parsers["why"]:
             formats += ("graph",)
         p.add_argument("--format", choices=formats, default="md")
+    parsers["context"].add_argument("--text", default="", help="task or passage to find relevant vocabulary")
+    parsers["context"].add_argument("--lang")
+    parsers["context"].add_argument("--limit", type=int, default=12)
+    parsers["context"].add_argument("--max-chars", type=int, default=6000)
     parsers["gaps"].add_argument("--change")
     parsers["gaps"].add_argument("--lang")
     parsers["gaps"].add_argument("--suggest", action="store_true", help="Suggest attested names for this change and language")
@@ -468,6 +475,9 @@ def main(argv=None):
                 result = api.why(store, args.mention_id)
             elif cmd == "gaps":
                 result = api.gaps(store, args.change, args.lang, suggest=args.suggest)
+            elif cmd == "context":
+                from .task_context import task_context
+                result = task_context(store, args.text, args.lang, args.limit, args.max_chars)
             elif cmd == "lookup":
                 phrase = args.text or args.phrase
                 if not phrase:

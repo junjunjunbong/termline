@@ -36,7 +36,22 @@ uv run python examples/quickstart/review_demo.py --no-browser
 
 On this temporary handbook, open **renamed automatically → Why** to see the source sentence and graph path. Choose **Keep this one instead** to overrule a rename or **Decide later** on an uncertain passage. Ctrl-C removes the copy.
 
-## Use it in Claude Code
+## Connect Claude Code and Codex
+
+For an initialized termline project, install both clients with one command from this clone:
+
+```sh
+uv sync --frozen --extra agent
+uv run termline install-agent --client both --project /absolute/path/to/project --write
+```
+
+This installs project MCP settings, the Agent Skill and lifecycle hooks while preserving unrelated settings. Accept Claude Code's project MCP prompt. In Codex, open `/hooks` to review and trust the generated hooks; installation does not grant trust.
+
+Ask either agent to update a document normally. Relevant reviewed vocabulary arrives with the task. Markdown edits are checked after tools and before the final response, including changes made through the shell. Clear errors get one correction request; unresolved meanings and new standards go to a person. A saved approval is visible on the next tool call in the same agent session.
+
+[Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
+
+## Use the Claude Code marketplace plugin
 
 ```text
 /plugin marketplace add junjunjunbong/termline
@@ -134,7 +149,7 @@ uv run --extra agent termline mcp --project examples/quickstart --http 127.0.0.1
 claude mcp add --scope project --transport http termline-team http://127.0.0.1:8765/mcp
 ```
 
-Approve `termline-team` and disable `plugin:termline:termline` in `/mcp`. Agents send lookups, proposals and checks to this writer. Automatic edit checks find it too. Stop the server for local vocabulary maintenance.
+Approve `termline-team` and disable `plugin:termline:termline` in `/mcp`. Agents send lookups, proposals and checks to this endpoint. Automatic edit checks find it too. Each request opens and closes the store, so human approval and graph rebuilds can run while clients stay connected. The next request reads the published vocabulary.
 
 For Codex, `uv run termline install-agent --client codex --url http://127.0.0.1:8765/mcp` prints the configuration. Other MCP clients use the same URL. For standalone stdio use `--store examples/quickstart/quickstart.rl` with the installer and put `termline` on the client's PATH with the `agent` extra installed. [Agent guide](skills/termline/SKILL.md) · [Store locking](https://relatedb.ai/docs/guides/operate/two-processes-one-store/)
 
