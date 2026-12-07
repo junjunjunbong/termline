@@ -1,0 +1,216 @@
+{
+  "reference": {
+    "none": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 1040,
+        "accuracy": 1.0,
+        "percent": 100.0,
+        "correct": 1039,
+        "wrong": 0,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.3152360166288738,
+        "3": 0.31873968883849824
+      }
+    },
+    "moses": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 1040,
+        "accuracy": 1.0,
+        "percent": 100.0,
+        "correct": 1039,
+        "wrong": 0,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.3103664021164022,
+        "3": 0.312766049382716
+      }
+    }
+  },
+  "source_copy": {
+    "none": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 123,
+        "accuracy": 0.11826923076923077,
+        "percent": 11.83,
+        "correct": 123,
+        "wrong": 917,
+        "correct_lemma": 0,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0026587301587301586,
+        "3": 0.0022566137566137575
+      }
+    },
+    "moses": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 123,
+        "accuracy": 0.11826923076923077,
+        "percent": 11.83,
+        "correct": 123,
+        "wrong": 917,
+        "correct_lemma": 0,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0026587301587301586,
+        "3": 0.0022566137566137575
+      }
+    },
+    "none_with_stanza_disabled": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 1040,
+        "accuracy": 1.0,
+        "percent": 100.0,
+        "correct": 1040,
+        "wrong": 0,
+        "correct_lemma": 0,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0026587301587301586,
+        "3": 0.0022566137566137575
+      }
+    }
+  },
+  "terms_removed": {
+    "none": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 33,
+        "accuracy": 0.03173076923076923,
+        "percent": 3.17,
+        "correct": 32,
+        "wrong": 1007,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.002202380952380952,
+        "3": 0.0030634920634920637
+      }
+    },
+    "moses": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 35,
+        "accuracy": 0.03365384615384615,
+        "percent": 3.37,
+        "correct": 34,
+        "wrong": 1005,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.002202380952380952,
+        "3": 0.0030634920634920637
+      }
+    },
+    "none_with_stanza_disabled": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 1040,
+        "accuracy": 1.0,
+        "percent": 100.0,
+        "correct": 1040,
+        "wrong": 0,
+        "correct_lemma": 0,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.002202380952380952,
+        "3": 0.0030634920634920637
+      }
+    }
+  },
+  "terms_placeholder": {
+    "none": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 33,
+        "accuracy": 0.03173076923076923,
+        "percent": 3.17,
+        "correct": 32,
+        "wrong": 1007,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0019047619047619048,
+        "3": 0.002611111111111111
+      }
+    },
+    "moses": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 35,
+        "accuracy": 0.03365384615384615,
+        "percent": 3.37,
+        "correct": 34,
+        "wrong": 1005,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0019047619047619048,
+        "3": 0.002611111111111111
+      }
+    }
+  },
+  "terms_with_particle": {
+    "none": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 41,
+        "accuracy": 0.03942307692307692,
+        "percent": 3.94,
+        "correct": 40,
+        "wrong": 999,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0019047619047619048,
+        "3": 0.002611111111111111
+      }
+    },
+    "moses": {
+      "segments": 2100,
+      "terms": 1040,
+      "exact_match": {
+        "hits": 43,
+        "accuracy": 0.041346153846153845,
+        "percent": 4.13,
+        "correct": 42,
+        "wrong": 997,
+        "correct_lemma": 1,
+        "wrong_lemma": 0
+      },
+      "window_overlap": {
+        "2": 0.0019047619047619048,
+        "3": 0.002611111111111111
+      }
+    }
+  }
+}

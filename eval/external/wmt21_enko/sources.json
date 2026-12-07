@@ -1,0 +1,210 @@
+[
+  {
+    "folder": "task",
+    "name": "WMT21 task page",
+    "url": "https://statmt.org/wmt21/terminology-task.html",
+    "revision": "2026-12-07",
+    "fetched": "2026-12-07",
+    "license": "No license stated on the task page",
+    "manifest": "manifests/WMT21-task-page.sha256",
+    "sha256": "a6fc697573ba695f47729a1bd15a5a0b53f166d0fe734bf7f38bac6bf7acd912",
+    "files": {
+      "task.html": "84fe612a1ea5ff3018dc31635d880ee2f400a7b6965ace6750ea083cfb57184c"
+    },
+    "urls": {
+      "task.html": "https://statmt.org/wmt21/terminology-task.html"
+    }
+  },
+  {
+    "folder": "data",
+    "name": "WMT21 test set",
+    "url": "https://drive.google.com/file/d/1cnESz8Tc_0V7VDOzsOwcVykFPo1Pu2Cr/view",
+    "revision": "2026-12-07",
+    "fetched": "2026-12-07",
+    "license": "No license in the archive or on the task page. The findings paper (Sec. 2.1) says the English side and terminologies come from TICO-19 (CC0) and the organizers created the Korean translations for release with TICO-19.",
+    "manifest": "manifests/WMT21-test-set.sha256",
+    "sha256": "cb909d91f5e99ee49574b63766e6bb451d03291e55ebad27f32b4ac7dc0b391e",
+    "files": {
+      "TEST.zip": "456cb47b808cf3dbeed6d25bd30e5ba7ec6a7b1ce424699852dc5bc448792f42",
+      "TEST/test.en-ko.en.sgm": "e2edeeb9a6f81749bc0cb3f941ec021cc84bc155b208312bd1b46a5f995081dc",
+      "TEST/test.en-ko.ko.sgm": "ea7f658447ff11da6bd5abe3c798ac4bba61d2e90d0e56deb474e287a4941fc4"
+    },
+    "urls": {
+      "TEST.zip": "https://drive.usercontent.google.com/download?export=download&confirm=t&id=1cnESz8Tc_0V7VDOzsOwcVykFPo1Pu2Cr"
+    },
+    "extracted_from": {
+      "TEST/test.en-ko.en.sgm": "TEST.zip",
+      "TEST/test.en-ko.ko.sgm": "TEST.zip"
+    }
+  },
+  {
+    "folder": "data",
+    "name": "WMT21 development set",
+    "url": "https://drive.google.com/file/d/17UUY7I7-rNk3g2uYsp_LRk7kJ0mIQHiW/view",
+    "revision": "2026-12-07",
+    "fetched": "2026-12-07",
+    "license": "No license in the archive or on the task page. The findings paper (Sec. 2.1) says the English side and terminologies come from TICO-19 (CC0) and the organizers created the Korean translations for release with TICO-19.",
+    "manifest": "manifests/WMT21-development-set.sha256",
+    "sha256": "02816f2096926bef787fc3b51be2aa18b50e12b1063bb7e9c1812ce6478b60f8",
+    "files": {
+      "DEV/dev.en-ko.en.sgm": "8a95c684773058ebff3b8fdd57dd0ea83e4be9a5b43159fbb655f699424de1c4",
+      "DEV/dev.en-ko.ko.sgm": "123db98e92ba8db793dac29c11dec0511119f0da8e46c0272aa184bb66beff94",
+      "dev.zip": "73aa9cf1abd59eaceb62e9cb76bd75a91cdc5b020075bddb472da6b8e8d328c3"
+    },
+    "urls": {
+      "dev.zip": "https://drive.usercontent.google.com/download?export=download&confirm=t&id=17UUY7I7-rNk3g2uYsp_LRk7kJ0mIQHiW"
+    },
+    "extracted_from": {
+      "DEV/dev.en-ko.en.sgm": "dev.zip",
+      "DEV/dev.en-ko.ko.sgm": "dev.zip"
+    }
+  },
+  {
+    "folder": "data",
+    "name": "WMT21 terminologies",
+    "url": "https://drive.google.com/file/d/1eKBWESzy7UJ9y9Q9Z04idrQ_6wiOoc17/view",
+    "revision": "2026-12-07",
+    "fetched": "2026-12-07",
+    "license": "No license in the archive or on the task page. The findings paper (Sec. 2.1) and TICO-19 terminologies.md say the terminologies are TICO-19's Facebook and Google lists, free to use under CC0.",
+    "manifest": "manifests/WMT21-terminologies.sha256",
+    "sha256": "cd097244eb86fc6ff1a92ef68e8f19362f165a83cf6889ba16f07149ef2d2bd8",
+    "files": {
+      "terminologies.zip": "dac13a304bf04edb4bae38ba376a469a5d35b7e0f3af05cc346b58e4369fa5ba",
+      "terminologies/terminology.en-ko.tsv": "b3eb499b2bad5f5c022a479e9c0e25f5aebb1fdbfca24fcd80d4ff25b689dd0e"
+    },
+    "urls": {
+      "terminologies.zip": "https://drive.usercontent.google.com/download?export=download&confirm=t&id=1eKBWESzy7UJ9y9Q9Z04idrQ_6wiOoc17"
+    },
+    "extracted_from": {
+      "terminologies/terminology.en-ko.tsv": "terminologies.zip"
+    }
+  },
+  {
+    "folder": "paper",
+    "name": "WMT21 findings paper",
+    "url": "https://aclanthology.org/2021.wmt-1.69/",
+    "revision": "2026-12-07",
+    "fetched": "2026-12-07",
+    "license": "ACL Anthology footer, CC BY 4.0 for publications from 2016 on",
+    "manifest": "manifests/WMT21-findings-paper.sha256",
+    "sha256": "5161279a386eb1f458cc91eb9b51b241c597b3b592691f98a5ba2b775ff30a5c",
+    "files": {
+      "paper.html": "e779ada0b0a9b9f41d2e3799f7fe5efbe2495492ee4057fb5ee65d68a3255114",
+      "paper.pdf": "d1f8431d440bafbc70353e0498639d5964323128262f446d8d4171bac4a1912a"
+    },
+    "urls": {
+      "paper.pdf": "https://aclanthology.org/2021.wmt-1.69.pdf",
+      "paper.html": "https://aclanthology.org/2021.wmt-1.69/"
+    }
+  },
+  {
+    "folder": "paper",
+    "name": "Terminology metric paper",
+    "url": "https://arxiv.org/abs/2106.11891v2",
+    "revision": "2106.11891v2",
+    "fetched": "2026-12-07",
+    "license": "arXiv non-exclusive distribution license 1.0",
+    "manifest": "manifests/Terminology-metric-paper.sha256",
+    "sha256": "1507648eb9be3e5bad7d431bf0a2d51e24599525ba8d3a5f9873cf71352d0594",
+    "files": {
+      "metric-paper.pdf": "c523b0f6b3a01073283a92366ed70f42a3a3607f4f4e1a0ab7ada3c14e281f90"
+    },
+    "urls": {
+      "metric-paper.pdf": "https://arxiv.org/pdf/2106.11891v2"
+    }
+  },
+  {
+    "folder": "scorer",
+    "name": "WMT21 terminology scorer",
+    "url": "https://github.com/mahfuzibnalam/terminology_evaluation",
+    "revision": "040906f012d25539e0ec8d9c9ab0b61cdfc0a83e",
+    "fetched": "2026-12-07",
+    "license": "LICENSE is MIT. The term metric functions are unchanged since 2021-07-22.",
+    "manifest": "manifests/WMT21-terminology-scorer.sha256",
+    "sha256": "0f9b88230522b516f350c267e3f44ebd30dc2d7a547445b1d4c4b5dcc893fff7",
+    "files": {
+      "LICENSE": "6784676c8b608d664e784d9c9aeb9bbb275c9026f4f18d36e11a81dad136a42c",
+      "README.md": "be8aec60f1127aeaf1af26c3216cbf43bb8d163d5204f7b034d335d4f413a1fa",
+      "TER.py": "3bf8a6e13c68d4559ed131e6912cc3f3c6b60b68e1000824ab80d156225cdc1e",
+      "TER_modified.py": "d65e354210090090b5fe05e529417034adb7ad61899a55aace598d5b1fa61f40",
+      "TER_util.py": "45aad75946d4b9c271a316d233334abece94a3d842191237cd9368b81629d203",
+      "evaluate_term_wmt.py": "3897f0e00cad9b0e41823c8bd2bb423fcf0edf556c4368a7a5d7196f11953815",
+      "preprocess_outputs.sh": "98480e0dd3f35884b9fe9b9245cc21907d1f525d4c97bae0bf197224b9932676",
+      "requirements.txt": "1c193d598722159168d89ace005ffbbbc1c4ad80d1205d1782cfe32377ab644d",
+      "unwrap-xml.py": "16b4923b44db29c348a259c2fb43f0e2d5c94f024ff37c5af8062689a1d2a28f"
+    },
+    "urls": {
+      "evaluate_term_wmt.py": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/evaluate_term_wmt.py",
+      "TER.py": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/TER.py",
+      "TER_modified.py": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/TER_modified.py",
+      "TER_util.py": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/TER_util.py",
+      "LICENSE": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/LICENSE",
+      "README.md": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/README.md",
+      "requirements.txt": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/requirements.txt",
+      "preprocess_outputs.sh": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/preprocess_outputs.sh",
+      "unwrap-xml.py": "https://raw.githubusercontent.com/mahfuzibnalam/terminology_evaluation/040906f012d25539e0ec8d9c9ab0b61cdfc0a83e/unwrap-xml.py"
+    }
+  },
+  {
+    "folder": "tico19",
+    "name": "TICO-19 site",
+    "url": "https://github.com/tico-19/tico-19.github.io",
+    "revision": "d97615f9cffa28ec7de571e00fbd513e5a1c7fc7",
+    "fetched": "2026-12-07",
+    "license": "LICENSE.md is CC0 1.0. index.md and terminologies.md state CC0 for all content.",
+    "manifest": "manifests/TICO-19-site.sha256",
+    "sha256": "aa2c0614ae0507357211d4148f3e1c49c3cefe561181cc6f20ab1c1bb8606c49",
+    "files": {
+      "LICENSE.md": "a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499",
+      "index.md": "3fd1b6a5a068942760ddc8fdc1860c0b6d6bbf09ba4f2a76408f6660cdff776c",
+      "terminologies.md": "4357fc523329e5222ade4cffc1a76e977987c5fa84beb5b2b2d67d46c65c7538"
+    },
+    "urls": {
+      "LICENSE.md": "https://raw.githubusercontent.com/tico-19/tico-19.github.io/d97615f9cffa28ec7de571e00fbd513e5a1c7fc7/LICENSE.md",
+      "index.md": "https://raw.githubusercontent.com/tico-19/tico-19.github.io/d97615f9cffa28ec7de571e00fbd513e5a1c7fc7/index.md",
+      "terminologies.md": "https://raw.githubusercontent.com/tico-19/tico-19.github.io/d97615f9cffa28ec7de571e00fbd513e5a1c7fc7/terminologies.md"
+    }
+  },
+  {
+    "folder": "stanza-resources",
+    "name": "Stanza resource index",
+    "url": "https://github.com/stanfordnlp/stanza-resources",
+    "revision": "101d0edc6fc05913d7f4ba3c1ab56f25ddb525fe",
+    "fetched": "2026-12-07",
+    "license": "No standalone license in tree, README.md links Stanza. See model card.",
+    "manifest": "manifests/Stanza-resource-index.sha256",
+    "sha256": "5dfd2f399a8e786a890b8f5bbd2a371c3ec8c00239d9f086d46cdb0baeae2877",
+    "files": {
+      "README.md": "43a19da7aea3b586e3488000381930f37ee068c4b5f98400faf0d3ce51d99e8e",
+      "resources_1.11.0.json": "e334b4e200aeaa5c1903223de2f3be066f69d3a50a33c70aa1691407628de1ef"
+    },
+    "urls": {
+      "README.md": "https://raw.githubusercontent.com/stanfordnlp/stanza-resources/101d0edc6fc05913d7f4ba3c1ab56f25ddb525fe/README.md",
+      "resources_1.11.0.json": "https://raw.githubusercontent.com/stanfordnlp/stanza-resources/101d0edc6fc05913d7f4ba3c1ab56f25ddb525fe/resources_1.11.0.json"
+    }
+  },
+  {
+    "folder": "stanza/ko",
+    "name": "Stanza ko",
+    "url": "https://huggingface.co/stanfordnlp/stanza-ko",
+    "revision": "a0af055a3eefd51fdfed7779fce2aaa660b014a6",
+    "fetched": "2026-12-07",
+    "license": "README.md model card, Apache-2.0",
+    "manifest": "manifests/Stanza-ko.sha256",
+    "sha256": "7bba770437df9491c1d408682b9ab389594d6f395d1cb753dd71ca9746020696",
+    "files": {
+      "README.md": "8f45948b3300ba6a774c5d6816afae8bb7a8a9b8ececf1ae89d99dfa1b936e66",
+      "lemma/kaist_nocharlm.pt": "14e29fbc98fcac721152333d48bb17ec36cd1c3850f87aaa8d83dd70275d2366",
+      "pos/kaist_nocharlm.pt": "ceb220023cf575710e345b1e95f8536b421819202449edff71672587e1849da8",
+      "pretrain/conll17.pt": "43a153e0f38cfb03afb89c3790c6a56f11fcccc99c99edb2266c006eea8742ad",
+      "tokenize/kaist.pt": "24b8a8fcf1242bd139274ac38cd169d17710a984afd1c7672b086069ae937e0b"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/stanfordnlp/stanza-ko/resolve/a0af055a3eefd51fdfed7779fce2aaa660b014a6/README.md",
+      "tokenize/kaist.pt": "https://huggingface.co/stanfordnlp/stanza-ko/resolve/a0af055a3eefd51fdfed7779fce2aaa660b014a6/models/tokenize/kaist.pt",
+      "pos/kaist_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-ko/resolve/a0af055a3eefd51fdfed7779fce2aaa660b014a6/models/pos/kaist_nocharlm.pt",
+      "lemma/kaist_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-ko/resolve/a0af055a3eefd51fdfed7779fce2aaa660b014a6/models/lemma/kaist_nocharlm.pt",
+      "pretrain/conll17.pt": "https://huggingface.co/stanfordnlp/stanza-ko/resolve/a0af055a3eefd51fdfed7779fce2aaa660b014a6/models/pretrain/conll17.pt"
+    }
+  }
+]

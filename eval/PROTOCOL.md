@@ -80,3 +80,58 @@ Report lead counts for each group's revision-and-language searches and for both 
 **After approval.** Add exactly the decisions from recovered no-mention rows as deprecated terms of the master concept to an output copy of the registered vocabulary. Review-only decisions are context. Preserve the registered treatment of a shared English spelling when compiling the copy and record the simulated spelling approvals so a language without a standard, such as Spanish, can still route a local spelling to review. Do not supply a missing successor. Run the registered predictor once across its full input manifest with this copy and the current product, then use the registered scorer. Show the new action counts for the original groups, including any keep or unrelated verdict, and Test 1 micro recall alongside the registered 69/202. The earlier sensitivity analysis used the entire observed vocabulary and scored 75/202 ([scores](results/scores.md)). Here each addition must come from a spelling on a recovered primary row.
 
 **English check and interpretation.** Compare the registered and post-approval Test 2 predictions for the same English contributor-parent documents. Compare complete mentions, applied patches and spelling records for each scored method as UTF-8 JSON with sorted object keys and preserved list order. Include document presence. Report byte equality and explain differences by document and field if they arise. This comparison uses today's product, including changes since registration. Recovery measures whether the person sees a passage. Approval and automatic rename recall are separate outcomes. Publish all results separately under `eval/posthoc/`.
+
+## Amendment 6 (2026-12-08, registered before any scored external run)
+
+Test 4 now runs on three subscription coding CLIs. It covers every WMT25 Track 1 pair and the WMT21 English–Korean terminology test. WMT25 Track 2 gets its own amendment, committed before its first scored call. Calls on the 40 English–Russian rows outside the registered 200 (`smoke.json`, seed 20261207) only tested the harness. They are reported as harness tests, not as results.
+
+**Data.** The primary set is the 200 registered English–Russian rows. The secondary sets are all 500 rows of each of English–German, English–Spanish and English–Russian, each reported on its own. The English–Russian run translates all 500 rows once; the primary measure is computed on the registered 200 rows of that run. [`prepare.py`](external/wmt25_track1/prepare.py) builds the inputs from the pinned files. The glossary for a pair is the union of every row's `proper` terms in that pair's file, grouped by English term. The most frequent target form is preferred and the others are allowed. The data and outputs stay uncommitted under CC BY-NC 4.0.
+
+**WMT21 English–Korean.** [`prepare_runs.py`](external/wmt21_enko/prepare_runs.py) selects the 695 test segments with at least one annotated term. These hold all 1,040 term occurrences that the exact-match metric counts. Its glossary is the whole TICO-19 glossary of 589 English terms. The first Korean alternative is preferred and the others are allowed. The primary measure is exact-match accuracy from the validated wrapper [`score.py`](external/wmt21_enko/score.py), which tokenizes with Moses and stops if the Korean lemmatizer fails. chrF2++ and BLEU on the same rows are secondary. The harness tests use 40 annotated dev segments (seed 20261207). A correct term with an attached Korean particle counts as a miss, so absolute scores run low in every condition.
+
+**Conditions.** [`cli_translate.py`](external/cli_translate.py) fixes the prompts. Within a model, every condition uses the same effort, base prompt and batches; only access to terminology differs.
+- **none:** no glossary.
+- **glossary:** the whole glossary for the pair in the prompt.
+- **oracle:** each row's own reference terms in the prompt (`proper` in WMT25, the annotated terms in WMT21). This is the official WMT mode and serves as the upper bound.
+- **termline:** no glossary in the prompt. termline's `termline_context` and `termline_lookup` tools run over a store built from the same glossary.
+
+**Models.** Each model is run with medium effort:
+- Codex CLI 0.174.0 with `gpt-6.2-sol`, through the existing local routing;
+- Claude Code 2.1.337 with `claude-opus-5-5`;
+- the native Grok Build 1.0.92 with `grok-4.7` on grok.com usage.
+
+Each CLI runs without the user's instructions, memory, web search or other MCP servers where the CLI allows it. `ISOLATION` in the runner records the limits, and each run's `manifest.json` records them too:
+- Codex may still load the user's global AGENTS.md.
+- Grok's X search is removed (`--disallowed-tools x_search`), and its other MCP servers are denied by rule.
+
+**Batches.** Each call carries 20 rows, in file order. A call whose output cannot be parsed is retried up to twice. A row still missing counts as an empty translation.
+
+**Measures.** [`score.py`](external/wmt25_track1/score.py) runs the pinned official code.
+- **Primary:** the term success rate over each run's rows, from the official matching loop.
+- **Secondary:** chrF2++ and BLEU from the official helpers.
+- **Cost:** calls, tool calls, input, cached and output tokens, and wall-clock seconds.
+
+**Comparisons.** The registered comparisons are termline against none and termline against glossary, for each model. Each difference is paired by row, with a 95% interval from 10,000 bootstrap resamples of rows (seed 20261208).
+
+**Runs.** Each model and condition runs once. Every scored run is reported, including failures. Prompts do not change after a scored output has been seen. If a harness failure stops a run, the whole condition is rerun and both attempts are reported.
+
+**Caveats.** WMT25 was released in 2025, so the models may have seen it in training. Codex keeps its own base instructions, while Claude and Grok use the runner's system prompt. Comparisons are therefore made within a model, not across models.
+
+## Amendment 7 (2026-12-08, registered before any scored Track 2 run)
+
+WMT25 Track 2 uses the models, conditions, prompts, runs and comparisons of Amendment 6. The differences are listed here. Two chapters outside the pilot (`full_data_2015.jsonl#1` and `full_data_2016.jsonl#1`) only tested the harness.
+
+**Data.** The data is 111 chapters in 10 reports: odd years English to Traditional Chinese, even years the reverse. [`prepare_runs.py`](external/wmt25_track2/prepare_runs.py) builds the inputs from the hash-checked export.
+- **Calls:** each call translates one chapter.
+- **glossary:** the report's whole glossary, as the official task supplies it.
+- **oracle:** the entries whose source term occurs in the chapter.
+- **termline:** a store built from the report's glossary.
+
+**Stages.** The registered pilot comes first: five chapters per direction ([`pilot.json`](external/wmt25_track2/pilot.json)). If every pilot chapter in every condition returns a parsed translation, the remaining chapters run with the same settings, and the full result includes the pilot chapters. Otherwise the failure is reported and fixed in a new amendment before the full run.
+
+**Measures.** [`score_runs.py`](external/wmt25_track2/score_runs.py) scores each direction over all chapters of each condition with the validated wrapper.
+- **Primary:** the official term success rate.
+- **Secondary:** chrF2++, BLEU and the wrapper's count of each match once.
+- **Pairing:** bootstrap differences pair chapters.
+
+**Caveats.** The term metric matches substrings without word boundaries and only checks presence. Appending glossary targets would therefore score 100%, so chrF2++ must be read alongside it. termline matches whole terms and prefers the longest match, so it does not surface every nested key the scorer counts. `termline_context` returns at most 32 terms per call, and the prompt asks for one call per paragraph.

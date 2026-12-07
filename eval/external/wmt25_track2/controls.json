@@ -1,0 +1,251 @@
+{
+  "pin": "b8aedb75b0cb37e4533ead83607367b9fb44588c",
+  "license": "CC BY-NC 4.0 (WMT25 Terminology Shared Task). Do not commit texts, glossaries or outputs.",
+  "sacrebleu": "2.4.1",
+  "controls": {
+    "reference": {
+      "en-zh": {
+        "chapters": 55,
+        "eligible_entries": 5865,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 100.0,
+        "bleu4": 100.0,
+        "term_success_percent": 96.99,
+        "diagnostic_nonoverlapping_term_success_percent": 96.99
+      },
+      "zh-en": {
+        "chapters": 56,
+        "eligible_entries": 5291,
+        "entries_inflated_by_overlapping_targets": 30,
+        "chrf2++": 100.0,
+        "bleu4": 100.0,
+        "term_success_percent": 95.84,
+        "diagnostic_nonoverlapping_term_success_percent": 95.67
+      }
+    },
+    "source_copy": {
+      "en-zh": {
+        "chapters": 55,
+        "eligible_entries": 5865,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 2.74,
+        "bleu4": 0.24,
+        "term_success_percent": 0.49,
+        "diagnostic_nonoverlapping_term_success_percent": 0.49
+      },
+      "zh-en": {
+        "chapters": 56,
+        "eligible_entries": 5291,
+        "entries_inflated_by_overlapping_targets": 1,
+        "chrf2++": 1.04,
+        "bleu4": 0.0,
+        "term_success_percent": 2.24,
+        "diagnostic_nonoverlapping_term_success_percent": 2.23
+      }
+    },
+    "reference_without_scored_targets": {
+      "en-zh": {
+        "chapters": 55,
+        "eligible_entries": 5865,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 57.26,
+        "bleu4": 58.6,
+        "term_success_percent": 0.0,
+        "diagnostic_nonoverlapping_term_success_percent": 0.0,
+        "removed_reference_chars_percent": 27.25
+      },
+      "zh-en": {
+        "chapters": 56,
+        "eligible_entries": 5291,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 75.43,
+        "bleu4": 66.65,
+        "term_success_percent": 0.0,
+        "diagnostic_nonoverlapping_term_success_percent": 0.0,
+        "removed_reference_chars_percent": 23.8
+      }
+    },
+    "source_copy_plus_appended_targets": {
+      "en-zh": {
+        "chapters": 55,
+        "eligible_entries": 5865,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 11.23,
+        "bleu4": 15.78,
+        "term_success_percent": 100.0,
+        "diagnostic_nonoverlapping_term_success_percent": 100.0
+      },
+      "zh-en": {
+        "chapters": 56,
+        "eligible_entries": 5291,
+        "entries_inflated_by_overlapping_targets": 0,
+        "chrf2++": 26.19,
+        "bleu4": 2.24,
+        "term_success_percent": 100.0,
+        "diagnostic_nonoverlapping_term_success_percent": 100.0
+      }
+    }
+  },
+  "reference_shortfall": {
+    "en-zh": {
+      "eligible_entries": 5865,
+      "entries_below_one": 360,
+      "points_lost": 3.01,
+      "by_cause": {
+        "reference_uses_target_fewer_times": {
+          "entries": 153,
+          "points_lost": 1.2
+        },
+        "same_key_in_other_case_with_other_target": {
+          "entries": 12,
+          "points_lost": 0.12
+        },
+        "source_key_inside_longer_glossary_key": {
+          "entries": 103,
+          "points_lost": 0.8
+        },
+        "source_key_matched_inside_longer_words": {
+          "entries": 92,
+          "points_lost": 0.89
+        }
+      }
+    },
+    "zh-en": {
+      "eligible_entries": 5291,
+      "entries_below_one": 530,
+      "points_lost": 4.16,
+      "by_cause": {
+        "reference_uses_target_fewer_times": {
+          "entries": 265,
+          "points_lost": 2.07
+        },
+        "source_key_inside_longer_glossary_key": {
+          "entries": 265,
+          "points_lost": 2.08
+        }
+      }
+    }
+  },
+  "source_copy_credit": {
+    "en-zh": {
+      "entries_with_credit": 29,
+      "credited_entries_whose_targets_contain_han": 0
+    },
+    "zh-en": {
+      "entries_with_credit": 137,
+      "credited_entries_whose_targets_contain_han": 0
+    }
+  },
+  "random_dictionary_source_copy": {
+    "en-zh": {
+      "official": 8.54,
+      "official_eligible": 12290,
+      "without_empty_targets": 7.39,
+      "eligible_without": 12137
+    },
+    "zh-en": {
+      "official": 9.46,
+      "official_eligible": 17859,
+      "without_empty_targets": 7.13,
+      "eligible_without": 17506
+    }
+  },
+  "published_reproduction": {
+    "CommandA_MT": {
+      "en-zh": {
+        "proper_term_success_rate": {
+          "ours": 0.7894149008450776,
+          "published": 0.7894149008450776,
+          "identical": true
+        },
+        "chrf2++": {
+          "ours": 43.60466179724693,
+          "published": 43.60466179724693,
+          "identical": true
+        },
+        "bleu4": {
+          "ours": 55.389960640076175,
+          "published": 55.389960640076175,
+          "identical": true
+        },
+        "random_term_success_rate": {
+          "ours": 0.7665552436014046,
+          "published": 0.7665552436014046,
+          "identical": true,
+          "percent_without_empty_targets": 76.36
+        }
+      },
+      "zh-en": {
+        "proper_term_success_rate": {
+          "ours": 0.8826445370268557,
+          "published": 0.8826445370268557,
+          "identical": true
+        },
+        "chrf2++": {
+          "ours": 75.52663012192876,
+          "published": 75.52663012192876,
+          "identical": true
+        },
+        "bleu4": {
+          "ours": 46.74327754116061,
+          "published": 46.74327754116061,
+          "identical": true
+        },
+        "random_term_success_rate": {
+          "ours": 0.8806538958305274,
+          "published": 0.8806538958305274,
+          "identical": true,
+          "percent_without_empty_targets": 87.62
+        }
+      }
+    },
+    "organizers_gpt-4.1-nano": {
+      "en-zh": {
+        "proper_term_success_rate": {
+          "ours": 0.5160588040626658,
+          "published": 0.5160588040626658,
+          "identical": true
+        },
+        "chrf2++": {
+          "ours": 31.617492388606987,
+          "published": 31.617492388606987,
+          "identical": true
+        },
+        "bleu4": {
+          "ours": 38.53021749870256,
+          "published": 38.53021749870256,
+          "identical": true
+        },
+        "random_term_success_rate": {
+          "ours": 0.671506472285003,
+          "published": 0.671506472285003,
+          "identical": true,
+          "percent_without_empty_targets": 66.74
+        }
+      },
+      "zh-en": {
+        "proper_term_success_rate": {
+          "ours": 0.5789114342598602,
+          "published": 0.5789114342598602,
+          "identical": true
+        },
+        "chrf2++": {
+          "ours": 64.12379631294014,
+          "published": 64.12379631294014,
+          "identical": true
+        },
+        "bleu4": {
+          "ours": 29.745931259530902,
+          "published": 29.745931259530902,
+          "identical": true
+        },
+        "random_term_success_rate": {
+          "ours": 0.8157782593718428,
+          "published": 0.8157782593718428,
+          "identical": true,
+          "percent_without_empty_targets": 80.99
+        }
+      }
+    }
+  }
+}
