@@ -1,10 +1,10 @@
 ---
-description: Record a new standard spelling in the vocabulary
+description: Choose terms — record a new standard name in the vocabulary
 argument-hint: "<old> -> <new> [language]"
 disable-model-invocation: true
 ---
 
-Read the two spellings and optional language from `$ARGUMENTS`. Ask who decided the rename. Use today's date unless the person specifies another. Run the command with the supplied spellings and attribution as separate quoted arguments:
+This is part of Choose terms: record the person's new standard before reviewing its effect on documents. Read the two spellings and optional language from `$ARGUMENTS`. Ask who decided the rename. Use today's date unless the person specifies another. Run the command with the supplied spellings and attribution as separate quoted arguments:
 
 ```sh
 sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}" rename OLD NEW --decided-by PERSON

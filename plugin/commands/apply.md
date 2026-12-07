@@ -1,5 +1,5 @@
 ---
-description: Preview all recorded decisions and update the chosen documents after confirmation
+description: Update documents — review term changes and confirm the diff before applying
 argument-hint: "[file or folder]"
 disable-model-invocation: true
 ---
@@ -7,6 +7,8 @@ disable-model-invocation: true
 ```sh
 sh "${CLAUDE_PLUGIN_ROOT}/run.sh" workflow "${CLAUDE_PROJECT_DIR}" "${CLAUDE_PLUGIN_DATA}" page prepare --all
 ```
+
+This is the Update documents review. Vocabulary approval alone does not authorize a batch document edit. Explain that the person can keep a passage, use a suggested replacement or enter replacement wording with **Write my own**, then inspect the diff before applying it.
 
 Append `--path PATH` as one quoted project-relative argument if supplied. If the helper says “Nothing to apply.”, report it along with any remaining gap count and the link to `/termline:review`, then finish.
 

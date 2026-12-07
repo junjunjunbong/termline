@@ -1,7 +1,7 @@
 {
   "name": "termline",
   "version": "0.2.1",
-  "description": "Write with your team's precise domain terms in every language. When a term changes, review the edits before applying them.",
+  "description": "Choose project terms, find approved wording, check terminology and review document updates.",
   "author": {"name": "junjunjunbong"},
   "repository": "https://github.com/junjunjunbong/termline",
   "license": "Apache-2.0",

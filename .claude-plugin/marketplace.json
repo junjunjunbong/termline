@@ -1,12 +1,12 @@
 {
   "name": "termline",
-  "description": "Use your team's precise domain terms in every language with Claude Code.",
+  "description": "Choose project terms and use them consistently in agent writing and document updates.",
   "owner": {"name": "junjunjunbong"},
   "plugins": [
     {
       "name": "termline",
       "source": "./plugin",
-      "description": "Write with your team's precise domain terms. Look up definitions, propose terms and check Markdown edits."
+      "description": "Choose project terms, find approved wording, check terminology and review document updates."
     }
   ]
 }
