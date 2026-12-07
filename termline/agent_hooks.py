@@ -76,7 +76,8 @@ COMPANIONS = (".index.json", ".text.json", ".log")
 STAGED_NAME = re.compile(r"\.[0-9a-f]{32}\.tmp")
 FAST_INCLUDE = re.compile(r"\*\*/\*(\.[A-Za-z0-9_-]+)")
 # Reflog subjects of commits made in this repository, as opposed to ones checked out or merged in.
-MADE_HERE = re.compile(r"^(commit|cherry-pick|revert)\b|Merge made by|\((pick|reword|edit|squash|fixup)\)")
+MADE_HERE = re.compile(r"^(commit|cherry-pick|revert|am)\b|Merge made by|^(pull --rebase|rebase)\b(?!.*\(start\))")
+MAX_IMPORT_BYTES = 32 * 1024 * 1024    # largest document compared with a commit Git brought in
 
 
 class HookDeadline(Exception):
@@ -480,6 +481,15 @@ def read_text(path):
     return (text, None) if text is not None else (None, "not UTF-8 text")
 
 
+def read_bytes(path, limit):
+    try:
+        with open(path, "rb") as stream:
+            raw = stream.read(limit + 1)
+    except OSError:
+        return None
+    return raw if len(raw) <= limit else None
+
+
 def start_git(root):
     """Begin listing uncommitted paths while the corpus is fingerprinted."""
     try:
@@ -651,13 +661,14 @@ def blob_id(data, length):
 
 
 def commits_brought_in(state, budget):
-    """{path: (commit, blob ID)} for documents that commits made before this turn changed.
+    """{path: (commit, blob ID)} for documents that commits proven not written here changed.
 
     When the checked-out commit moved during the turn (pull, merge, checkout,
-    rebase), the content of commits made elsewhere or earlier is not this
-    session's writing. Commits made here during the turn, such as the agent's
-    own, are; Git's reflog tells them apart, or else commit times. Returns {}
-    when the commit did not move and None when Git could not tell.
+    rebase), the content of commits that already existed is not this session's
+    writing. A commit counts only with proof: it predates the turn, it was on
+    HEAD before the turn began, or a fetch brought it in; and HEAD's reflog
+    shows it was not made here during the turn. Returns {} when the commit did
+    not move or nothing is proven, and None when Git could not tell.
     """
     baseline = state.get("git")
     if not baseline:
@@ -682,11 +693,19 @@ def commits_brought_in(state, budget):
             times[commit], parents[commit] = int(when), above
         if head not in times:  # An older commit checked out.
             times[head] = int(git("log", "-1", "--format=%ct", head).decode().strip())
-        new = made_during_turn(baseline)
+        new, earlier = reflog_since_turn(baseline)
         if new is None:  # Without a usable reflog, by commit time.
             new = {c for c, when in times.items() if when >= began}
         tips = [] if head in new else [head]
         tips += [p for c in new for p in parents.get(c, ()) if p in times and p not in new and p not in tips]
+
+        def fetched(commit):
+            if git("for-each-ref", f"--contains={commit}", "--count=1", "--format=%(refname)", "refs/remotes").strip():
+                return True
+            return subprocess.run(["git", "-C", top, "merge-base", "--is-ancestor", commit, "FETCH_HEAD"],
+                                  capture_output=True, timeout=1).returncode == 0
+
+        tips = [t for t in tips if times[t] < began or t in earlier or fetched(t)]
         found = {}
         for tip in tips:
             items = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-ext-diff", start, tip).split(b"\0")
@@ -699,26 +718,28 @@ def commits_brought_in(state, budget):
         return None
 
 
-def made_during_turn(baseline):
-    """Commits made in this repository since the turn began, from HEAD's reflog entries."""
+def reflog_since_turn(baseline):
+    """(commits made here since the turn began, commits HEAD held before it) from HEAD's reflog."""
     path, offset = baseline.get("reflog"), baseline.get("offset")
     if not path or offset is None:
-        return None
+        return None, set()
     try:
         with open(path, "rb") as stream:
             if os.fstat(stream.fileno()).st_size < offset:
-                return None  # Rewritten, e.g. by reflog expiry.
-            stream.seek(offset)
+                return None, set()  # Rewritten, e.g. by reflog expiry.
+            stream.seek(max(0, offset - 4 * 1024 * 1024))
+            before = stream.read(offset - stream.tell()).decode(errors="replace")
             added = stream.read(4 * 1024 * 1024).decode(errors="replace")
     except OSError:
-        return None
+        return None, set()
+    earlier = {line.split()[1] for line in before.splitlines() if len(line.split()) > 1}
     made = set()
     for line in added.splitlines():
         fields, _, subject = line.partition("\t")
         parts = fields.split()
         if len(parts) > 1 and MADE_HERE.search(subject):
             made.add(parts[1])
-    return made
+    return made, earlier
 
 
 def patch_moves(event, project):
@@ -773,16 +794,32 @@ def additional(event, text, *, message=None):
     return result
 
 
-def changed_spans(before, after):
-    """Character ranges of `after` on lines that differ from `before`."""
-    old, new = before.splitlines(keepends=True), after.splitlines(keepends=True)
+def changed_spans(before, after, also=None):
+    """Character ranges of `after` on lines that differ from `before`, and from `also` if given.
+
+    After a merge, a line is new only if it is in neither the turn's original nor
+    the version Git brought in.
+    """
+    new = after.splitlines(keepends=True)
     starts = list(accumulate(map(len, new), initial=0))
-    return [(starts[j1], starts[j2]) for tag, _, _, j1, j2
-            in SequenceMatcher(None, old, new, autojunk=False).get_opcodes() if tag != "equal"]
+
+    def marks(original):
+        lines, points = set(), set()
+        for tag, _, _, j1, j2 in SequenceMatcher(None, original.splitlines(keepends=True), new,
+                                                 autojunk=False).get_opcodes():
+            if tag != "equal":
+                lines.update(range(j1, j2)) if j2 > j1 else points.add(j1)
+        return lines, points
+
+    lines, points = marks(before)
+    if also is not None:
+        other_lines, other_points = marks(also)
+        lines, points = lines & other_lines, points & other_points
+    return sorted([(starts[j], starts[j + 1]) for j in lines] + [(starts[j], starts[j]) for j in points])
 
 
-def in_change(finding, spans):
-    if finding["kind"] == "kept_spelling":
+def in_change(finding, spans, merged=False):
+    if finding["kind"] == "kept_spelling" and not merged:
         return True  # Edit findings describe the change itself.
     if spans is None:
         return None  # The original is unknown.
@@ -1020,8 +1057,9 @@ def review_changes(event, name, project, session, state, budget, languages, name
     def attribute(path, stat, info):
         """(owner, claim) of a changed document."""
         if path in turn_named or (info.get("owner") == "self" and info.get("claim") == "named"):
-            if path not in named and not mine.wrote(path, stat) and others_wrote(path, stat):
-                return "other", None  # Another session's file tool wrote it after this one.
+            if path not in named and not mine.wrote(path, stat) and others_wrote(
+                    path, stat, ran=not mine.ran_during(stat)):
+                return "other", None  # Another session wrote it after this one's file tool.
             return "self", "named"
         if info.get("owner") == "self" or mine.ran_during(stat):
             if others_wrote(path, stat):
@@ -1116,6 +1154,15 @@ def review_changes(event, name, project, session, state, budget, languages, name
             except (OSError, ValueError):
                 texts.append({})
         return texts[0].get(path)
+
+    def turn_original(path):
+        """The document as the turn began, from kept text or the turn's first commit."""
+        entry = paths.get(path)
+        if entry and len(entry) > 3:
+            before = kept_text(path)
+            if before is not None and digest(before) == entry[3]:
+                return before
+        return git_original(state, path)
 
     def original(path, text, first_seen):
         """(original text or None, unchanged) for the turn's start."""
@@ -1225,6 +1272,18 @@ def review_changes(event, name, project, session, state, budget, languages, name
                 lang = languages(path)
                 if not lang:
                     continue
+                if path in brought_in and path not in dirty_at_start:
+                    commit, blob = brought_in[path]
+                    raw = read_bytes(path, MAX_IMPORT_BYTES)
+                    if raw is not None and blob_id(raw, len(blob)) == blob:
+                        accept_import(path, stat, hashlib.sha256(raw).hexdigest(), commit)
+                        continue
+                    record = files.setdefault(path, {})
+                    if record.get("rev") != commit:
+                        # Edited after Git brought in a new version: compare with that version too.
+                        for key in ("digest", "kept", "text", "original"):
+                            record.pop(key, None)
+                        record["rev"] = commit
                 if stat[0] > MAX_FILE_BYTES:
                     observe(path, owner, claim, stat)
                     if owner == "self":
@@ -1242,17 +1301,6 @@ def review_changes(event, name, project, session, state, budget, languages, name
                         others.append((path, stat))
                     continue
                 current_digest = digest(text)
-                if path in brought_in and path not in dirty_at_start:
-                    commit, blob = brought_in[path]
-                    if blob_id(text.encode(), len(blob)) == blob:
-                        accept_import(path, stat, current_digest, commit)
-                        continue
-                    record = files.setdefault(path, {})
-                    if record.get("rev") != commit:
-                        # Edited after Git brought in a new version: compare with that version.
-                        for key in ("digest", "kept", "text", "original"):
-                            record.pop(key, None)
-                        record["rev"] = commit
                 if base_digest(path) == current_digest:
                     refresh(path, stat)  # Touched or reverted; nothing changed.
                     continue
@@ -1269,16 +1317,24 @@ def review_changes(event, name, project, session, state, budget, languages, name
                     continue
                 # Unknown originals of existing documents cannot be compared for protected spellings.
                 existed = info.get("base") is not None or not complete
-                key = [current_digest, digest(before) if before is not None else None, revision]
+                also = None
+                if info.get("rev") and before is not None:
+                    # Merged with Git: a line counts only if it is in neither version.
+                    also = turn_original(path) if path in paths else ""
+                    if also is None:
+                        before = None
+                key = [current_digest, digest(before) if before is not None else None,
+                       digest(also) if also is not None else None, revision]
                 if cached.get("key") == key and "findings" in cached:
                     checks[path] = {**cached, "stat": stat}
                     continue
                 result = api.check(project.store, text, lang, os.path.relpath(path, project.root),
                                    before=before, annotate=True)
-                spans = changed_spans(before, text) if before is not None else (None if existed else [(0, len(text))])
+                spans = (changed_spans(before, text, also) if before is not None
+                         else (None if existed else [(0, len(text))]))
                 findings = result["findings"]
                 for finding in findings:
-                    finding["changed"] = in_change(finding, spans)
+                    finding["changed"] = in_change(finding, spans, merged=also is not None)
                 # Earlier findings in unchanged text are only counted, which keeps records small.
                 kept = [f for f in findings if f["changed"] is not False]
                 kept.sort(key=lambda f: (f["changed"] is not True, f["start"]))

@@ -94,10 +94,13 @@ A moved document is compared with the one it replaced. The source comes from a p
 `Move to` line, from an unchanged size and modification time, from a unique matching
 file name, or from the most similar of up to 20 documents that disappeared this turn.
 When the checked-out commit moves during the turn (`git pull`, `merge`, `checkout` or
-`rebase`), a document that matches a commit not made in this repository during the
-turn is treated as brought in by Git, not written by the agent. Text written on top of it
-is compared with that commit's version. Commits made here during the turn, including the
-agent's own, count as its edits; Git's `HEAD` reflog tells them apart.
+`rebase`), Git content counts as brought in only with proof that nobody wrote it here
+during the turn: the commit predates the turn, `HEAD` held it before the turn, or a fetch
+brought it (a remote-tracking branch or `FETCH_HEAD` contains it), and `HEAD`'s reflog
+does not show it made here since. A document that matches such a commit is not treated
+as the agent's edit. In a document Git merged, a line counts as changed this turn only
+if it appears in neither the turn's original nor the version brought in. Commits made
+during the turn, including the agent's own and those a rebase rewrites, count as its edits.
 
 A modified document is checked wherever it sits in the corpus. Its original text comes,
 in order, from text kept when the turn started (documents the request names, configured
@@ -213,9 +216,10 @@ person's approval out. A writer waits up to 5 seconds for open readers to close.
   this session's terminal command is running is attributed to this session unless a
   file tool of the other session wrote it. After this session's file tool names a
   document, a person's later edit to it is attributed to this session too.
-- `cherry-pick`, `stash pop`, and commits a rebase rewrites during the turn count as the
-  agent's edits. If the reflog is disabled or rewritten during the turn, commits made
-  after the turn began count as the agent's, including a teammate's commit pulled then.
+- Content applied without moving `HEAD` to that commit counts as the agent's edit:
+  `merge --squash`, `checkout BRANCH -- PATH`, `cherry-pick`, `revert` and `stash pop`.
+  So does a local branch's commit made during the turn and never fetched. If the reflog is
+  disabled or rewritten during the turn, commit times separate the commits made here.
 - If a turn ends without `Stop`, changes of an interrupted command are not carried into
   the next turn.
 - Terminal edits to a large corpus outside Git can leave the original unknown. Findings

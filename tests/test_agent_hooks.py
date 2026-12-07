@@ -1099,3 +1099,121 @@ def test_the_agents_own_commit_is_still_checked(project):
     command(claude(project), edit_and_commit, "git commit -am 'Agent sentence'")
     stopped = handle(project, "Stop")
     assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+
+
+# Fourth review: Git content counts as brought in only with proof.
+
+def run_git(root, *args):
+    env = dict(os.environ, GIT_EDITOR="true", GIT_AUTHOR_NAME="Test", GIT_AUTHOR_EMAIL="test@example.com",
+               GIT_COMMITTER_NAME="Test", GIT_COMMITTER_EMAIL="test@example.com")
+    return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, env=env)
+
+
+def both_sides(project):
+    """A teammate branch and a person's unpushed commit both change evaluation.md before the turn."""
+    file = project.root / "docs/en/evaluation.md"
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "Start"], ["checkout", "-qb", "teammate"]):
+        run_git(project.root, *args)
+    file.write_text(file.read_text() + "\nPublishing happens on Fridays.\n", encoding="utf-8")
+    run_git(project.root, "commit", "-qam", "Teammate's sentence")
+    run_git(project.root, "checkout", "-q", "-")
+    file.write_text(file.read_text().replace("# Evaluation", "# Evaluation\n\nThe truth blob decides the pilot."),
+                    encoding="utf-8")
+    run_git(project.root, "commit", "-qam", "A person's local sentence")
+    return file
+
+
+@pytest.mark.parametrize("then", ["nothing", "clean-edit", "new-finding"])
+def test_after_a_true_merge_only_lines_in_neither_side_are_this_turns(project, then):
+    file = both_sides(project)
+    handle(project, "UserPromptSubmit", prompt="Merge the teammate branch.")
+    command(claude(project), lambda: run_git(project.root, "merge", "--no-edit", "teammate"), "git merge teammate")
+    assert "Fridays" in file.read_text() and "truth blob decides" in file.read_text()
+    if then != "nothing":
+        merged = file.read_text()
+        added = "\nSee the scoring guide.\n" if then == "clean-edit" else "\nAttach a truth blob to each item.\n"
+        file.write_text(merged + added, encoding="utf-8")
+        handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(file)},
+               tool_response={"originalFile": merged})
+    stopped = handle(project, "Stop")
+    if then == "new-finding":
+        assert stopped["decision"] == "block"
+        assert message(stopped).count("Use reference answer") == 1  # Only the new line, not the person's.
+    else:
+        assert stopped.get("decision") != "block"
+        assert "Use reference answer" not in message(stopped)
+
+
+def test_a_commit_rewritten_by_a_continued_rebase_is_still_checked(project):
+    file = project.root / "docs/en/evaluation.md"
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "Start"], ["checkout", "-qb", "teammate"]):
+        run_git(project.root, *args)
+    file.write_text(file.read_text().replace("# Evaluation", "# Evaluation handbook"), encoding="utf-8")
+    run_git(project.root, "commit", "-qam", "Teammate's title")
+    run_git(project.root, "checkout", "-q", "-")
+    handle(project, "UserPromptSubmit", prompt="Retitle the page and rebase onto the teammate branch.")
+
+    def retitle_commit_and_rebase():
+        file.write_text(file.read_text().replace("# Evaluation", "# Evaluation and the truth blob"), encoding="utf-8")
+        run_git(project.root, "commit", "-qam", "Agent's title")
+        if run_git(project.root, "rebase", "teammate").returncode:
+            run_git(project.root, "checkout", "--theirs", "docs/en/evaluation.md")
+            run_git(project.root, "add", "-A")
+            assert run_git(project.root, "rebase", "--continue").returncode == 0
+
+    command(claude(project), retitle_commit_and_rebase, "git commit -am ... && git rebase teammate || ...")
+    assert "truth blob" in file.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use reference answer" in message(stopped)
+
+
+def test_a_commit_made_in_a_linked_worktree_during_the_turn_is_still_checked(project):
+    file = project.root / "docs/en/evaluation.md"
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "Start"]):
+        run_git(project.root, *args)
+    worktree = project.root.parent / "pilot-worktree"
+    handle(project, "UserPromptSubmit", prompt="Draft the pilot note in a worktree, then merge it.")
+
+    def commit_in_worktree_and_merge():
+        assert run_git(project.root, "worktree", "add", "-q", str(worktree), "-b", "pilot").returncode == 0
+        copy = worktree / "docs/en/evaluation.md"
+        copy.write_text(copy.read_text() + "\nAttach a truth blob to each item.\n", encoding="utf-8")
+        run_git(worktree, "commit", "-qam", "Agent's pilot note")
+        assert run_git(project.root, "merge", "-q", "pilot").returncode == 0
+
+    command(claude(project), commit_in_worktree_and_merge, "git worktree add ... && git merge pilot")
+    assert "truth blob" in file.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use reference answer" in message(stopped)
+
+
+def test_a_large_document_brought_in_by_git_is_not_reported_as_this_sessions(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_FILE_BYTES", 64)
+    file = project.root / "docs/en/evaluation.md"
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "Start"], ["checkout", "-qb", "teammate"]):
+        run_git(project.root, *args)
+    file.write_text(file.read_text() + "\n" + "A long teammate paragraph. " * 20 + "\n", encoding="utf-8")
+    run_git(project.root, "commit", "-qam", "Teammate's paragraph")
+    run_git(project.root, "checkout", "-q", "-")
+    handle(project, "UserPromptSubmit", prompt="Merge the teammate branch.")
+    command(claude(project), lambda: run_git(project.root, "merge", "-q", "teammate"), "git merge teammate")
+    stopped = handle(project, "Stop")
+    assert "not checked" not in message(stopped)
+    assert "match the commit Git checked out during this turn" in message(stopped)
+
+
+def test_another_sessions_shell_edit_after_this_sessions_file_tool_is_left_to_it(project):
+    draft = project.root / "drafts/clean.md"
+    original = draft.read_text()
+    handle(project, "UserPromptSubmit", prompt="Polish drafts/clean.md.")
+    codex(project, "UserPromptSubmit", prompt="Append a line to drafts/clean.md.")
+    polished = original.replace("Read the scoring guide.", "Read the scoring guide first.")
+    draft.write_text(polished, encoding="utf-8")
+    handle(project, "PostToolUse", tool_name="Edit", tool_input={"file_path": str(draft)},
+           tool_response={"originalFile": original})
+    time.sleep(0.1)
+    command(codex_send(project), lambda: draft.write_text(polished + "Attach a truth blob.\n", encoding="utf-8"),
+            "printf 'Attach a truth blob.' >> drafts/clean.md")
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
