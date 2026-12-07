@@ -1,8 +1,10 @@
 """Behavioral lifecycle checks against real project stores and files."""
 
 import json
+import os
 import subprocess
 import sys
+import time
 
 import pytest
 
@@ -248,15 +250,234 @@ def test_explicit_project_does_not_follow_marketplace_selection(project):
     assert not (child / ".cache/termline-agent/sessions").exists()
 
 
-def test_hook_deadline_escapes_per_file_recovery(project, monkeypatch):
+def session_file(project, session="writer-session", client="claude-code"):
+    name = agent_hooks.digest(f"{client}:{session}") + ".json"
+    return project.root / ".cache/termline-agent/sessions" / name
+
+
+def age(path, seconds):
+    stamp = time.time() - seconds
+    os.utime(path, (stamp, stamp), follow_symlinks=False)
+
+
+def other_session_starts(project):
+    return agent_hooks.handle(
+        dict(hook_event_name="SessionStart", session_id="other-session", cwd=str(project.root)),
+        project.root, "claude-code",
+    )
+
+
+def git(root, *args):
+    subprocess.run(["git", "-C", str(root), "-c", "user.email=test@example.com", "-c", "user.name=Test",
+                    *args], check=True, capture_output=True)
+
+
+# Large projects: a modified document is checked wherever it sits.
+
+def test_shell_edit_to_a_document_without_kept_text_is_checked(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_FILES", 1)
+    for number in range(5):
+        (project.root / f"docs/en/recent{number}.md").write_text("An introduction.\n", encoding="utf-8")
+    target = project.root / "docs/en/zz-older.md"
+    target.write_text("Read the scoring guide.\n", encoding="utf-8")
+    age(target, 86400)
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    baseline = json.loads(session_file(project).read_text())["baseline"]
+    assert "text" not in baseline[str(target)] and "stat" in baseline[str(target)]
+    target.write_text("Read the score guide.\n", encoding="utf-8")
+    # No PostToolUse names the file; only the fingerprint shows the change.
+    result = handle(project, "Stop")
+    assert result["decision"] == "block" and "Use scoring guide" in message(result)
+    # Without Git or a tool event, the original cannot be compared, and the report says so.
+    assert "Original text unavailable for 1 changed file(s)" in message(result)
+
+
+def test_tool_edit_beyond_the_fingerprint_limit_is_checked(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_INDEX_FILES", 2)
+    late = project.root / "docs/en/zz/late.md"
+    late.parent.mkdir()
+    original = "Read the scoring guide.\n"
+    late.write_text(original, encoding="utf-8")
+    started = handle(project, "UserPromptSubmit", prompt="Update the report.")
+    assert "Only the first 2 configured Markdown files are tracked" in message(started)
+    assert str(late) not in json.loads(session_file(project).read_text())["baseline"]
+    late.write_text("Read the score guide.\n", encoding="utf-8")
+    posted = handle(project, "PostToolUse", tool_name="Write",
+                    tool_input={"file_path": str(late), "content": "Read the score guide.\n"},
+                    tool_response={"originalFile": original})
+    assert "Use scoring guide" in message(posted)
+    assert handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "true"}) == {}
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+    assert "Original text unavailable" not in message(stopped)
+    # The shell ran this turn, and edits beyond the limit cannot be seen.
+    assert "shell edits beyond them were not detected" in message(stopped)
+
+
+def test_original_text_comes_from_the_commit_checked_out_when_the_turn_started(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_FILES", 0)
+    task = project.root / "docs/en/task.md"
+    task.write_text("Use `--test-batch` with the scoring guide.\n", encoding="utf-8")
+    untouched = project.root / "docs/en/release.md"
+    git(project.root, "init", "-q")
+    git(project.root, "add", "-A")
+    git(project.root, "commit", "-qm", "Start")
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    task.write_text("Use `--evaluation-batch` with the scoring guide.\n", encoding="utf-8")
+    # The agent commits its own edit, so HEAD no longer holds the original.
+    git(project.root, "commit", "-qam", "Agent edit")
+    os.utime(untouched)  # Timestamp changes; content does not.
+    result = handle(project, "Stop")
+    assert result["decision"] == "block"
+    assert "--test-batch" in message(result)
+    assert "release.md" not in message(result)
+    assert "Original text unavailable" not in message(result)
+
+
+def test_checks_past_the_time_budget_continue_on_the_next_event(project, monkeypatch):
+    files = [project.root / f"docs/en/bulk{number}.md" for number in range(3)]
+    for file in files:
+        file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update the reports.")
+    for file in files:
+        file.write_text("Read the score guide.\n", encoding="utf-8")
+    monkeypatch.setattr(agent_hooks, "CHECK_SECONDS", 0)
+    # Nothing was checked yet, so nothing new is reported after this command.
+    assert handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "sed -i s/x/y/ docs"}) == {}
+    waiting = handle(project, "Stop", stop_hook_active=True)
+    assert "3 changed file(s) not checked" in message(waiting)
+    assert "not reached within the time limit" in message(waiting)
+    assert "Unresolved items remain" in message(waiting)
+    monkeypatch.undo()
+    done = handle(project, "Stop", stop_hook_active=True)
+    assert "checked 3 changed Markdown file(s); 3 finding(s)" in message(done)
+    assert "not checked" not in message(done)
+
+
+def test_hook_deadline_marks_the_document_unchecked_without_retrying(project, monkeypatch):
     file = project.root / "docs/en/task.md"
     file.write_text("Read the scoring guide.\n", encoding="utf-8")
     handle(project, "UserPromptSubmit", prompt="Update the report.")
     file.write_text("Read the score guide.\n", encoding="utf-8")
+    calls = []
 
     def expired(*args, **kwargs):
+        calls.append(args)
         raise agent_hooks.HookDeadline("time budget exceeded")
 
     monkeypatch.setattr(agent_hooks.api, "check", expired)
-    with pytest.raises(agent_hooks.HookDeadline):
-        handle(project, "Stop")
+    first = handle(project, "Stop")
+    assert first.get("decision") != "block"
+    assert "exceeded the hook's time limit" in message(first)
+    assert "Unresolved items remain" in message(first)
+    handle(project, "Stop")
+    assert len(calls) == 1
+    file.write_text("Read the score guide again.\n", encoding="utf-8")
+    handle(project, "Stop")
+    assert len(calls) == 2
+
+
+# Coverage notices: only for the task and the documents it changed.
+
+def test_unrelated_operations_stay_quiet_beside_large_untouched_documents(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_FILES", 1)
+    big = project.root / "docs/en/changelog.md"
+    big.write_text("Release notes.\n" * 20000, encoding="utf-8")
+    assert big.stat().st_size > agent_hooks.MAX_FILE_BYTES
+    started = handle(project, "UserPromptSubmit", prompt="List the files.")
+    assert "coverage" not in message(started).lower() and "skipped" not in message(started).lower()
+    assert handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "ls"}) == {}
+    assert handle(project, "PostToolUse", tool_name="Edit",
+                  tool_input={"file_path": str(project.root / "notes.txt")}) == {}
+    assert handle(project, "Stop") == {}
+
+
+def test_a_finding_is_reported_once_per_change(project):
+    file = project.root / "docs/en/task.md"
+    file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update docs/en/task.md.")
+    file.write_text("Read the score guide.\n", encoding="utf-8")
+    first = handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)})
+    assert "Use scoring guide" in message(first)
+    assert handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "ls"}) == {}
+    file.write_text("Please read the score guide.\n", encoding="utf-8")
+    again = handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "sed -i s/R/r/ x"})
+    assert "Use scoring guide" in message(again)
+    # The end of the turn still reports everything unresolved.
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+
+
+# Session records: obsolete ones are cleaned up without disturbing live ones.
+
+def test_idle_session_record_drops_text_and_still_resumes(project):
+    file = project.root / "docs/en/task.md"
+    file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    file.write_text("Read the score guide.\n", encoding="utf-8")  # The turn is interrupted here.
+    record = session_file(project)
+    age(record, 2 * 86400)
+    idle_since = record.stat().st_mtime_ns
+    other_session_starts(project)
+    state = json.loads(record.read_text())
+    assert not [entry for entry in state["baseline"].values() if "text" in entry]
+    assert state["baseline"][str(file)]["digest"] == agent_hooks.digest("Read the scoring guide.\n")
+    assert record.stat().st_mtime_ns == idle_since
+    handle(project, "SessionStart", source="resume")
+    resumed = handle(project, "Stop")
+    assert resumed["decision"] == "block" and "Use scoring guide" in message(resumed)
+
+
+def test_expired_records_and_staged_files_are_removed_but_live_ones_kept(project, tmp_path):
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    live = session_file(project)
+    directory = live.parent
+    expired = directory / ("a" * 64 + ".json")
+    expired.write_text("{}", encoding="utf-8")
+    age(expired, 31 * 86400)
+    staged = directory / ("." + "b" * 32 + ".tmp")
+    staged.write_text("partial", encoding="utf-8")
+    age(staged, 2 * 3600)
+    writing = directory / ("." + "c" * 32 + ".tmp")
+    writing.write_text("in progress", encoding="utf-8")
+    outside = tmp_path / "outside.json"
+    outside.write_text("{}", encoding="utf-8")
+    link = directory / ("d" * 64 + ".json")
+    link.symlink_to(outside)
+    age(link, 31 * 86400)
+    unrelated = directory / "notes.txt"
+    unrelated.write_text("keep", encoding="utf-8")
+    age(unrelated, 31 * 86400)
+    before = live.read_bytes()
+    other_session_starts(project)
+    assert not expired.exists() and not staged.exists()
+    assert writing.exists() and unrelated.exists()
+    assert link.is_symlink() and outside.read_text() == "{}"
+    assert live.read_bytes() == before
+
+
+def test_cleanup_waits_until_no_hook_uses_the_records(project):
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    directory = session_file(project).parent
+    expired = directory / ("e" * 64 + ".json")
+    expired.write_text("{}", encoding="utf-8")
+    age(expired, 31 * 86400)
+    with agent_hooks.directory_lock(directory) as held:
+        assert held
+        agent_hooks.prune_sessions(directory, directory / "unrelated.json")
+        assert expired.exists()
+    agent_hooks.prune_sessions(directory, directory / "unrelated.json")
+    assert not expired.exists()
+
+
+def test_session_without_a_record_does_not_treat_the_corpus_as_changed(project):
+    # Pre-existing drift elsewhere in the corpus is not this turn's change.
+    (project.root / "docs/en/task.md").write_text("Read the score guide.\n", encoding="utf-8")
+    first = handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "ls"})
+    assert "started tracking during this turn" in message(first)
+    assert "Use scoring guide" not in message(first)
+    assert handle(project, "PostToolUse", tool_name="Bash", tool_input={"command": "ls"}) == {}
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "started tracking during this turn" in message(stopped)
+    assert "Use scoring guide" not in message(stopped)
