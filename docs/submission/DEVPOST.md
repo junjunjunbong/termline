@@ -18,32 +18,30 @@ When a team changes a term, someone searches every language by hand and hopes no
 
 ## What it does
 
-termline is a Claude Code plugin. It builds one vocabulary graph from the team's glossary and documents. Agents look up the term for the meaning they intend. When the team changes a term, a person records the decision once and reviews the proposed edits across languages before applying them.
+termline is a Claude Code plugin. It builds one vocabulary graph from the team's glossary and documents. Agents look up the term for the meaning they intend. When the team changes a term, a person records the decision once and reviews the proposed edits across languages before termline writes them.
 
 **What agents do, automatically**
 
-- **Look up before writing.** An agent gets the agreed name, its definition, the name in each language and the spellings that must not change.
+- **Look up the term a task needs.** When a task names, defines or translates a concept, an agent gets the agreed name, its definition, the name in each language and the spellings that must not change.
 - **Propose instead of inventing.** A new name becomes a pending proposal with its nearest concepts. Agents can't approve their own terms. A proposal that reuses an existing name with a disagreeing definition goes to a person instead of being merged; a different denominator counts as disagreeing. Two agents proposing different meanings for one name get two separate proposals.
-- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it and hands the findings back. The agent fixes old, invented or undefined names before a person reads the draft. This still works while a team's shared server holds the graph. If the edit respelled something termline keeps, such as a command flag, or changed wording the plan leaves to a person, the agent hears that too.
-- **Name what the glossary is missing.** The graph finds translated passages whose source names a concept while the translation uses a word the glossary lacks, such as Japanese マスター for *master*. Claude proposes that word with the passages as evidence; a person approves it, and apply then renames those passages with their source evidence.
+- **Get checked after every edit.** When Claude edits a Markdown file in the project, termline checks it. A check that passes says nothing. Findings go back to the agent, which fixes old, invented or undefined names before a person reads the draft. A check that fails or runs out of time is reported, never counted as a pass. If the edit respelled something termline keeps, such as a command flag, or changed wording the plan leaves to a person, the agent hears that too.
+- **Name what the glossary is missing.** The graph finds translated passages whose source names a concept while the translation uses a word the glossary lacks, such as Japanese マスター for *master*. Claude proposes that word with the passages as evidence; a person approves it in review, which then renames those passages with their source evidence.
 
-**What a person does: four commands. Three decide; only apply changes documents.**
+**What a person does: three commands. Documents change only after the person confirms the exact diff.**
 
 | Command | What happens |
 |---|---|
 | `/termline:start` | termline reads the project and opens a local review page at once. It first says what it read and what it skipped. Each card puts the options side by side:<br>• one concept written several ways: pick the standard name per language; click a count to see example sentences;<br>• one name used with two meanings: keep one meaning or split it into two concepts;<br>• new terms: approve them all in one click.<br>Claude suggests a choice and a reason; nothing is saved without a click. |
-| `/termline:review` | Decide the terms agents proposed since, side by side with the nearest existing concept. |
-| `/termline:rename old -> new` | Record that a standard name changes, and who decided it. |
-| `/termline:apply` | Plan every recorded decision across every language:<br>• clear cases rename automatically, and each one is listed with its reason and a **Why** panel showing the source sentence and graph path;<br>• uncertain passages appear as before-and-after cards;<br>• column names, URLs and command flags stay unchanged.<br>A person can overrule any automatic rename with **Keep this one instead**, or set a card aside with **Decide later**. The person confirms the preview, and termline writes the edits. |
+| `/termline:review` | First settle what waits: terms agents proposed, side by side with the nearest existing concept, missing spellings in translations and cards set aside earlier. Then review every document place that does not follow the glossary, in every language:<br>• clear cases rename automatically, and each one is listed with its reason and a **Why** panel showing the source sentence and graph path;<br>• uncertain passages appear as before-and-after cards;<br>• column names, URLs and command flags stay unchanged.<br>A person can overrule any automatic rename with **Keep this one instead**, or set a card aside with **Decide later** until the next review. The person confirms the diff in chat, and termline writes the edits. |
+| `/termline:rename old -> new` | Record that a standard name changes, and who decided it. Then review the passages it affects the same way and confirm the diff. |
 
 Details:
 
-- Only people can run the four commands; Claude cannot start them on its own.
+- Only people can run the three commands; Claude cannot start them on its own.
 - Every decision is a row in the project's vocabulary files, with who decided it. A team shares the glossary through git. New projects merge those files line by line, and the build stops with line numbers if two people's rows conflict.
 - Any saved card can be reopened with **Edit decision**.
 - Korean particles follow the new word (을/를, 이/가, 은/는). A Korean term inside a longer word (창 in 창고) is never renamed automatically.
-- When Claude Code opens, one line says what is waiting, for example "3 glossary items wait for /termline:review · 19 places need /termline:apply".
-- Beyond the plugin, termline has a command line, an MCP server that many agents share over HTTP, a GitHub pull-request check and a static viewer.
+- Beyond the plugin, one command installs the same three commands, hooks and MCP server in a Claude Code or Codex project. termline also has a command line, an MCP server that many agents share over HTTP, a GitHub pull-request check and a static viewer.
 
 ## How Relate is used
 
@@ -58,7 +56,7 @@ Details:
 - The same pattern finds gaps: a translated passage `TRANSLATION_OF` a source that names a concept in prose, with no registered spelling of that concept in its own language. On the shipped Kubernetes store it returns 15 Korean passages, two of which use spellings the Korean glossary lacks.
 
 **You can switch the graph off and watch the result change.**
-- The viewer and the apply page have a **Withhold translation links** switch. It changes nothing on disk.
+- The viewer and the review page's document step have a **Withhold translation links** switch. It changes nothing on disk.
 - In the viewer, the switch and **Remove this link and rerun** load the graph into Relate 1.4.0 in the browser and run the engine's own Cypher. **Cypher and returned rows** shows each statement and its rows.
 - In the quickstart, flipping it moves the Japanese and Korean sentences from *renamed automatically* to *needs a person*.
 - On the Kubernetes snapshot, a Korean persistent-volumes passage flips the same way.
@@ -146,9 +144,9 @@ Every change was reviewed and tested before it reached `main`.
 ## Challenges
 
 - **One writer per store.** A Relate store has one writer, and even a read-only open fails beside it.
-  - One process owns the store, and agents connect over HTTP.
+  - Many agents share one MCP server over HTTP.
+  - The server opens the store only for each request, so hooks and human review can read and publish between requests.
   - Proposals are idempotent.
-  - The edit check finds a running shared server and asks it.
 - **Fast human review, without letting agents approve.**
   - Only people can run the commands.
   - Choices sit side by side.
