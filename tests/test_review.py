@@ -74,8 +74,6 @@ def test_git_vocabulary_reconstructs_store(project):
 
 
 def test_existing_start_proposal_with_multiple_authors(project):
-    from termline.notice import notice
-
     def submit(term, author):
         reply = api.propose(project.store, term, "", "en", author)
         assert reply["status"] == "existing"
@@ -86,12 +84,9 @@ def test_existing_start_proposal_with_multiple_authors(project):
     submit("scoring guide", "termline:starter")
     card, = prepare(project)["items"]
     assert (card["id"], card["kind"], card["proposed_by"]) == (pid, "new", "termline:start; editor")
-    assert notice(project.root, "/termline:review").startswith("1 glossary item ")
-    assert notice(project.root, "/termline:review").endswith(" for /termline:review")
     session = review_for(project)
     session.decide(pid, "Reject")
     assert prepare(project)["items"] == []
-    assert "glossary item" not in notice(project.root)
 
 
 def test_all_proposal_buttons_and_access(project):
@@ -289,7 +284,6 @@ def test_apply_evidence_and_undo_automatic_keep(project, combined):
 def test_finish_partial_apply_leaves_undecided_passages(project, monkeypatch):
     from termline import batch
     from pathlib import Path
-    from termline.notice import notice
 
     session = Review(project, prepare(project, batch.ALL)["session"])
     first, *later = session.items.values()
@@ -301,9 +295,8 @@ def test_finish_partial_apply_leaves_undecided_passages(project, monkeypatch):
     assert len(project.read("passages")) == 1
     session.summary(preview["token"])
     reopened = prepare(project, batch.ALL)
+    # The places left for later wait for the next review; nothing announces them.
     assert {(i["path"], i["sentence"]) for i in later} == {(i["path"], i["sentence"]) for i in reopened["items"]}
-    places = "place waits" if len(later) == 1 else "places wait"
-    assert notice(project.root, "$termline-review") == f"{len(later)} document {places} for $termline-review"
 
 
 def test_demo_uses_disposable_quickstart(monkeypatch):

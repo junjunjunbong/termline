@@ -63,7 +63,7 @@ uv run termline install-agent --client both --project /absolute/path/to/project 
 
 This installs the MCP server, the Agent Skill, the three commands and lifecycle hooks while preserving unrelated settings. Accept Claude Code's project MCP prompt. In Codex, open `/hooks` to review and trust the generated hooks; installation does not grant trust. Then run `/termline-start` in Claude Code or `$termline-start` in Codex.
 
-Ask either agent to write or edit a document normally. The hooks supply the relevant reviewed vocabulary with each request, check Markdown edits, including edits made through the shell, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
+Ask either agent to write or edit a document normally. The agent looks up reviewed vocabulary when a task needs it (set `context_injection = "auto"` under `[agent]` in `termline.toml` to add it to every request). The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
 
 [Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
 

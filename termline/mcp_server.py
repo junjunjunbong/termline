@@ -100,8 +100,10 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
         "People keep this project's terminology with three commands: start chooses the first standard terms, "
         "review checks the documents and settles terminology questions, and rename renames a term across "
         "the documents. Your part is to look up, check and propose. Find terms with termline_context for a "
-        "task or passage and termline_lookup for one concept, and reuse supplied definitions. Check drafts "
-        "with termline_check. Submit missing terms with termline_propose; the person decides them in review. "
+        "task or passage and termline_lookup for one concept, and reuse supplied definitions. Active termline "
+        "hooks check the configured Markdown you save and stay silent when it passes. Check other drafts, and "
+        "documents a hook reports as unchecked, with termline_check: pass the text, or only the path of a "
+        "saved document. Submit missing terms with termline_propose; the person decides them in review. "
         "termline_gaps, termline_plan and termline_why support review and rename. These tools cannot approve "
         "terms or change documents. Human decisions are visible on the next call."
     ), **settings)
@@ -174,17 +176,27 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
         return call("propose", text, definition, lang, proposed_by, concept_id=concept_id,
                     kind=kind, evidence_ids=evidence_ids)
 
-    @app.tool(title="Check terminology in draft text", annotations=read)
-    def termline_check(text: str, lang: str, path: str | None = None,
+    @app.tool(title="Check terminology in a draft or a saved document", annotations=read)
+    def termline_check(text: str | None = None, lang: str | None = None, path: str | None = None,
                        before: str | None = None) -> dict[str, Any]:
-        """Check terminology in the complete supplied draft.
+        """Check terminology in a complete draft, or in a saved project document.
 
-        Provide confirmed previous text in before to detect edits to protected or
-        undecided names. Reports findings without editing text. This checks terminology,
-        not factual correctness. Use termline_gaps for stored translation coverage."""
-        if before is not None:
-            return call("check", text, lang, path, before=before)
-        return call("check", text, lang, path)
+        With text (an empty string included), the text is checked and path only says
+        where it belongs; lang is required. Without text, path names a saved document
+        that termline.toml manages, which is read from disk; lang defaults to its
+        configured language and findings carry line numbers. Provide confirmed previous
+        text in before to detect edits to protected or undecided names. Reports findings
+        without editing text. This checks terminology, not factual correctness. Use
+        termline_gaps for stored translation coverage."""
+        if text is not None:
+            if lang is None:
+                raise ValueError("lang is required when text is supplied.")
+            if before is not None:
+                return call("check", text, lang, path, before=before)
+            return call("check", text, lang, path)
+        if path is None:
+            raise ValueError("Supply the draft as text, or omit text and give the path of a saved project document.")
+        return call("check_document", path, lang, before=before)
 
     @app.tool(title="Preview a recorded term change", annotations=read)
     def termline_plan(change_id: str, lang: str | None = None, translation_links: bool = True) -> dict[str, Any]:

@@ -26,7 +26,7 @@ from .markdown import blocks, stored_markdown_options
 from .similarity import Catalog, normalize
 from .viewer_export import translation_graph
 
-__all__ = ["lookup", "gaps", "propose", "approve", "check", "plan", "why", "apply", "export"]
+__all__ = ["lookup", "gaps", "propose", "approve", "check", "check_document", "plan", "why", "apply", "export"]
 
 
 def lookup(store, text, lang=None):
@@ -101,6 +101,38 @@ def check(store, text, lang, path=None, before=None, *, annotate=False):
             path = os.path.relpath(file.resolve(), project.root.resolve())
     with connect(store) as db:
         return check_draft(db, text, lang, path, before=before, annotate=annotate)
+
+
+MAX_DOCUMENT_BYTES = 4 * 1024 * 1024
+
+
+def check_document(store, path, lang=None, before=None):
+    """Check a saved document that the project's termline.toml manages, read from disk.
+
+    The language defaults to the document's configured one. Findings carry their
+    line number, and the result names the checked path, language and SHA-256 digest.
+    """
+    from .check import managed_document
+    from .ingest import decoded
+
+    project = project_for(store)
+    if project is None:
+        raise ValueError("Checking a saved document needs a termline project; pass the draft as text instead.")
+    file, configured = managed_document(project, path)
+    with os.fdopen(os.open(file, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)), "rb") as stream:
+        raw = stream.read(MAX_DOCUMENT_BYTES + 1)
+    if len(raw) > MAX_DOCUMENT_BYTES:
+        raise ValueError(f"{path}: larger than {MAX_DOCUMENT_BYTES // (1024 * 1024)} MiB; "
+                         "check it with the termline check command.")
+    text = decoded(raw)
+    if text is None:
+        raise ValueError(f"{path}: not UTF-8 text.")
+    relative = Path(os.path.relpath(file, project.root.resolve())).as_posix()
+    language = lang or configured
+    result = check(store, text, language, relative, before=before)
+    for finding in result["findings"]:
+        finding["line"] = text.count("\n", 0, finding["start"]) + 1
+    return {"path": relative, "lang": language, "digest": hashlib.sha256(raw).hexdigest(), **result}
 
 
 def plan(store, change_id, lang=None, *, translation_links=True):

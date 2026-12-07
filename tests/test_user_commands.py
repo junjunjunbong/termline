@@ -107,7 +107,7 @@ def test_install_offers_three_commands_before_start(tmp_path, capsys, client):
     settings = project / (install.CLAUDE_HOOKS if client == "claude-code" else install.CODEX_HOOKS)
     hooks = json.loads(settings.read_text())["hooks"]
     commands = [group["hooks"][0]["command"] for group in hooks["SessionStart"]]
-    assert any("termline.notice" in c for c in commands) and any("termline.agent_hooks" in c for c in commands)
+    assert not any("termline.notice" in c for c in commands) and any("termline.agent_hooks" in c for c in commands)
     started = subprocess.run(shlex.split(next(c for c in commands if "agent_hooks" in c)), text=True,
                              input=json.dumps({"hook_event_name": "SessionStart", "session_id": "s", "cwd": str(project)}),
                              capture_output=True, timeout=30)

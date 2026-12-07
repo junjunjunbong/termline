@@ -69,6 +69,29 @@ def local_review_dir(root):
     return directory
 
 
+CONTEXT_INJECTION = ("on_demand", "auto")
+
+
+def context_injection(config):
+    """How lifecycle hooks supply vocabulary, from termline.toml's [agent] table.
+
+    "on_demand" (the default) leaves lookups to the agent's tools; "auto" adds the
+    vocabulary relevant to each request. Any other value or key is refused.
+    """
+    agent = config.get("agent", {})
+    if not isinstance(agent, dict):
+        raise ValueError("termline.toml: [agent] must be a table.")
+    unknown = sorted(set(agent) - {"context_injection"})
+    if unknown:
+        raise ValueError(f"termline.toml: unknown [agent] setting {', '.join(unknown)}; "
+                         "the only setting is context_injection.")
+    mode = agent.get("context_injection", "on_demand")
+    if mode not in CONTEXT_INJECTION:
+        raise ValueError(f"termline.toml: [agent] context_injection must be \"on_demand\" or \"auto\", "
+                         f"not {json.dumps(mode, ensure_ascii=False, default=str)}.")
+    return mode
+
+
 def plugin_project(open_folder):
     """Resolve the folder explicitly selected by the plugin's start command."""
     root = Path(open_folder).resolve()

@@ -8,6 +8,7 @@ import sys
 import time
 
 import pytest
+from pathlib import Path
 
 from termline import agent_hooks, api
 from termline.decisions import vocabulary_edit
@@ -42,15 +43,49 @@ def run_hook(project, raw, *, client="codex"):
     return json.loads(result.stdout)
 
 
-def test_start_and_prompt_use_only_relevant_configured_context(project):
+def inject(project, mode):
+    """Set termline.toml's context_injection, as a team would."""
+    with (project.root / "termline.toml").open("a", encoding="utf-8") as config:
+        config.write(f'\n[agent]\ncontext_injection = {json.dumps(mode)}\n')
+
+
+# Instructions that belong in the Skill, never repeated with each request.
+INSTRUCTIONS = ("termline is connected", "before finishing", "Never run approval")
+
+
+@pytest.mark.parametrize("configured", [False, True], ids=["default", "explicit"])
+def test_on_demand_start_and_prompt_add_no_vocabulary_but_keep_tracking(project, configured):
+    if configured:
+        inject(project, "on_demand")
+    file = project.root / "docs/en/task.md"
+    file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    started = handle(project, "SessionStart")
+    assert message(started) == agent_hooks.ACTIVE
+    assert started.get("systemMessage") is None
+    assert handle(project, "UserPromptSubmit", prompt="Update docs/en/task.md with the score guide.") == {}
+    assert codex(project, "UserPromptSubmit", prompt="Update docs/en/task.md with the score guide.") == {}
+    # The turn is still tracked: the named document's original text is kept and edits are checked.
+    kept = json.loads(session_file(project).with_suffix(".text.json").read_text())
+    assert kept[str(file)] == "Read the scoring guide.\n"
+    file.write_text("Read the score guide.\n", encoding="utf-8")
+    posted = handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)})
+    assert "Use scoring guide" in message(posted)
+    assert handle(project, "Stop")["decision"] == "block"
+
+
+def test_auto_start_and_prompt_use_only_relevant_configured_context(project):
+    inject(project, "auto")
     configured = project.root / "docs/en/current.md"
     configured.write_text("Read the score guide.", encoding="utf-8")
     outside = project.root / "private.md"
     outside.write_text("The release gate controls publishing.", encoding="utf-8")
     started = handle(project, "SessionStart")
-    assert "termline is connected" in message(started)
+    assert message(started).startswith(agent_hooks.ACTIVE)
     assert "No relevant approved terms" in message(started)
     prompt = handle(project, "UserPromptSubmit", prompt="Update docs/en/current.md and private.md.")
+    assert agent_hooks.ACTIVE not in message(prompt)
+    for said in (message(started), message(prompt)):
+        assert not any(line in said for line in INSTRUCTIONS)
     context = prompt["hookSpecificOutput"]["additionalContext"]
     assert "scoring guide" in context
     assert "release gate" not in context
@@ -114,9 +149,7 @@ def test_stop_active_guard_and_completed_correction(project):
     file.write_text("Please read the scoring guide.\n", encoding="utf-8")
     shell(project)
     finished = handle(project, "Stop", stop_hook_active=True)
-    assert finished.get("decision") != "block"
-    assert "0 finding(s)" in message(finished)
-    assert "Unresolved items remain" not in message(finished)
+    assert finished == {}  # A corrected change passes silently.
 
 
 def test_changed_protected_flag_is_reported_and_preserved_for_review(project):
@@ -151,12 +184,17 @@ def test_same_draft_is_rechecked_after_human_vocabulary_replacement(project):
     assert "Use scoring guide" not in message(new)
 
 
-def test_pending_terms_stay_pending_through_the_hook_lifecycle(project):
+@pytest.mark.parametrize("mode", ["on_demand", "auto"])
+def test_pending_terms_stay_pending_and_are_not_announced(project, mode):
+    inject(project, mode)
     proposed = api.propose(project.store, "weather balloon", "Measures the upper atmosphere.", "en", "writer")
-    assert proposed["status"] == "pending"
-    prompt = handle(project, "UserPromptSubmit", prompt="Write about a weather balloon.")
-    assert "await human review" in message(prompt)
-    assert "Measures the upper atmosphere" not in message(prompt)
+    # Proposing returns this proposal's registration result and nothing about the queue.
+    assert set(proposed) == {"proposal_id", "status", "similar", "message"}
+    assert proposed["status"] == "pending" and proposed["message"] == "Queued for vocabulary review."
+    for event in ("SessionStart", "UserPromptSubmit"):
+        result = handle(project, event, prompt="Write about a weather balloon.")
+        assert "systemMessage" not in result
+        assert "await" not in message(result) and "Measures the upper atmosphere" not in message(result)
     file = project.root / "docs/en/task.md"
     file.write_text("We use a weather balloon.\n", encoding="utf-8")
     handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)})
@@ -256,6 +294,7 @@ def test_explicit_project_does_not_follow_marketplace_selection(project):
     marker = project.root / ".cache/termline-review/active-project"
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text("child", encoding="utf-8")
+    inject(project, "auto")
     result = handle(project, "UserPromptSubmit", prompt="Use the score guide.")
     assert "scoring guide" in message(result)
     assert (project.root / ".cache/termline-agent/sessions").is_dir()
@@ -638,9 +677,7 @@ def test_stop_corrects_only_text_changed_this_turn(project):
            tool_response={"originalFile": original})
     stopped = handle(project, "Stop")
     # "test batch" in an unchanged sentence is an earlier finding, not this turn's change.
-    assert stopped.get("decision") != "block"
-    assert "earlier finding(s) in text this turn did not change" in message(stopped)
-    assert "Use evaluation batch" not in message(stopped)
+    assert stopped == {}
     # A change in the same line makes the finding this turn's, and the agent may correct it.
     handle(project, "UserPromptSubmit", prompt="Reword the scoring sentence.")
     reworded = original.replace("before starting the test batch.", "before you start the test batch.")
@@ -763,10 +800,15 @@ def test_hooks_for_another_checkout_say_checks_did_not_run(project, tmp_path):
     assert "Checks did not run for this checkout" in message(stopped)
 
 
-def test_context_leaves_review_commands_to_a_person(project):
-    started = message(handle(project, "UserPromptSubmit", prompt="Write the report."))
-    assert "termline review --project" not in started
-    assert "Never run approval, rejection, rename or apply commands yourself" in started
+@pytest.mark.parametrize("mode", ["on_demand", "auto"])
+def test_context_leaves_review_commands_to_a_person(project, mode):
+    inject(project, mode)
+    said = message(handle(project, "SessionStart")) + message(
+        handle(project, "UserPromptSubmit", prompt="Write the report."))
+    assert "termline review --project" not in said
+    # The Skill, loaded once, carries the standing instructions instead of every request.
+    skill = (Path(__file__).resolve().parents[1] / "skills/termline/SKILL.md").read_text(encoding="utf-8")
+    assert "Never approve or reject a proposal" in skill
 
 
 # Second review: attribution by tool events and shell command windows.
@@ -873,16 +915,21 @@ def test_moving_a_page_does_not_make_its_old_text_new(project, edited):
     assert "Use evaluation batch" not in message(stopped)
 
 
-def test_noted_earlier_findings_alone_do_not_make_a_clean_change_unresolved(project):
+def test_earlier_findings_alone_leave_a_clean_change_silent(project):
     file = project.root / "docs/en/evaluation.md"
     original = file.read_text()
     handle(project, "UserPromptSubmit", prompt="Add a sentence to docs/en/evaluation.md.")
     file.write_text(original + "\nPublishing happens on Fridays.\n", encoding="utf-8")
-    handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)},
-           tool_response={"originalFile": original})
+    posted = handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)},
+                    tool_response={"originalFile": original})
+    assert posted == {}
+    assert handle(project, "Stop") == {}
+    # Reported beside a finding in changed text, they are counted for the team.
+    file.write_text(original + "\nPublishing happens on Fridays.\nUse the score guide.\n", encoding="utf-8")
+    shell(project)
     stopped = handle(project, "Stop")
+    assert "Use scoring guide" in message(stopped) and "Use evaluation batch" not in message(stopped)
     assert "earlier finding(s) in text this turn did not change" in message(stopped)
-    assert "Unresolved items remain" not in message(stopped)
 
 
 def test_a_file_edit_during_a_backlog_reads_only_its_own_document(project, monkeypatch):
@@ -1272,3 +1319,330 @@ def test_the_agents_commit_replayed_by_a_rebase_pull_is_still_checked(project):
     stopped = handle(project, "Stop")
     assert stopped["decision"] == "block"
     assert "Use reference answer" in message(stopped) and "Use scoring guide" not in message(stopped)
+
+
+# context_injection, silent passes and when a check result may be reused.
+
+@pytest.mark.parametrize("setting", ['[agent]\ncontext_injection = "always"', "[agent]\ncontext_injection = 1",
+                                     "[agent]\ncontext_injection = 2026-12-07", '[agent]\ncontext_injection = "Auto"',
+                                     '[agent]\ncontext-injection = "auto"', 'agent = "auto"'])
+def test_an_unknown_context_injection_setting_is_refused(project, setting):
+    config = project.root / "termline.toml"
+    text = config.read_text(encoding="utf-8")
+    # A key outside a table must come before the first table header.
+    config.write_text(setting + "\n" + text if setting.startswith("agent") else text + "\n" + setting + "\n",
+                      encoding="utf-8")
+    file = project.root / "docs/en/task.md"
+    file.write_text("Read the scoring guide.\n", encoding="utf-8")
+    for event in ("SessionStart", "UserPromptSubmit"):
+        result = handle(project, event, prompt="Update docs/en/task.md with the score guide.")
+        assert "termline.toml" in result["systemMessage"] and "[agent]" in result["systemMessage"]
+        assert "scoring guide" not in message(result)  # No fallback to either mode.
+    # Change tracking and checks do not depend on the setting.
+    file.write_text("Read the score guide.\n", encoding="utf-8")
+    assert "Use scoring guide" in message(handle(project, "PostToolUse", tool_name="Write",
+                                                 tool_input={"file_path": str(file)}))
+
+
+def test_passed_requires_a_completed_check_without_findings():
+    assert agent_hooks.passed({"stat": [1, 2, 3], "findings": [], "omitted": 2})
+    for record in ({}, {"stat": [1, 2, 3]}, {"findings": [{"kind": "deprecated"}]},
+                   {"findings": [], "partial": True}, {"deferred": True}, {"error": "store unavailable"},
+                   {"unchecked": "larger than 256 KiB"},
+                   {"timeout": True, "unchecked": "the check exceeded the hook's time limit"}):
+        assert not agent_hooks.passed(record), record
+
+
+def counted_checks(monkeypatch):
+    calls, real = [], agent_hooks.api.check
+    monkeypatch.setattr(agent_hooks.api, "check", lambda *a, **k: calls.append(a[3]) or real(*a, **k))
+    return calls
+
+
+@pytest.mark.parametrize("mode", ["on_demand", "auto"])
+def test_passing_checks_are_silent_and_reused_only_for_the_same_text_and_glossary(project, monkeypatch, mode):
+    inject(project, mode)
+    calls = counted_checks(monkeypatch)
+    file = project.root / "docs/en/task.md"
+    handle(project, "UserPromptSubmit", prompt="Write docs/en/task.md.")
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    assert handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)}) == {}
+    assert len(calls) == 1
+    # The same text under the same glossary is not checked again, by a command, Stop or another Stop.
+    assert shell(project, "ls") == {}
+    assert handle(project, "Stop") == {}
+    assert handle(project, "Stop") == {}
+    assert len(calls) == 1
+    # A person's glossary decision changes the policy the result was checked against.
+    with vocabulary_edit(project) as save:
+        terms = project.read("terms")
+        next(t for t in terms if t["text"] == "scoring guide")["status"] = "deprecated"
+        terms.append(dict(concept_id="guide", lang="en", text="review guide", status="preferred", note="",
+                          source_id=""))
+        save("terms", terms)
+    assert handle(project, "Stop") == {}
+    assert len(calls) == 2
+    # New text is checked again; a finding is reported.
+    file.write_text("Publishing happens on Fridays.\nRead the scoring guide.\n", encoding="utf-8")
+    posted = handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)})
+    assert len(calls) == 3 and "Use review guide" in message(posted)
+
+
+def test_a_failed_check_is_recorded_reported_and_retried(project, monkeypatch):
+    file = project.root / "docs/en/task.md"
+    handle(project, "UserPromptSubmit", prompt="Write docs/en/task.md.")
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    calls = []
+
+    def unavailable(*args, **kwargs):
+        calls.append(args)
+        raise ValueError("Fixture store unavailable")
+
+    def record():
+        return json.loads(session_file(project).read_text())["checks"][str(file)]
+
+    write = dict(tool_name="Write", tool_input={"file_path": str(file)})
+    monkeypatch.setattr(agent_hooks.api, "check", unavailable)
+    posted = handle(project, "PostToolUse", **write)
+    # No findings, but the check did not run: never a pass. The agent is told how to check it.
+    assert "Validation unavailable for 1 file(s)" in message(posted)
+    assert "termline_check(path=...)" in message(posted)
+    assert record()["error"] == "Fixture store unavailable" and "findings" not in record()
+    # Retried at every event; the same failure for the same text and glossary is told once ...
+    assert handle(project, "PostToolUse", **write) == {}
+    assert len(calls) == 2
+    # ... and once more when the work ends.
+    stopped = handle(project, "Stop")
+    assert len(calls) == 3
+    assert "Validation unavailable" in message(stopped) and "Unresolved items remain" in message(stopped)
+    assert handle(project, "Stop") == {}
+    assert len(calls) == 4 and not agent_hooks.passed(record())  # Silent, still unresolved.
+    # A new outcome for the same text is told anew.
+    monkeypatch.setattr(agent_hooks.api, "check", lambda *a, **k: (_ for _ in ()).throw(
+        agent_hooks.HookDeadline("time budget exceeded")))
+    changed = handle(project, "Stop")
+    assert "exceeded the hook's time limit" in message(changed) and "Validation unavailable" not in message(changed)
+    assert handle(project, "Stop") == {} and record()["timeout"] is True
+    monkeypatch.undo()
+    # New text is checked and passes silently.
+    file.write_text("Publishing happens on Thursdays.\n", encoding="utf-8")
+    assert handle(project, "PostToolUse", **write) == {}
+    assert handle(project, "Stop") == {} and agent_hooks.passed(record())
+
+
+def test_a_clean_check_without_the_original_is_not_a_pass(project, monkeypatch):
+    monkeypatch.setattr(agent_hooks, "MAX_FILES", 0)
+    file = project.root / "docs/en/task.md"
+    file.write_text("Publishing happens on Mondays.\n", encoding="utf-8")
+    age(file, 86400)
+    handle(project, "UserPromptSubmit", prompt="Update the report.")
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    shell(project)
+    stopped = handle(project, "Stop")
+    assert "0 finding(s)" in message(stopped)
+    assert "Original text unavailable for 1 changed file(s)" in message(stopped)
+    assert "Unresolved items remain" in message(stopped)
+
+
+def test_a_timeout_is_told_when_found_and_once_more_when_the_work_ends(project, monkeypatch):
+    file = project.root / "docs/en/task.md"
+    file.write_text("Publishing happens on Mondays.\n", encoding="utf-8")
+    handle(project, "UserPromptSubmit", prompt="Update docs/en/task.md.")
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    calls = []
+
+    def expired(*args, **kwargs):
+        calls.append(args)
+        raise agent_hooks.HookDeadline("time budget exceeded")
+
+    def record():
+        return json.loads(session_file(project).read_text())["checks"][str(file)]
+
+    def timed_out(result):
+        return "exceeded the hook's time limit" in message(result)
+
+    write = dict(tool_name="Write", tool_input={"file_path": str(file)})
+    monkeypatch.setattr(agent_hooks.api, "check", expired)
+    posted = handle(project, "PostToolUse", **write)
+    assert timed_out(posted) and "termline_check(path=...)" in message(posted)
+    assert record()["timeout"] is True
+    # The same timeout for the same text and glossary is not repeated ...
+    assert handle(project, "PostToolUse", **write) == {}
+    assert shell(project, "ls") == {}
+    # ... except once when the work ends unresolved.
+    stopped = handle(project, "Stop")
+    assert timed_out(stopped) and "Unresolved items remain" in message(stopped)
+    assert handle(project, "Stop") == {}
+    assert not agent_hooks.passed(record())  # Silence is not a pass.
+    assert len(calls) == 1  # Time limits are unchanged: not retried while text and glossary stay.
+    # The next turn retries the carried document; the same timeout stays quiet.
+    handle(project, "UserPromptSubmit", prompt="Continue.")
+    assert handle(project, "Stop") == {}
+    assert len(calls) == 2 and record()["timeout"] is True
+    # New text is a new state: told when found, and once at the end.
+    file.write_text("Publishing happens on Saturdays.\n", encoding="utf-8")
+    assert timed_out(handle(project, "PostToolUse", **write))
+    # A glossary decision changes the policy: the retried check is a new state too.
+    with vocabulary_edit(project) as save:
+        terms = project.read("terms")
+        terms.append(dict(concept_id="guide", lang="en", text="review guide", status="allowed", note="",
+                          source_id=""))
+        save("terms", terms)
+    assert timed_out(handle(project, "Stop"))
+    assert handle(project, "Stop") == {}
+
+
+@pytest.mark.parametrize("committed", [False, True])
+@pytest.mark.parametrize("stalls", ["check", "read"])
+def test_a_new_document_whose_check_timed_out_stays_tracked_in_later_turns(project, monkeypatch, stalls, committed):
+    """A new document is never mistaken for the next turn's unchanged starting text."""
+    if committed:
+        git(project.root, "init", "-q")
+        git(project.root, "add", "-A")
+        git(project.root, "commit", "-qm", "Start")
+    new = project.root / "docs/en/new.md"
+    handle(project, "UserPromptSubmit", prompt="Write docs/en/new.md.")
+    new.write_text("Read the score guide.\n", encoding="utf-8")
+    stalling, attempts = [], []
+    real_read = agent_hooks.read_text
+
+    def read(path):
+        # The hard deadline hits while the hook reads the new document, before it is compared.
+        if stalling and stalls == "read" and str(path) == str(new):
+            attempts.append(path)
+            raise agent_hooks.HookDeadline("alarm while reading")
+        return real_read(path)
+
+    def check(*args, **kwargs):
+        attempts.append(args)
+        raise agent_hooks.HookDeadline("time budget exceeded")
+
+    def review(event, **fields):
+        stalling.append(True)
+        try:
+            return handle(project, event, **fields)
+        finally:
+            stalling.clear()
+
+    def tracked():
+        state = json.loads(session_file(project).read_text())
+        return state["files"].get(str(new), {}).get("owner"), state["checks"].get(str(new), {})
+
+    monkeypatch.setattr(agent_hooks, "read_text", read)
+    if stalls == "check":
+        monkeypatch.setattr(agent_hooks.api, "check", check)
+    write = dict(tool_name="Write", tool_input={"file_path": str(new)})
+    assert "exceeded the hook's time limit" in message(review("PostToolUse", **write))
+    if committed:
+        # Committed in the same turn: the next turn starts from a commit that holds the new text.
+        git(project.root, "add", "-A")
+        git(project.root, "commit", "-qm", "Agent edit")
+        assert review("PostToolUse", tool_name="Bash", tool_input={"command": "git commit -m 'Agent edit'"}) == {}
+    stopped = review("Stop")
+    assert "exceeded the hook's time limit" in message(stopped) and "Unresolved items remain" in message(stopped)
+    # Later turns retry it under the same policy, still unchecked, never a pass, and quietly.
+    for turn in (2, 3):
+        handle(project, "UserPromptSubmit", prompt="Continue.")
+        assert review("Stop") == {}
+        owner, record = tracked()
+        assert owner == "self" and record.get("timeout") is True and not agent_hooks.passed(record)
+        assert len(attempts) == turn
+    # Once a check can run, the whole new document is checked as new text.
+    monkeypatch.undo()
+    handle(project, "UserPromptSubmit", prompt="Continue.")
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+    assert "Original text unavailable" not in message(stopped)
+    assert tracked()[1].get("findings")
+
+
+def test_a_document_too_large_to_check_is_not_repeated(project):
+    handle(project, "UserPromptSubmit", prompt="Write docs/en/big.md.")
+    big = project.root / "docs/en/big.md"
+    big.write_text("Release notes.\n" * 20000, encoding="utf-8")
+    write = dict(tool_name="Write", tool_input={"file_path": str(big)})
+    posted = handle(project, "PostToolUse", **write)
+    assert "larger than 256 KiB" in message(posted) and "termline_check(path=...)" in message(posted)
+    assert handle(project, "PostToolUse", **write) == {}
+    stopped = handle(project, "Stop")
+    assert "larger than 256 KiB" in message(stopped) and "Unresolved items remain" in message(stopped)
+    assert handle(project, "Stop") == {}
+    assert json.loads(session_file(project).read_text())["checks"][str(big)]["unchecked"]
+    # Told once, still listed as unresolved beside a later report.
+    task = project.root / "docs/en/task.md"
+    task.write_text("Read the score guide.\n", encoding="utf-8")
+    shell(project)
+    later = handle(project, "Stop", stop_hook_active=True)
+    assert "Use scoring guide" in message(later) and "larger than" not in message(later)
+    assert "Unresolved items remain" in message(later)
+
+
+def installed_hook(project, client="claude-code"):
+    from termline.install import hook_configuration
+    return shlex.split(hook_configuration(client, project.root)["Stop"][0]["hooks"][0]["command"])
+
+
+def send(command, project, event, session="installed-session", **fields):
+    """One event to a hook process, as the client sends it; returns its parsed output or {}."""
+    payload = dict(hook_event_name=event, session_id=session, cwd=str(project.root), **fields)
+    started = time.monotonic()
+    result = subprocess.run(command, input=json.dumps(payload), text=True, capture_output=True, timeout=12,
+                            cwd=project.root)
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    assert time.monotonic() - started < 8
+    return json.loads(result.stdout) if result.stdout.strip() else {}
+
+
+# Run in the hook process: every check takes longer than a hook with a short budget may run.
+SLOW_CHECKS = """
+import sys, time
+from termline import agent_hooks
+agent_hooks.HOOK_SECONDS = 1.5
+agent_hooks.api.check = lambda *args, **kwargs: time.sleep(10)
+raise SystemExit(agent_hooks.main(sys.argv[1:]))
+"""
+
+
+@pytest.mark.parametrize("client", ["claude-code", "codex"])
+def test_installed_hooks_are_silent_on_passing_checks_and_report_failures(project, client):
+    hook = installed_hook(project, client)
+    record = session_file(project, "installed-session", client)
+    file = project.root / "docs/en/task.md"
+    assert message(send(hook, project, "SessionStart")) == agent_hooks.ACTIVE
+    assert send(hook, project, "UserPromptSubmit", prompt="Write docs/en/task.md.") == {}
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    write = dict(tool_name="Write", tool_input={"file_path": str(file)})
+    assert send(hook, project, "PostToolUse", **write) == {}
+    assert send(hook, project, "Stop") == {}
+    # A store that cannot be read: the check fails, is recorded and reported.
+    file.write_text("Publishing happens on Fridays.\nRead the score guide.\n", encoding="utf-8")
+    project.store.chmod(0)
+    try:
+        failed = send(hook, project, "PostToolUse", **write)
+    finally:
+        project.store.chmod(0o644)
+    assert "Validation unavailable for 1 file(s)" in message(failed)
+    assert json.loads(record.read_text())["checks"][str(file)]["error"]
+    # A check that runs out of the hook's time is recorded and reported.
+    file.write_text("Publishing happens on Fridays.\nRead the score guide again.\n", encoding="utf-8")
+    slow = [sys.executable, "-P", "-c", SLOW_CHECKS, *hook[hook.index("--client"):]]
+    timed_out = send(slow, project, "PostToolUse", **write)
+    assert "exceeded the hook's time limit" in message(timed_out)
+    assert json.loads(record.read_text())["checks"][str(file)]["timeout"] is True
+    stopped = send(hook, project, "Stop")
+    assert "exceeded the hook's time limit" in message(stopped) and "Unresolved items remain" in message(stopped)
+    # Told when found and when the work ended; not again for the same text and glossary.
+    assert send(hook, project, "Stop") == {}
+    assert json.loads(record.read_text())["checks"][str(file)]["timeout"] is True
+
+
+@pytest.mark.parametrize("mode", ["on_demand", "auto"])
+def test_installed_hook_adds_vocabulary_only_when_auto(project, mode):
+    inject(project, mode)
+    hook = installed_hook(project)
+    started = message(send(hook, project, "SessionStart"))
+    prompt = send(hook, project, "UserPromptSubmit", prompt="Update the score guide.")
+    if mode == "auto":
+        assert "No relevant approved terms" in started and "scoring guide" in message(prompt)
+    else:
+        assert started == agent_hooks.ACTIVE and prompt == {}

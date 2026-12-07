@@ -139,12 +139,28 @@ def edit(installed, data, root, path, content, cwd=None, session="plugin-session
     return said(feedback)
 
 
+def inject(root, mode):
+    with (root / "termline.toml").open("a", encoding="utf-8") as config:
+        config.write(f'\n[agent]\ncontext_injection = "{mode}"\n')
+
+
 def test_turn_context_and_edit_feedback(installed, dependencies, project):
+    from termline import api
+    from termline.agent_hooks import ACTIVE
+
     root = project.root
-    prompt = said(lifecycle(installed, dependencies, root, "UserPromptSubmit",
-                            prompt="Update docs/en/evaluation.md with the score guide."))
-    assert "termline is connected" in prompt and "scoring guide" in prompt
-    assert "/termline:review" in prompt and "/termline-review" not in prompt
+    request = "Update docs/en/evaluation.md with the score guide."
+    # By default the vocabulary is looked up on demand: nothing is added to a request.
+    assert said(lifecycle(installed, dependencies, root, "SessionStart", session="on demand")) == ACTIVE
+    assert lifecycle(installed, dependencies, root, "UserPromptSubmit", prompt=request, session="on demand") == {}
+    inject(root, "auto")
+    api.propose(project.store, "ink pulse", "A brief flash of ink.", "en", "writer")
+    started = said(lifecycle(installed, dependencies, root, "SessionStart"))
+    assert started.startswith(ACTIVE) and "No relevant approved terms" in started
+    reply = lifecycle(installed, dependencies, root, "UserPromptSubmit", prompt=request)
+    prompt = said(reply)
+    assert "scoring guide" in prompt and "termline is connected" not in prompt and "before finishing" not in prompt
+    assert "systemMessage" not in reply  # Pending proposals wait for review without a notice.
     target = root / "docs/en/new draft.md"
     feedback = edit(installed, dependencies, root, target, (root / "drafts/drift.md").read_text(), cwd=target.parent)
     for phrase in ("docs/en/new draft.md", "Use scoring guide", "Use evaluation batch"):
@@ -154,7 +170,8 @@ def test_turn_context_and_edit_feedback(installed, dependencies, project):
                              session="korean")
     clean = edit(installed, dependencies, root, root / "docs/en/clean.md", (root / "drafts/clean.md").read_text(),
                  session="clean")
-    assert "Use " not in clean
+    assert clean == ""  # A passing check is silent.
+    assert lifecycle(installed, dependencies, root, "Stop", session="clean") == {}
     stopped = said(lifecycle(installed, dependencies, root, "Stop"))
     assert "Use scoring guide" in stopped
 
@@ -182,6 +199,7 @@ def test_project_in_a_folder_of_the_open_project(installed, dependencies, projec
     marker = open_folder / ".cache/termline-review/active-project"
     marker.parent.mkdir(parents=True)
     marker.write_text("handbook")
+    inject(nested, "auto")
     prompt = said(lifecycle(installed, dependencies, open_folder, "UserPromptSubmit", prompt="Use the score guide."))
     assert "scoring guide" in prompt and "Checks did not run" not in prompt
     target = nested / "docs/en/draft.md"
@@ -203,6 +221,12 @@ def test_installed_server(installed, project, tmp_path):
             result = await session.call_tool("termline_lookup", {"text": "score guide", "lang": "en"})
             assert not result.isError
             assert result.structuredContent["matches"][0]["use"]["en"] == "scoring guide"
+            saved = await session.call_tool("termline_check", {"path": "docs/en/evaluation.md"})
+            assert not saved.isError, saved.content
+            assert saved.structuredContent["path"] == "docs/en/evaluation.md"
+            assert saved.structuredContent["lang"] == "en" and saved.structuredContent["findings"]
+            outside = await session.call_tool("termline_check", {"path": "README.md"})
+            assert outside.isError and "not a document that termline.toml manages" in outside.content[0].text
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=120))
 
@@ -406,29 +430,30 @@ def test_same_server_before_and_after_init(installed, tmp_path):
     asyncio.run(asyncio.wait_for(exercise(), timeout=90))
 
 
-def test_startup_notice(installed, dependencies, project, tmp_path):
-    from termline import api
+def test_session_start_announces_only_active_hooks(installed, dependencies, project, tmp_path):
+    from termline import api, batch
+    from termline.agent_hooks import ACTIVE
     from termline.project import Project, build, init
-    def invoke(root):
-        start = time.monotonic()
+    def prepare(root):
         proc = subprocess.run(plugin_command(installed, hook_entry(installed, "SessionStart")),
                               env=environment(installed, root, dependencies), text=True,
-                              capture_output=True, check=True, timeout=3)
-        assert time.monotonic() - start < 1
+                              capture_output=True, check=True, timeout=30)
         assert proc.stderr == ""
         return proc.stdout
+    # Document places and a proposal wait for review; session start announces neither.
+    with connect(project.store) as db:
+        waiting = sum(m["action"] in ("rename", "review") for m in batch.plan(project, db)["mentions"])
+    assert waiting == 5
     api.propose(project.store, "ink pulse", "A cycle marker.", "en", "writer")
-    message = json.loads(invoke(project.root))
-    assert message == {"systemMessage":"1 glossary item and 5 document places wait for /termline:review"}
+    assert prepare(project.root) == ""
+    started = lifecycle(installed, dependencies, project.root, "SessionStart", session="start")
+    assert "systemMessage" not in started and said(started) == ACTIVE
     with connect(project.store, False):
-        assert invoke(project.root) == ""
-    project.store.unlink()
-    assert json.loads(invoke(project.root)) == message
-    assert not project.store.exists()
-    assert invoke(tmp_path) == ""
+        assert prepare(project.root) == ""
+    assert prepare(tmp_path) == ""
     init(tmp_path)
     build(Project(tmp_path))
-    assert invoke(tmp_path) == ""
+    assert prepare(tmp_path) == ""
 
 
 def test_start_auto_language_keeps_hook_and_translation_links(installed, dependencies, tmp_path):
@@ -527,3 +552,52 @@ def test_plugin_start_review_rename_end_to_end(installed, dependencies, tmp_path
     preview = run("review", "status", rename["session"])
     run("review", "apply", rename["session"], "--token", preview["token"])
     assert "pilot evaluation set" in (root / "notes/en/release.md").read_text()
+
+
+def session_record(root, session):
+    from termline.agent_hooks import digest
+    return root / ".cache/termline-agent/sessions" / (digest("claude-code:" + session) + ".json")
+
+
+# Run by the plugin's own Python: every check outlasts a hook with a short budget.
+SLOW_CHECKS = """
+import runpy, time
+from termline import agent_hooks
+agent_hooks.HOOK_SECONDS = 1.5
+agent_hooks.api.check = lambda *args, **kwargs: time.sleep(10)
+runpy.run_path("hook.py", run_name="__main__")
+"""
+
+
+def test_plugin_hook_is_silent_on_passing_checks_and_records_failures(installed, dependencies, project):
+    root = project.root
+    file = root / "docs/en/task.md"
+    record = session_record(root, "plugin-session")
+    write = dict(tool_name="Write", tool_input={"file_path": str(file)})
+    assert lifecycle(installed, dependencies, root, "UserPromptSubmit", prompt="Write docs/en/task.md.") == {}
+    file.write_text("Publishing happens on Fridays.\n", encoding="utf-8")
+    assert lifecycle(installed, dependencies, root, "PostToolUse", **write) == {}
+    assert lifecycle(installed, dependencies, root, "Stop") == {}
+    # A store that cannot be read: the check fails, is recorded and reported.
+    file.write_text("Publishing happens on Fridays.\nRead the score guide.\n", encoding="utf-8")
+    project.store.chmod(0)
+    try:
+        failed = said(lifecycle(installed, dependencies, root, "PostToolUse", **write))
+    finally:
+        project.store.chmod(0o644)
+    assert "Validation unavailable for 1 file(s)" in failed
+    assert json.loads(record.read_text())["checks"][str(file)]["error"]
+    # A check that outlasts the hook's time budget is recorded and reported.
+    file.write_text("Publishing happens on Fridays.\nRead the score guide again.\n", encoding="utf-8")
+    payload = {"hook_event_name": "PostToolUse", "session_id": "plugin-session", "cwd": str(root), **write}
+    python = dependencies / "venv/bin/python"
+    slow = subprocess.run([str(python), "-EsB", "-c", SLOW_CHECKS], cwd=installed, input=json.dumps(payload),
+                          env=environment(installed, root, dependencies), capture_output=True, text=True, timeout=12)
+    assert slow.returncode == 0 and slow.stderr == "", slow.stderr
+    assert "exceeded the hook's time limit" in said(json.loads(slow.stdout))
+    assert json.loads(record.read_text())["checks"][str(file)]["timeout"] is True
+    stopped = said(lifecycle(installed, dependencies, root, "Stop"))
+    assert "exceeded the hook's time limit" in stopped and "Unresolved items remain" in stopped
+    # Told when found and when the work ended; not again for the same text and glossary.
+    assert lifecycle(installed, dependencies, root, "Stop") == {}
+    assert json.loads(record.read_text())["checks"][str(file)]["timeout"] is True

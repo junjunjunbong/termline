@@ -1,8 +1,10 @@
 """Check a draft using registered forms and bounded local naming heuristics."""
 
+import os
 import re
 from bisect import bisect_right
 from collections import Counter, defaultdict
+from pathlib import Path
 
 from .ingest import configured_languages, document_language, eligible
 from .markdown import blocks, markdown_options, occurrence_contexts
@@ -20,6 +22,7 @@ CANDIDATES = (
 
 
 IGNORED_DIRS = {".git", ".venv", ".hf", ".uv-cache", ".cache", "__pycache__", "node_modules"}
+MARKDOWN_SUFFIXES = (".md", ".markdown")
 
 
 def corpus_language(project, file):
@@ -47,6 +50,36 @@ def corpus_language(project, file):
             return document_language(lang, path, file.read_text(encoding="utf-8"), configured_languages(corpora))
         return lang
     return None
+
+
+def managed_document(project, path):
+    """(file, language) of a saved Markdown document that this project's termline.toml manages.
+
+    `path` is relative to the project folder or absolute. Managed documents are the
+    configured drafts ([[checks]]) and the corpus Markdown. Symbolic links are not
+    followed. Raises ValueError with the reason for any other path.
+    """
+    root = project.root.resolve()
+    given = Path(path)
+    file = Path(os.path.abspath(given if given.is_absolute() else root / given))
+    opened = Path(os.path.abspath(project.root))
+    if opened != root and file.is_relative_to(opened):
+        file = root / file.relative_to(opened)  # A project opened through a linked folder.
+    if file.suffix.lower() not in MARKDOWN_SUFFIXES:
+        raise ValueError(f"{path}: termline checks saved Markdown documents (.md or .markdown) only.")
+    if not file.is_file():
+        raise ValueError(f"{path}: no saved document at this path.")
+    if file.resolve() != file:
+        raise ValueError(f"{path}: symbolic links are not followed; pass the document's own path.")
+    drafts = {(project.root / check["path"]).resolve(): check["lang"] for check in project.config.get("checks", [])}
+    try:
+        lang = drafts.get(file) or corpus_language(project, file)
+    except UnicodeDecodeError:
+        raise ValueError(f"{path}: not UTF-8 text.") from None
+    if not lang:
+        raise ValueError(f"{path} is not a document that termline.toml manages; only its corpus Markdown and "
+                         "configured drafts are read. Pass the draft as text instead.")
+    return file, lang
 
 
 def defined(text, acronym):
