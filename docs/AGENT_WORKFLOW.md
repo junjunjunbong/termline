@@ -94,11 +94,10 @@ A moved document is compared with the one it replaced. The source comes from a p
 `Move to` line, from an unchanged size and modification time, from a unique matching
 file name, or from the most similar of up to 20 documents that disappeared this turn.
 When the checked-out commit moves during the turn (`git pull`, `merge`, `checkout` or
-`rebase`), Git content counts as brought in only with proof that nobody wrote it here
-during the turn: the commit predates the turn, `HEAD` held it before the turn, or a fetch
-brought it (a remote-tracking branch or `FETCH_HEAD` contains it), and `HEAD`'s reflog
-does not show it made here since. A document that matches such a commit is not treated
-as the agent's edit. In a document Git merged, a line counts as changed this turn only
+`rebase`), each new commit counts as brought in only with proof that nobody wrote it
+here during the turn: it predates the turn, `HEAD` held it before the turn, or a
+remote-tracking branch or `FETCH_HEAD` contains it. A document that matches the newest
+such commit is not treated as the agent's edit. In a document Git merged, a line counts as changed this turn only
 if it appears in neither the turn's original nor the version brought in. Commits made
 during the turn, including the agent's own and those a rebase rewrites, count as its edits.
 
@@ -217,9 +216,11 @@ person's approval out. A writer waits up to 5 seconds for open readers to close.
   file tool of the other session wrote it. After this session's file tool names a
   document, a person's later edit to it is attributed to this session too.
 - Content applied without moving `HEAD` to that commit counts as the agent's edit:
-  `merge --squash`, `checkout BRANCH -- PATH`, `cherry-pick`, `revert` and `stash pop`.
-  So does a local branch's commit made during the turn and never fetched. If the reflog is
-  disabled or rewritten during the turn, commit times separate the commits made here.
+  `merge --squash`, `checkout BRANCH -- PATH`, `cherry-pick`, `revert`, `am` and
+  `stash pop`. So does a local branch's commit made during the turn and never fetched.
+- Text written in a linked worktree that has no termline installation is not checked.
+  When such a branch is pushed and merged back, or merged in a later turn, its commits
+  count as brought in. Install termline in each worktree.
 - If a turn ends without `Stop`, changes of an interrupted command are not carried into
   the next turn.
 - Terminal edits to a large corpus outside Git can leave the original unknown. Findings

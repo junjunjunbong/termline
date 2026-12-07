@@ -1217,3 +1217,58 @@ def test_another_sessions_shell_edit_after_this_sessions_file_tool_is_left_to_it
     stopped = handle(project, "Stop")
     assert stopped.get("decision") != "block"
     assert "changed by another agent session are left to it: drafts/clean.md" in message(stopped)
+
+
+# Fifth review: rebase-based updates.
+
+def shared_remote(project):
+    """The project tracks a bare remote where a teammate has pushed a sentence."""
+    remote, teammate = project.root.parent / "remote.git", project.root.parent / "teammate"
+    for args in (["init", "-q", "-b", "main"], ["add", "-A"], ["commit", "-qm", "Start"]):
+        run_git(project.root, *args)
+    run_git(project.root.parent, "clone", "-q", "--bare", str(project.root), str(remote))
+    run_git(project.root, "remote", "add", "origin", str(remote))
+    run_git(project.root, "fetch", "-q", "origin")
+    run_git(project.root, "branch", "-q", "--set-upstream-to=origin/main")
+    run_git(project.root.parent, "clone", "-q", str(remote), str(teammate))
+    page = teammate / "docs/en/evaluation.md"
+    page.write_text(page.read_text() + "\nUse the score guide for the pilot.\n", encoding="utf-8")
+    run_git(teammate, "commit", "-qam", "Teammate's sentence")
+    run_git(teammate, "push", "-q", "origin", "main")
+    return project.root / "docs/en/evaluation.md"
+
+
+@pytest.mark.parametrize("update", [["pull", "-q", "--rebase"], ["pull", "--rebase"], "fetch-then-rebase"])
+def test_a_rebase_update_does_not_send_pulled_text_for_correction(project, update):
+    file = shared_remote(project)
+    handle(project, "UserPromptSubmit", prompt="Update the checkout.")
+
+    def run():
+        if update == "fetch-then-rebase":
+            run_git(project.root, "fetch", "-q")
+            assert run_git(project.root, "rebase", "origin/main").returncode == 0
+        else:
+            assert run_git(project.root, *update).returncode == 0
+
+    command(claude(project), run, "git pull --rebase")
+    assert "score guide" in file.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped.get("decision") != "block"
+    assert "Use scoring guide" not in message(stopped)
+
+
+def test_the_agents_commit_replayed_by_a_rebase_pull_is_still_checked(project):
+    file = shared_remote(project)
+    draft = project.root / "docs/en/release.md"
+    handle(project, "UserPromptSubmit", prompt="Add a note to the release page, commit, and pull.")
+
+    def commit_and_pull():
+        draft.write_text(draft.read_text() + "\nAttach a truth blob to each release.\n", encoding="utf-8")
+        run_git(project.root, "commit", "-qam", "Agent's note")
+        assert run_git(project.root, "pull", "-q", "--rebase").returncode == 0
+
+    command(claude(project), commit_and_pull, "git commit -am ... && git pull --rebase")
+    assert "score guide" in file.read_text() and "truth blob" in draft.read_text()
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block"
+    assert "Use reference answer" in message(stopped) and "Use scoring guide" not in message(stopped)

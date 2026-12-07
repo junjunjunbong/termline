@@ -75,8 +75,6 @@ RECORD = re.compile(r"([0-9a-f]{64})(\.json|\.index\.json|\.text\.json|\.log|\.l
 COMPANIONS = (".index.json", ".text.json", ".log")
 STAGED_NAME = re.compile(r"\.[0-9a-f]{32}\.tmp")
 FAST_INCLUDE = re.compile(r"\*\*/\*(\.[A-Za-z0-9_-]+)")
-# Reflog subjects of commits made in this repository, as opposed to ones checked out or merged in.
-MADE_HERE = re.compile(r"^(commit|cherry-pick|revert|am)\b|Merge made by|^(pull --rebase|rebase)\b(?!.*\(start\))")
 MAX_IMPORT_BYTES = 32 * 1024 * 1024    # largest document compared with a commit Git brought in
 
 
@@ -664,10 +662,11 @@ def commits_brought_in(state, budget):
     """{path: (commit, blob ID)} for documents that commits proven not written here changed.
 
     When the checked-out commit moved during the turn (pull, merge, checkout,
-    rebase), the content of commits that already existed is not this session's
-    writing. A commit counts only with proof: it predates the turn, it was on
-    HEAD before the turn began, or a fetch brought it in; and HEAD's reflog
-    shows it was not made here during the turn. Returns {} when the commit did
+    rebase), each commit between the turn's first and the current one counts as
+    brought in only with proof: it predates the turn, HEAD held it before the
+    turn, or a remote-tracking branch or FETCH_HEAD contains it. Any other
+    commit, such as the agent's own or one a rebase rewrote, was made here.
+    The newest proven commits are the sources. Returns {} when the commit did
     not move or nothing is proven, and None when Git could not tell.
     """
     baseline = state.get("git")
@@ -681,65 +680,54 @@ def commits_brought_in(state, budget):
                                 timeout=max(0.2, min(GIT_SECONDS, CHECK_SECONDS - budget.spent())))
         if result.returncode:
             raise OSError("git failed")
-        return result.stdout
+        return result.stdout.decode()
 
     try:
-        head = git("rev-parse", "HEAD").decode().strip()
+        head = git("rev-parse", "HEAD").strip()
         if head == start:
             return {}
         times, parents = {}, {}
-        for line in git("log", "--max-count=2000", "--format=%H %ct %P", f"{start}..{head}").decode().splitlines():
+        for line in git("log", "--max-count=2000", "--format=%H %ct %P", f"{start}..{head}").splitlines():
             commit, when, *above = line.split()
             times[commit], parents[commit] = int(when), above
         if head not in times:  # An older commit checked out.
-            times[head] = int(git("log", "-1", "--format=%ct", head).decode().strip())
-        new, earlier = reflog_since_turn(baseline)
-        if new is None:  # Without a usable reflog, by commit time.
-            new = {c for c, when in times.items() if when >= began}
-        tips = [] if head in new else [head]
-        tips += [p for c in new for p in parents.get(c, ()) if p in times and p not in new and p not in tips]
-
-        def fetched(commit):
-            if git("for-each-ref", f"--contains={commit}", "--count=1", "--format=%(refname)", "refs/remotes").strip():
-                return True
-            return subprocess.run(["git", "-C", top, "merge-base", "--is-ancestor", commit, "FETCH_HEAD"],
-                                  capture_output=True, timeout=1).returncode == 0
-
-        tips = [t for t in tips if times[t] < began or t in earlier or fetched(t)]
+            times[head] = int(git("log", "-1", "--format=%ct", head).strip())
+        fetched_refs = ["--remotes"]
+        if subprocess.run(["git", "-C", top, "rev-parse", "-q", "--verify", "FETCH_HEAD"],
+                          capture_output=True, timeout=1).returncode == 0:
+            fetched_refs.append("FETCH_HEAD")
+        # Commits in the range that no fetched ref contains.
+        local = set(git("rev-list", "--max-count=2000", head, f"^{start}", "--not", *fetched_refs).split())
+        earlier = held_before_turn(baseline)
+        proven = {c for c, when in times.items() if when < began or c in earlier or c not in local}
+        sources = [c for c in sorted(proven, key=lambda c: c != head)
+                   if not any(c in parents.get(d, ()) for d in proven)]
         found = {}
-        for tip in tips:
-            items = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-ext-diff", start, tip).split(b"\0")
+        for tip in sources:
+            items = git("diff", "--raw", "-z", "--no-abbrev", "--no-renames", "--no-ext-diff", start, tip).split("\0")
             for meta, name in zip(items[::2], items[1::2]):
                 fields = meta.split()
-                if len(fields) == 5 and fields[3].strip(b"0"):  # Not a deletion.
-                    found.setdefault(os.path.join(top, os.fsdecode(name)), (tip, fields[3].decode()))
+                if len(fields) == 5 and fields[3].strip("0"):  # Not a deletion.
+                    found.setdefault(os.path.join(top, name), (tip, fields[3]))
         return found
     except (OSError, ValueError, subprocess.TimeoutExpired):
         return None
 
 
-def reflog_since_turn(baseline):
-    """(commits made here since the turn began, commits HEAD held before it) from HEAD's reflog."""
+def held_before_turn(baseline):
+    """Commits HEAD's reflog recorded before the turn began."""
     path, offset = baseline.get("reflog"), baseline.get("offset")
-    if not path or offset is None:
-        return None, set()
+    if not path or not offset:
+        return set()
     try:
         with open(path, "rb") as stream:
             if os.fstat(stream.fileno()).st_size < offset:
-                return None, set()  # Rewritten, e.g. by reflog expiry.
+                return set()  # Rewritten, e.g. by reflog expiry.
             stream.seek(max(0, offset - 4 * 1024 * 1024))
             before = stream.read(offset - stream.tell()).decode(errors="replace")
-            added = stream.read(4 * 1024 * 1024).decode(errors="replace")
     except OSError:
-        return None, set()
-    earlier = {line.split()[1] for line in before.splitlines() if len(line.split()) > 1}
-    made = set()
-    for line in added.splitlines():
-        fields, _, subject = line.partition("\t")
-        parts = fields.split()
-        if len(parts) > 1 and MADE_HERE.search(subject):
-            made.add(parts[1])
-    return made, earlier
+        return set()
+    return {line.split()[1] for line in before.splitlines() if len(line.split()) > 1}
 
 
 def patch_moves(event, project):
