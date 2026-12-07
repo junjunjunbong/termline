@@ -60,19 +60,23 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
     import os
     from termline.mcp_server import live_endpoint, announcement_file
 
-    target = project.root / "docs/en/evaluation.md"
-    event = dict(hook_event_name="PostToolUse", tool_name="Edit", tool_input=dict(file_path=str(target)))
-    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project.root))
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project.root), CLAUDE_PLUGIN_DATA=str(tmp_path / "plugin data"))
+    turns = iter(range(100))
     def hook():
-        return subprocess.run([sys.executable, "-EsB", "plugin/post_edit.py"], input=json.dumps(event), env=env,
-                              text=True, capture_output=True, timeout=2, check=True).stdout
+        # A new turn's vocabulary, as the plugin's and the project's lifecycle hook supply it.
+        event = dict(hook_event_name="UserPromptSubmit", session_id=f"turn-{next(turns)}", cwd=str(project.root),
+                     prompt="Update docs/en/evaluation.md and the test batch.")
+        result = subprocess.run([sys.executable, "-EsB", "plugin/hook.py"], input=json.dumps(event), env=env,
+                                text=True, capture_output=True, timeout=10, check=True).stdout
+        context = json.loads(result)["hookSpecificOutput"]["additionalContext"]
+        return context[context.index("\n"):]  # The vocabulary, without the instructions.
     local = hook()
-    assert "Use evaluation batch" in local
+    assert "evaluation batch" in local
     def notice():
         return subprocess.run([sys.executable, "-EsB", "plugin/notice.py"], env=env, text=True,
                               capture_output=True, timeout=2, check=True).stdout
     local_notice = notice()
-    assert "/termline:apply" in json.loads(local_notice)["systemMessage"]
+    assert "/termline:review" in json.loads(local_notice)["systemMessage"]
     log = tmp_path / "http.log"
     with ExitStack() as cleanup:
         output = cleanup.enter_context(log.open("w"))
@@ -145,35 +149,11 @@ def test_writer_announcement_lifetime_and_stale_record(project, monkeypatch):
     assert not marker.exists()
 
 
-def test_busy_hook_uses_mcp_check_and_shared_notice(project, monkeypatch, capsys):
-    import io
-    import json
-    from pathlib import Path
+def test_busy_store_notice_points_to_the_shared_server(project, monkeypatch):
+    from termline import notice
 
-    monkeypatch.syspath_prepend(str(Path("plugin").resolve()))
-    import post_edit
-    import notice
-    import workflows
-
-    path = project.root / "docs/en/evaluation.md"
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project.root))
-    event = {"hook_event_name":"PostToolUse", "tool_name":"Edit", "tool_input":{"file_path":str(path)}}
-    def edit():
-        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
-        post_edit.main()
-        return capsys.readouterr().out
-    local_result = edit()
-    calls = []
-    def call(project, url, name, *, local_endpoint, **args):
-        calls.append((url, name, local_endpoint, args))
-        return api.check(writer_db, **args)
-    monkeypatch.setattr(post_edit, "live_endpoint", lambda _: "http://127.0.0.1:1234/mcp")
-    monkeypatch.setattr(notice, "live_endpoint", post_edit.live_endpoint)
-    monkeypatch.setattr(workflows, "tool", call)
-    with connect(project.store, False) as writer_db:
-        assert edit() == local_result and "Use evaluation batch" in local_result
-        assert calls == [("http://127.0.0.1:1234/mcp", "check", True,
-                          {"text": path.read_text(), "lang":"en", "path":"docs/en/evaluation.md"})]
+    monkeypatch.setattr("termline.mcp_server.live_endpoint", lambda _: "http://127.0.0.1:1234/mcp")
+    with connect(project.store, False):
         assert notice.notice(project.root) == "A shared termline server is running; ask it for the glossary"
 
 

@@ -282,7 +282,8 @@ def print_query(store, cypher, fmt):
 def render(result, fmt, cmd):
     if cmd == "plan":
         print_plan(result, fmt)
-    elif fmt == "json":
+    elif fmt == "json" or cmd in ("start", "rename"):
+        # start and rename are workflow steps read by agents and people alike.
         print(json.dumps(result, ensure_ascii=False, indent=2))
     elif cmd == "why":
         print(evidence_text(result, graph=fmt == "graph"))
@@ -321,6 +322,10 @@ def render(result, fmt, cmd):
 
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
+    if len(argv) > 2 and argv[0] == "--project":
+        # `termline --project DIR COMMAND ...` lets installed skills use one prefix for every step.
+        project, command, *rest = argv[1:]
+        argv = [command, "--project", project, *rest]
     if argv and argv[0] == "review":
         from .review_server import main as review_main
         return review_main(argv[1:])
@@ -343,6 +348,8 @@ def main(argv=None):
     parsers = {
         name: sub.add_parser(name)
         for name in (
+            "start",
+            "rename",
             "init",
             "import",
             "build",
@@ -418,12 +425,13 @@ def main(argv=None):
     parsers["approve"].add_argument("--concept-id")
     parsers["approve"].add_argument("--decided-by", default="")
     parsers["reject"].add_argument("proposal_id")
-    rename = parsers["record-rename"]
-    rename.add_argument("old")
-    rename.add_argument("new")
-    rename.add_argument("--lang")
-    rename.add_argument("--decided-by", required=True)
-    rename.add_argument("--date")
+    for name in ("record-rename", "rename"):
+        rename = parsers[name]
+        rename.add_argument("old")
+        rename.add_argument("new")
+        rename.add_argument("--lang")
+        rename.add_argument("--decided-by", required=True)
+        rename.add_argument("--date")
     parsers["check"].add_argument("file", nargs="?")
     parsers["check"].add_argument("--diff", metavar="BASE")
     parsers["check"].add_argument("--before", type=Path, metavar="OLD_FILE",
@@ -437,7 +445,14 @@ def main(argv=None):
     args.project = args.project or Path(".")
     cmd = args.cmd
     try:
-        if cmd == "init":
+        if cmd == "start":
+            from . import workflow
+            result = workflow.start(args.project)
+        elif cmd == "rename":
+            from . import workflow
+            result = workflow.rename(Project(args.project, args.store), args.old, args.new, args.lang,
+                                     args.decided_by, args.date)
+        elif cmd == "init":
             result = init(args.project, args.store)
         elif cmd == "record-rename":
             result = record_rename(Project(args.project, args.store), args.old, args.new, args.lang,

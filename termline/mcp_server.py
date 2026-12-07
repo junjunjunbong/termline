@@ -97,14 +97,13 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     from mcp.types import ToolAnnotations
 
     app = FastMCP("termline", instructions=(
-        "Find terms with termline_context for a task or passage and termline_lookup for one concept. "
-        "Reuse supplied definitions. For Choose terms, submit candidates with termline_propose; "
-        "a person selects or writes the wording and approves it. Check terminology with "
-        "termline_check for drafts and termline_gaps for stored translations. For Update documents, "
-        "preview a recorded change with termline_plan and inspect its evidence with termline_why. "
-        "A vocabulary decision and approval to apply document updates are separate. "
-        "These tools cannot approve standards or apply document changes. Human decisions "
-        "are visible on the next call."
+        "People keep this project's terminology with three commands: start chooses the first standard terms, "
+        "review checks the documents and settles terminology questions, and rename renames a term across "
+        "the documents. Your part is to look up, check and propose. Find terms with termline_context for a "
+        "task or passage and termline_lookup for one concept, and reuse supplied definitions. Check drafts "
+        "with termline_check. Submit missing terms with termline_propose; the person decides them in review. "
+        "termline_gaps, termline_plan and termline_why support review and rename. These tools cannot approve "
+        "terms or change documents. Human decisions are visible on the next call."
     ), **settings)
     read = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
     write = ToolAnnotations(readOnlyHint=False, destructiveHint=False, idempotentHint=True, openWorldHint=False)
@@ -119,7 +118,8 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
             if not (root / "termline.toml").is_file():
                 from mcp.types import CallToolResult, TextContent
                 return CallToolResult(isError=True, structuredContent={}, content=[TextContent(type="text", text=
-                    "No termline project here. Initialize and review a glossary with termline init and termline review, or use /termline:start in the Claude Code plugin.")])
+                    "No termline project here. Ask the person to run the start command: /termline:start with "
+                    "the Claude Code plugin, /termline-start in Claude Code or $termline-start in Codex.")])
             project = Project(root)
             target = project.store.resolve()
             if not target.is_file():
@@ -166,11 +166,11 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     def termline_propose(text: str, lang: str, proposed_by: str, definition: str | None = None,
                          concept_id: str | None = None, kind: str | None = None,
                          evidence_ids: list[str] | None = None) -> dict[str, Any]:
-        """Submit a candidate for the Choose terms review.
+        """Submit a candidate term for the person's review.
 
         Provide a definition for a new concept, or concept_id, kind and evidence_ids
-        for an old spelling or allowed variant. A person selects or writes the wording
-        and approves it. A proposal does not approve terminology or edit documents."""
+        for an old spelling or allowed variant. In review a person selects or writes the
+        wording and approves it. A proposal does not approve terminology or edit documents."""
         return call("propose", text, definition, lang, proposed_by, concept_id=concept_id,
                     kind=kind, evidence_ids=evidence_ids)
 

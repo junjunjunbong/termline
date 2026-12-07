@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .decisions import vocabulary_edit
 from .graph import connect, uid
-from .ingest import eligible
+from .ingest import SKIPPED_DIRECTORIES, eligible
 from .markdown import blocks
 from .project import HEADERS, explicit_changes
 from .passages import Sentences
@@ -78,7 +78,7 @@ def scope(project, docs):
     configs = [(project.root / c["root"], c) for c in project.config.get("corpus", [])]
     # Inventory names only. Exclude project machinery and the same dependency/cache
     # directories as the scanner. Never open a skipped file to classify it.
-    ignore = {".git", ".cache", ".hf", ".uv-cache", ".venv", "__pycache__", "node_modules"}
+    ignore = SKIPPED_DIRECTORIES
     for base, dirs, names in os.walk(project.root):
         base = Path(base)
         dirs[:] = [d for d in dirs if d not in ignore and base/d != project.vocab and not (base/d).is_symlink()]

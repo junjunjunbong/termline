@@ -152,12 +152,14 @@ def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys)
         assert re.fullmatch(matcher, "Bash") and re.fullmatch(matcher, "Write")
         if client == "codex":
             assert re.fullmatch(matcher, "apply_patch") and re.fullmatch(matcher, "exec_command")
-        for groups in hooks.values():
-            group = groups[-1]
-            command = shlex.split(group["hooks"][0]["command"])
-            assert command[1:] == [install.SAFE_PATH, "-m", "termline.agent_hooks", "--client", client,
-                                   "--project", str(root)]
-            assert "bypass" not in " ".join(command)
+        review = install.command_names(client)["review"]
+        for event, groups in hooks.items():
+            commands = [shlex.split(g["hooks"][0]["command"]) for g in groups if "termline." in g["hooks"][0]["command"]]
+            expected = [[install.SAFE_PATH, "-m", "termline.agent_hooks", "--client", client, "--project", str(root)]]
+            if event == "SessionStart":
+                expected.append([install.SAFE_PATH, "-m", "termline.notice", "--project", str(root), "--review", review])
+            assert [command[1:] for command in commands] == expected
+            assert not any("bypass" in " ".join(command) for command in commands)
     assert json.loads(settings.read_text())["hooks"]["PostToolUse"][0] == original_hook
     assert json.loads(settings.read_text())["permissions"] == {"allow": ["Read"]}
     files = [p for p in root.rglob("*") if p.is_file()]

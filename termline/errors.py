@@ -5,7 +5,7 @@ import os
 def plain_error(exc):
     if isinstance(exc, OSError):
         if isinstance(exc, FileNotFoundError) and exc.filename and os.path.basename(exc.filename) == "termline.toml":
-            return "No termline project here. Run /termline:start."
+            return "No termline project here. Run the start command first."
         detail = exc.strerror or str(exc)
         if exc.filename:
             detail += " (" + os.fsdecode(exc.filename) + ")"

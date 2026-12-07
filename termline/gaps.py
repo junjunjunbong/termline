@@ -121,7 +121,7 @@ def remaining_message(db, change=None, path=None):
     n = len({row["id"] for row in rows})
     if n:
         label = "passage has" if n == 1 else "passages have"
-        return f"{n} translated {label} no registered local spelling. See /termline:review for proposals."
+        return f"{n} translated {label} no registered local spelling. Run review to propose and decide spellings."
     return ""
 
 

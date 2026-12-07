@@ -1,39 +1,35 @@
-# Choose and use project terminology with agents
+# Use termline with Claude Code and Codex
 
-termline helps teams choose project terminology and keep those decisions consistent
-across documents, languages and AI agents.
+termline helps teams choose project terminology and keep it consistent across documents,
+languages and AI agents. People remember three commands; agents look up, check and propose
+on their own.
 
-[Start](#start-a-project) once per project, then use four functions:
+| Command | Claude Code | Codex | What the person does |
+|---|---|---|---|
+| **start** | `/termline-start` | `$termline-start` | Choose the project's standard terms on a review page, from competing names the agent found in the documents. |
+| **review** | `/termline-review` | `$termline-review` | Check the project's terminology: settle open questions on the review page, then approve the document diff. |
+| **rename** | `/termline-rename` | `$termline-rename` | Rename one term across the project: decide the affected passages, then approve the document diff. |
 
-| Function | Use it to | Agent tools and human actions |
-|---|---|---|
-| **Choose terms** | Review candidates from documents or agents, choose or edit wording and definitions, and approve, reject or defer proposals. | `termline_propose` submits a proposal; a person decides in the review interface. |
-| **Find terms** | Read the reviewed vocabulary for a task or a particular concept. | `termline_context` for a task or passage; `termline_lookup` for a term or concept. |
-| **Check terminology** | Check a draft's wording or inspect missing registered forms in translations. | `termline_check` checks draft text; `termline_gaps` finds translation passages for review. |
-| **Update documents** | Inspect a recorded term change and approve its application to documents. | `termline_plan` previews affected passages; `termline_why` explains a decision; a person approves the diff before applying it. |
+With the Claude Code marketplace plugin the same commands are `/termline:start`,
+`/termline:review` and `/termline:rename`. Every client renders them from the same steps in
+[`termline/commands`](../termline/commands), so the workflow is identical. Merging, splitting,
+editing a definition or writing your own wording are choices on the review page. Approval
+and document-apply operations are not exposed as agent MCP tools; documents change only
+after the person confirms the exact diff in review or rename.
 
-Automatic Context delivery and shared access from Claude Code and Codex are ways to
-find the same reviewed terms. Agents can propose and inspect changes. People choose
-the standards and approve project-wide document updates; approval and document-apply
-operations are not exposed as agent MCP tools.
+## Install
 
-## Start a project
-
-Run these commands from a termline checkout with `uv` installed. The target needs
-`termline.toml`, reviewed vocabulary, and a built store. For a new project, run
-`uv run termline init --project /absolute/path/to/project`, then configure its corpora
-and import/review vocabulary; see [the engine guide](ENGINE.md#project-files).
+Run these commands from a termline checkout with `uv` installed. The project needs no
+termline setup first; start creates it.
 
 ```sh
 uv sync --frozen --extra agent
 export TERMLINE_PROJECT="/absolute/path/to/project"
-uv run termline build --project "$TERMLINE_PROJECT"
-uv run termline scan --project "$TERMLINE_PROJECT"
 uv run termline install-agent --client both --project "$TERMLINE_PROJECT" --write
 ```
 
-For the bundled example, set `TERMLINE_PROJECT` to the absolute path of `examples/quickstart`.
 Choose `--client claude-code` or `--client codex` for one client; omit `--write` to preview.
+For the bundled example, set `TERMLINE_PROJECT` to the absolute path of `examples/quickstart`.
 
 Open a new client session in the project. In Claude Code, review the project MCP
 consent and inspect `/hooks`. In Codex, trust the project only after reviewing it,
@@ -41,12 +37,17 @@ then use `/hooks` to inspect and approve the installed commands when requested.
 The installer does not grant trust or bypass client permissions. Hook support
 must be available in the client version you use.
 
-| Client | Project MCP configuration | Hooks | Agent Skill |
-|---|---|---|---|
-| Claude Code | `.mcp.json` | `.claude/settings.local.json` | `.claude/skills/termline/SKILL.md` |
-| Codex | `.codex/config.toml` | `.codex/hooks.json` | `.agents/skills/termline/SKILL.md` |
+| Client | Project MCP configuration | Hooks | Agent Skill | Commands |
+|---|---|---|---|---|
+| Claude Code | `.mcp.json` | `.claude/settings.local.json` | `.claude/skills/termline/SKILL.md` | `.claude/skills/termline-{start,review,rename}/SKILL.md` |
+| Codex | `.codex/config.toml` | `.codex/hooks.json` | `.agents/skills/termline/SKILL.md` | `.agents/skills/termline-{start,review,rename}/` |
 
-Hook and MCP commands contain this machine's absolute paths. Claude Code hooks go in
+The command skills only run when a person invokes them: Claude Code reads
+`disable-model-invocation: true`, and each Codex skill has an `agents/openai.yaml` with
+`allow_implicit_invocation: false`. termline never scans `.claude`, `.agents` or `.codex`
+as documentation.
+
+Hook, MCP and command paths contain this machine's absolute paths. Claude Code hooks go in
 the personal `.claude/settings.local.json`. The installer does not edit `.gitignore`;
 keep that file, `.codex/hooks.json` and `.mcp.json` out of version control, and install
 separately in each checkout or worktree. A copied `.mcp.json` still serves the store of
@@ -58,11 +59,50 @@ plugin is already active, choose that integration or the project installation;
 disable the duplicate plugin/server before enabling the other. The installer
 does not disable a plugin or replace a conflicting existing termline entry.
 
-## Find terms
+## start
 
-For example:
+The agent runs `termline start`, which initializes the project if needed, scans its
+Markdown and lists the documents. The agent reads them and files competing spellings,
+shared names with distinct meanings and new terms; termline validates every example
+against the corpus. The review page opens with the agent's suggestions. The person chooses
+the standard names, splits or keeps meanings, writes their own wording or defers a card.
+Saving records the glossary only. Start ends by pointing to review.
+
+## review
+
+1. `termline review scan` rescans the documents and reports the open glossary items, the
+   document places that do not follow the glossary, and translated passages without a
+   registered local spelling. The agent proposes spellings for those translations and
+   files terminology the glossary lacks.
+2. `termline review prepare` (or `--add-findings -` with the agent's findings) opens the
+   terms page: agent proposals, missing spellings, new findings and deferred cards. Saving
+   changes the glossary only.
+3. `termline review prepare --documents [--path PATH]` opens the documents page: every
+   place that should follow a recorded decision, including earlier renames and the
+   terms just chosen. Clear cases are renamed automatically and listed with their
+   evidence; uncertain passages are cards. After Finish the agent shows the diff and
+   asks for confirmation in chat, and only then runs `termline review apply SESSION --token TOKEN`.
+
+## rename
+
+`termline rename OLD NEW --decided-by PERSON` records the new standard and who chose it,
+and reports the affected passages per language. `termline review prepare --change CHANGE`
+opens the passages of that rename with their translation evidence. After Finish and the
+person's confirmation in chat, `termline review apply` writes the diff. Passages left for
+later return in the next review.
+
+Each step prints JSON and runs the same way from a terminal: put `--project DIR` before
+the command, as in `termline --project DIR review scan`.
+
+## What agents do on their own
+
+Claude Code (plugin or project installation) and Codex run the same lifecycle hooks, so
+looking up, checking and proposing work the same way in both. Ask either agent to write
+or edit a document normally, for example:
 
 > Update docs/en/evaluation.md to explain the evaluation batch and scoring guide.
+
+### Lookup
 
 When a turn starts, the hook records the size and timestamps of every configured
 document and keeps the original text of a bounded set. `UserPromptSubmit`
@@ -77,8 +117,8 @@ instead of the entire glossary.
 
 Use `termline_context` for the vocabulary relevant to a task or passage. Use
 `termline_lookup` to inspect a particular term or concept and compare definitions.
-Both serve **Find terms**. Reuse the vocabulary already supplied by a hook when it
-answers the question; another lookup is only needed for missing or ambiguous details.
+Reuse the vocabulary already supplied by a hook when it answers the question; another
+lookup is only needed for missing or ambiguous details.
 
 You can inspect retrieval without a model call:
 
@@ -87,13 +127,12 @@ uv run termline context --project "$TERMLINE_PROJECT" \
   --text "Update the test batch and score guide." --lang en --format json
 ```
 
-## Check terminology
+### Checks
 
 `termline_check` checks supplied draft text against the registered vocabulary. For
 existing translations, `termline_gaps` finds aligned passages whose source names a
 concept but whose translation has no registered local form. The passage may omit the
 concept or use an unregistered spelling; review the paired text before proposing a term.
-These are two inspection tasks within **Check terminology**.
 
 `PostToolUse` checks a document named by an edit or patch tool. After a terminal
 command it compares the configured corpus with the turn's baseline. It reports only
@@ -140,36 +179,12 @@ These are advisory checks of registered spellings and local structure. They do
 not prove that every concept or translation is correct. The agent should still
 call `termline_check` on its full draft before finishing.
 
-## Choose terms
+### Proposals
 
 When no existing definition fits, the agent uses `termline_propose` with a name,
-definition, language, and author. A pending proposal is not a team standard.
-The startup/task message reports pending proposals; approval remains a human action.
-
-Prepare the existing review interface:
-
-```sh
-uv run termline review --project "$TERMLINE_PROJECT" prepare
-```
-
-Use the returned session ID with
-`uv run termline review --project "$TERMLINE_PROJECT" open SESSION`.
-The review page brings together candidates found in documents and agent proposals.
-Compare definitions and source examples, then choose the appropriate option on a card.
-Where a card offers alternatives, choose one or type your own wording or definition.
-Proposal cards also let you edit the term and definition before saving, and add an
-appropriate spelling to an existing concept. Approve, reject or defer proposals.
-Replacing an approved definition requires a separate explicit choice on the review page.
-A saved approval is visible to another agent on its next tool call.
-
-## Update documents
-
-For a recorded term change, `termline_plan` previews which passages should change,
-stay unchanged or go to a person. Use a passage's mention ID with `termline_why` to
-inspect the rule and source evidence behind that decision. A person reviews the
-choices and document diff before applying the update through the review workflow
-or the Claude Code plugin's `/termline:apply` command. Choosing a standard term and
-applying it to existing documents are separate actions.
+definition, language, and author. A pending proposal is not a team standard. The session
+start notice and each new request report what waits for review; approval remains a
+human action in review. A saved approval is visible to another agent on its next tool call.
 
 ## Connection and installation details
 
@@ -273,7 +288,7 @@ person's approval out. A writer waits up to 5 seconds for open readers to close.
 - A moved document keeps decisions recorded for its old path only when they are recorded
   again for the new one.
 - An agent with a terminal can still run `termline approve`, `reject`, `record-rename`,
-  `review decide` or `apply` itself. The instructions forbid it; to enforce it, deny those commands in the
+  `review decide`, `review apply` or `apply` itself. The instructions forbid it; to enforce it, deny those commands in the
   client's permission settings.
 - Session records keep observed changes, findings and up to 8 MiB of recovered original
   text for 30 days; after a 20,000-document batch a record can reach about 14 MB.
