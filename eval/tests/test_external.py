@@ -70,3 +70,16 @@ def test_glossary_groups_by_source_term_and_keeps_first_form_on_ties():
     assert entries == [
         {"id": "t0001", "source": "Contract", "preferred": "договор", "allowed": ["контракт"]},
         {"id": "t0002", "source": "合約", "preferred": "contract", "allowed": []}]
+
+
+def test_a_refused_call_is_a_limit_not_an_answer():
+    from eval.external.cli_translate import limit_reached
+    refused = json.dumps(dict(type="result", is_error=True, api_error_status=429, api_error="usage_limit_reached",
+                              result="You've hit your 5-hour limit"))
+    answered = json.dumps(dict(type="result", is_error=False, result="I can't help with that."))
+    assert limit_reached("claude", refused, "")
+    assert not limit_reached("claude", answered, "")
+    assert limit_reached("codex", json.dumps(dict(type="turn.failed", error=dict(message="You've hit your usage limit"))), "")
+    assert not limit_reached("codex", json.dumps(dict(type="item.completed", item=dict(type="agent_message",
+                                                                                     text="rate limit"))), "")
+    assert limit_reached("grok", "", "Error: rate limit exceeded")

@@ -10,8 +10,10 @@
 Term success uses the official per-sentence matching loop (lemma or surface match of each `proper` term whose
 source side occurs in the source) on the rows a run covers; BLEU and chrF2++ use the official helpers. A row the
 run did not translate counts as an empty hypothesis. Writes scores.json into each run folder and prints a table.
+With --registered it scores only the 200 registered English-Russian rows (the primary measure of Amendment 6)
+and writes scores-registered.json instead.
 
-Run: uv run eval/external/wmt25_track1/score.py --pair data/raw/external/wmt25_track1/en-ru RUN_DIR...
+Run: uv run eval/external/wmt25_track1/score.py --pair data/raw/external/wmt25_track1/en-ru [--registered] RUN_DIR...
 """
 import argparse
 import ast
@@ -30,6 +32,7 @@ from sacrebleu.metrics.chrf import CHRF  # noqa: E402
 PROCESSORS = {"en": "tokenize,mwt,pos,lemma", "de": "tokenize,mwt,pos,lemma", "es": "tokenize,mwt,pos,lemma",
               "ru": "tokenize,pos,lemma"}  # as in evaluate_track1.py: no mwt for Russian
 METRIC = RAW / "WMT25/repo/ranking/metric_track1"
+SELECTION = ROOT / "data/checks/C/selection.json"
 
 
 class Scorer:
@@ -57,8 +60,12 @@ class Scorer:
         exec(self.count, inputs)
         return inputs["matched_terms"], inputs["total_terms"]
 
-    def run(self, folder, segments):
+    def run(self, folder, segments, keep=None):
         rows = [json.loads(l) for l in (folder / "translations.jsonl").read_text(encoding="utf-8").splitlines()]
+        if keep is not None:
+            rows = [r for r in rows if r["id"] in keep]
+            if len(rows) != len(keep):
+                raise ValueError(f"{folder}: covers {len(rows)} of the {len(keep)} registered rows")
         per_row, hyps, refs = [], [], []
         for r in rows:
             seg, hyp = segments[r["id"]], r["hyp"] or ""
@@ -69,6 +76,7 @@ class Scorer:
         matched, eligible = sum(p["matched"] for p in per_row), sum(p["eligible"] for p in per_row)
         bleu = self.helpers["get_bleu"](hyps, refs, max_ngram_order=4, verbose=False, tokenize="13a").score
         chrf = self.helpers["get_chrf"](hyps, refs, char_order=6, word_order=2, verbose=False).score
+        # Calls, tool calls, time and usage always describe the whole run, which also covered unregistered rows.
         calls = json.loads((folder / "calls.json").read_text())
         usage = {}
         for c in calls:
@@ -86,8 +94,11 @@ class Scorer:
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--pair", type=Path, required=True)
+    p.add_argument("--registered", action="store_true", help="score only the 200 registered English-Russian rows")
     p.add_argument("runs", type=Path, nargs="+")
     args = p.parse_args(argv)
+    keep = set(json.loads(SELECTION.read_text())["wmt25_en_ru"]) if args.registered else None
+    name = "scores-registered.json" if args.registered else "scores.json"
     glossary = json.loads((args.pair / "glossary.json").read_text(encoding="utf-8"))
     segments = {s["id"]: s for s in map(json.loads, (args.pair / "segments.jsonl").read_text(encoding="utf-8")
                                        .splitlines())}
@@ -95,8 +106,8 @@ def main(argv=None):
     print("| run | translated | term success | chrF2++ | BLEU | calls | tool calls | seconds |")
     print("|---|---|---|---|---|---|---|---|")
     for folder in args.runs:
-        s = scorer.run(folder, segments)
-        (folder / "scores.json").write_text(json.dumps(s, indent=1, ensure_ascii=False), encoding="utf-8")
+        s = scorer.run(folder, segments, keep)
+        (folder / name).write_text(json.dumps(s, indent=1, ensure_ascii=False), encoding="utf-8")
         t = s["term_success"]
         print(f"| {folder} | {s['translated']}/{s['rows']} | {t['percent']}% ({t['matched']}/{t['eligible']}) | "
               f"{s['chrf2pp']} | {s['bleu4']} | {s['calls']} | {s['tool_calls']} | {s['seconds']} |", flush=True)

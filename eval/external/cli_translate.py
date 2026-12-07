@@ -162,6 +162,21 @@ def parse(cli, raw):
     return out
 
 
+LIMIT_WORDS = ("usage limit", "usage_limit", "rate limit", "rate_limit", "quota")
+
+
+def limit_reached(cli, raw, err):
+    """True when the subscription refused the call (a usage or rate limit), not when the model answered badly."""
+    for e in events(raw):
+        if cli == "claude" and e.get("type") == "result" and (
+                e.get("api_error") == "usage_limit_reached" or e.get("api_error_status") == 429):
+            return True
+        if cli == "codex" and e.get("type") in ("error", "turn.failed"):
+            if any(w in json.dumps(e).lower() for w in LIMIT_WORDS):
+                return True
+    return cli == "grok" and any(w in (err or "").lower() for w in LIMIT_WORDS)
+
+
 def translations(text, ids):
     starts = [m.start() for m in re.finditer(r'\{\s*"translations"', text)]
     if not starts:
@@ -259,6 +274,12 @@ def main(argv=None):
             if got:
                 results.update({i: got[i] for i in ids})
                 break
+            if not args.replay and limit_reached(args.cli, raw, err):
+                # A refused call is a harness failure, not a model answer: stop without translations.jsonl, so
+                # run_scored.sh keeps this attempt as stopped and reruns the whole condition (Amendment 6, Runs).
+                (out / "calls.json").write_text(json.dumps(calls, indent=1, ensure_ascii=False), encoding="utf-8")
+                print(f"stopped: {args.cli} usage limit reached at batch {b // args.batch}", flush=True)
+                return 3
     with (out / "translations.jsonl").open("w", encoding="utf-8") as f:
         for s in segments:
             f.write(json.dumps(dict(id=s["id"], hyp=results.get(s["id"])), ensure_ascii=False) + "\n")

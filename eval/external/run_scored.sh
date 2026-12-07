@@ -3,6 +3,7 @@
 # Usage: eval/external/run_scored.sh wmt25_track1 en-ru en-de en-es
 #        eval/external/run_scored.sh wmt21_enko en-ko
 #        IDS=pilot BATCH=1 eval/external/run_scored.sh wmt25_track2 en-zh_2015 ...   (Track 2 pilot, then IDS=rest)
+#        CLIS=claude ... runs only the named CLIs (for a rerun after a stopped attempt).
 # Each CLI runs its four conditions in parallel and the pairs in order. Outputs go under
 # data/raw/external/runs/<benchmark>/<pair>/<stage>/<cli>-medium/<condition>/ (never committed), where the stage is
 # `scored` for all rows or the name of the ids file (IDS=pilot reads <pair>/pilot.json).
@@ -25,8 +26,9 @@ run_cli() {  # cli model
     wait
   done
 }
-run_cli codex pro/gpt-6.2-sol "$@" &
-run_cli claude claude-opus-5-5 "$@" &
-run_cli grok grok-4.7 "$@" &
+clis=" ${CLIS:-codex claude grok} "
+[[ $clis == *" codex "* ]] && run_cli codex pro/gpt-6.2-sol "$@" &
+[[ $clis == *" claude "* ]] && run_cli claude claude-opus-5-5 "$@" &
+[[ $clis == *" grok "* ]] && run_cli grok grok-4.7 "$@" &
 wait
 echo "scored runs finished: $bench $*"

@@ -3,7 +3,7 @@
 Reads scores.json from <model folder>/<condition>/ and reports, for each registered pair of conditions,
 the difference in term success rate with a 95% interval from bootstrap resamples of rows.
 
-Run: uv run --frozen python eval/external/compare.py data/raw/external/runs/.../claude-medium ...
+Run: uv run --frozen python eval/external/compare.py [--scores scores-registered.json] data/raw/external/runs/.../claude-medium ...
 """
 import argparse
 import json
@@ -35,13 +35,14 @@ def compare(a, b):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--scores", default="scores.json", help="score file name in each condition folder")
     p.add_argument("models", type=Path, nargs="+")
     args = p.parse_args(argv)
     print("| model | comparison | difference (points) | 95% interval |")
     print("|---|---|---|---|")
     for folder in args.models:
-        scores = {c.name: json.loads((c / "scores.json").read_text())["per_row"]
-                  for c in folder.iterdir() if (c / "scores.json").is_file()}
+        scores = {c.name: json.loads((c / args.scores).read_text())["per_row"]
+                  for c in folder.iterdir() if (c / args.scores).is_file()}
         for x, y in PAIRS:
             if x in scores and y in scores:
                 d, lo, hi = compare(scores[x], scores[y])
