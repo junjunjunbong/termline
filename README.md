@@ -2,6 +2,8 @@
 
 termline helps teams choose project terminology and keep those decisions consistent across documents, languages and AI agents.
 
+**Start** once per project. In the [Claude Code plugin](#use-the-claude-code-marketplace-plugin), `/termline:start` reads your Markdown, builds the first glossary and opens its first review. For [Claude Code and Codex](#connect-claude-code-and-codex), build the project and install the agent integration. Then use four functions:
+
 | Function | What you do |
 |---|---|
 | **Choose terms** | Compare candidates from documents and agent proposals. Select a candidate or enter your own wording and definition; approve, reject or defer proposals. |

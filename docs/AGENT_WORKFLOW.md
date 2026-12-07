@@ -3,6 +3,8 @@
 termline helps teams choose project terminology and keep those decisions consistent
 across documents, languages and AI agents.
 
+[Start](#start-a-project) once per project, then use four functions:
+
 | Function | Use it to | Agent tools and human actions |
 |---|---|---|
 | **Choose terms** | Review candidates from documents or agents, choose or edit wording and definitions, and approve, reject or defer proposals. | `termline_propose` submits a proposal; a person decides in the review interface. |
@@ -15,7 +17,7 @@ find the same reviewed terms. Agents can propose and inspect changes. People cho
 the standards and approve project-wide document updates; approval and document-apply
 operations are not exposed as agent MCP tools.
 
-## Connect the project
+## Start a project
 
 Run these commands from a termline checkout with `uv` installed. The target needs
 `termline.toml`, reviewed vocabulary, and a built store. For a new project, run

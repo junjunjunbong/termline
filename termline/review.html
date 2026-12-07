@@ -600,10 +600,12 @@ function render(){
   }
   const overrides=(state.automatic_rows||[]).filter(i=>state.saved[i.id] && !i.rule.startsWith("human/")).length;
   const n=state.items.length+overrides, done=state.items.filter(i=>state.saved[i.id]).length+overrides;
-  byId("title").textContent=state.change?"Update documents":"Choose terms";
+  const starting=state.mode==="start";
+  byId("title").textContent=starting?"Start your glossary":state.change?"Update documents":"Choose terms";
   byId("workflow").textContent=state.change
     ? "Review how the chosen terms will change documents. Keep, change, or write your own wording. Approve the document diff before applying it."
-    : "Compare the options or enter your own wording. Agent suggestions need your approval. Your saved choices update the glossary; document updates are reviewed separately.";
+    : (starting?"Choose the first standard terms for this project. ":"")+
+      "Compare the options or enter your own wording. Agent suggestions need your approval. Your saved choices update the glossary; document updates are reviewed separately.";
   byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;
