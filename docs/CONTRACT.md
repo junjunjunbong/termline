@@ -35,7 +35,7 @@ source_lang = "en"
 rule = "same-path-after-lang-prefix"
 ```
 
-A project may list draft inputs for export as `[[checks]]` entries with a project-relative `path` and a `lang`.
+A project may list draft inputs for export as `[[checks]]` entries with a project-relative `path` and a `lang`. An optional `[agent]` table sets `context_injection`: `"on_demand"`, the default, leaves vocabulary lookups to the agent's tools, and `"auto"` lets the lifecycle hooks add the vocabulary relevant to each request at `SessionStart` and `UserPromptSubmit`. The hooks refuse any other value or key in that table.
 
 `vocab/` holds UTF-8 CSV files with a header row:
 
@@ -106,7 +106,7 @@ The spelling card shows paired text, the alignment check and the number of scann
 
 `termline mcp --http HOST:PORT` serves the same tools at the streamable HTTP endpoint `/mcp` through one store connection. `install-agent --url URL` configures clients for that endpoint. Stdio opens per call and briefly retries a busy store. New-term proposals reuse the first record for matching wording, language and definition across clients and authors.
 
-`termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_gaps`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results.
+`termline mcp --store PATH` serves over stdio: `termline_lookup`, `termline_gaps`, `termline_propose`, `termline_check`, `termline_plan`, `termline_why`, each a thin wrapper of the API above with the same arguments and results. `termline_check` checks `text` when it is given, even empty, with `path` as the document's location; without `text` it reads the saved document at `path` through `api.check_document`, which accepts only Markdown that `termline.toml` manages (corpus files and configured drafts), uses its configured language unless `lang` is given, and adds each finding's line and the file's path, language and SHA-256 digest. Missing input, other paths, symbolic links and unreadable files are errors.
 
 People use three commands: start, review and rename. `termline/commands/*.md` holds their steps once. `termline.user_commands` renders them as the Claude Code plugin's `plugin/commands/{start,review,rename}.md` (`/termline:start`, `/termline:review`, `/termline:rename`) and, through `install-agent --project`, as project skills: `.claude/skills/termline-NAME/SKILL.md` for Claude Code (`/termline-NAME`, `disable-model-invocation: true`) and `.agents/skills/termline-NAME/SKILL.md` with `agents/openai.yaml` (`allow_implicit_invocation: false`) for Codex (`$termline-NAME`). A test keeps the plugin files identical to the rendering. Project skills run `PYTHON -P -m termline --project DIR`; the plugin runs `run.sh workflow`. Both accept the same steps: `start`, `rename OLD NEW --decided-by PERSON [--lang LANG] [--date DATE]` and `review scan|prepare|suggest|open|status|decide|apply`.
 
@@ -116,7 +116,7 @@ With `include_forms=true`, the lookup tool returns each concept's registered `fo
 
 `termline reject PROPOSAL_ID` records a human rejection. `termline record-rename OLD NEW --project DIR --decided-by PERSON [--date YYYY-MM-DD] [--lang LANG]` records the preferred and deprecated spellings in the vocabulary CSV files. New change rows include `from_term` and `lang`; existing rows remain readable. Build and scan publish the recorded decision. `termline rename` takes the same arguments, records the decision, rebuilds and reports the change ID, the affected passages per language and the translation gaps for the review that follows.
 
-SessionStart uses the top-level `systemMessage` field for a one-line notice visible to the person, such as `1 glossary item and 5 document places wait for /termline:review`. `termline.notice` counts the queue and remaining document places within 0.75 seconds, names the client's review command, and stays silent with no work, no project, a busy writer or no time left. The plugin runs it after dependency preparation; a project installation adds it as a second SessionStart hook. [Claude Code hook JSON output](https://code.claude.com/docs/en/hooks#json-output) · [SessionStart](https://code.claude.com/docs/en/hooks#sessionstart)
+SessionStart uses the top-level `systemMessage` field for a one-line notice visible to the person, such as `5 document places wait for /termline:review`. `termline.notice` counts the remaining document places within 0.75 seconds; pending proposals and findings are not announced and appear when the person runs review. It names the client's review command and stays silent with no work, no project, a busy writer or no time left. The plugin runs it after dependency preparation; a project installation adds it as a second SessionStart hook. [Claude Code hook JSON output](https://code.claude.com/docs/en/hooks#json-output) · [SessionStart](https://code.claude.com/docs/en/hooks#sessionstart)
 
 ## Viewer file
 

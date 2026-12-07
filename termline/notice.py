@@ -1,6 +1,7 @@
-"""Tell the person at session start what waits for review, within the interactive startup budget.
+"""Tell the person at session start which document places wait for review, within the startup budget.
 
 Claude Code's plugin and the project hooks for Claude Code and Codex print the same line.
+Pending proposals and findings are not announced; the person sees them when running review.
 """
 import argparse
 import json
@@ -15,16 +16,13 @@ import relate
 from . import batch
 from .graph import writer
 from .project import Project, build_locked
-from .review import QUEUED_PROPOSALS
 
 BUDGET_SECONDS = 0.75
 
 
 def counts(project, db):
-    queued = db.execute(QUEUED_PROPOSALS + "RETURN count(p) AS n").fetchone()["n"]
-    groups = sum(r["status"] == "pending" for r in project.read("findings"))
-    work = sum(r["action"] in ("rename", "review") for r in batch.plan(project, db)["mentions"])
-    return queued + groups, work
+    """Document places that do not follow a recorded decision yet."""
+    return sum(r["action"] in ("rename", "review") for r in batch.plan(project, db)["mentions"])
 
 
 def current_counts(project, scratch_dir=None):
@@ -50,20 +48,14 @@ def notice(root, review="review", scratch_dir=None):
     project = Project(root)
     try:
         with writer(project.store, timeout=0):
-            items, work = current_counts(project, scratch_dir)
+            work = current_counts(project, scratch_dir)
     except (relate.OperationalError, ValueError):
         if live_endpoint(project.store):
             return "A shared termline server is running; ask it for the glossary"
         raise
-    parts = []
-    if items:
-        parts.append(f"{items} glossary {'item' if items == 1 else 'items'}")
-    if work:
-        parts.append(f"{work} document {'place' if work == 1 else 'places'}")
-    if not parts:
+    if not work:
         return ""
-    verb = "waits" if len(parts) == 1 and (items or work) == 1 else "wait"
-    return f"{' and '.join(parts)} {verb} for {review}"
+    return f"{work} document {'place waits' if work == 1 else 'places wait'} for {review}"
 
 
 def emit(root, review="review", scratch_dir=None):

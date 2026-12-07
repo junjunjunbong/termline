@@ -105,20 +105,36 @@ or edit a document normally, for example:
 ### Lookup
 
 When a turn starts, the hook records the size and timestamps of every configured
-document and keeps the original text of a bounded set. `UserPromptSubmit`
-starts a fresh turn and retrieves relevant vocabulary
-from the request. It can also read up to two explicitly named configured Markdown
-files. It does not read arbitrary paths mentioned in a prompt.
+document and keeps the original text of a bounded set. `UserPromptSubmit` starts a
+fresh turn; the original text of up to two configured Markdown files the request names
+is kept first. It does not read arbitrary paths mentioned in a prompt. The standing
+instructions are in the Agent Skill, which the client loads once, not in each request.
+When a session starts, the hook adds one line saying that its checks are active, so the
+agent can tell a passing check's silence from a session without hooks.
+
+`termline.toml` chooses whether the hooks also add vocabulary:
+
+```toml
+[agent]
+context_injection = "on_demand"   # the default; or "auto"
+```
+
+With `on_demand`, `SessionStart` and `UserPromptSubmit` add no vocabulary and an ordinary
+request gets no hook output at all. The agent calls `termline_context` when a task names,
+defines, translates or abbreviates a concept. With `auto`, both events also add the
+vocabulary relevant to the request and the named files, as `termline_context` would
+return it; with no relevant terms that is a short lookup reminder rather than the whole
+glossary. Change tracking and checks are the same in both modes. Any other value, or
+another key in `[agent]`, is refused: the hook reports the error at session start and
+with each request, adds no vocabulary, and keeps checking edits.
 
 Registered names and aliases take priority. Similar names are marked as candidates;
 different concepts retain separate definitions. Missing translations remain missing.
-If a generic request provides no relevant terms, the agent gets a lookup reminder
-instead of the entire glossary.
 
 Use `termline_context` for the vocabulary relevant to a task or passage. Use
 `termline_lookup` to inspect a particular term or concept and compare definitions.
-Reuse the vocabulary already supplied by a hook when it answers the question; another
-lookup is only needed for missing or ambiguous details.
+Reuse vocabulary already supplied when it answers the question; another lookup is only
+needed for missing or ambiguous details.
 
 You can inspect retrieval without a model call:
 
@@ -129,14 +145,20 @@ uv run termline context --project "$TERMLINE_PROJECT" \
 
 ### Checks
 
-`termline_check` checks supplied draft text against the registered vocabulary. For
-existing translations, `termline_gaps` finds aligned passages whose source names a
+`termline_check` checks a draft against the registered vocabulary. Given `text`, even an
+empty one, it checks that text, and `path` only says where the text belongs. Without
+`text`, `path` names a saved document that `termline.toml` manages, a corpus Markdown
+file or a configured draft, which termline reads from disk (up to 4 MiB) in its
+configured language unless `lang` says otherwise; findings then carry line numbers.
+Other paths, symbolic links and unreadable files are refused with the reason, as is a
+call with neither. For existing translations, `termline_gaps` finds aligned passages whose source names a
 concept but whose translation has no registered local form. The passage may omit the
 concept or use an unregistered spelling; review the paired text before proposing a term.
 
 `PostToolUse` checks a document named by an edit or patch tool. After a terminal
-command it compares the configured corpus with the turn's baseline. It reports only
-results that are new since the previous event, so unrelated commands stay quiet.
+command it compares the configured corpus with the turn's baseline. A check that passes
+is silent. It reports only results that are new since the previous event, so unrelated
+commands stay quiet.
 The hook never executes a terminal command from the event and never edits a document.
 `PreToolUse` runs only for terminal commands and records when each one starts.
 
@@ -165,26 +187,49 @@ drafts, then the most recently modified); from the edit tool's replaced text, ac
 only for the first change the hook sees and only when its size matches the recorded
 original; or from the Git commit checked out when the turn started, if the file had no
 uncommitted change then. Otherwise the report says the original is unavailable.
-A changed glossary invalidates cached checks.
+A document's result is reused only while its content, the glossary and a completed
+check all match: each record keeps the document's fingerprint and digest, the store's
+revision and the check's status. A changed document or glossary is checked again. A
+record of a failed, timed-out, skipped or deferred check, or of a check whose original
+is unknown, never counts as a pass, even with no findings. A failed check is retried at
+the next event. A timed-out one is not retried until the document or the glossary
+changes.
+
+A timeout, a failed check or a document that could not be read is told when it is first
+found and, if it is still unresolved, once more when the work ends at `Stop`. The same
+failure for the same text and glossary is not repeated after that, in this turn or a
+later one; it stays recorded as unresolved, and any report the hook still gives says the
+check must not be described as clean. A changed document, glossary or outcome is
+handled as new. The report asks the agent to check such a document itself with
+`termline_check(path=...)`.
 
 `Stop` asks for at most one correction pass per user turn, and only for clear findings
-in lines the turn changed. Findings in unchanged lines are counted for the team. Mentions
+in lines the turn changed. Findings in unchanged lines are counted for the team when
+there is something else to report. Mentions
 the vocabulary reserves for a person's decision are listed as "do not change". Findings
 in a document whose original is unknown are listed without a correction request. Stop
 honors `stop_hook_active`. Without a stable session identity, it cannot enforce the turn
 budget and does not block completion. Unresolved findings, failed checks, and changed
 files that were not checked remain visible in the completion report.
 
+When every changed document passed and nothing else needs saying, `Stop` is silent, as
+is `PostToolUse`; findings in unchanged lines alone do not break that silence. The agent
+does not call `termline_check` to confirm a document the hooks checked; it calls it for
+drafts the hooks do not see, such as unsaved text or files `termline.toml` does not
+manage, and for documents a hook reports as unchecked. A whole hook that fails reports
+`termline check unavailable`.
+
 These are advisory checks of registered spellings and local structure. They do
-not prove that every concept or translation is correct. The agent should still
-call `termline_check` on its full draft before finishing.
+not prove that every concept or translation is correct.
 
 ### Proposals
 
 When no existing definition fits, the agent uses `termline_propose` with a name,
-definition, language, and author. A pending proposal is not a team standard. The session
-start notice and each new request report what waits for review; approval remains a
-human action in review. A saved approval is visible to another agent on its next tool call.
+definition, language, and author, and gets back only that proposal's registration
+result. A pending proposal is not a team standard. The hooks do not announce pending
+proposals in either mode; the person sees them when running review, where approval
+remains a human action. The session start notice counts only document places that wait
+for review. A saved approval is visible to another agent on its next tool call.
 
 ## Connection and installation details
 

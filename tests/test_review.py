@@ -86,7 +86,8 @@ def test_existing_start_proposal_with_multiple_authors(project):
     submit("scoring guide", "termline:starter")
     card, = prepare(project)["items"]
     assert (card["id"], card["kind"], card["proposed_by"]) == (pid, "new", "termline:start; editor")
-    assert notice(project.root, "/termline:review").startswith("1 glossary item ")
+    # The proposal waits for review without being announced.
+    assert "glossary item" not in notice(project.root, "/termline:review")
     assert notice(project.root, "/termline:review").endswith(" for /termline:review")
     session = review_for(project)
     session.decide(pid, "Reject")

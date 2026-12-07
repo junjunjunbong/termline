@@ -62,6 +62,8 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
 
     env = dict(os.environ, CLAUDE_PROJECT_DIR=str(project.root), CLAUDE_PLUGIN_DATA=str(tmp_path / "plugin data"))
     turns = iter(range(100))
+    with (project.root / "termline.toml").open("a", encoding="utf-8") as config:
+        config.write('\n[agent]\ncontext_injection = "auto"\n')  # The hook adds each request's vocabulary.
     def hook():
         # A new turn's vocabulary, as the plugin's and the project's lifecycle hook supply it.
         event = dict(hook_event_name="UserPromptSubmit", session_id=f"turn-{next(turns)}", cwd=str(project.root),
@@ -69,7 +71,7 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
         result = subprocess.run([sys.executable, "-EsB", "plugin/hook.py"], input=json.dumps(event), env=env,
                                 text=True, capture_output=True, timeout=10, check=True).stdout
         context = json.loads(result)["hookSpecificOutput"]["additionalContext"]
-        return context[context.index("\n"):]  # The vocabulary, without the instructions.
+        return context[context.index("\n"):]  # The vocabulary, without its heading.
     local = hook()
     assert "evaluation batch" in local
     def notice():

@@ -81,7 +81,7 @@ def hook_configuration(client, root):
             group["matcher"] = ("^(Write|Edit|apply_patch|" + shells + ")$" if client == "codex"
                                 else "^(Write|Edit|MultiEdit|" + shells + ")$")
         result[event] = [group]
-    # A line for the person about the glossary items and document places waiting for review.
+    # A line for the person about the document places waiting for review.
     result["SessionStart"].append({"hooks": [{"type": "command", "command": notice, "timeout": 3}]})
     return result
 
