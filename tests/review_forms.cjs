@@ -129,7 +129,11 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       assert.equal(document.activeElement,document.querySelectorAll("#cards article")[1]);
       button(document,"Finish").click();
       await until(()=>document.getElementById("notice").textContent.includes("left for later"));
-      assert.match(document.getElementById("notice").textContent,/0 decided.*confirm the preview.*termline:apply/);
+      // Apply is not a command: undecided places return in the next review, and documents
+      // change only after the person confirms the preview in chat.
+      assert.equal(document.getElementById("notice").textContent,
+        "0 decided, 2 left for later. Documents change only when you confirm the preview in chat. "
+        +"Run review again to see the rest.");
       assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
       return;
     }
