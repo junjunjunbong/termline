@@ -174,7 +174,7 @@ def test_apply_reports_gaps_within_requested_path(project, spelling):
     from termline import batch
     review = Review(project, prepare(project, batch.ALL, limit="docs/ja/adopted.md")["session"])
     assert review.summary()["gap_notice"] == (
-        "1 translated passage has no registered local spelling. See /termline:review for proposals.")
+        "1 translated passage has no registered local spelling. Run review to propose and decide spellings.")
 
 
 def test_mcp_gap_to_proposal(project, spelling):

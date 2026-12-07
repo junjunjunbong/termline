@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import install_state as state
 from .errors import plain_error
+from .user_commands import CODEX_POLICY, command_names, project_skill
 
 
 # https://code.claude.com/docs/en/mcp
@@ -54,10 +55,19 @@ def codex_snippet(entry):
 SAFE_PATH = "-P" if sys.version_info >= (3, 11) else "-I"
 
 
+def cli_command(root):
+    """The termline CLI for this project, as the installed command skills run it."""
+    return [sys.executable, SAFE_PATH, "-m", "termline", "--project", str(root)]
+
+
 def hook_configuration(client, root):
     command = shlex.join([
         sys.executable, SAFE_PATH, "-m", "termline.agent_hooks", "--client", client,
         "--project", str(root),
+    ])
+    notice = shlex.join([
+        sys.executable, SAFE_PATH, "-m", "termline.notice", "--project", str(root),
+        "--review", command_names(client)["review"],
     ])
     result = {}
     shells = "Bash|exec_command|shell|shell_command" if client == "codex" else "Bash"
@@ -71,10 +81,12 @@ def hook_configuration(client, root):
             group["matcher"] = ("^(Write|Edit|apply_patch|" + shells + ")$" if client == "codex"
                                 else "^(Write|Edit|MultiEdit|" + shells + ")$")
         result[event] = [group]
+    # A line for the person about the glossary items and document places waiting for review.
+    result["SessionStart"].append({"hooks": [{"type": "command", "command": notice, "timeout": 3}]})
     return result
 
 
-def specifications(clients, entry, root, with_hooks):
+def specifications(clients, entry, root, with_hooks, project=False):
     result = {}
     text = skill_text()
     for client in clients:
@@ -88,6 +100,11 @@ def specifications(clients, entry, root, with_hooks):
         specs[str(skill)] = (state.file, (text,))
         if with_hooks:
             specs[str(hooks)] = (state.hooks, (hook_configuration(client, root),))
+        if project:
+            for path, kind in state.COMMAND_SKILLS[client].items():
+                name = path.split("/")[2].removeprefix("termline-")
+                content = project_skill(name, client, cli_command(root)) if kind == "skill" else CODEX_POLICY
+                specs[path] = (state.file, (content,))
         result[client] = specs
     return result
 
@@ -134,8 +151,9 @@ def main(argv=None):
         with_hooks = args.hooks if args.hooks is not None else args.project is not None
         if with_hooks and args.project is None:
             raise ValueError("--hooks requires --project so hooks and MCP use the same vocabulary.")
-        if (args.project or with_hooks) and not (root / "termline.toml").is_file():
-            raise ValueError(f"No termline.toml in {root}. Initialize the project first.")
+        if args.project and not root.is_dir():
+            raise ValueError(f"No project folder at {root}.")
+        started = (root / "termline.toml").is_file()
         if args.project:
             command = sys.executable
             server_args = [SAFE_PATH, "-m", "termline.mcp_server", "--project", str(root)]
@@ -152,8 +170,15 @@ def main(argv=None):
         if args.write:
             if root == Path.home().resolve():
                 raise ValueError("Run --write in the project directory.")
-            changed = state.install(root, specifications(clients, entry, root, with_hooks))
+            changed = state.install(root, specifications(clients, entry, root, with_hooks, args.project is not None))
             print(f"Installed termline for {', '.join(clients)} in {root} ({len(changed)} files changed).")
+            if args.project:
+                for client in clients:
+                    names = command_names(client)
+                    label = "Claude Code" if client == "claude-code" else "Codex"
+                    print(f"{label}: {names['start']}, {names['review']} and {names['rename']}.")
+                if not started:
+                    print("Next, run the start command in your agent to choose the first terms.")
             if with_hooks:
                 print("Hooks are configured; client trust and permissions remain unchanged.")
                 if "codex" in clients:

@@ -22,10 +22,15 @@ MEDIA = set(
 )
 
 
+# Agent settings and skills, including the ones termline installs, are not documentation.
+AGENT_SETTINGS = {".agents", ".claude", ".codex"}
+SKIPPED_DIRECTORIES = {"node_modules", ".git", ".venv", ".cache", ".hf", ".uv-cache", "__pycache__", *AGENT_SETTINGS}
+
+
 def eligible(path, includes):
     p = PurePosixPath(path)
     if p.suffix.lower() in MEDIA or any(
-        s == ".env" or s.startswith(".env.") or s == ".git" for s in p.parts
+        s == ".env" or s.startswith(".env.") or s == ".git" or s in AGENT_SETTINGS for s in p.parts
     ):
         return False
     return any(matches_glob(p.parts, PurePosixPath(pat).parts) for pat in includes)
@@ -59,7 +64,7 @@ def files_at(root, config):
             dirs[:] = sorted(
                 d
                 for d in dirs
-                if d not in {"node_modules", ".git", ".venv", ".cache", ".hf", ".uv-cache", "__pycache__"}
+                if d not in SKIPPED_DIRECTORIES
                 and not (Path(base) / d).is_symlink()
             )
             for name in names:

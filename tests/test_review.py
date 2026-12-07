@@ -74,7 +74,7 @@ def test_git_vocabulary_reconstructs_store(project):
 
 
 def test_existing_start_proposal_with_multiple_authors(project):
-    from plugin.notice import notice
+    from termline.notice import notice
 
     def submit(term, author):
         reply = api.propose(project.store, term, "", "en", author)
@@ -86,11 +86,12 @@ def test_existing_start_proposal_with_multiple_authors(project):
     submit("scoring guide", "termline:starter")
     card, = prepare(project)["items"]
     assert (card["id"], card["kind"], card["proposed_by"]) == (pid, "new", "termline:start; editor")
-    assert notice(project.root).startswith("1 glossary item waits for /termline:review")
+    assert notice(project.root, "/termline:review").startswith("1 glossary item ")
+    assert notice(project.root, "/termline:review").endswith(" for /termline:review")
     session = review_for(project)
     session.decide(pid, "Reject")
     assert prepare(project)["items"] == []
-    assert "/termline:review" not in notice(project.root)
+    assert "glossary item" not in notice(project.root)
 
 
 def test_all_proposal_buttons_and_access(project):
@@ -288,21 +289,21 @@ def test_apply_evidence_and_undo_automatic_keep(project, combined):
 def test_finish_partial_apply_leaves_undecided_passages(project, monkeypatch):
     from termline import batch
     from pathlib import Path
-    monkeypatch.syspath_prepend(str(Path("plugin").resolve()))
-    from notice import notice
+    from termline.notice import notice
 
     session = Review(project, prepare(project, batch.ALL)["session"])
     first, *later = session.items.values()
     session.decide(first["id"], "A")
     preview = session.summary()
     assert preview["left_for_later"] == len(later) and preview["decided"] == 1
-    assert "/termline:apply" in preview["message"] and "confirm the preview" in preview["message"]
+    assert "Run review again" in preview["message"] and "confirm the preview" in preview["message"]
+    assert preview["resume"] == "review"
     assert len(project.read("passages")) == 1
     session.summary(preview["token"])
     reopened = prepare(project, batch.ALL)
     assert {(i["path"], i["sentence"]) for i in later} == {(i["path"], i["sentence"]) for i in reopened["items"]}
-    places = "place needs" if len(later) == 1 else "places need"
-    assert notice(project.root) == f"{len(later)} {places} /termline:apply"
+    places = "place waits" if len(later) == 1 else "places wait"
+    assert notice(project.root, "$termline-review") == f"{len(later)} document {places} for $termline-review"
 
 
 def test_demo_uses_disposable_quickstart(monkeypatch):
@@ -361,7 +362,7 @@ def test_no_browser_demo_stops_on_interrupt(tmp_path):
             assert selector.select(timeout=8), "The demo did not print a URL."
             url = json.loads(demo.stdout.readline())["url"]
         with urlopen(url + "state", timeout=3) as page:
-            assert json.load(page)["mode"] == "apply"
+            assert json.load(page)["mode"] == "documents"
         assert list(tmp_path.glob("termline-review-*"))
         demo.send_signal(signal.SIGINT)
         assert demo.wait(timeout=5) == 0

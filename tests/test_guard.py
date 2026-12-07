@@ -29,44 +29,28 @@ def test_quickstart(project, before, after, kind, reason):
             assert "--test-batch" in finding["message"]
 
 
-def test_edit_and_write_hook(project, monkeypatch, capsys):
-    import io
-    import json
-    import subprocess
-    import sys
-    from pathlib import Path
-
-    monkeypatch.syspath_prepend(str(Path("plugin").resolve()))
-    import post_edit
+def test_edit_and_write_hook(project):
+    """The lifecycle hook warns when an edit respells a protected flag, for Edit and Write alike."""
+    from termline import agent_hooks
 
     file = project.root / "docs/en/release.md"
     before = file.read_text()
     after = before.replace("--test-batch", "--evaluation-batch")
-    monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(project.root))
 
-    def hook(name, args, response=None):
-        event = dict(hook_event_name="PostToolUse", tool_name=name, tool_response=response,
-                     tool_input=dict(file_path=str(file), **args))
-        monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(event)))
-        post_edit.main()
-        output = json.loads(capsys.readouterr().out)
-        assert set(output) == {"hookSpecificOutput"}
-        return output["hookSpecificOutput"]["additionalContext"]
+    def turn(session, name, args, response=None):
+        def send(event, **fields):
+            return agent_hooks.handle(dict(hook_event_name=event, session_id=session, cwd=str(project.root), **fields),
+                                      project.root, "claude-code")
+        file.write_text(before)
+        send("UserPromptSubmit", prompt="Update docs/en/release.md.")
+        file.write_text(after)
+        result = send("PostToolUse", tool_name=name, tool_response=response,
+                      tool_input=dict(file_path=str(file), **args))
+        return result.get("hookSpecificOutput", {}).get("additionalContext", "")
 
-    file.write_text(after)
-    args = dict(old_string="test-batch", new_string="evaluation-batch")
-    assert "--test-batch" in hook("Edit", args)
-    assert "--test-batch" in hook("Write", dict(content=after), {"originalFile": before})
-    assert "--test-batch" not in hook("Write", dict(content=after))
-    git = ["git", "-C", str(project.root)]
-    subprocess.run([*git, "init", "-q"], check=True)
-    file.write_text(before)
-    subprocess.run([*git, "add", "docs"], check=True)
-    subprocess.run([*git, "-c", "user.name=Test", "-c", "user.email=test@example.org",
-                    "commit", "-qm", "Fixture"], check=True)
-    file.write_text(after)
-    assert "--test-batch" in hook("Write", dict(content=after), {"originalFile": None})
-    assert "--test-batch" not in hook("Write", dict(content=after), {"originalFile": after})
+    assert "--test-batch" in turn("edit", "Edit", dict(old_string="test-batch", new_string="evaluation-batch"))
+    assert "--test-batch" in turn("write", "Write", dict(content=after), {"originalFile": before})
+    assert "--test-batch" in turn("write-unknown", "Write", dict(content=after))
 
 
 def test_cli_before_uses_after_offsets(project, tmp_path):

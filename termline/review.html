@@ -55,7 +55,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:au
 @media(max-width:580px) { .grid { gap:6px } .option { padding:8px } main { padding-left:10px; padding-right:10px } }
 </style>
 <main>
-<header><div class="tag">termline</div><h1 id="title">Choose terms</h1>
+<header><div class="tag">termline</div><h1 id="title">Review</h1>
 <p id="workflow" class="meta"></p>
 <p id="scope" hidden></p>
 <section id="link-control" hidden>
@@ -287,10 +287,19 @@ function renderAutomatic(preview=false){
     container.append(outer);
   }
 }
+// One page per step of the three commands: start, review (terms, then documents) and rename.
+const pageText={
+  start:["Start your glossary","Choose the first standard terms for this project. Compare the options or enter your own wording. Agent suggestions need your approval. Saving updates the glossary only; review brings the documents in line later."],
+  terms:["Review terms","Settle open terminology questions. Compare the options or enter your own wording. Agent suggestions need your approval. Saving updates the glossary; the documents come next."],
+  documents:["Review documents","Bring each place in the documents in line with the glossary. Keep, change, or write your own wording. Documents change only after you approve the diff."],
+  rename:["Rename across documents","Decide how the new name applies to each passage. Keep, change, or write your own wording. Documents change only after you approve the diff."],
+};
+pageText.review=pageText.terms;
+pageText.apply=pageText.documents;
 function savedFooter(article,item){
   const person=state.saved[item.id]?.decided_by;
   if(person) article.append(node("small","Decision by "+person));
-  article.append(node("p",state.change?"Saved for the document preview. Review and approve the document diff before applying it.":"Saved to the glossary. Document updates are reviewed separately.","meta"));
+  article.append(node("p",state.change?"Saved for the document preview. Documents change only after you approve the diff.":"Saved to the glossary. Documents change later, only after you approve their diff.","meta"));
   if(state.editable.includes(item.id)) article.append(button("Edit decision",()=>save("undo",{id:item.id})));
 }
 function savedLabel(row){
@@ -600,12 +609,9 @@ function render(){
   }
   const overrides=(state.automatic_rows||[]).filter(i=>state.saved[i.id] && !i.rule.startsWith("human/")).length;
   const n=state.items.length+overrides, done=state.items.filter(i=>state.saved[i.id]).length+overrides;
-  const starting=state.mode==="start";
-  byId("title").textContent=starting?"Start your glossary":state.change?"Update documents":"Choose terms";
-  byId("workflow").textContent=state.change
-    ? "Review how the chosen terms will change documents. Keep, change, or write your own wording. Approve the document diff before applying it."
-    : (starting?"Choose the first standard terms for this project. ":"")+
-      "Compare the options or enter your own wording. Agent suggestions need your approval. Your saved choices update the glossary; document updates are reviewed separately.";
+  const page=pageText[state.mode]||pageText[state.change?"documents":"terms"];
+  byId("title").textContent=page[0];
+  byId("workflow").textContent=page[1];
   byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;

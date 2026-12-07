@@ -158,12 +158,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="termline review")
     parser.add_argument("--project", type=Path, default=Path(os.environ.get("CLAUDE_PROJECT_DIR", ".")))
     sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("scan", help="rescan the documents and report what review should settle")
     prep = sub.add_parser("prepare")
     mode = prep.add_mutually_exclusive_group()
-    mode.add_argument("--change")
-    mode.add_argument("--all", action="store_true")
-    mode.add_argument("--findings", metavar="FILE", help="JSON findings or - for stdin")
-    prep.add_argument("--path", help="limit an all-decisions preview to this project path")
+    mode.add_argument("--change", help="the passages of one recorded rename")
+    mode.add_argument("--documents", "--all", dest="all", action="store_true",
+                      help="every document place that does not follow the glossary")
+    mode.add_argument("--findings", metavar="FILE", help="start: file JSON findings (- for stdin) and review only them")
+    mode.add_argument("--add-findings", metavar="FILE",
+                      help="review: file JSON findings (- for stdin), then review every open glossary item")
+    prep.add_argument("--path", help="limit a document review to this project path")
     for name in ("suggest", "open", "serve", "status", "decide", "apply"):
         cmd = sub.add_parser(name)
         cmd.add_argument("session")
@@ -179,17 +183,22 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         project = Project(args.project.resolve())
-        if args.command == "prepare":
+        if args.command == "scan":
+            from .workflow import scan
+            result = scan(project)
+        elif args.command == "prepare":
             if args.path and not args.all:
-                raise ValueError("--path needs --all.")
-            if args.all or args.findings is not None or not project.store.is_file():
+                raise ValueError("--path needs --documents.")
+            supplied = args.findings if args.findings is not None else args.add_findings
+            if args.all or supplied is not None or not project.store.is_file():
                 build(project, scan_corpus=True)
             submitted = None
-            if args.findings is not None:
-                data = sys.stdin.read() if args.findings == "-" else Path(args.findings).read_text()
+            if supplied is not None:
+                data = sys.stdin.read() if supplied == "-" else Path(supplied).read_text()
                 submitted = findings.submit(project, json.loads(data))
             result = prepare(project, batch.ALL if args.all else args.change,
-                             limit=batch.limit_path(project, args.path), submitted=submitted)
+                             limit=batch.limit_path(project, args.path),
+                             submitted=submitted if args.findings is not None else None)
             if args.all and not result["items"] and not result["automatic"]["rename"]:
                 review = Review(project, result["session"])
                 summary = review.summary()

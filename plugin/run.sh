@@ -25,10 +25,10 @@ fi
 cd "$CLAUDE_PLUGIN_ROOT"
 export UV_PROJECT_ENVIRONMENT="$CLAUDE_PLUGIN_DATA/venv"
 python="$UV_PROJECT_ENVIRONMENT/bin/python"
-if [ "$mode" = check ]; then
-    # Only startup provisions dependencies. An edit must never run an installer.
-    if [ -x "$python" ] && context=$("$python" -EsB post_edit.py 2>/dev/null) && [ -n "$context" ]; then
-        printf '%s\n' "$context"
+if [ "$mode" = hook ]; then
+    # Only startup provisions dependencies. A lifecycle hook must never run an installer.
+    if [ -x "$python" ]; then
+        exec "$python" -EsB hook.py
     fi
     exit 0
 fi

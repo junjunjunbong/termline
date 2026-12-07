@@ -11,11 +11,18 @@ STATE = Path(".cache/termline-agent/install.json")
 IGNORE = STATE.with_name(".gitignore")
 BEGIN = "# >>> termline managed MCP configuration >>>"
 END = "# <<< termline managed MCP configuration <<<"
+# The skills people invoke: /termline-start in Claude Code and $termline-start in Codex.
+COMMAND_SKILLS = {
+    "claude-code": {f".claude/skills/termline-{name}/SKILL.md": "skill" for name in ("start", "review", "rename")},
+    "codex": {path: kind for name in ("start", "review", "rename")
+              for path, kind in ((f".agents/skills/termline-{name}/SKILL.md", "skill"),
+                                 (f".agents/skills/termline-{name}/agents/openai.yaml", "policy"))},
+}
 OWNED_FILES = {
     # .claude/settings.json held hooks in earlier installs; keep it removable.
     "claude-code": {".mcp.json", ".claude/settings.json", ".claude/settings.local.json",
-                    ".claude/skills/termline/SKILL.md"},
-    "codex": {".codex/config.toml", ".codex/hooks.json", ".agents/skills/termline/SKILL.md"},
+                    ".claude/skills/termline/SKILL.md", *COMMAND_SKILLS["claude-code"]},
+    "codex": {".codex/config.toml", ".codex/hooks.json", ".agents/skills/termline/SKILL.md", *COMMAND_SKILLS["codex"]},
 }
 
 

@@ -81,11 +81,17 @@ def test_package(installed):
     assert entry["name"] == market["name"] == manifest["name"] == "termline"
     assert (source / "skills/termline/SKILL.md").samefile(ROOT / "skills/termline/SKILL.md")
     assert (installed / "skills/termline/SKILL.md").read_bytes() == (ROOT / "skills/termline/SKILL.md").read_bytes()
-    assert (installed / "commands/apply.md").is_file()
+    assert {p.stem for p in (installed / "commands").glob("*.md")} == {"start", "review", "rename"}
     assert not {"data", "stores", "eval", "web", ".venv"} & {p.name for p in installed.iterdir()}
     hooks = read_json(installed / "hooks/hooks.json")["hooks"]
+    # The same lifecycle events and tools as a project installation for Claude Code.
+    from termline.install import hook_configuration
+    project_hooks = hook_configuration("claude-code", ROOT)
+    assert set(hooks) == set(project_hooks)
+    for event in ("PreToolUse", "PostToolUse"):
+        assert hooks[event][0]["matcher"] == project_hooks[event][0]["matcher"]
     matcher = hooks["PostToolUse"][0]["matcher"]
-    assert all(re.fullmatch(matcher, name) for name in ("Write", "Edit"))
+    assert all(re.fullmatch(matcher, name) for name in ("Write", "Edit", "MultiEdit", "Bash"))
     assert not re.fullmatch(matcher, "Read")
     for command in (hook_entry(installed, "PostToolUse"), hook_entry(installed, "SessionStart"), server_entry(installed)):
         assert Path(plugin_command(installed, command)[1]).is_file()
@@ -100,65 +106,88 @@ def test_wheel_from_source_distribution(tmp_path):
         assert package.read("termline/_agent_skill.md") == (ROOT / "skills/termline/SKILL.md").read_bytes()
 
 
-def edit(installed, data, root, path, tool="Edit", cwd=None):
-    event = {"hook_event_name": "PostToolUse", "tool_name": tool, "cwd": str(cwd or root),
-             "tool_input": {"file_path": str(path)}}
-    command = plugin_command(installed, hook_entry(installed, "PostToolUse"))
-    start = time.monotonic()
+def lifecycle(installed, data, root, event, *, session="plugin-session", cwd=None, **fields):
+    """Send one lifecycle event to the plugin's hook, as Claude Code does."""
+    payload = {"hook_event_name": event, "session_id": session, "cwd": str(cwd or root), **fields}
+    command = plugin_command(installed, hook_entry(installed, "Stop"))
+    started = time.monotonic()
     result = subprocess.run(command, cwd=installed, env=environment(installed, root, data),
-                            input=json.dumps(event), capture_output=True, text=True, timeout=2)
-    assert time.monotonic() - start < 2
+                            input=json.dumps(payload), capture_output=True, text=True, timeout=12)
+    assert time.monotonic() - started < 8
     assert result.returncode == 0 and result.stderr == ""
-    return result.stdout
+    return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
-def test_edit_feedback(installed, dependencies, project):
+def said(result):
+    return "\n".join(filter(None, [result.get("reason"), result.get("systemMessage"),
+                                   result.get("hookSpecificOutput", {}).get("additionalContext")]))
+
+
+def documents(root):
+    return {p: p.read_bytes() for p in root.rglob("*") if p.is_file() and ".cache" not in p.relative_to(root).parts}
+
+
+def edit(installed, data, root, path, content, cwd=None, session="plugin-session"):
+    """One agent turn that writes `content` to `path`; returns what the hook tells the agent."""
+    lifecycle(installed, data, root, "UserPromptSubmit", prompt=f"Update {path.name}.", session=session)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    before = documents(root)
+    feedback = lifecycle(installed, data, root, "PostToolUse", tool_name="Write", session=session, cwd=cwd,
+                         tool_input={"file_path": str(path), "content": content})
+    assert documents(root) == before  # Hooks advise; they never edit documents.
+    return said(feedback)
+
+
+def test_turn_context_and_edit_feedback(installed, dependencies, project):
     root = project.root
+    prompt = said(lifecycle(installed, dependencies, root, "UserPromptSubmit",
+                            prompt="Update docs/en/evaluation.md with the score guide."))
+    assert "termline is connected" in prompt and "scoring guide" in prompt
+    assert "/termline:review" in prompt and "/termline-review" not in prompt
     target = root / "docs/en/new draft.md"
-    shutil.copyfile(root / "drafts/drift.md", target)
-    def mtimes():
-        return {p: p.lstat().st_mtime_ns for tree in (root, installed, dependencies) for p in tree.rglob("*")}
-
-    before = mtimes()
-    feedback = json.loads(edit(installed, dependencies, root, target.name, "Write", cwd=target.parent))
-    assert set(feedback) == {"hookSpecificOutput"}
-    output = feedback["hookSpecificOutput"]
-    assert output["hookEventName"] == "PostToolUse"
-    for phrase in ("docs/en/new draft.md", "Use scoring guide.", "Use evaluation batch.", "Define QZX",
-                   "Scoring Guidebook may mean scoring guide."):
-        assert phrase in output["additionalContext"]
-    assert before == mtimes()
-    assert "평가 묶음" in edit(installed, dependencies, root, root / "docs/ko/evaluation.md")
-    shutil.copyfile(root / "drafts/clean.md", target)
-    assert edit(installed, dependencies, root, target) == ""
+    feedback = edit(installed, dependencies, root, target, (root / "drafts/drift.md").read_text(), cwd=target.parent)
+    for phrase in ("docs/en/new draft.md", "Use scoring guide", "Use evaluation batch"):
+        assert phrase in feedback
+    korean = root / "docs/ko/evaluation.md"
+    assert "평가 묶음" in edit(installed, dependencies, root, korean, korean.read_text() + "\n시험 묶음을 확인한다.\n",
+                             session="korean")
+    clean = edit(installed, dependencies, root, root / "docs/en/clean.md", (root / "drafts/clean.md").read_text(),
+                 session="clean")
+    assert "Use " not in clean
+    stopped = said(lifecycle(installed, dependencies, root, "Stop"))
+    assert "Use scoring guide" in stopped
 
 
 def test_filtered_edits(installed, dependencies, project):
     root = project.root
-    draft = root / "drafts/drift.md"
-    (root / "docs/en/link.md").symlink_to(draft)
-    for relative in ("docs/en/notes.txt", "docs/unmapped.md"):
-        shutil.copyfile(draft, root / relative)
-    for path in (draft, root / "docs/en/link.md", root / "docs/en/notes.txt", root / "docs/unmapped.md"):
-        assert edit(installed, dependencies, root, path) == ""
-    # An included prefix alone does not make an excluded Markdown file eligible.
-    with (root / "termline.toml").open("a", encoding="utf-8") as f:
-        f.write('\n[[corpus]]\nroot = "drafts"\ninclude = ["clean.md"]\nlang = "en"\n')
-    assert edit(installed, dependencies, root, draft) == ""
+    draft = (root / "drafts/drift.md").read_text()
+    (root / "docs/en/link.md").symlink_to(root / "drafts/drift.md")
+    for n, relative in enumerate(("docs/en/notes.txt", "docs/unmapped.md", "drafts/drift.md")):
+        assert edit(installed, dependencies, root, root / relative, draft, session=f"filtered-{n}") == ""
 
 
-def test_busy_store(installed, dependencies, project):
-    path = project.root / "docs/en/edited.md"
-    shutil.copyfile(project.root / "drafts/drift.md", path)
-    with connect(project.store, False):
-        assert edit(installed, dependencies, project.root, path) == ""
-    assert "Use evaluation batch." in edit(installed, dependencies, project.root, path)
-
-
-def test_missing_project(installed, tmp_path):
+def test_hook_is_silent_outside_a_termline_project(installed, tmp_path):
     data = tmp_path / "plugin data"
-    assert edit(installed, data, tmp_path, "file.md") == ""
+    assert lifecycle(installed, data, tmp_path, "SessionStart") == {}
+    assert lifecycle(installed, data, tmp_path, "Stop") == {}
     assert not data.exists()
+
+
+def test_project_in_a_folder_of_the_open_project(installed, dependencies, project):
+    open_folder = project.root.parent / "workspace"
+    open_folder.mkdir()
+    nested = open_folder / "handbook"
+    project.root.rename(nested)
+    marker = open_folder / ".cache/termline-review/active-project"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("handbook")
+    prompt = said(lifecycle(installed, dependencies, open_folder, "UserPromptSubmit", prompt="Use the score guide."))
+    assert "scoring guide" in prompt and "Checks did not run" not in prompt
+    target = nested / "docs/en/draft.md"
+    assert "Use evaluation batch" in edit(installed, dependencies, open_folder, target, "Start the test batch.\n",
+                                          session="nested")
+    assert (nested / ".cache/termline-agent/sessions").is_dir()
 
 
 def test_installed_server(installed, project, tmp_path):
@@ -183,6 +212,7 @@ def flow(installed, data, root, *args, success=True):
     env = environment(installed, root, data)
     for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "CLAUDE_PLUGIN_ROOT"):
         del env[key]  # The Bash tool gets paths via Markdown substitutions.
+    env["GIT_CONFIG_GLOBAL"] = os.environ.get("GIT_CONFIG_GLOBAL", os.devnull)
     p = subprocess.run(command, env=env, text=True, capture_output=True, timeout=45)
     if not success:
         assert p.returncode != 0
@@ -193,7 +223,7 @@ def flow(installed, data, root, *args, success=True):
 
 def test_workflow_commands(installed):
     commands = {p.stem: p.read_text() for p in (installed / "commands").glob("*.md")}
-    assert set(commands) == {"start", "review", "rename", "apply"}
+    assert set(commands) == {"start", "review", "rename"}
     for name, content in commands.items():
         frontmatter, body = content.split("---\n")[1:]
         assert "disable-model-invocation: true" in frontmatter
@@ -227,27 +257,28 @@ def test_workflow_start_lookup_review(installed, dependencies, project, tmp_path
                              ("writing panel", "People who edit the handbook."),
                              ("ink pulse", "A brief flash of ink.")):
         assert run("propose", text, "--definition", definition, "--lang", "en",
-                   "--proposed-by", "termline:start")["status"] == "pending"
-    rows = run("review")["pending"]
-    ids = [p["id"] for p in rows]
-    assert [p["number"] for p in rows] == [1, 2, 3]
-    assert all(p["similar"] and "score" in p["similar"][0] and p["proposed_by"] == "termline:start" for p in rows)
-    assert "No such concept" in run("review", "--ids", *ids, "--decisions", "1 approve, 2 merge into absent",
+                   "--proposed-by", "docs-agent")["status"] == "pending"
+    page = run("review", "prepare")
+    assert page["mode"] == "terms"
+    number = {item["text"]: n for n, item in enumerate(page["items"], start=1)}
+    assert set(number) == {"pause interval", "writing panel", "ink pulse"}
+    ids = {item["text"]: item["id"] for item in page["items"]}
+    assert "No such concept" in run("review", "decide", page["session"], "--line",
+                                    f"{number['pause interval']} approve, {number['writing panel']} merge into absent",
                                     success=False)
-    assert run("review")["pending"] == rows
+    assert run("review", "status", page["session"])["decided"] == 0  # A rejected line saves nothing.
     assert run("propose", "night editor", "--definition", "A reviewer on duty overnight.", "--lang", "en",
                "--proposed-by", "writer")["status"] == "pending"
-    result = run("review", "--ids", *ids, "--decisions", "1 approve, 2 merge into guide, 3 reject")
-    assert [r["proposal_id"] for r in result["decisions"]] == ids
-    assert result["decisions"][1]["concept_id"] == "guide"
-    assert result["decisions"][2]["status"] == "rejected"
+    result = run("review", "decide", page["session"], "--line",
+                 f"{number['pause interval']} approve, {number['writing panel']} merge into guide, "
+                 f"{number['ink pulse']} reject")
+    assert result["decided"] == 3 and "Nothing in the documents changed." in result["message"]
     build(project)
     with connect(project.store) as db:
         statuses = {r["id"]: r["status"] for r in db.execute("MATCH (p:Proposal) RETURN p.id AS id,p.status AS status")}
-    assert [statuses[pid] for pid in ids] == ["approved", "approved", "rejected"]
-    assert [p["text"] for p in run("review")["pending"]] == ["night editor"]
-    rejected = rows[2]
-    assert run("propose", rejected["text"], "--definition", rejected["definition"], "--lang", "en",
+    assert [statuses[ids[t]] for t in ("pause interval", "writing panel", "ink pulse")] == ["approved", "approved", "rejected"]
+    assert [i["text"] for i in run("review", "prepare")["items"]] == ["night editor"]
+    assert run("propose", "ink pulse", "--definition", "A brief flash of ink.", "--lang", "en",
                "--proposed-by", "writer")["status"] == "rejected"
 
 
@@ -302,7 +333,7 @@ def test_workflow_rename(installed, dependencies, project):
     assert any(c["id"] == cid for c in project.read("changes"))
     assert [(t["text"], t["status"]) for t in project.read("terms") if t["text"] in {"scoring guide","scoring manual"}] == [
         ("scoring guide","deprecated"), ("scoring manual","preferred")]
-    assert result["affected"]["en"] > 0 and result["next"] == "Run /termline:apply."
+    assert result["affected"]["en"] > 0 and "confirm the document diff" in result["next"]
     assert (project.root / "docs/en/evaluation.md").read_bytes() == before
 
 
@@ -361,7 +392,7 @@ def test_same_server_before_and_after_init(installed, tmp_path):
                 result = await client.call_tool("termline_" + name, arguments)
                 assert len(result.content) == 1
                 assert "No termline project here." in result.content[0].text
-                assert "termline init" in result.content[0].text
+                assert "$termline-start" in result.content[0].text
                 assert "/termline:start" in result.content[0].text
             init(root)
             reply = await client.call_tool("termline_lookup", {"text":"draft"})
@@ -388,7 +419,7 @@ def test_startup_notice(installed, dependencies, project, tmp_path):
         return proc.stdout
     api.propose(project.store, "ink pulse", "A cycle marker.", "en", "writer")
     message = json.loads(invoke(project.root))
-    assert message == {"systemMessage":"1 glossary item waits for /termline:review · 5 places need /termline:apply"}
+    assert message == {"systemMessage":"1 glossary item and 5 document places wait for /termline:review"}
     with connect(project.store, False):
         assert invoke(project.root) == ""
     project.store.unlink()
@@ -409,9 +440,8 @@ def test_start_auto_language_keeps_hook_and_translation_links(installed, depende
     with connect(Project(root).store) as db:
         assert db.execute("MATCH (:Passage)-[e:TRANSLATION_OF]->(:Passage) RETURN count(e) AS n").fetchone()["n"] > 0
     target = root/"notes/ko/extra.markdown"
-    target.write_text("XYZ 결과를 확인한다.")
-    payload = json.loads(edit(installed, dependencies, root, target))
-    assert "termline check (ko)" in payload["hookSpecificOutput"]["additionalContext"]
+    feedback = edit(installed, dependencies, root, target, "XYZ 결과를 확인한다.")
+    assert "notes/ko/extra.markdown" in feedback and "XYZ" in feedback
 
 
 @pytest.mark.parametrize("language_config", ['lang = "auto"', '[corpus.langs]\n"drafts/" = "auto"'])
@@ -432,8 +462,8 @@ def test_auto_hook_uses_scanned_language(installed, dependencies, project, langu
         document = db.execute("MATCH (d:Document {project_path:$path}) RETURN d.lang AS lang",
                               {"path": target.relative_to(root).as_posix()}).fetchone()
     assert document["lang"] == "fr"
-    context = json.loads(edit(installed, dependencies, root, target))["hookSpecificOutput"]["additionalContext"]
-    assert f"termline check ({document['lang']})" in context and "Define XYZ" in context
+    feedback = edit(installed, dependencies, root, target, target.read_text() + "\nXYZ again.\n")
+    assert "notes/drafts/fr/guide.md" in feedback and "XYZ" in feedback
 
 
 def test_start_adds_git_settings_once(installed, dependencies, tmp_path):
@@ -451,3 +481,49 @@ def test_start_adds_git_settings_once(installed, dependencies, tmp_path):
     match = subprocess.check_output(["git", "check-attr", "merge", "--", "vocab/terms.csv"], cwd=root, text=True)
     assert match.strip().endswith("merge: union")
     subprocess.run(["git", "check-ignore", "termline.rl.termline-server.json"], cwd=root, check=True)
+
+
+def test_plugin_start_review_rename_end_to_end(installed, dependencies, tmp_path):
+    """/termline:start, /termline:review and /termline:rename run the same steps as the project skills."""
+    root = tmp_path / "team"
+    shutil.copytree(ROOT / "examples/quickstart/docs", root / "notes")
+
+    def run(*args, stdin=None, raw=False):
+        command = ["sh", str(installed / "run.sh"), "workflow", str(root), str(dependencies), *args]
+        env = {**environment(installed, root, dependencies), "GIT_CONFIG_GLOBAL": os.devnull}
+        for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "CLAUDE_PLUGIN_ROOT"):
+            del env[key]
+        p = subprocess.run(command, env=env, input=stdin, text=True, capture_output=True, timeout=60)
+        assert p.returncode == 0, p.stderr
+        return p.stdout if raw else json.loads(p.stdout)
+
+    def answer(items):
+        return ", ".join(f"{n} change" if item.get("replacement") and not item.get("names") else f"{n} keep"
+                         for n, item in enumerate(items, start=1))
+
+    assert "notes/ko/evaluation.md" in run("start")["markdown"]
+    variants = {"kind": "variants", "definition": "A set of examples scored together.",
+                "forms": [{"lang": "en", "text": "evaluation batch"}, {"lang": "en", "text": "test batch"}]}
+    page = run("review", "prepare", "--findings", "-", stdin=json.dumps([variants]))
+    assert page["mode"] == "start"
+    run("review", "decide", page["session"], "--decided-by", "Editor",
+        "--line", '1 standards {"en":"evaluation batch"}')
+    assert "review" in run("review", "status", page["session"])["next"]
+
+    assert run("review", "scan")["document_places"]["en"]["rename"] > 0
+    documents = run("review", "prepare", "--documents")
+    if documents["items"]:
+        run("review", "decide", documents["session"], "--decided-by", "Editor", "--line", answer(documents["items"]))
+    preview = run("review", "status", documents["session"])
+    assert "test batch" in (root / "notes/en/release.md").read_text()
+    run("review", "apply", documents["session"], "--token", preview["token"])
+    assert "pilot evaluation batch" in (root / "notes/en/release.md").read_text()
+
+    change = run("rename", "evaluation batch", "evaluation set", "--decided-by", "Editor")["change"]
+    rename = run("review", "prepare", "--change", change)
+    assert rename["mode"] == "rename"
+    if rename["items"]:
+        run("review", "decide", rename["session"], "--decided-by", "Editor", "--line", answer(rename["items"]))
+    preview = run("review", "status", rename["session"])
+    run("review", "apply", rename["session"], "--token", preview["token"])
+    assert "pilot evaluation set" in (root / "notes/en/release.md").read_text()

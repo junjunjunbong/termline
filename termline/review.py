@@ -282,7 +282,8 @@ def prepare(project, change=None, *, limit=None, submitted=None):
                 "translation_comparison": comparison_available,
                 "automatic": automatic, "automatic_rows": automatic_rows, "concepts": concepts,
                 "scope": scope, "items": items, "limit": limit,
-                "mode": "apply" if change == batch.ALL else "start" if submitted is not None else "review",
+                "mode": ("documents" if change == batch.ALL else "rename" if change else
+                         "start" if submitted is not None else "terms"),
                 "reviewer": configured_reviewer(project)}
     dump(directory / "items.json", snapshot)
     return snapshot
@@ -592,10 +593,11 @@ class Review:
         decided = total - len(remaining)
         documents = ("Documents change only when you confirm the preview in chat." if self.change else
                      "Nothing in the documents changed.")
-        resume = "/termline:apply" if self.change else "/termline:review"
+        # Every passage and glossary item left for later returns in the next review.
+        resume = "review"
         message = f"{decided} decided, {len(remaining)} left for later. {documents}"
         if remaining:
-            message += f" Run {resume} to see the rest."
+            message += " Run review again to see the rest."
         result = {"decided": decided, "total": total, "left_for_later": len(remaining), "message": message,
                   "resume": resume, "remaining": remaining, "saved": state["saved"]}
         if self.change:
@@ -679,5 +681,6 @@ class Review:
             result.update(standards=standards, rejected=[r["text"] for r in decided if r["status"] == "rejected"],
                           former=list(dict.fromkeys(former)),
                           places=sum(r["action"] in ("rename", "review") and ("mention_id" in r or "names" in r)
-                                     for r in remaining_plan["mentions"]), next="Run /termline:apply.")
+                                     for r in remaining_plan["mentions"]),
+                          next="Run review to bring the documents in line with these terms.")
         return result
