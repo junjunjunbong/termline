@@ -1,7 +1,5 @@
 # Devpost description (draft)
 
-Items marked **[decide]** need the owner's decision before submission.
-
 [For judges: run the demo and check the claims](../../JUDGES.md)
 
 ## Name and tagline
@@ -178,6 +176,6 @@ python · relate · cypher · mcp · claude-code · anthropic · claude · githu
 
 ## Disclosures
 
-- **AI assistance [decide wording]:** Most code was written by OpenAI Codex from written briefs; Claude Code wrote the briefs, reviewed every change, ran the tests and made the commits.
-- **Reused code [decide]:** list any code reused from earlier projects, with links.
+- **AI assistance:** termline was built with AI assistance. OpenAI Codex and Claude Code wrote code from written briefs; Claude Code also wrote the briefs, reviewed every change, ran the tests and made the commits.
+- **Reused code:** None from earlier projects. Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
 - **Data:** Kubernetes website content (CC BY 4.0) and Kubernetes community documents (Apache 2.0), pinned by commit; sources, licenses and SHA-256 recorded in `docs/data_checks/`.
