@@ -74,11 +74,6 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
         return context[context.index("\n"):]  # The vocabulary, without its heading.
     local = hook()
     assert "evaluation batch" in local
-    def notice():
-        return subprocess.run([sys.executable, "-EsB", "plugin/notice.py"], env=env, text=True,
-                              capture_output=True, timeout=2, check=True).stdout
-    local_notice = notice()
-    assert "/termline:review" in json.loads(local_notice)["systemMessage"]
     log = tmp_path / "http.log"
     with ExitStack() as cleanup:
         output = cleanup.enter_context(log.open("w"))
@@ -100,7 +95,6 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
             assert db.execute("MATCH (c:Concept) RETURN count(c) AS n").fetchone()["n"] == 4
         assert live_endpoint(project.store) == url
         assert hook() == local
-        assert notice() == local_notice
         submitted = asyncio.run(asyncio.wait_for(exercise(), timeout=20))
         assert api.lookup(project.store, "batch")["matches"][0]["use"]["en"] == "evaluation batch"
         assert hook() == local
@@ -149,14 +143,6 @@ def test_writer_announcement_lifetime_and_stale_record(project, monkeypatch):
         assert marker.is_file()
         assert mcp_server.live_endpoint(project.store) is None
     assert not marker.exists()
-
-
-def test_busy_store_notice_points_to_the_shared_server(project, monkeypatch):
-    from termline import notice
-
-    monkeypatch.setattr("termline.mcp_server.live_endpoint", lambda _: "http://127.0.0.1:1234/mcp")
-    with connect(project.store, False):
-        assert notice.notice(project.root) == "A shared termline server is running; ask it for the glossary"
 
 
 def test_stopping_server_preserves_newer_announcement(project):

@@ -1157,6 +1157,8 @@ def review_changes(event, name, project, session, state, budget, languages, name
         info = files.get(path, {})
         if "digest" in info:
             return info["digest"]
+        if info.get("carried"):
+            return None  # Unchecked since an earlier turn: this turn's start already holds the change.
         entry = paths.get(path)
         return entry[3] if entry and len(entry) > 3 else None
 
@@ -1232,7 +1234,8 @@ def review_changes(event, name, project, session, state, budget, languages, name
             base = info.get("base")
             if before is not None and base is not None and len(before.encode()) != base[0]:
                 before = None
-        if before is None:
+        if before is None and not info.get("carried"):
+            # A carried document's change may already be in the commit this turn started from.
             before = git_original(state, source)
         if before is None and info.get("moved_intact"):
             before = text  # Moved with its size and modification time unchanged.

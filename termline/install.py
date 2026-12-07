@@ -65,10 +65,6 @@ def hook_configuration(client, root):
         sys.executable, SAFE_PATH, "-m", "termline.agent_hooks", "--client", client,
         "--project", str(root),
     ])
-    notice = shlex.join([
-        sys.executable, SAFE_PATH, "-m", "termline.notice", "--project", str(root),
-        "--review", command_names(client)["review"],
-    ])
     result = {}
     shells = "Bash|exec_command|shell|shell_command" if client == "codex" else "Bash"
     for event in ("SessionStart", "UserPromptSubmit", "PreToolUse", "PostToolUse", "Stop"):
@@ -81,8 +77,6 @@ def hook_configuration(client, root):
             group["matcher"] = ("^(Write|Edit|apply_patch|" + shells + ")$" if client == "codex"
                                 else "^(Write|Edit|MultiEdit|" + shells + ")$")
         result[event] = [group]
-    # A line for the person about the document places waiting for review.
-    result["SessionStart"].append({"hooks": [{"type": "command", "command": notice, "timeout": 3}]})
     return result
 
 

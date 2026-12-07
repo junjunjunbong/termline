@@ -430,31 +430,30 @@ def test_same_server_before_and_after_init(installed, tmp_path):
     asyncio.run(asyncio.wait_for(exercise(), timeout=90))
 
 
-def test_startup_notice(installed, dependencies, project, tmp_path):
-    from termline import api
+def test_session_start_announces_only_active_hooks(installed, dependencies, project, tmp_path):
+    from termline import api, batch
+    from termline.agent_hooks import ACTIVE
     from termline.project import Project, build, init
-    def invoke(root):
-        start = time.monotonic()
+    def prepare(root):
         proc = subprocess.run(plugin_command(installed, hook_entry(installed, "SessionStart")),
                               env=environment(installed, root, dependencies), text=True,
-                              capture_output=True, check=True, timeout=3)
-        assert time.monotonic() - start < 1
+                              capture_output=True, check=True, timeout=30)
         assert proc.stderr == ""
         return proc.stdout
-    message = json.loads(invoke(project.root))
-    assert message == {"systemMessage":"5 document places wait for /termline:review"}
-    # A pending proposal is seen in review, not announced.
+    # Document places and a proposal wait for review; session start announces neither.
+    with connect(project.store) as db:
+        waiting = sum(m["action"] in ("rename", "review") for m in batch.plan(project, db)["mentions"])
+    assert waiting == 5
     api.propose(project.store, "ink pulse", "A cycle marker.", "en", "writer")
-    assert json.loads(invoke(project.root)) == message
+    assert prepare(project.root) == ""
+    started = lifecycle(installed, dependencies, project.root, "SessionStart", session="start")
+    assert "systemMessage" not in started and said(started) == ACTIVE
     with connect(project.store, False):
-        assert invoke(project.root) == ""
-    project.store.unlink()
-    assert json.loads(invoke(project.root)) == message
-    assert not project.store.exists()
-    assert invoke(tmp_path) == ""
+        assert prepare(project.root) == ""
+    assert prepare(tmp_path) == ""
     init(tmp_path)
     build(Project(tmp_path))
-    assert invoke(tmp_path) == ""
+    assert prepare(tmp_path) == ""
 
 
 def test_start_auto_language_keeps_hook_and_translation_links(installed, dependencies, tmp_path):

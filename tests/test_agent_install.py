@@ -125,6 +125,37 @@ def test_codex_write_preserves_comments_and_remove_restores_bytes(tmp_path, monk
     assert install.CODEX_CONFIG.read_text() == original
 
 
+def test_reinstall_removes_an_earlier_session_start_notice(tmp_path, monkeypatch, capsys):
+    """Earlier versions added a second SessionStart hook that counted waiting review items."""
+    root = tmp_path / "project"
+    root.mkdir()
+    (root / "termline.toml").write_text('store = "terms.rl"\n')
+    current = install.hook_configuration
+
+    def earlier(client, project):
+        hooks = current(client, project)
+        old = shlex.join([install.sys.executable, install.SAFE_PATH, "-m", "termline.notice", "--project",
+                          str(project), "--review", install.command_names(client)["review"]])
+        hooks["SessionStart"].append({"hooks": [{"type": "command", "command": old, "timeout": 3}]})
+        return hooks
+
+    args = ["--client", "both", "--project", str(root), "--write"]
+    monkeypatch.setattr(install, "hook_configuration", earlier)
+    assert install.main(args) == 0
+    for path in (install.CLAUDE_HOOKS, install.CODEX_HOOKS):
+        old, = [g["hooks"][0]["command"] for g in json.loads((root / path).read_text())["hooks"]["SessionStart"]
+                if "termline.notice" in g["hooks"][0]["command"]]
+        # Until termline is installed again, the earlier entry exits quietly.
+        result = subprocess.run(shlex.split(old), cwd=root, text=True, capture_output=True, timeout=30)
+        assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+    monkeypatch.undo()
+    assert install.main(args) == 0
+    for path in (install.CLAUDE_HOOKS, install.CODEX_HOOKS):
+        start = json.loads((root / path).read_text())["hooks"]["SessionStart"]
+        assert [("termline.agent_hooks" in g["hooks"][0]["command"]) for g in start] == [True]
+    capsys.readouterr()
+
+
 def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys):
     root = tmp_path / 'project "A" 한글'
     root.mkdir()
@@ -152,12 +183,10 @@ def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys)
         assert re.fullmatch(matcher, "Bash") and re.fullmatch(matcher, "Write")
         if client == "codex":
             assert re.fullmatch(matcher, "apply_patch") and re.fullmatch(matcher, "exec_command")
-        review = install.command_names(client)["review"]
         for event, groups in hooks.items():
             commands = [shlex.split(g["hooks"][0]["command"]) for g in groups if "termline." in g["hooks"][0]["command"]]
+            # One lifecycle hook per event; SessionStart has no separate review notice.
             expected = [[install.SAFE_PATH, "-m", "termline.agent_hooks", "--client", client, "--project", str(root)]]
-            if event == "SessionStart":
-                expected.append([install.SAFE_PATH, "-m", "termline.notice", "--project", str(root), "--review", review])
             assert [command[1:] for command in commands] == expected
             assert not any("bypass" in " ".join(command) for command in commands)
     assert json.loads(settings.read_text())["hooks"]["PostToolUse"][0] == original_hook

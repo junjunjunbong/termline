@@ -186,10 +186,7 @@ def test_same_draft_is_rechecked_after_human_vocabulary_replacement(project):
 
 @pytest.mark.parametrize("mode", ["on_demand", "auto"])
 def test_pending_terms_stay_pending_and_are_not_announced(project, mode):
-    from termline.notice import notice
-
     inject(project, mode)
-    places = notice(project.root, "/termline-review")
     proposed = api.propose(project.store, "weather balloon", "Measures the upper atmosphere.", "en", "writer")
     # Proposing returns this proposal's registration result and nothing about the queue.
     assert set(proposed) == {"proposal_id", "status", "similar", "message"}
@@ -198,8 +195,6 @@ def test_pending_terms_stay_pending_and_are_not_announced(project, mode):
         result = handle(project, event, prompt="Write about a weather balloon.")
         assert "systemMessage" not in result
         assert "await" not in message(result) and "Measures the upper atmosphere" not in message(result)
-    # The session start notice counts document places only; review shows the proposal.
-    assert notice(project.root, "/termline-review") == places and "glossary" not in places
     file = project.root / "docs/en/task.md"
     file.write_text("We use a weather balloon.\n", encoding="utf-8")
     handle(project, "PostToolUse", tool_name="Write", tool_input={"file_path": str(file)})
@@ -1495,6 +1490,70 @@ def test_a_timeout_is_told_when_found_and_once_more_when_the_work_ends(project, 
         save("terms", terms)
     assert timed_out(handle(project, "Stop"))
     assert handle(project, "Stop") == {}
+
+
+@pytest.mark.parametrize("committed", [False, True])
+@pytest.mark.parametrize("stalls", ["check", "read"])
+def test_a_new_document_whose_check_timed_out_stays_tracked_in_later_turns(project, monkeypatch, stalls, committed):
+    """A new document is never mistaken for the next turn's unchanged starting text."""
+    if committed:
+        git(project.root, "init", "-q")
+        git(project.root, "add", "-A")
+        git(project.root, "commit", "-qm", "Start")
+    new = project.root / "docs/en/new.md"
+    handle(project, "UserPromptSubmit", prompt="Write docs/en/new.md.")
+    new.write_text("Read the score guide.\n", encoding="utf-8")
+    stalling, attempts = [], []
+    real_read = agent_hooks.read_text
+
+    def read(path):
+        # The hard deadline hits while the hook reads the new document, before it is compared.
+        if stalling and stalls == "read" and str(path) == str(new):
+            attempts.append(path)
+            raise agent_hooks.HookDeadline("alarm while reading")
+        return real_read(path)
+
+    def check(*args, **kwargs):
+        attempts.append(args)
+        raise agent_hooks.HookDeadline("time budget exceeded")
+
+    def review(event, **fields):
+        stalling.append(True)
+        try:
+            return handle(project, event, **fields)
+        finally:
+            stalling.clear()
+
+    def tracked():
+        state = json.loads(session_file(project).read_text())
+        return state["files"].get(str(new), {}).get("owner"), state["checks"].get(str(new), {})
+
+    monkeypatch.setattr(agent_hooks, "read_text", read)
+    if stalls == "check":
+        monkeypatch.setattr(agent_hooks.api, "check", check)
+    write = dict(tool_name="Write", tool_input={"file_path": str(new)})
+    assert "exceeded the hook's time limit" in message(review("PostToolUse", **write))
+    if committed:
+        # Committed in the same turn: the next turn starts from a commit that holds the new text.
+        git(project.root, "add", "-A")
+        git(project.root, "commit", "-qm", "Agent edit")
+        assert review("PostToolUse", tool_name="Bash", tool_input={"command": "git commit -m 'Agent edit'"}) == {}
+    stopped = review("Stop")
+    assert "exceeded the hook's time limit" in message(stopped) and "Unresolved items remain" in message(stopped)
+    # Later turns retry it under the same policy, still unchecked, never a pass, and quietly.
+    for turn in (2, 3):
+        handle(project, "UserPromptSubmit", prompt="Continue.")
+        assert review("Stop") == {}
+        owner, record = tracked()
+        assert owner == "self" and record.get("timeout") is True and not agent_hooks.passed(record)
+        assert len(attempts) == turn
+    # Once a check can run, the whole new document is checked as new text.
+    monkeypatch.undo()
+    handle(project, "UserPromptSubmit", prompt="Continue.")
+    stopped = handle(project, "Stop")
+    assert stopped["decision"] == "block" and "Use scoring guide" in message(stopped)
+    assert "Original text unavailable" not in message(stopped)
+    assert tracked()[1].get("findings")
 
 
 def test_a_document_too_large_to_check_is_not_repeated(project):

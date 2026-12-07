@@ -193,7 +193,10 @@ revision and the check's status. A changed document or glossary is checked again
 record of a failed, timed-out, skipped or deferred check, or of a check whose original
 is unknown, never counts as a pass, even with no findings. A failed check is retried at
 the next event. A timed-out one is not retried until the document or the glossary
-changes.
+changes. A document still unchecked when a turn ends, new or existing, stays tracked in
+the next turn and is checked against its text from before the change, not against that
+turn's starting text, so a document the agent created is never mistaken for an
+unchanged one.
 
 A timeout, a failed check or a document that could not be read is told when it is first
 found and, if it is still unresolved, once more when the work ends at `Stop`. The same
@@ -228,8 +231,8 @@ When no existing definition fits, the agent uses `termline_propose` with a name,
 definition, language, and author, and gets back only that proposal's registration
 result. A pending proposal is not a team standard. The hooks do not announce pending
 proposals in either mode; the person sees them when running review, where approval
-remains a human action. The session start notice counts only document places that wait
-for review. A saved approval is visible to another agent on its next tool call.
+remains a human action. Nor does session start count document places that wait for
+review; review lists them. A saved approval is visible to another agent on its next tool call.
 
 ## Connection and installation details
 
