@@ -1,4 +1,4 @@
-"""Write eval/external/results.md from the scored external runs (Amendments 6 and 7).
+"""Write eval/external/results.md from the scored external runs (Amendments 6, 7 and 8).
 
 Reads the scores.json files the three scorers wrote under data/raw/external/runs/ and the run logs, and writes
 aggregate numbers only: no source, reference or model text, so the file can be committed while the benchmark data
@@ -21,17 +21,25 @@ RUNS = ROOT / "data/raw/external/runs"
 OUT = Path(__file__).with_name("results.md")
 MODELS = (("codex", "Codex CLI, gpt-6.2-sol"), ("claude", "Claude Code, claude-opus-5-5"), ("grok", "Grok Build, grok-4.7"))
 CONDITIONS = ("none", "glossary", "oracle", "termline")
+CONDITIONS8 = ("inject", "inject-repair", "termline2")  # Amendment 8, exploratory
 CONDITION_NAMES = dict(none="no glossary", glossary="glossary in prompt", oracle="row's own terms",
-                       termline="termline tools")
+                       termline="termline tools", inject="termline terms in prompt",
+                       **{"inject-repair": "termline terms + repair"}, termline2="termline tools, changed")
+MCP = ("termline", "termline2")
+PAIRS8 = (("inject", "glossary"), ("inject", "termline"), ("inject-repair", "inject"), ("termline2", "termline"),
+          ("inject", "none"))
+MODELS8 = tuple(m for m in MODELS if m[0] != "claude")
 
 
 def tokens(cli, usage):
-    """Input tokens with cached ones included, and output tokens, from each CLI's own usage fields."""
+    """Input tokens with cached ones included, input tokens not read from cache, and output tokens, from each CLI's
+    own usage fields."""
     u = {k: int(v or 0) for k, v in usage.items() if isinstance(v, (int, float))}
     if cli == "codex":  # cached_input_tokens is part of input_tokens
-        return u.get("input_tokens", 0), u.get("output_tokens", 0)
-    cached = u.get("cache_creation_input_tokens", 0) + u.get("cache_read_input_tokens", 0)
-    return u.get("input_tokens", 0) + cached, u.get("output_tokens", 0)
+        total = u.get("input_tokens", 0)
+        return total, total - u.get("cached_input_tokens", 0), u.get("output_tokens", 0)
+    uncached = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
+    return uncached + u.get("cache_read_input_tokens", 0), uncached, u.get("output_tokens", 0)
 
 
 def unparsed(log):
@@ -39,14 +47,14 @@ def unparsed(log):
     return len(re.findall(r": unparsed ", text))
 
 
-def results_table(sets):
+def results_table(sets, conds=CONDITIONS, models=MODELS):
     """sets: list of (label, {cli: {cond: (scores, log paths)}})"""
     lines = ["| set | model | condition | translated | term success | chrF2++ | BLEU | calls (unparsed) | tool calls "
-             "| call minutes | input tokens | output tokens |",
-             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "| call minutes | input tokens | not from cache | output tokens |",
+             "|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for label, by_cli in sets:
-        for cli, name in MODELS:
-            for cond in CONDITIONS:
+        for cli, name in models:
+            for cond in conds:
                 if cond not in by_cli.get(cli, {}):
                     continue
                 s, logs = by_cli[cli][cond]
@@ -58,21 +66,23 @@ def results_table(sets):
                     success = f"{t['percent']:.1f}% ({t['eligible']} entries)"
                     translated = f"{s['chapters'] - s['untranslated']}/{s['chapters']}"
                 bad = sum(unparsed(l) for l in logs)
-                tin, tout = tokens(cli, s["usage"])
+                tin, fresh, tout = tokens(cli, s["usage"])
                 lines.append(f"| {label} | {name} | {CONDITION_NAMES[cond]} | {translated} | {success} | "
                              f"{s['chrf2pp']:.1f} | {s['bleu4']:.1f} | {s['calls']} ({bad}) | {s['tool_calls']} | "
-                             f"{s['seconds'] / 60:.0f} | {tin:,} | {tout:,} |")
+                             f"{s['seconds'] / 60:.0f} | {tin:,} | {fresh:,} | {tout:,} |")
     return lines
 
 
-def diff_table(sets):
-    lines = ["| set | model | " + " | ".join(f"{a} − {b}" for a, b in PAIRS) + " |",
-             "|---|---|" + "---:|" * len(PAIRS)]
+def diff_table(sets, pairs=PAIRS, models=MODELS):
+    lines = ["| set | model | " + " | ".join(f"{a} − {b}" for a, b in pairs) + " |",
+             "|---|---|" + "---:|" * len(pairs)]
     for label, by_cli in sets:
-        for cli, name in MODELS:
+        for cli, name in models:
+            if cli not in by_cli:
+                continue
             per_row = {c: s["per_row"] for c, (s, _) in by_cli.get(cli, {}).items()}
             cells = []
-            for a, b in PAIRS:
+            for a, b in pairs:
                 if a in per_row and b in per_row:
                     d, lo, hi = compare(per_row[a], per_row[b])
                     cells.append(f"{100 * d:+.1f} [{100 * lo:+.1f}, {100 * hi:+.1f}]")
@@ -82,10 +92,56 @@ def diff_table(sets):
     return lines
 
 
+def cost_table(sets, conds=("termline", "inject", "inject-repair", "termline2"), models=MODELS8):
+    """Each condition's cost as a multiple of the glossary-in-prompt condition of the same model and set."""
+    lines = ["| set | model | condition | input tokens | not from cache | output tokens | call minutes | calls |",
+             "|---|---|---|---:|---:|---:|---:|---:|"]
+    for label, by_cli in sets:
+        for cli, name in models:
+            runs = by_cli.get(cli, {})
+            if "glossary" not in runs:
+                continue
+            g, _ = runs["glossary"]
+            gt = tokens(cli, g["usage"])
+            for cond in conds:
+                if cond not in runs:
+                    continue
+                s, _ = runs[cond]
+                t = tokens(cli, s["usage"])
+                x = [f"{a / b:.2f}×" if b else "—" for a, b in zip(t, gt)]
+                lines.append(f"| {label} | {name} | {CONDITION_NAMES[cond]} | {x[0]} | {x[1]} | {x[2]} | "
+                             f"{s['seconds'] / g['seconds']:.2f}× | {s['calls']} vs {g['calls']} |")
+    return lines
+
+
+def repair_rows():
+    """For each inject-repair run: segments with a term verify found missing, repair calls, and revisions kept."""
+    rows = []
+    groups = {}
+    for f in sorted(RUNS.glob("*/*/*/*-medium/inject-repair/repairs.json")):
+        rel = f.relative_to(RUNS)
+        bench, pair, stage, cli = rel.parts[0], rel.parts[1], rel.parts[2], rel.parts[3].removesuffix("-medium")
+        key = (bench, pair.split("_")[0] if bench == "wmt25_track2" else pair, cli)
+        g = groups.setdefault(key, dict(segments=0, terms=0, missing=0, sent=0, kept=0, still=0, calls=0))
+        log = json.loads(f.read_text())
+        g["segments"] += len(log)
+        g["terms"] += sum(r["checked"] for r in log.values())
+        g["missing"] += sum(r["missing_before"] > 0 for r in log.values())
+        g["sent"] += sum("accepted" in r for r in log.values())
+        g["kept"] += sum(bool(r.get("accepted")) for r in log.values())
+        g["still"] += sum(r["missing_before"] for r in log.values() if not r.get("accepted"))
+        g["still"] += sum(r.get("missing_after", 0) for r in log.values() if r.get("accepted"))
+        g["calls"] += sum(c.get("stage") == "repair" for c in json.loads((f.parent / "calls.json").read_text()))
+    for (bench, pair, cli), g in sorted(groups.items()):
+        rows.append(f"| {bench} | {pair} | {dict(MODELS)[cli]} | {g['segments']} | {g['terms']} | {g['missing']} | "
+                    f"{g['calls']} | {g['sent']} | {g['kept']} | {g['still']} |")
+    return rows
+
+
 def run_sets(bench, pair, stage, name="scores.json"):
     out = {}
     for cli, _ in MODELS:
-        for cond in CONDITIONS:
+        for cond in CONDITIONS + CONDITIONS8:
             f = RUNS / bench / pair / stage / f"{cli}-medium" / cond / name
             if f.is_file():
                 log = f.parent.with_suffix(".log")
@@ -97,7 +153,7 @@ def track2_sets(direction):
     out = {}
     root = RUNS / "wmt25_track2"
     for cli, _ in MODELS:
-        for cond in CONDITIONS:
+        for cond in CONDITIONS + CONDITIONS8:
             f = root / "_scores" / "pilot+rest" / direction / f"{cli}-medium" / cond / "scores.json"
             if f.is_file():
                 logs = sorted(l for stage in ("pilot", "rest")
@@ -150,8 +206,8 @@ def context_texts(cli, raw):
     return texts
 
 
-def track2_coverage():
-    """Share of each chapter's source characters the termline condition passed to termline_context."""
+def track2_coverage(cond="termline"):
+    """Share of each chapter's source characters a tools condition passed to termline_context."""
     data = ROOT / "data/raw/external/wmt25_track2"
     rows = []
     for direction in ("en-zh", "zh-en"):
@@ -161,7 +217,7 @@ def track2_coverage():
                 src = {r["id"]: r["src"] for r in map(json.loads, (report / "segments.jsonl").read_text(
                     encoding="utf-8").splitlines())}
                 for stage in ("pilot", "rest"):
-                    run = RUNS / "wmt25_track2" / report.name / stage / f"{cli}-medium" / "termline"
+                    run = RUNS / "wmt25_track2" / report.name / stage / f"{cli}-medium" / cond
                     if not (run / "calls.json").is_file():
                         continue
                     ids = json.loads((report / f"{stage}.json").read_text())["ids"]
@@ -187,14 +243,17 @@ def isolation_audit():
                 continue
             cli, cond = f.parent.parent.name.removesuffix("-medium"), f.parent.name
             for c in json.loads(f.read_text()):
+                if c.get("stage") == "inject":  # audited in the inject run itself
+                    continue
                 odd = [t for t in c.get("tools") or []
-                       if cond != "termline" or not str(t).split("__")[-1].endswith(allowed)]
+                       if cond not in MCP or not str(t).split("__")[-1].endswith(allowed)]
                 if not odd:
                     continue
                 if cli == "claude":
                     denied = len([d for d in c.get("denied") or []])
                 else:
-                    raw = f.parent / "raw" / f"b{c['batch']:03d}-a{c['attempt']}.stdout"
+                    prefix = "r" if c.get("stage") == "repair" else "b"
+                    raw = f.parent / "raw" / f"{prefix}{c['batch']:03d}-a{c['attempt']}.stdout"
                     denied = raw.read_text(encoding="utf-8").count("Denied by permission policy")
                 for t in odd:
                     key = (cli, CONDITION_NAMES[cond], str(t).split(":")[-1].split("__")[-1])
