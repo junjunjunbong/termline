@@ -22,7 +22,7 @@ from termline.cli import lookup_forms
 from termline.decisions import using_project
 from termline.project import Project, plugin_project
 
-REVIEW_STEPS = ("scan", "prepare", "suggest", "open", "serve", "status", "decide", "apply")
+REVIEW_STEPS = ("scan", "prepare", "continue", "suggest", "open", "serve", "status", "decide", "apply")
 
 
 def tool(project, url, name, *, local_endpoint=False, **arguments):

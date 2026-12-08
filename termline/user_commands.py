@@ -14,7 +14,7 @@ from pathlib import Path
 
 NAMES = ("start", "review", "rename")
 DESCRIPTIONS = {
-    "start": "Start termline in this project. Read the documents and choose the first standard terms on a review page.",
+    "start": "Set up the project's shared terms, choose the first standards, then review the document updates.",
     "review": "Check every document against the glossary, settle open terminology questions, "
               "then update the documents after you approve the diff.",
     "rename": "Rename a term across the project and update the documents after you approve the diff.",
@@ -35,6 +35,10 @@ def command_names(client, plugin=False):
 
 def body(name, prefix, client, plugin=False):
     text = files("termline").joinpath("commands", name + ".md").read_text(encoding="utf-8")
+    # Every entry point uses the same human decisions and exact-diff approval steps.
+    for section in ("terms", "documents"):
+        shared = files("termline").joinpath("commands", "_" + section + ".md").read_text(encoding="utf-8")
+        text = text.replace("{{" + section + "}}", shared.rstrip())
     request = "`$ARGUMENTS`" if client == "claude-code" else "the person's request"
     values = {
         **command_names(client, plugin),
@@ -44,7 +48,8 @@ def body(name, prefix, client, plugin=False):
                    "after `start`; termline then keeps the project in that folder of the open project. "
                    if plugin else ""),
         "path": (f"If {request} names a file or folder, append it as one quoted project-relative "
-                 "`--path PATH` to limit the review and the update. "),
+                 "`--path PATH` to both `review scan` and `review prepare`. The document stage inherits "
+                 "this scope; glossary decisions still define the shared project vocabulary. "),
     }
     for key, value in values.items():
         text = text.replace("{{" + key + "}}", value)

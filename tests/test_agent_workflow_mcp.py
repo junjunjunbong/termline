@@ -1,6 +1,7 @@
 """Live HTTP sessions must see human decisions without reconnecting."""
 
 import asyncio
+import json
 import socket
 import subprocess
 import sys
@@ -69,25 +70,23 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                     async with ClientSession(b_reader, b_writer) as b:
                         await b.initialize()
                         exported = {t.name: t for t in (await b.list_tools()).tools}
-                        assert "termline_context" in exported
-                        assert not {"termline_approve", "termline_apply", "termline_rename",
-                                    "termline_review"} & exported.keys()
+                        assert set(exported) == {"termline_lookup", "termline_check", "termline_propose"}
                         assert all(t.annotations.readOnlyHint for name, t in exported.items()
                                    if name != "termline_propose")
                         assert not exported["termline_propose"].annotations.readOnlyHint
 
                         # B already has an active session and has read the old graph.
-                        baseline = await call(b, "termline_context", text="score guide", lang="en")
-                        assert baseline["concepts"][0]["use"] == {"en": "scoring guide"}
+                        baseline = await call(b, "termline_lookup", text="score guide", lang="en", scope="text")
+                        assert baseline["matches"][0]["use"] == {"en": "scoring guide"}
                         proposed = await call(
                             a, "termline_propose", text="weather balloon", definition=definition,
                             lang="en", proposed_by="writer-a",
                         )
                         assert proposed["status"] == "pending"
-                        waiting = await call(b, "termline_context", text="weather balloon", lang="en")
-                        assert waiting["pending_count"] == 1
-                        assert all(c["concept"] != "weather balloon" for c in waiting["concepts"])
-                        assert definition not in waiting["context"]
+                        waiting = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        assert "pending_count" not in waiting
+                        assert all(c["concept"] != "weather balloon" for c in waiting["matches"])
+                        assert definition not in json.dumps(waiting)
 
                         # The human review API runs outside the HTTP service.
                         approved = api.approve(project.store, proposed["proposal_id"], decided_by="Human")
@@ -96,10 +95,9 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                         assert lookup["matches"][0]["concept_id"] == cid
                         assert lookup["matches"][0]["definition"] == definition
                         assert lookup["matches"][0]["use"]["en"] == "weather balloon"
-                        context = await call(b, "termline_context", text="weather balloon", lang="en")
-                        assert context["pending_count"] == 0
-                        assert context["concepts"][0]["concept_id"] == cid
-                        assert context["concepts"][0]["definition"] == definition
+                        context = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        assert context["matches"][0]["concept_id"] == cid
+                        assert context["matches"][0]["definition"] == definition
 
                         # Review publishes an entirely new store file. B keeps
                         # its original ClientSession through the replacement.
@@ -117,9 +115,8 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                                               status="preferred", note="Human review", source_id=""))
                             save("terms", terms)
                         assert project.store.stat().st_ino != old_inode
-                        updated = await call(b, "termline_context", text="weather balloon", lang="en")
-                        assert updated["pending_count"] == 0
-                        term = next(c for c in updated["concepts"] if c["concept_id"] == cid)
+                        updated = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        term = next(c for c in updated["matches"] if c["concept_id"] == cid)
                         assert term["definition"] == revised_definition
                         assert term["use"] == {"en": "atmospheric balloon"}
                         assert term["matched_forms"][0]["status"] == "deprecated"

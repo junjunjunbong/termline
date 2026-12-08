@@ -158,7 +158,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="termline review")
     parser.add_argument("--project", type=Path, default=Path(os.environ.get("CLAUDE_PROJECT_DIR", ".")))
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("scan", help="rescan the documents and report what review should settle")
+    scan = sub.add_parser("scan", help="rescan the documents and report what review should settle")
+    scan.add_argument("--path", help="limit document discovery and gaps to this project path")
     prep = sub.add_parser("prepare")
     mode = prep.add_mutually_exclusive_group()
     mode.add_argument("--change", help="the passages of one recorded rename")
@@ -167,8 +168,8 @@ def main(argv=None):
     mode.add_argument("--findings", metavar="FILE", help="start: file JSON findings (- for stdin) and review only them")
     mode.add_argument("--add-findings", metavar="FILE",
                       help="review: file JSON findings (- for stdin), then review every open glossary item")
-    prep.add_argument("--path", help="limit a document review to this project path")
-    for name in ("suggest", "open", "serve", "status", "decide", "apply"):
+    prep.add_argument("--path", help="limit this review's document stage to this project path")
+    for name in ("continue", "suggest", "open", "serve", "status", "decide", "apply"):
         cmd = sub.add_parser(name)
         cmd.add_argument("session")
         if name == "suggest":
@@ -185,10 +186,11 @@ def main(argv=None):
         project = Project(args.project.resolve())
         if args.command == "scan":
             from .workflow import scan
-            result = scan(project)
+            result = scan(project, path=args.path)
         elif args.command == "prepare":
-            if args.path and not args.all:
-                raise ValueError("--path needs --documents.")
+            if args.path and args.change:
+                raise ValueError("--path is unavailable with --change; a rename reviews all of its affected passages.")
+            limit = batch.limit_path(project, args.path)
             supplied = args.findings if args.findings is not None else args.add_findings
             if args.all or supplied is not None or not project.store.is_file():
                 build(project, scan_corpus=True)
@@ -197,7 +199,7 @@ def main(argv=None):
                 data = sys.stdin.read() if supplied == "-" else Path(supplied).read_text()
                 submitted = findings.submit(project, json.loads(data))
             result = prepare(project, batch.ALL if args.all else args.change,
-                             limit=batch.limit_path(project, args.path),
+                             limit=limit,
                              submitted=submitted if args.findings is not None else None)
             if args.all and not result["items"] and not result["automatic"]["rename"]:
                 review = Review(project, result["session"])
@@ -207,6 +209,9 @@ def main(argv=None):
                     if summary.get("gap_notice"):
                         print(summary["gap_notice"])
                     return 0
+        elif args.command == "continue":
+            from .workflow import continue_review
+            result = continue_review(project, args.session)
         else:
             review = Review(project, args.session)
             session = review.snapshot["session"]

@@ -13,21 +13,16 @@ from termline import mcp_server
 GUIDE = Path(__file__).resolve().parents[1] / "skills/termline/SKILL.md"
 MATCH = {"concept_id": "cp", "concept": "control plane", "definition": "Manages the cluster",
          "query_status": "unknown", "use": {"en": "control plane"}, "keep_forms": ["--master"], "score": 1.0}
-MENTION = {"id": "m-6d2369ba901337a3118c", "lang": "ko", "path": "docs/storage.md", "line": 3,
-           "col": 1, "surface": "마스터", "action": "rename", "concept": "cp",
-           "rule": "prose", "replacement": "컨트롤 플레인"}
 
 
 def fake_api(expected_store):
     api = ModuleType("termline.api")
 
-    def lookup(store, text, lang=None):
+    def lookup(store, text, lang=None, include_forms=False, *, scope="term", limit=None, max_chars=None):
         assert Path(store) == expected_store and lang in (None, "en")
+        if scope == "text":
+            return {"matches": [MATCH], "truncated": False}
         return {"query": text, "matches": [MATCH]}
-
-    def gaps(store, change_id=None, lang=None, limit=50):
-        assert Path(store) == expected_store and change_id == "master=control plane" and lang == "ja"
-        return {"groups": []}
 
     def propose(store, text, definition="", lang=None, proposed_by=None, **spelling):
         if spelling.get("kind") == "old-spelling":
@@ -51,18 +46,9 @@ def fake_api(expected_store):
         assert Path(store) == expected_store and path == "docs/overview.md" and lang is None and before is None
         return {"path": path, "lang": "en", "digest": "0" * 64, "findings": [], "counts": {}}
 
-    def plan(store, change_id, lang=None):
-        assert Path(store) == expected_store and change_id == "master=control plane" and lang == "ko"
-        return {"change": change_id, "rev": "fixture", "counts": {"ko": {"rename": 1}}, "mentions": [MENTION]}
-
-    def why(store, mention_id):
-        assert Path(store) == expected_store and mention_id == MENTION["id"]
-        return {"nodes": [{"label": "Mention", "id": mention_id}, {"label": "Rule", "id": "prose"}],
-                "edges": [{"from": ["Mention", mention_id], "rel": "DECIDED_BY", "to": ["Rule", "prose"]}]}
-
-    api.lookup, api.propose, api.check, api.plan, api.why = lookup, propose, check, plan, why
+    api.lookup, api.propose, api.check = lookup, propose, check
     api.check_document = check_document
-    api.gaps = gaps
+    api.agent_lookup = lookup
     return api
 
 
@@ -80,6 +66,7 @@ import runpy, sys
 from pathlib import Path
 from termline.mcp_server import main
 sys.modules["termline.api"] = runpy.run_path(sys.argv[1])["fake_api"](Path(sys.argv[2]))
+sys.modules["termline.agent_lookup"] = sys.modules["termline.api"]
 raise SystemExit(main(sys.argv[3:]))
 """
     params = StdioServerParameters(command=sys.executable, args=[
@@ -91,10 +78,10 @@ raise SystemExit(main(sys.argv[3:]))
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
             await session.initialize()
             tools = {t.name: t for t in (await session.list_tools()).tools}
-            expected_names = {"termline_" + name for name in ("lookup", "gaps", "propose", "check", "plan", "why")}
-            assert set(tools) == expected_names | {"termline_context"}
+            expected_names = {"termline_" + name for name in ("lookup", "propose", "check")}
+            assert set(tools) == expected_names
             assert {name for name, _ in examples} == expected_names
-            assert tools["termline_context"].annotations.readOnlyHint
+            assert tools["termline_lookup"].annotations.readOnlyHint
             model = fake_api(store)
             for name, example in examples:
                 tool = tools[name]
@@ -117,6 +104,100 @@ raise SystemExit(main(sys.argv[3:]))
             assert invalid.isError
 
     asyncio.run(exercise())
+
+
+def test_lookup_term_and_text_scopes_over_stdio(project):
+    pytest.importorskip("mcp", reason="install the agent extra for the SDK round trip")
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+    from termline import api
+    from termline.cli import lookup_forms
+    from termline.task_context import MAX_INPUT_CHARS
+
+    params = StdioServerParameters(command=sys.executable, args=[
+        "-m", "termline", "mcp", "--project", str(project.root),
+    ])
+
+    async def exercise():
+        async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+            await session.initialize()
+            exported = {t.name: t for t in (await session.list_tools()).tools}
+            assert set(exported) == {"termline_lookup", "termline_check", "termline_propose"}
+            assert exported["termline_lookup"].inputSchema["properties"]["scope"]["enum"] == ["term", "text"]
+
+            async def lookup(**arguments):
+                result = await session.call_tool("termline_lookup", arguments)
+                assert not result.isError, result.content
+                return result.structuredContent
+
+            # Exact IDs, names and definition queries keep the existing default contract.
+            definition = next(c["definition"] for c in project.read("concepts") if c["id"] == "guide")
+            for text in ("batch", "score guide", definition):
+                assert await lookup(text=text, lang="en") == api.lookup(project.store, text, "en")
+            assert await lookup(text="batch", include_forms=True) == lookup_forms(project.store, "batch")
+
+            passage = "Use the test batch and score guide."
+            result = await lookup(text=passage, lang="en", scope="text")
+            assert set(result) == {"matches", "truncated"}
+            assert not result["truncated"]
+            assert [m["concept_id"] for m in result["matches"]] == ["batch", "guide"]
+            batch, guide = result["matches"]
+            assert batch["use"] == {"en": "evaluation batch"}
+            assert {"test batch archive", "--test-batch"} <= set(batch["keep_forms"])
+            assert guide["definition"] == definition
+            assert guide["matched_forms"] == [{"lang": "en", "text": "score guide", "status": "allowed"}]
+            assert guide["relevance"]["kind"] == "registered"
+
+            expanded = await lookup(text="score guide", scope="text", include_forms=True)
+            assert {"lang": "en", "text": "scoring guide", "status": "preferred"} in expanded["matches"][0]["forms"]
+            missing = await lookup(text="score guide", lang="fr", scope="text")
+            assert missing["matches"][0]["use"] == {}
+            assert missing["matches"][0]["missing_translation"] == "fr"
+            fuzzy = await lookup(text="Scoring Guidebook", scope="text")
+            assert fuzzy["matches"][0]["relevance"]["kind"] == "candidate"
+            assert await lookup(text="", scope="text") == {"matches": [], "truncated": False}
+
+            limited = await lookup(text=passage, scope="text", limit=1)
+            assert len(limited["matches"]) == 1 and limited["truncated"]
+            for scope in ("term", "text"):
+                tiny = await lookup(text="score guide", scope=scope, max_chars=1)
+                assert not tiny["matches"] and tiny["truncated"]
+            long = await lookup(text=" " * MAX_INPUT_CHARS + "score guide", scope="text")
+            assert not long["matches"] and long["truncated"]
+            for invalid in ({"scope": "all"}, {"limit": -1}, {"max_chars": -1}):
+                reply = await session.call_tool("termline_lookup", {"text": passage, **invalid})
+                assert reply.isError
+
+    asyncio.run(asyncio.wait_for(exercise(), timeout=60))
+
+
+def test_text_lookup_keeps_ambiguous_definitions_and_bounds_enriched_records(project):
+    from termline.agent_lookup import agent_lookup
+    from termline.project import build
+
+    terms = project.read("terms")
+    terms.append(dict(concept_id="gate", lang="en", text="score guide", status="allowed", note="", source_id=""))
+    project.save("terms", terms)
+    build(project)
+    result = agent_lookup(project.store, "Update the score guide.", "en", scope="text", include_forms=True)
+    by_id = {m["concept_id"]: m for m in result["matches"]}
+    assert set(by_id) == {"guide", "gate"}
+    assert by_id["guide"]["definition"] != by_id["gate"]["definition"]
+    assert all(m["ambiguous"] for m in by_id.values())
+    assert all(m["forms"] for m in by_id.values())
+    budget = len(json.dumps(result["matches"], ensure_ascii=False, separators=(",", ":"))) - 1
+    bounded = agent_lookup(project.store, "score guide", "en", scope="text", include_forms=True, max_chars=budget)
+    assert bounded["truncated"]
+    assert len(json.dumps(bounded["matches"], ensure_ascii=False, separators=(",", ":"))) <= budget
+    assert all(m == by_id[m["concept_id"]] for m in bounded["matches"])
+
+    concepts = project.read("concepts")
+    next(c for c in concepts if c["id"] == "guide")["definition"] = "A complete definition. " * 2000
+    project.save("concepts", concepts)
+    build(project)
+    bounded = agent_lookup(project.store, "score guide", "en", scope="text", max_chars=1000)
+    assert bounded["truncated"]
+    assert all(m["concept_id"] != "guide" for m in bounded["matches"])
 
 
 def test_store_option_and_missing_store(tmp_path, monkeypatch):
