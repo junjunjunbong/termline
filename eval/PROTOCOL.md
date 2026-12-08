@@ -135,3 +135,57 @@ WMT25 Track 2 uses the models, conditions, prompts, runs and comparisons of Amen
 - **Pairing:** bootstrap differences pair chapters.
 
 **Caveats.** The term metric matches substrings without word boundaries and only checks presence. Appending glossary targets would therefore score 100%, so chrF2++ must be read alongside it. termline matches whole terms and prefers the longest match, so it does not surface every nested key the scorer counts. `termline_context` returns at most 32 terms per call, and the prompt asks for one call per paragraph.
+
+## Amendment 8 (2026-12-08, exploratory, registered after the Amendment 6 and 7 results and before any call it covers)
+
+The Amendment 6 and 7 results showed three weaknesses: termline missed terms written in the plural, its tool results were large, and agents sometimes sent only part of a chapter. termline was changed after those results were seen, so this amendment is exploratory. It is reported apart from Amendments 6 and 7, whose results stand as registered.
+
+**Changes to termline.** These were committed with this amendment, before any call below.
+- **Plurals.** When termline finds terms for an agent, it also accepts the regular English plural of a term's last word and prefers the longest term. Rename and review checks keep exact spellings.
+- **Compact detail.** The result has one line per term: the text's spelling, the form to use, allowed and avoided forms, protected spellings and a short definition. It tells the model to inflect forms and keep one choice per term. One call reads up to 200,000 characters and reports how much it read. The MCP tool and the CLI default to it, and hooks inject it.
+- **`termline.verify`.** Without a model, it checks whether each translation contains a preferred or allowed target form of every term termline found in its source.
+
+**Offline measures, before any call.** The measure is the share of each row's benchmark terms occurring in the source that appear in termline's result, over all rows:
+
+| Set | Exact spellings | With plurals |
+|---|---|---|
+| en-de | 79.3% | 96.5% |
+| en-es | 85.8% | 95.1% |
+| en-ru | 84.9% | 98.4% |
+| WMT21 en-ko | 91.3% | 93.8% |
+| Track 2 en-zh, glossary keys occurring in a chapter | 83.9% | 84.7% |
+| Track 2 zh-en, glossary keys occurring in a chapter | 88.7% | 88.8% |
+
+Most remaining Track 2 keys sit inside a longer listed term. The median en-ru result is 474 characters, against 1,016 for the full detail.
+
+**Models.** Codex `gpt-6.2-sol` and the native Grok Build `grok-4.7` are run as in Amendment 6, with Codex CLI 0.174.0 and Grok 1.0.92. Claude Code is not run, for cost.
+
+**Conditions.** Every condition uses the Amendment 6 base prompt, effort and batches. [`cli_translate.py`](external/cli_translate.py) fixes the prompts.
+- **inject:** no tools. Before each call, the runner lists the compact result for each segment (each chapter in Track 2) under that segment, as a hook or preprocessing step would.
+- **inject-repair:** `termline.verify` checks the inject translations. Batches with a translation lacking a found term get one repair call. The call sends only those segments, with their translations and missing terms, and asks for those terms and no other change. A revision is kept only if verify finds every term it found before, plus at least one more; otherwise the inject translation stays. Its cost includes the inject calls.
+- **termline2:** the termline condition with the changed tools. The prompt asks for one `termline_context` call with the whole batch.
+
+The none, glossary, oracle and termline runs of Amendments 6 and 7 for the same model are reused as baselines.
+
+**Data and stages.** The sets are those of Amendments 6 and 7:
+- the 500 rows of each WMT25 Track 1 pair, with the registered 200 en-ru rows scored on their own;
+- the 695 WMT21 en-ko rows;
+- the 111 Track 2 chapters, pilot first and the rest only if every pilot chapter parses, as in Amendment 7.
+
+The 40 en-ru smoke rows and the two Track 2 harness chapters test the harness first. They are reported as harness tests, not results.
+
+**Comparisons.** Paired bootstrap as in Amendment 6, all exploratory:
+- inject − glossary;
+- inject − termline;
+- inject-repair − inject;
+- termline2 − termline;
+- inject − none.
+
+Cost is reported as calls, tool calls, input, cached, uncached and output tokens, and seconds. Input multiples are given for both total and uncached tokens.
+
+**Runs.** Each model and condition runs once, and every run is reported. Prompts do not change after a scored output has been seen. A harness failure reruns the whole condition, and both attempts are reported.
+
+**Caveats.**
+- The changes were designed after seeing the results on these same data. The plural rule is general English morphology, not fitted to items, but the decision to build it came from these misses.
+- The baselines ran earlier on 2026-12-08.
+- verify is more lenient than the official scorers. It accepts a target form as a word prefix with up to three changed letters, or as a substring in Chinese, Japanese, Korean and Thai. So it can miss a wrong form, or ask to repair a correct one.

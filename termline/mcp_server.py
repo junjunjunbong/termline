@@ -134,14 +134,18 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
     # while clients stay connected; the next call reads the newly approved data.
     # The existing transaction/publication locks serialize vocabulary writes.
     @app.tool(title="Find terms for a task or passage", annotations=read)
-    def termline_context(text: str = "", lang: str | None = None, limit: int = 12,
-                         max_chars: int = 6000) -> dict[str, Any]:
-        """Find terms relevant to a task description or passage within the requested bounds.
+    def termline_context(text: str = "", lang: str | None = None, limit: int | None = None,
+                         max_chars: int | None = None, detail: str = "compact") -> dict[str, Any]:
+        """Find the registered terms in a task description, passage or whole document.
 
-        Reuse supplied vocabulary before calling again. Returns concepts, definitions,
-        preferred forms and protected spellings. Pending proposals are counted separately
-        and are not standards. For one unknown or ambiguous term, use termline_lookup."""
-        return call("task_context", text, lang, limit, max_chars)
+        detail "compact" (default) reads up to 200,000 characters, so pass a whole document
+        in one call; it returns one line per term with the form to use, allowed and avoided
+        forms, protected spellings and a short definition, and reports how much text it read.
+        detail "full" reads up to 20,000 characters and returns complete JSON records with
+        concept IDs. Reuse supplied vocabulary before calling again. Pending proposals are
+        counted separately and are not standards. For one unknown or ambiguous term, use
+        termline_lookup."""
+        return call("task_context", text, lang, limit, max_chars, detail)
 
     @app.tool(title="Look up a term or concept", annotations=read)
     def termline_lookup(text: str, lang: str | None = None, include_forms: bool = False) -> dict[str, Any]:

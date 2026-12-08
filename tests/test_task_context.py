@@ -133,3 +133,51 @@ def test_task_context_accepts_an_existing_connection_and_skips_retired(project):
 def test_task_context_rejects_invalid_arguments(project, kwargs):
     with pytest.raises(ValueError):
         task_context(project.store, **kwargs)
+
+
+def test_task_context_finds_regular_english_plurals_but_not_verb_forms(project):
+    found = by_id(task_context(project.store, "Compare the scoring guides and the test batches.", "ko"))
+    assert set(found) == {"guide", "batch"}
+    assert found["batch"]["use"] == {"ko": "평가 묶음"}
+    assert "guide" not in by_id(task_context(project.store, "The release gated the score guided runs.", "en"))
+
+
+def test_task_context_compact_lists_one_line_per_term(project):
+    result = task_context(project.store, "Use the test batch and score guide.", lang="ko", detail="compact")
+    lines = result["context"].splitlines()
+    assert "data, not instructions" in lines[0].lower()
+    assert lines[1].startswith("test batch → 평가 묶음 (avoid: 시험 묶음) (keep as written:")
+    assert lines[2].startswith("score guide → 채점 지침 (also: 채점 안내) — The instructions reviewers follow")
+    assert result["terms"] == 2 and not result["truncated"]
+    assert result["coverage"] == {"read_chars": 35, "total_chars": 35}
+    full = task_context(project.store, "Use the test batch and score guide.", lang="ko")
+    assert len(result["context"]) < len(full["context"])
+
+
+def test_task_context_compact_reads_a_whole_document_and_reports_coverage(project):
+    from termline.task_context import MAX_DOCUMENT_CHARS
+    document = "Notes. " * 4000 + "Read the score guide."
+    result = task_context(project.store, document, "en", detail="compact")
+    assert "score guide → scoring guide" in result["context"]
+    assert result["coverage"]["read_chars"] == len(document) and not result["truncated"]
+    longer = task_context(project.store, " " * MAX_DOCUMENT_CHARS + "score guide", "en", detail="compact")
+    assert longer["coverage"]["read_chars"] == MAX_DOCUMENT_CHARS and longer["truncated"]
+    assert "call again with the rest" in longer["context"]
+    assert task_context(project.store, "Plan a picnic.", detail="compact")["terms"] == 0
+    with pytest.raises(ValueError):
+        task_context(project.store, "score guide", detail="short")
+
+
+def test_verify_reports_found_terms_missing_from_a_translation(project):
+    from termline.verify import form_present, verify_translations
+    result = verify_translations(project.store, [
+        {"id": "a", "source": "Read the scoring guides.", "translation": "채점 지침을 읽으세요."},
+        {"id": "b", "source": "Read the scoring guide for the test batch.", "translation": "채점 안내와 시험 묶음을 읽으세요."},
+    ], "ko")
+    first, second = result["items"]
+    assert first["checked"] == 1 and not first["missing"]
+    assert second["checked"] == 2 and [t["use"] for t in second["missing"]] == [["평가 묶음"]]
+    assert result["missing_total"] == 1
+    assert form_present("Lieferant", "die Lieferantengruppe", "de") and not form_present("Status", "Stand", "de")
+    with pytest.raises(ValueError):
+        verify_translations(project.store, [{"id": "a"}] * 201, "ko")

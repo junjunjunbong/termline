@@ -131,16 +131,32 @@ with each request, adds no vocabulary, and keeps checking edits.
 Registered names and aliases take priority. Similar names are marked as candidates;
 different concepts retain separate definitions. Missing translations remain missing.
 
-Use `termline_context` for the vocabulary relevant to a task or passage. Use
+Use `termline_context` for the vocabulary relevant to a task, passage or whole document. Use
 `termline_lookup` to inspect a particular term or concept and compare definitions.
 Reuse vocabulary already supplied when it answers the question; another lookup is only
 needed for missing or ambiguous details.
+
+By default `termline_context` returns the compact detail: one line per term with the
+text's spelling, the form to use, allowed (`also`) and avoided forms, protected spellings
+and a short definition. It reads up to 200,000 characters, so a whole document fits one
+call, and reports how much it read. For agents it also finds regular English plurals of
+a term (`scoring guides`). `detail: "full"` returns the complete JSON records with concept
+IDs, from up to 20,000 characters. Hooks with `auto` inject the compact detail.
 
 You can inspect retrieval without a model call:
 
 ```sh
 uv run termline context --project "$TERMLINE_PROJECT" \
-  --text "Update the test batch and score guide." --lang en --format json
+  --text "Update the test batch and score guide." --lang en
+```
+
+`termline verify` checks translations without a model call. Each line of the JSONL file
+holds an `id`, a `source` and a `translation`. It lists the terms termline finds in a source
+whose preferred or allowed target form is absent from the translation. The check accepts
+an inflected or compound form, so read it as a list of places to look, not as a verdict.
+
+```sh
+uv run termline verify --project "$TERMLINE_PROJECT" --lang ko translations.jsonl
 ```
 
 ### Checks

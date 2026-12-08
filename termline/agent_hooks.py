@@ -1039,7 +1039,7 @@ def start_turn(event, name, project, session, state, budget, languages):
                      "shell edits to uncovered files are not detected. Edits made with file tools are still checked.")
     if mode == "auto":
         with using_project(project):
-            context = task_context(project.store, task_text(event, named), max_chars=5000)
+            context = task_context(project.store, task_text(event, named), max_chars=5000, detail="compact")
         # Pending proposals are not announced; the person sees them when running review.
         parts.append(context["context"])
     return additional(name, "\n".join(parts)) if parts else {}

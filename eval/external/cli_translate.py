@@ -1,10 +1,15 @@
-"""Translate benchmark segments through subscription coding CLIs under four glossary conditions.
+"""Translate benchmark segments through subscription coding CLIs under several glossary conditions.
 
 Conditions (same model, effort, prompt and batches; only the terminology access differs):
 - none: no glossary;
 - glossary: the benchmark's whole glossary for the language pair in the prompt;
 - oracle: each segment's own reference terms in the prompt (upper bound, official WMT "proper" mode);
 - termline: no glossary in the prompt; termline MCP tools over a store built from the same glossary.
+Amendment 8 (exploratory, after the Amendment 6 and 7 results):
+- inject: no tools; termline's compact context for each segment, computed by this runner, listed under it;
+- inject-repair: the inject run's translations, then one repair call for the segments whose translation
+  lacks a term termline found (termline.verify); a revision is kept only if it loses no found term;
+- termline2: the termline condition with the changed tools (compact context, one call for the batch).
 
 CLIs run without the user's instructions, memory, web search or other MCP servers where the CLI allows it
 (see ISOLATION). Every call's raw output is kept, so `--replay` re-parses a run without calling any model.
@@ -27,7 +32,9 @@ PYTHON = ROOT / ".venv/bin/python"
 GROK = Path.home() / ".grok/downloads/grok-1.0.92-macos-aarch64"  # native build on grok.com (x.ai) usage
 LANGS = {"en": "English", "de": "German", "es": "Spanish", "ru": "Russian", "ko": "Korean",
          "zh": "Traditional Chinese"}
-CONDITIONS = ("none", "glossary", "oracle", "termline")
+CONDITIONS = ("none", "glossary", "oracle", "termline", "inject", "inject-repair", "termline2")
+MCP_CONDITIONS = ("termline", "termline2")
+PROMPT_CONDITIONS = tuple(c for c in CONDITIONS if c != "inject-repair")  # inject-repair revises inject's output
 SYSTEM = "You are a professional translator. Follow the user's instructions exactly."
 TOOLS = ("termline_lookup", "termline_context")
 GROK_BUILTINS = ("x_search,run_terminal_command,read_file,search_replace,list_dir,grep,kill_command_or_subagent,todo_write,"
@@ -45,7 +52,14 @@ ISOLATION = {
 }
 
 
-def prompt(cond, batch, glossary, src, tgt):
+def term_lines(store, text, tgt):
+    """termline's compact context for one segment: its term lines, without the header or notes."""
+    from termline.task_context import task_context
+    context = task_context(store, text, lang=tgt, detail="compact")["context"].splitlines()
+    return [line for line in context[1:] if " → " in line]
+
+
+def prompt(cond, batch, glossary, src, tgt, store=None):
     lines = [f"Translate each {LANGS[src]} segment below into {LANGS[tgt]}."]
     if cond == "glossary":
         lines.append(f"Use this terminology glossary. When a glossary term occurs in a segment, use its {LANGS[tgt]} "
@@ -62,15 +76,27 @@ def prompt(cond, batch, glossary, src, tgt):
                      f'lang "{tgt}") or termline_lookup, and use the {LANGS[tgt]} terms it returns, inflected as the '
                      "sentence requires. termline_context reads at most 20,000 characters and returns at most 32 terms "
                      "per call, so pass a long text one paragraph at a time.")
+    elif cond == "inject":
+        lines.append(f"Each segment lists the terms that termline, the project's terminology database, found in it, as "
+                     f'"term → {LANGS[tgt]} form to use". Use the given form, inflected as the sentence requires; forms '
+                     'after "also" are allowed too and forms after "avoid" are not. Keep one choice per term throughout.')
+    elif cond == "termline2":
+        lines.append(f"A terminology database is connected through the termline tools. Before translating, call "
+                     f'termline_context once with all the segments\' {LANGS[src]} text and lang "{tgt}"; it reads up '
+                     f"to 200,000 characters and lists each term it finds with the {LANGS[tgt]} form to use. Use those "
+                     'forms, inflected as the sentence requires; forms after "also" are allowed too and forms after '
+                     '"avoid" are not. Use termline_lookup only for a term you are unsure of.')
     lines.append('Return only a JSON object {"translations": [{"id": "...", "text": "..."}]} with one entry for every '
                  "id, in the same order. Do not add notes or other text. Do not inspect files or the workspace: "
-                 "everything you need is in this message" + (" and the termline tools" if cond == "termline" else "")
+                 "everything you need is in this message" + (" and the termline tools" if cond in MCP_CONDITIONS else "")
                  + ". Give the JSON in this reply.")
     items = []
     for s in batch:
         item = {"id": s["id"], src: s["src"]}
         if cond == "oracle":
             item["terms"] = {k: v for k, v in s["terms"]}
+        elif cond == "inject" and (found := term_lines(store, s["src"], tgt)):
+            item["terms"] = found
         items.append(item)
     lines += ["", "Segments:", json.dumps(items, ensure_ascii=False, indent=1)]
     return "\n".join(lines)
@@ -87,7 +113,7 @@ def command(cli, model, effort, cond, store, text, work):
                "-c", f'model_catalog_json="{Path.home() / ".codex/opencodex-catalog.json"}"',
                "-m", model, "-c", f"model_reasoning_effort={effort}", "-c", "web_search=disabled",
                "-c", "features.apps=false", "-c", 'approval_policy="never"', "--json"]
-        if cond == "termline":
+        if cond in MCP_CONDITIONS:
             server = mcp_server(store)
             cmd += ["-c", f"mcp_servers.termline.command={json.dumps(server['command'])}",
                     "-c", f"mcp_servers.termline.args={json.dumps(server['args'])}",
@@ -97,13 +123,13 @@ def command(cli, model, effort, cond, store, text, work):
         cmd = ["claude", "-p", "--model", model, "--effort", effort, "--tools", "", "--setting-sources", "",
                "--disable-slash-commands", "--no-session-persistence", "--strict-mcp-config",
                "--system-prompt", SYSTEM, "--output-format", "stream-json", "--verbose"]
-        if cond == "termline":
+        if cond in MCP_CONDITIONS:
             cmd += ["--mcp-config", json.dumps({"mcpServers": {"termline": {"type": "stdio", **mcp_server(store)}}}),
                     "--allowedTools", ",".join(f"mcp__termline__{t}" for t in TOOLS)]
         return cmd + ["--", text]
     if cli == "grok":
         # MCP tools are reached through search_tool/use_tool; the user's other servers are denied by rule.
-        removed = GROK_BUILTINS if cond == "termline" else GROK_BUILTINS + ",search_tool,use_tool"
+        removed = GROK_BUILTINS if cond in MCP_CONDITIONS else GROK_BUILTINS + ",search_tool,use_tool"
         cmd = [str(GROK), "-p", text, "-m", model, "--reasoning-effort", effort, "--disable-web-search",
                "--no-memory", "--no-subagents", "--disallowed-tools", removed, "--system-prompt-override", SYSTEM,
                "--permission-mode", "bypassPermissions", "--cwd", str(work), "--output-format", "streaming-json"]
@@ -189,6 +215,114 @@ def translations(text, ids):
     return got if set(ids) <= set(got) else None
 
 
+def call(args, stem_base, text, ids, store, work, calls, info):
+    """One model call with up to two retries. Returns (translations or None, usage limit reached)."""
+    for attempt in (1, 2, 3):
+        stem = stem_base.parent / f"{stem_base.name}-a{attempt}"
+        if args.replay:
+            if not stem.with_suffix(".stdout").exists():
+                break
+            raw, meta = stem.with_suffix(".stdout").read_text(), json.loads(stem.with_suffix(".json").read_text())
+            err = ""
+        else:
+            stem.with_suffix(".prompt").write_text(text, encoding="utf-8")
+            cmd = command(args.cli, args.model, args.effort, args.condition, store, text, work)
+            env = dict(os.environ, GROK_DISABLE_AUTOUPDATER="1")
+            env.pop("TERMLINE_BENCH_STORE", None)
+            if args.condition in MCP_CONDITIONS:
+                # Without the variable termline_mcp.sh exits, so Grok lists no termline tools at all.
+                env["TERMLINE_BENCH_STORE"] = str(store)
+            started = time.time()
+            try:
+                proc = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=args.timeout,
+                                      stdin=subprocess.DEVNULL, env=env)
+                raw, err, code = proc.stdout, proc.stderr, proc.returncode
+            except subprocess.TimeoutExpired as exc:
+                raw, err, code = (exc.stdout or b"").decode() if isinstance(exc.stdout, bytes) else (exc.stdout or ""), "timeout", None
+            meta = dict(seconds=round(time.time() - started, 1), exit=code)
+            stem.with_suffix(".stdout").write_text(raw, encoding="utf-8")
+            stem.with_suffix(".stderr").write_text(err, encoding="utf-8")
+            stem.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
+        parsed = parse(args.cli, raw)
+        got = translations(parsed["text"], ids)
+        calls.append(dict(**info, attempt=attempt, ok=got is not None, **meta,
+                          usage=parsed["usage"], tools=parsed["tools"], turns=parsed.get("turns"),
+                          denied=parsed.get("denied"), model_usage=parsed.get("model_usage")))
+        label = " ".join(f"{k} {v}" for k, v in info.items())
+        print(f"[{args.cli} {args.condition}] {label} attempt {attempt}: "
+              f"{'ok' if got else 'unparsed'} {meta.get('seconds')}s tools={len(parsed['tools'])}", flush=True)
+        if got:
+            return got, False
+        if not args.replay and limit_reached(args.cli, raw, err):
+            # A refused call is a harness failure, not a model answer: stop without translations.jsonl, so
+            # run_scored.sh keeps this attempt as stopped and reruns the whole condition (Amendment 6, Runs).
+            (args.out / "calls.json").write_text(json.dumps(calls, indent=1, ensure_ascii=False), encoding="utf-8")
+            print(f"stopped: {args.cli} usage limit reached at {label}", flush=True)
+            return None, True
+    return None, False
+
+
+def missing_line(term):
+    also = f" (also: {', '.join(term['also'])})" if term["also"] else ""
+    return f"{term['source']} → {' / '.join(term['use'])}{also}"
+
+
+def repair_prompt(items, src, tgt):
+    lines = [f"Below are {LANGS[src]} segments with their {LANGS[tgt]} translations. Each translation is missing the "
+             f'listed glossary terms, given as "source term → {LANGS[tgt]} form to use"; forms after "also" are allowed '
+             "too. Revise each translation so that it uses one of the given forms for every listed term, inflected as "
+             "the sentence requires. Change nothing else: keep every other word, including terms that are already "
+             "correct.",
+             'Return only a JSON object {"translations": [{"id": "...", "text": "..."}]} with one entry for every '
+             "id, in the same order. Do not add notes or other text. Do not inspect files or the workspace: "
+             "everything you need is in this message. Give the JSON in this reply.",
+             "", "Segments:", json.dumps(items, ensure_ascii=False, indent=1)]
+    return "\n".join(lines)
+
+
+def repair(args, segments, glossary, store, out, work, results, calls):
+    """Check the inject run's translations with termline.verify and ask once to repair the segments that miss a
+    found term. A revision is kept only if it keeps every term found before and finds at least one more."""
+    from termline.verify import verify_translations
+    base = args.base
+    hyps = {r["id"]: r["hyp"] for r in map(json.loads, (base / "translations.jsonl").read_text().splitlines())}
+    if {s["id"] for s in segments} - set(hyps):
+        raise SystemExit(f"{base} does not cover these segments")
+    for c in json.loads((base / "calls.json").read_text()):
+        calls.append(dict(stage="inject", **c))
+    src, tgt = glossary["src"], glossary["tgt"]
+    found = lambda r: {tuple(t["concept_ids"]) for t in r["found"]}
+    log = {}
+    for b in range(0, len(segments), args.batch):
+        batch = segments[b:b + args.batch]
+        before = {r["id"]: r for r in verify_translations(
+            store, [dict(id=s["id"], source=s["src"], translation=hyps[s["id"]] or "") for s in batch], tgt)["items"]}
+        todo = [s for s in batch if before[s["id"]]["missing"] and hyps[s["id"]]]
+        results.update({s["id"]: hyps[s["id"]] for s in batch if hyps[s["id"]] is not None})
+        for s in batch:
+            log[s["id"]] = dict(checked=before[s["id"]]["checked"], missing_before=len(before[s["id"]]["missing"]))
+        if not todo:
+            continue
+        items = [{"id": s["id"], src: s["src"], "translation": hyps[s["id"]],
+                  "missing": [missing_line(t) for t in before[s["id"]]["missing"]]} for s in todo]
+        got, limited = call(args, out / "raw" / f"r{b // args.batch:03d}", repair_prompt(items, src, tgt),
+                            [s["id"] for s in todo], store, work, calls, dict(stage="repair", batch=b // args.batch))
+        if limited:
+            return 3
+        if not got:
+            continue
+        after = {r["id"]: r for r in verify_translations(
+            store, [dict(id=s["id"], source=s["src"], translation=got[s["id"]] or "") for s in todo], tgt)["items"]}
+        for s in todo:
+            old, new = found(before[s["id"]]), found(after[s["id"]])
+            kept = old <= new and len(new) > len(old)
+            log[s["id"]].update(missing_after=len(after[s["id"]]["missing"]), accepted=kept)
+            if kept:
+                results[s["id"]] = got[s["id"]]
+    (out / "repairs.json").write_text(json.dumps(log, indent=1), encoding="utf-8")
+    return None
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--cli", choices=("codex", "claude", "grok"), required=True)
@@ -202,7 +336,10 @@ def main(argv=None):
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--timeout", type=int, default=1200)
     p.add_argument("--replay", action="store_true", help="re-parse kept raw outputs; call no model")
+    p.add_argument("--base", type=Path, help="inject-repair: the finished inject run of the same model and rows")
     args = p.parse_args(argv)
+    if (args.condition == "inject-repair") != (args.base is not None):
+        p.error("--base is required for inject-repair and only for it")
 
     segments = [json.loads(l) for l in (args.pair / "segments.jsonl").read_text(encoding="utf-8").splitlines()]
     glossary = json.loads((args.pair / "glossary.json").read_text(encoding="utf-8"))
@@ -230,56 +367,26 @@ def main(argv=None):
                     cli_version=version(binary + ["--version"]),
                     cli=args.cli, model=args.model, effort=args.effort, condition=args.condition,
                     pair=str(args.pair), ids=args.ids, segments=len(segments), batch=args.batch,
+                    base=str(args.base) if args.base else None,
                     isolation=ISOLATION[args.cli], system=SYSTEM if args.cli != "codex" else None)
     if not args.replay:
         (out / "manifest.json").write_text(json.dumps(manifest, indent=1), encoding="utf-8")
 
     results, calls = {}, []
-    for b in range(0, len(segments), args.batch):
+    if args.condition == "inject-repair":
+        status = repair(args, segments, glossary, store, out, work, results, calls)
+        if status is not None:
+            return status
+    for b in range(0, len(segments), args.batch) if args.condition != "inject-repair" else ():
         batch = segments[b:b + args.batch]
         ids = [s["id"] for s in batch]
-        text = prompt(args.condition, batch, glossary["entries"], glossary["src"], glossary["tgt"])
-        for attempt in (1, 2, 3):
-            stem = out / "raw" / f"b{b // args.batch:03d}-a{attempt}"
-            if args.replay:
-                if not stem.with_suffix(".stdout").exists():
-                    break
-                raw, meta = stem.with_suffix(".stdout").read_text(), json.loads(stem.with_suffix(".json").read_text())
-            else:
-                stem.with_suffix(".prompt").write_text(text, encoding="utf-8")
-                cmd = command(args.cli, args.model, args.effort, args.condition, store, text, work)
-                env = dict(os.environ, GROK_DISABLE_AUTOUPDATER="1")
-                env.pop("TERMLINE_BENCH_STORE", None)
-                if args.condition == "termline":
-                    # Without the variable termline_mcp.sh exits, so Grok lists no termline tools at all.
-                    env["TERMLINE_BENCH_STORE"] = str(store)
-                started = time.time()
-                try:
-                    proc = subprocess.run(cmd, cwd=work, capture_output=True, text=True, timeout=args.timeout,
-                                          stdin=subprocess.DEVNULL, env=env)
-                    raw, err, code = proc.stdout, proc.stderr, proc.returncode
-                except subprocess.TimeoutExpired as exc:
-                    raw, err, code = (exc.stdout or b"").decode() if isinstance(exc.stdout, bytes) else (exc.stdout or ""), "timeout", None
-                meta = dict(seconds=round(time.time() - started, 1), exit=code)
-                stem.with_suffix(".stdout").write_text(raw, encoding="utf-8")
-                stem.with_suffix(".stderr").write_text(err, encoding="utf-8")
-                stem.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
-            parsed = parse(args.cli, raw)
-            got = translations(parsed["text"], ids)
-            calls.append(dict(batch=b // args.batch, attempt=attempt, ok=got is not None, **meta,
-                              usage=parsed["usage"], tools=parsed["tools"], turns=parsed.get("turns"),
-                              denied=parsed.get("denied"), model_usage=parsed.get("model_usage")))
-            print(f"[{args.cli} {args.condition}] batch {b // args.batch} attempt {attempt}: "
-                  f"{'ok' if got else 'unparsed'} {meta.get('seconds')}s tools={len(parsed['tools'])}", flush=True)
-            if got:
-                results.update({i: got[i] for i in ids})
-                break
-            if not args.replay and limit_reached(args.cli, raw, err):
-                # A refused call is a harness failure, not a model answer: stop without translations.jsonl, so
-                # run_scored.sh keeps this attempt as stopped and reruns the whole condition (Amendment 6, Runs).
-                (out / "calls.json").write_text(json.dumps(calls, indent=1, ensure_ascii=False), encoding="utf-8")
-                print(f"stopped: {args.cli} usage limit reached at batch {b // args.batch}", flush=True)
-                return 3
+        text = prompt(args.condition, batch, glossary["entries"], glossary["src"], glossary["tgt"], store)
+        got, limited = call(args, out / "raw" / f"b{b // args.batch:03d}", text, ids, store, work, calls,
+                            dict(batch=b // args.batch))
+        if got:
+            results.update({i: got[i] for i in ids})
+        if limited:
+            return 3
     with (out / "translations.jsonl").open("w", encoding="utf-8") as f:
         for s in segments:
             f.write(json.dumps(dict(id=s["id"], hyp=results.get(s["id"])), ensure_ascii=False) + "\n")

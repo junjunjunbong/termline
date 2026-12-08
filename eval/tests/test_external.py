@@ -9,14 +9,23 @@ SEGS = [{"id": "a#1", "src": "Open the lineage view.", "terms": [["lineage view"
 GLOSSARY = [{"id": "t1", "source": "contract", "preferred": "контракт", "allowed": ["договор"]}]
 
 
-def test_only_the_condition_changes_terminology_access():
-    prompts = {c: ct.prompt(c, SEGS, GLOSSARY, "en", "ru") for c in ct.CONDITIONS}
+def found_terms(store, text, tgt):
+    return ["contract → контракт (also: договор)"] if "contract" in text else []
+
+
+def test_only_the_condition_changes_terminology_access(monkeypatch):
+    monkeypatch.setattr(ct, "term_lines", found_terms)
+    prompts = {c: ct.prompt(c, SEGS, GLOSSARY, "en", "ru") for c in ct.PROMPT_CONDITIONS}
     assert "контракт" not in prompts["none"] and "termline" not in prompts["none"]
     assert "- contract → контракт (also: договор)" in prompts["glossary"]
     assert '"terms"' in prompts["oracle"] and "договор" not in prompts["oracle"]
     assert "termline_context" in prompts["termline"] and "контракт" not in prompts["termline"]
     tail = prompts["none"].split("Segments:")[1]
     assert tail == prompts["glossary"].split("Segments:")[1] == prompts["termline"].split("Segments:")[1]
+    assert tail == prompts["termline2"].split("Segments:")[1]
+    items = json.loads(prompts["inject"].split("Segments:")[1])
+    assert "terms" not in items[0] and items[1]["terms"] == ["contract → контракт (also: договор)"]
+    assert "termline_context once" in prompts["termline2"] and "termline_context" not in prompts["inject"]
 
 
 def test_translations_take_the_final_json_after_narration():
@@ -47,7 +56,7 @@ def test_grok_denies_the_users_other_mcp_servers_in_every_condition():
         cmd = ct.command("grok", "grok-4.7", "medium", cond, "/s.rl", "hi", "/w")
         assert all(f"MCPTool({s}__*)" in cmd for s in ct.GROK_OTHER_MCP)
         removed = cmd[cmd.index("--disallowed-tools") + 1]
-        assert ("use_tool" in removed) == (cond != "termline")
+        assert ("use_tool" in removed) == (cond not in ("termline", "termline2"))
         assert removed.startswith("x_search,")
 
 
@@ -57,8 +66,9 @@ def test_paired_difference_is_zero_for_identical_conditions():
     assert diff == lo == hi == 0
 
 
-def test_every_condition_asks_for_the_answer_in_the_reply():
-    for cond in ct.CONDITIONS:
+def test_every_condition_asks_for_the_answer_in_the_reply(monkeypatch):
+    monkeypatch.setattr(ct, "term_lines", found_terms)
+    for cond in ct.PROMPT_CONDITIONS:
         text = ct.prompt(cond, SEGS, GLOSSARY, "en", "ru")
         assert "Do not inspect files or the workspace" in text and "Give the JSON in this reply." in text
     assert "one paragraph at a time" in ct.prompt("termline", SEGS, GLOSSARY, "en", "ru")
@@ -83,3 +93,49 @@ def test_a_refused_call_is_a_limit_not_an_answer():
     assert not limit_reached("codex", json.dumps(dict(type="item.completed", item=dict(type="agent_message",
                                                                                      text="rate limit"))), "")
     assert limit_reached("grok", "", "Error: rate limit exceeded")
+
+
+def test_repair_keeps_a_revision_only_if_it_adds_a_term_and_loses_none(tmp_path, monkeypatch):
+    import argparse
+    import termline.verify
+    segs = SEGS + [{"id": "a#3", "src": "Sign the contract in the lineage view.", "terms": []}]
+    base = tmp_path / "inject"
+    base.mkdir()
+    hyps = {"a#1": "Откройте представление происхождения.", "a#2": "Выберите сделку.",
+            "a#3": "Подпишите сделку в представлении происхождения."}
+    (base / "translations.jsonl").write_text("".join(json.dumps(dict(id=k, hyp=v), ensure_ascii=False) + "\n"
+                                                     for k, v in hyps.items()))
+    (base / "calls.json").write_text(json.dumps([dict(batch=0, attempt=1, ok=True)]))
+    concepts = {"contract": ("c1", "контракт"), "lineage view": ("c2", "представлени")}
+
+    def verify(store, items, lang):
+        out = []
+        for item in items:
+            found, missing = [], []
+            for source, (cid, form) in concepts.items():
+                if source in item["source"]:
+                    term = dict(source=source, concept_ids=[cid], use=[form], also=[])
+                    (found if form in item["translation"] else missing).append(term)
+            out.append(dict(id=item["id"], checked=len(found) + len(missing), missing=missing, found=found))
+        return dict(items=out, missing_total=sum(len(i["missing"]) for i in out))
+
+    sent = []
+
+    def fake_call(args, stem, text, ids, store, work, calls, info):
+        sent.append((text, ids))
+        calls.append(dict(**info, attempt=1, ok=True))
+        # a#2 gains the term; a#3 gains it but drops the lineage view, so it is not kept.
+        return {"a#2": "Выберите контракт.", "a#3": "Подпишите контракт."}, False
+
+    monkeypatch.setattr(termline.verify, "verify_translations", verify)
+    monkeypatch.setattr(ct, "call", fake_call)
+    args = argparse.Namespace(base=base, batch=20)
+    results, calls = {}, []
+    glossary = {"src": "en", "tgt": "ru", "entries": GLOSSARY}
+    assert ct.repair(args, segs, glossary, None, tmp_path, tmp_path, results, calls) is None
+    assert results == {**hyps, "a#2": "Выберите контракт."}
+    assert sent[0][1] == ["a#2", "a#3"] and "contract → контракт" in sent[0][0]
+    assert [c.get("stage") for c in calls] == ["inject", "repair"]
+    log = json.loads((tmp_path / "repairs.json").read_text())
+    assert log["a#1"] == dict(checked=1, missing_before=0)
+    assert log["a#2"]["accepted"] and not log["a#3"]["accepted"]
