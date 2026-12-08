@@ -6,7 +6,7 @@ on their own.
 
 | Command | Claude Code | Codex | What the person does |
 |---|---|---|---|
-| **start** | `/termline-start` | `$termline-start` | Choose the project's standard terms on a review page, from competing names the agent found in the documents. |
+| **start** | `/termline-start` | `$termline-start` | Choose the project's first standard terms, then review and approve the resulting document updates. |
 | **review** | `/termline-review` | `$termline-review` | Check the project's terminology: settle open questions on the review page, then approve the document diff. |
 | **rename** | `/termline-rename` | `$termline-rename` | Rename one term across the project: decide the affected passages, then approve the document diff. |
 
@@ -15,7 +15,7 @@ With the Claude Code marketplace plugin the same commands are `/termline:start`,
 [`termline/commands`](../termline/commands), so the workflow is identical. Merging, splitting,
 editing a definition or writing your own wording are choices on the review page. Approval
 and document-apply operations are not exposed as agent MCP tools; documents change only
-after the person confirms the exact diff in review or rename.
+after the person confirms the exact diff in the shared review flow.
 
 ## Install
 
@@ -59,6 +59,20 @@ plugin is already active, choose that integration or the project installation;
 disable the duplicate plugin/server before enabling the other. The installer
 does not disable a plugin or replace a conflicting existing termline entry.
 
+## Upgrade an existing installation
+
+After updating termline, rerun `uv run termline install-agent --client both --project "$TERMLINE_PROJECT" --write`
+(or your selected client) to refresh the installed skill and command instructions. Reload
+the client's MCP connection so it discovers the three-tool interface. For the marketplace
+plugin, update it and use `/reload-plugins`.
+
+Existing callers of the former context tool should use
+`termline_lookup(text=..., lang=..., scope="text")`. The old gap, plan and explanation
+operations remain available through `termline gaps`, `termline plan` and `termline why`
+during a requested review. Vocabulary CSV formats are unchanged. This reload is for the
+software upgrade; subsequent glossary decisions still appear on the next lookup in the
+same session.
+
 ## start
 
 The agent runs `termline start`, which initializes the project if needed, scans its
@@ -66,22 +80,31 @@ Markdown and lists the documents. The agent reads them and files competing spell
 shared names with distinct meanings and new terms; termline validates every example
 against the corpus. The review page opens with the agent's suggestions. The person chooses
 the standard names, splits or keeps meanings, writes their own wording or defers a card.
-Saving records the glossary only. Start ends by pointing to review.
+Saving those choices records the glossary. The same command then continues into the
+document review with `termline review continue SESSION`: inspect the affected passages,
+finish the review, and confirm the exact diff in chat before it is applied. There is no
+need to invoke review again just to finish start.
 
 ## review
 
-1. `termline review scan` rescans the documents and reports the open glossary items, the
+1. `termline review scan [--path PATH]` rescans the documents and reports the open glossary items, the
    document places that do not follow the glossary, and translated passages without a
-   registered local spelling. The agent proposes spellings for those translations and
-   files terminology the glossary lacks.
-2. `termline review prepare` (or `--add-findings -` with the agent's findings) opens the
+   registered local spelling. With a file or folder selected, document findings and the
+   subsequent document review stay in that scope. The agent proposes spellings for those
+   translations and files terminology the glossary lacks.
+2. `termline review prepare [--path PATH]` (or `--add-findings -` with the agent's findings) opens the
    terms page: agent proposals, missing spellings, new findings and deferred cards. Saving
    changes the glossary only.
-3. `termline review prepare --documents [--path PATH]` opens the documents page: every
-   place that should follow a recorded decision, including earlier renames and the
-   terms just chosen. Clear cases are renamed automatically and listed with their
-   evidence; uncertain passages are cards. After Finish the agent shows the diff and
-   asks for confirmation in chat, and only then runs `termline review apply SESSION --token TOKEN`.
+3. `termline review continue SESSION` prepares the linked documents page using the
+   current approved glossary. It carries the reviewer and any document scope forward.
+   The page includes earlier renames and the terms just chosen. Clear cases are listed
+   with their evidence; uncertain passages are cards. After Finish the agent shows the
+   diff and asks for confirmation in chat. Only then does it run
+   `termline review apply SESSION --token TOKEN` with the document session and preview token.
+
+Repeating `continue` returns the same linked document session instead of opening a new
+review. Deferred glossary choices stay pending. `review prepare --documents [--path PATH]`
+remains available when a terminal user wants to review document changes directly.
 
 ## rename
 
@@ -95,6 +118,18 @@ Each step prints JSON and runs the same way from a terminal: put `--project DIR`
 the command, as in `termline --project DIR review scan`.
 
 ## What agents do on their own
+
+The MCP server exposes three tools:
+
+| Tool | Responsibility |
+|---|---|
+| `termline_lookup` | Read approved vocabulary for one concept or a passage. |
+| `termline_check` | Check draft text or a saved document when hooks do not cover it. |
+| `termline_propose` | File a candidate term or attested spelling for human review. |
+
+`context` remains a CLI inspection command. `gaps`, `plan` and `why` remain CLI
+diagnostics and review internals. Approval and document application stay in the human
+review flow.
 
 Claude Code (plugin or project installation) and Codex run the same lifecycle hooks, so
 looking up, checking and proposing work the same way in both. Ask either agent to write
@@ -120,10 +155,10 @@ context_injection = "on_demand"   # the default; or "auto"
 ```
 
 With `on_demand`, `SessionStart` and `UserPromptSubmit` add no vocabulary and an ordinary
-request gets no hook output at all. The agent calls `termline_context` when a task names,
-defines, translates or abbreviates a concept. With `auto`, both events also add the
-vocabulary relevant to the request and the named files, as `termline_context` would
-return it; with no relevant terms that is a short lookup reminder rather than the whole
+request gets no hook output at all. The agent calls `termline_lookup` with `scope: "text"`
+when a task names, defines, translates or abbreviates concepts. With `auto`, both events
+also add vocabulary relevant to the request and the named files, using the same retrieval
+engine; with no relevant terms that is a short lookup reminder rather than the whole
 glossary. Change tracking and checks are the same in both modes. Any other value, or
 another key in `[agent]`, is refused: the hook reports the error at session start and
 with each request, adds no vocabulary, and keeps checking edits.
@@ -131,10 +166,24 @@ with each request, adds no vocabulary, and keeps checking edits.
 Registered names and aliases take priority. Similar names are marked as candidates;
 different concepts retain separate definitions. Missing translations remain missing.
 
-Use `termline_context` for the vocabulary relevant to a task or passage. Use
-`termline_lookup` to inspect a particular term or concept and compare definitions.
-Reuse vocabulary already supplied when it answers the question; another lookup is only
-needed for missing or ambiguous details.
+One tool covers both lookup needs:
+
+| Call | Use it for |
+|---|---|
+| `termline_lookup(text, lang, scope="text")` | Vocabulary relevant to a task or passage, in the target language. |
+| `termline_lookup(text, lang)` | One term, concept ID or description of a meaning; compare definitions before choosing. |
+
+Text scope returns a single `matches` list and a `truncated` flag. It preserves each
+returned concept's definition, preferred spellings, protected forms and ambiguity.
+Text scope does not echo the passage or return a second rendering of the same vocabulary.
+`include_forms: true` also includes registered spellings in either scope. If the
+result is truncated, retrieve the missing portion separately. Reuse vocabulary already
+supplied when it answers the question; another lookup is only needed for missing or
+ambiguous details. Text retrieval reads at most the first 20,000 input characters. Its
+default result budget is 12 concepts and 6,000 characters of serialized matches;
+explicit `limit` and `max_chars` are capped at 32 concepts and 20,000 characters.
+The character budget excludes the response envelope. A complete concept record
+is either included or omitted; definitions are not cut mid-sentence.
 
 You can inspect retrieval without a model call:
 
@@ -151,9 +200,10 @@ empty one, it checks that text, and `path` only says where the text belongs. Wit
 file or a configured draft, which termline reads from disk (up to 4 MiB) in its
 configured language unless `lang` says otherwise; findings then carry line numbers.
 Other paths, symbolic links and unreadable files are refused with the reason, as is a
-call with neither. For existing translations, `termline_gaps` finds aligned passages whose source names a
-concept but whose translation has no registered local form. The passage may omit the
-concept or use an unregistered spelling; review the paired text before proposing a term.
+call with neither. The review workflow also supplies aligned translations whose source
+names a concept but whose translation has no registered local form. The passage may
+omit the concept or use an unregistered spelling; read the paired text before proposing
+a term. `termline gaps` remains available as a CLI diagnostic during a requested review.
 
 `PostToolUse` checks a document named by an edit or patch tool. After a terminal
 command it compares the configured corpus with the turn's baseline. A check that passes

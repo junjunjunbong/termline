@@ -50,10 +50,13 @@ def test_rendered_commands_name_the_same_steps_in_every_client(client):
             expected = expected.replace(f"/termline:{other}", other.upper())
         strip = re.compile(r"If the person named a folder.*?open project\. |`\$ARGUMENTS`|the person's request")
         assert strip.sub("", normalized) == strip.sub("", expected)
-    for name in ("review", "rename"):
+    for name in NAMES:
         text = user_commands.project_skill(name, client, command)
         assert "Ask for explicit confirmation in chat before writing" in text
         assert f"{prefix} review apply SESSION --token TOKEN" in text
+        assert all(old not in text for old in ("termline_context", "termline_gaps", "termline_plan", "termline_why"))
+        if name != "rename":
+            assert f"{prefix} review continue SESSION" in text
     assert "apply" not in names
 
 
@@ -123,7 +126,7 @@ def test_start_review_rename_end_to_end_with_installed_skills(tmp_path, client):
     for name in NAMES:
         assert skill_prefix(project, client, name) == skill_prefix(project, client, "start")
 
-    # start: scan, file the agent's findings, let a person choose, and report.
+    # start: choose the shared standards, then continue to their document updates.
     inventory = run("start")
     assert "notes/en/evaluation.md" in inventory["markdown"] and (project / "termline.toml").is_file()
     assert not any(path.startswith((".agents", ".claude", ".codex")) for path in inventory["markdown"])
@@ -146,12 +149,10 @@ def test_start_review_rename_end_to_end_with_installed_skills(tmp_path, client):
     before = {p: p.read_bytes() for p in project.joinpath("notes").rglob("*.md")}
     assert {p: p.read_bytes() for p in project.joinpath("notes").rglob("*.md")} == before
 
-    # review: check every document, settle terms, then apply only the approved diff.
-    scan = run("review", "scan")
-    assert scan["glossary_items"] == 0 and scan["document_places"]
-    assert run("review", "prepare")["items"] == []
-    documents = run("review", "prepare", "--documents")
+    documents = run("review", "continue", first["session"])
     assert documents["mode"] == "documents"
+    assert documents["previous"] == first["session"] and documents["reviewer"] == "Editor"
+    assert run("review", "continue", first["session"])["session"] == documents["session"]
     if documents["items"]:
         run("review", "decide", documents["session"], "--decided-by", "Editor", "--line", choices(documents["items"]))
     preview = run("review", "status", documents["session"])
@@ -162,6 +163,14 @@ def test_start_review_rename_end_to_end_with_installed_skills(tmp_path, client):
     korean = (project / "notes/ko/evaluation.md").read_text()
     assert "시험 묶음" not in korean and "평가 묶음" in korean
     assert run("review", "prepare", "--documents", raw=True).startswith("Nothing to apply.")
+
+    # review uses the same continuation when no glossary choices or edits remain.
+    scan = run("review", "scan")
+    assert scan["glossary_items"] == 0
+    terms = run("review", "prepare")
+    assert terms["items"] == []
+    clean = run("review", "continue", terms["session"])
+    assert clean["ready"] is False and clean["next_step"] is None
 
     # rename: record the new name, review its passages, apply after confirmation.
     renamed = run("rename", "evaluation batch", "evaluation set", "--lang", "en", "--decided-by", "Editor")

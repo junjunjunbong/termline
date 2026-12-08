@@ -52,11 +52,17 @@ details details { margin-left:1em }
 .edit-label { display:block; margin:.65em 0 .15em }
 .edit-label + p { margin:0 }
 pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:auto }
+.stages { display:flex; flex-wrap:wrap; gap:.5em 1.5em; padding:0; list-style:none; color:#697581; font-size:.88rem }
+.stages [aria-current="step"] { color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:.3em }
 @media(max-width:580px) { .grid { gap:6px } .option { padding:8px } main { padding-left:10px; padding-right:10px } }
 </style>
 <main>
 <header><div class="tag">termline</div><h1 id="title">Review</h1>
+<ol class="stages" id="stages" aria-label="Review steps">
+  <li>1 · Choose terms</li><li>2 · Review documents</li><li>3 · Approve the diff</li>
+</ol>
 <p id="workflow" class="meta"></p>
+<p id="path-scope" class="meta" hidden></p>
 <p id="scope" hidden></p>
 <section id="link-control" hidden>
   <label class="radio"><input type="checkbox" role="switch" id="withhold"> Withhold translation links</label>
@@ -95,6 +101,11 @@ function node(tag, text, cls) {
 function notify(text) {
   const n = byId("notice"); n.textContent = text; n.hidden = !text;
 }
+function showStage(index) {
+  [...byId("stages").children].forEach((step,i)=>{
+    if(i===index) step.setAttribute("aria-current","step"); else step.removeAttribute("aria-current");
+  });
+}
 async function request(path, payload) {
   const res = await fetch(path, payload === undefined ? {} : {
     method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
@@ -125,7 +136,11 @@ async function save(path, data) {
     if (path === "finish") {
       finished = true;
       document.querySelectorAll("button").forEach(b => b.disabled = true);
-      notify(result.message);
+      showStage(state.change?2:1);
+      const next=state.change
+        ? (result.changes?.length?" Return to chat to inspect and approve the exact diff.":"")
+        : " Return to chat to continue with the document review.";
+      notify(result.message+next);
       byId("notice").scrollIntoView({block:"nearest"});
     } else {
       if(path==="decision") later.delete(data.id);
@@ -287,9 +302,9 @@ function renderAutomatic(preview=false){
     container.append(outer);
   }
 }
-// One page per step of the three commands: start, review (terms, then documents) and rename.
+// Three entry points share the same terms, documents and exact-diff approval flow.
 const pageText={
-  start:["Start your glossary","Choose the first standard terms for this project. Compare the options or enter your own wording. Agent suggestions need your approval. Saving updates the glossary only; review brings the documents in line later."],
+  start:["Choose your first terms","Choose the standard names and meanings for this project. Compare the options or enter your own wording. Saving updates the glossary. Continue with the document review in this command."],
   terms:["Review terms","Settle open terminology questions. Compare the options or enter your own wording. Agent suggestions need your approval. Saving updates the glossary; the documents come next."],
   documents:["Review documents","Bring each place in the documents in line with the glossary. Keep, change, or write your own wording. Documents change only after you approve the diff."],
   rename:["Rename across documents","Decide how the new name applies to each passage. Keep, change, or write your own wording. Documents change only after you approve the diff."],
@@ -299,7 +314,7 @@ pageText.apply=pageText.documents;
 function savedFooter(article,item){
   const person=state.saved[item.id]?.decided_by;
   if(person) article.append(node("small","Decision by "+person));
-  article.append(node("p",state.change?"Saved for the document preview. Documents change only after you approve the diff.":"Saved to the glossary. Documents change later, only after you approve their diff.","meta"));
+  article.append(node("p",state.change?"Saved for the document preview. Documents change only after you approve the diff.":"Saved to the glossary. Review the document updates next, then approve their diff.","meta"));
   if(state.editable.includes(item.id)) article.append(button("Edit decision",()=>save("undo",{id:item.id})));
 }
 function savedLabel(row){
@@ -612,6 +627,10 @@ function render(){
   const page=pageText[state.mode]||pageText[state.change?"documents":"terms"];
   byId("title").textContent=page[0];
   byId("workflow").textContent=page[1];
+  byId("path-scope").hidden=!state.limit;
+  byId("path-scope").textContent=state.limit?"Document updates: "+state.limit+(state.change?"":" · Glossary decisions are shared by the project."):"";
+  showStage(state.change?1:0);
+  byId("finish").textContent=state.change?"Finish document review":"Finish term choices";
   byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
   byId("counter").textContent=done+" / "+n+" decided";
   const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;

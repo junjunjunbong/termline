@@ -9,6 +9,7 @@ from pathlib import Path
 from datetime import date
 from functools import lru_cache, partial
 from collections import defaultdict
+from contextlib import contextmanager
 from .graph import uid
 from uuid import uuid4
 
@@ -278,7 +279,7 @@ def prepare(project, change=None, *, limit=None, submitted=None):
     directory = local_review_dir(project.root) / uuid4().hex
     directory.mkdir(mode=0o700)
     session = directory.relative_to(project.root).as_posix()
-    snapshot = {"session": session, "change": change, "generation": generation,
+    snapshot = {"session": session, "workflow": session, "change": change, "generation": generation,
                 "translation_comparison": comparison_available,
                 "automatic": automatic, "automatic_rows": automatic_rows, "concepts": concepts,
                 "scope": scope, "items": items, "limit": limit,
@@ -355,14 +356,10 @@ class Review:
         self.validate_suggestions(entries)
         dump(self.directory / "suggestions.json", entries)
 
-    def state(self):
-        # A previous card can add a name that the person types on the next card.
-        with connect(self.project.store) as db:
-            concepts = [] if self.change else list(review_concepts(db).values())
-        path = self.directory / "suggestions.json"
-        suggestions = self.validate_suggestions(read(path)) if path.exists() else {}
+    def saved_decisions(self):
+        """Read the current decisions without reopening or advancing a review."""
         if self.receipt.is_file():
-            saved = read(self.receipt)["saved"]
+            return read(self.receipt)["saved"]
         elif self.change:
             decisions = {(r["change_id"], r["scope"]): r for r in self.project.read("passages")}
             saved = {}
@@ -375,6 +372,56 @@ class Review:
                      and r["status"] in ("approved", "rejected")}
             saved.update({r["id"]: r for r in self.project.read("findings") if r["id"] in self.items
                           and r["status"] == "approved"})
+        return saved
+
+    def continuation_fingerprint(self):
+        # Other agents can add themselves or evidence to an approved proposal.
+        # Only a changed terminology decision invalidates its document review.
+        fields = ("status", "decision", "kind", "text", "lang", "definition", "concept_id", "term_id",
+                  "edited_text", "edited_definition", "spelling_kind")
+        saved = {}
+        for key, row in self.saved_decisions().items():
+            decision = {field: row.get(field, "") for field in fields}
+            if row.get("kind"):
+                decision["decision"] = json.loads(row["decision"])
+                if row.get("forms"):
+                    decision["forms"] = [{field: form[field] for field in ("lang", "text")}
+                                         for form in json.loads(row["forms"])]
+                if row.get("meanings"):
+                    decision["meanings"] = [meaning["definition"] for meaning in json.loads(row["meanings"])]
+            saved[key] = decision
+        return fingerprint({"saved": saved, "limit": self.snapshot.get("limit"),
+                            "reviewer": self.reviewer()})
+
+    def validate_continuation(self, source=None):
+        previous = self.snapshot.get("previous")
+        if not previous or self.receipt.exists():
+            return
+        source = source or Review(self.project, previous)
+        if source.change or source.continuation_fingerprint() != self.snapshot.get("source_fingerprint"):
+            raise ValueError("The glossary decisions changed after this document review was prepared. "
+                             "Prepare a new review and confirm its diff.")
+
+    @contextmanager
+    def continuation_guard(self):
+        """Keep the source cards fixed while a linked document decision is saved."""
+        previous = self.snapshot.get("previous")
+        if not previous or self.receipt.exists():
+            yield
+            return
+        source = Review(self.project, previous)
+        with writer(source.directory / "items.json", timeout=1):
+            self.validate_continuation(source)
+            yield
+
+    def state(self):
+        self.validate_continuation()
+        # A previous card can add a name that the person types on the next card.
+        with connect(self.project.store) as db:
+            concepts = [] if self.change else list(review_concepts(db).values())
+        path = self.directory / "suggestions.json"
+        suggestions = self.validate_suggestions(read(path)) if path.exists() else {}
+        saved = self.saved_decisions()
         # Load the CLI transcript on disclosure. The first paint needs only the readable path.
         def browser_fields(rows):
             return [{k: v for k, v in item.items() if k not in ("why", "location")} for item in rows.values()]
@@ -410,7 +457,7 @@ class Review:
         if item_id in self.rows and (item["action"] != "rename" or item["rule"].startswith("human/") or choice != "A"):
             raise ValueError("Only an automatic rename can be changed to Keep.")
         undo = Undo(self.directory, self.change, item_id)
-        with writer(self.directory / "items.json", timeout=1), undo.capturing(
+        with writer(self.directory / "items.json", timeout=1), self.continuation_guard(), undo.capturing(
             self.project, self.change, self.snapshot.get("generation")
         ):
             if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
@@ -462,7 +509,7 @@ class Review:
     def undo(self, item_id):
         if item_id not in self.items and item_id not in self.rows:
             raise ValueError("Unknown item id.")
-        with writer(self.directory / "items.json", timeout=1):
+        with writer(self.directory / "items.json", timeout=1), self.continuation_guard():
             if self.receipt.exists():
                 raise ValueError("This review has already been applied.")
             Undo(self.directory, self.change, item_id).restore(self.project, self.change, self.snapshot.get("generation"))
@@ -577,7 +624,8 @@ class Review:
                 if apply_token is not None and apply_token != receipt["token"]:
                     raise ValueError("This review has already been applied.")
                 return receipt
-            result = self._summary(apply_token)
+            with self.continuation_guard():
+                result = self._summary(apply_token)
             if apply_token is not None:
                 if not self.change:
                     raise ValueError("Apply requires a rename review.")
@@ -598,8 +646,11 @@ class Review:
         message = f"{decided} decided, {len(remaining)} left for later. {documents}"
         if remaining:
             message += " Run review again to see the rest."
-        result = {"decided": decided, "total": total, "left_for_later": len(remaining), "message": message,
-                  "resume": resume, "remaining": remaining, "saved": state["saved"]}
+        result = {"session": self.snapshot["session"], "workflow": self.snapshot.get("workflow", self.snapshot["session"]),
+                  "stage": "documents" if self.change else "terms",
+                  "decided": decided, "total": total, "left_for_later": len(remaining), "message": message,
+                  "resume": resume, "remaining": remaining, "saved": state["saved"],
+                  "next_step": {"command": "review continue", "session": self.snapshot["session"]}}
         if self.change:
             def planner(db):
                 return batch.review_plan(self.project, db, self.change, self.snapshot["limit"])
@@ -627,6 +678,9 @@ class Review:
                 rows.append(row)
             result.update(counts=plan["counts"], changes=[r for r in rows if r["action"] == "rename"],
                           kept=[r for r in rows if r["action"] == "keep"], token=fingerprint(plan))
+            result["next_step"] = ({"command": "review apply", "session": self.snapshot["session"],
+                                    "token": result["token"], "requires_confirmation": True}
+                                   if result["changes"] and apply_token is None else None)
             if apply_token is not None:
                 if result["token"] != apply_token:
                     raise ValueError("Confirm the latest preview before applying it.")
@@ -682,5 +736,5 @@ class Review:
                           former=list(dict.fromkeys(former)),
                           places=sum(r["action"] in ("rename", "review") and ("mention_id" in r or "names" in r)
                                      for r in remaining_plan["mentions"]),
-                          next="Run review to bring the documents in line with these terms.")
+                          next="Continue this review to inspect the document changes, then confirm the diff.")
         return result

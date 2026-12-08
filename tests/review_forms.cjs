@@ -87,6 +87,7 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       return;
     }
     if(mode==="apply"){
+      assert.equal(document.querySelector('#stages [aria-current="step"]').textContent,"2 · Review documents");
       const control=document.getElementById("withhold");
       control.click();
       assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 3 → 1.*needs a person 2 → 4/);
@@ -127,13 +128,14 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       await until(()=>!button(document,"Edit decision"));
       button(document.querySelector("#cards article"),"Decide later").click();
       assert.equal(document.activeElement,document.querySelectorAll("#cards article")[1]);
-      button(document,"Finish").click();
+      button(document,"Finish document review").click();
       await until(()=>document.getElementById("notice").textContent.includes("left for later"));
       // Apply is not a command: undecided places return in the next review, and documents
       // change only after the person confirms the preview in chat.
       assert.equal(document.getElementById("notice").textContent,
         "0 decided, 2 left for later. Documents change only when you confirm the preview in chat. "
-        +"Run review again to see the rest.");
+        +"Run review again to see the rest. Return to chat to inspect and approve the exact diff.");
+      assert.equal(document.querySelector('#stages [aria-current="step"]').textContent,"3 · Approve the diff");
       assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
       return;
     }
