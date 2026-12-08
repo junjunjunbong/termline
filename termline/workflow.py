@@ -5,11 +5,12 @@ all call these functions, so every client runs the same workflow.
 """
 
 import os
+from collections import Counter
 from pathlib import Path
 
 from . import api, batch, findings
-from .graph import connect
-from .project import PLUGIN_SELECTION, Project, build, init, local_review_dir
+from .graph import connect, writer
+from .project import PLUGIN_SELECTION, Project, apply_generation, build, init, local_review_dir
 
 
 def ensure_line(path, line):
@@ -77,16 +78,78 @@ def rename(project, old, new, lang, decided_by, day=None):
             "next": "Review the affected passages, then confirm the document diff before it is applied."}
 
 
-def scan(project, limit=50):
+def scan(project, limit=50, *, path=None):
     """Rescan the documents and report what review should settle."""
+    from .gaps import find
     from .review import QUEUED_PROPOSALS
+    selected = batch.limit_path(project, path)
     build(project, scan_corpus=True)
     with connect(project.store) as db:
         docs = findings.documents(project, db)
+        scope = findings.scope(project, docs)
+        if selected:
+            docs = {name: value for name, value in docs.items() if Path(name).is_relative_to(selected)}
+            scope.update(documents=len(docs), languages=dict(sorted(Counter(lang for lang, _ in docs.values()).items())),
+                         path=selected)
         queued = db.execute(QUEUED_PROPOSALS + "RETURN count(p) AS n").fetchone()["n"]
-        plan = batch.plan(project, db)
+        plan = batch.plan(project, db, selected)
+        ids = None
+        if selected:
+            ids = [r["id"] for r in db.execute(
+                "MATCH (p:Passage)-[:IN]->(d:Document) WHERE d.project_path IN $paths RETURN p.id AS id",
+                {"paths": list(docs)})]
+        gaps = find(db, ids=ids, limit=limit)
     places = {lang: {"rename": c["rename"], "review": c["review"]} for lang, c in plan["counts"].items()
               if c["rename"] or c["review"]}
-    return {"markdown": sorted(docs), "scope": findings.scope(project, docs),
+    return {"markdown": sorted(docs), "scope": scope,
             "glossary_items": queued + len(findings.cards(project)), "document_places": places,
-            "gaps": api.gaps(project.store, limit=limit)}
+            "gaps": gaps}
+
+
+def continue_review(project, session):
+    """Continue the same workflow from glossary decisions to a scoped document review.
+
+    Preparing or continuing a review never changes documents. A person still
+    reviews the passages and confirms the exact diff before the existing apply.
+    """
+    from .review import Review, prepare
+    from .review_undo import dump, read
+
+    source = Review(project, session)
+    if source.change:
+        review = source
+    else:
+        link = source.directory / "continuation.json"
+        # Use the source card lock so continuing cannot race with a decision on
+        # that page. Do not call source.summary() while holding this lock.
+        with writer(source.directory / "items.json", timeout=1):
+            if link.exists():
+                saved = read(link)
+                review = Review(project, saved["session"])
+                review.validate_continuation(source)
+            else:
+                if source.snapshot.get("generation") != apply_generation(project.root, source.change):
+                    raise ValueError("This review has already been applied. Prepare a new review.")
+                build(project, scan_corpus=True)
+                source_fingerprint = source.continuation_fingerprint()
+                snapshot = prepare(project, batch.ALL, limit=source.snapshot.get("limit"))
+                snapshot.update(workflow=source.snapshot.get("workflow", source.snapshot["session"]),
+                                previous=source.snapshot["session"], source_fingerprint=source_fingerprint,
+                                reviewer=source.reviewer())
+                review = Review(project, snapshot["session"])
+                dump(review.directory / "items.json", snapshot)
+                review = Review(project, snapshot["session"])
+                review.validate_continuation(source)
+                dump(link, {"session": snapshot["session"]})
+    # summary() has its own card/source locks and checks stale documents. Call it
+    # after releasing the source lock, including when the child already exists.
+    summary = review.summary()
+    applied = bool(summary.get("applied"))
+    ready = not applied and bool(summary["remaining"] or summary.get("changes"))
+    return {**review.snapshot, "ready": ready, "applied": applied,
+            "next_step": {"command": "review open", "session": review.snapshot["session"]} if ready else None,
+            "message": ("This review has already been applied." if applied else
+                        summary["message"] if ready else "Nothing to apply."),
+            "left_for_later": summary["left_for_later"],
+            **({"diff_summary": summary["diff_summary"]} if applied else {}),
+            **({"gap_notice": summary["gap_notice"]} if summary.get("gap_notice") else {})}

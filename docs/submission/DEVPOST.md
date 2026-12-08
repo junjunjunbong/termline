@@ -16,9 +16,9 @@ When a team changes a term, someone searches every language by hand and hopes no
 
 ## What it does
 
-termline is a Claude Code plugin. It builds one vocabulary graph from the team's glossary and documents. Agents look up the term for the meaning they intend. When the team changes a term, a person records the decision once and reviews the proposed edits across languages before termline writes them.
+termline gives people and AI agents one reviewed project vocabulary. It runs as a Claude Code plugin or a Claude Code/Codex project installation. A vocabulary graph connects the team's glossary and documents. Agents look up the term for the meaning they intend. When the team changes a term, a person records the decision once and reviews the proposed edits across languages before termline writes them.
 
-**What agents do, automatically**
+**What agents do with three tools: lookup, check and propose**
 
 - **Look up the term a task needs.** When a task names, defines or translates a concept, an agent gets the agreed name, its definition, the name in each language and the spellings that must not change.
 - **Propose instead of inventing.** A new name becomes a pending proposal with its nearest concepts. Agents can't approve their own terms. A proposal that reuses an existing name with a disagreeing definition goes to a person instead of being merged; a different denominator counts as disagreeing. Two agents proposing different meanings for one name get two separate proposals.
@@ -29,9 +29,11 @@ termline is a Claude Code plugin. It builds one vocabulary graph from the team's
 
 | Command | What happens |
 |---|---|
-| `/termline:start` | termline reads the project and opens a local review page at once. It first says what it read and what it skipped. Each card puts the options side by side:<br>• one concept written several ways: pick the standard name per language; click a count to see example sentences;<br>• one name used with two meanings: keep one meaning or split it into two concepts;<br>• new terms: approve them all in one click.<br>Claude suggests a choice and a reason; nothing is saved without a click. |
+| `/termline:start` | termline reads the project and opens a local review page at once. It first says what it read and what it skipped. Each card puts the options side by side:<br>• one concept written several ways: pick the standard name per language; click a count to see example sentences;<br>• one name used with two meanings: keep one meaning or split it into two concepts;<br>• new terms: approve them all in one click.<br>Claude suggests a choice and a reason; nothing is saved without a click. The same command then continues into document review and asks for confirmation of the exact diff. |
 | `/termline:review` | First settle what waits: terms agents proposed, side by side with the nearest existing concept, missing spellings in translations and cards set aside earlier. Then review every document place that does not follow the glossary, in every language:<br>• clear cases rename automatically, and each one is listed with its reason and a **Why** panel showing the source sentence and graph path;<br>• uncertain passages appear as before-and-after cards;<br>• column names, URLs and command flags stay unchanged.<br>A person can overrule any automatic rename with **Keep this one instead**, or set a card aside with **Decide later** until the next review. The person confirms the diff in chat, and termline writes the edits. |
 | `/termline:rename old -> new` | Record that a standard name changes, and who decided it. Then review the passages it affects the same way and confirm the diff. |
+
+Start, review and rename share the document review stage. Choosing a standard saves the glossary; applying it to documents requires a separate confirmation of the exact diff.
 
 Details:
 

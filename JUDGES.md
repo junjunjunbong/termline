@@ -26,7 +26,7 @@ uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 uv run python examples/quickstart/review_demo.py --no-browser
 ```
 
-Expand **renamed automatically** and open **Why** on the Korean row. Inspect the source sentence and graph path, then choose **Keep this one instead**. On an uncertain passage, choose **Decide later**. This is the document review that review and rename open, here on a temporary handbook. Ctrl-C stops it and removes the copy.
+Expand **renamed automatically** and open **Why** on the Korean row. Inspect the source sentence and graph path, then choose **Keep this one instead**. On an uncertain passage, choose **Decide later**. This is the document stage shared by start, review and rename, here on a temporary handbook. Ctrl-C stops it and removes the copy.
 
 **See a missing spelling found and approved.** This runs without a model in under a second on a temporary handbook.
 
@@ -70,8 +70,8 @@ For the automated checks together, see the [CI workflow](.github/workflows/ci.ym
 | Paragraph position alone can be misleading. A contradictory link stays visible and cannot authorize a rename. | The [alignment tests](tests/test_alignment.py) exercise reordered paragraphs. The [engine](docs/ENGINE.md#language-and-paragraph-checks) lists the content cues. |
 | Agents can look up agreed forms, definitions and protected spellings. | In the [CLI walkthrough](README.md#five-minutes-from-a-clone), look up *score guide*. Compare the returned forms with the [agent instructions](skills/termline/SKILL.md). |
 | Agents can propose terms. Repeated submissions are idempotent, different definitions remain distinct and a person approves. | The [proposal tests](tests/test_api.py) vary the denominator under the same name and rebuild the vocabulary. [Review decisions](plugin/commands/review.md) |
-| A Markdown edit gets feedback, including when the shared writer is running. Startup reports pending work. | [Plugin hook and startup checks](tests/test_plugin.py) · [Shared-server tests](tests/test_shared_store.py) |
-| Only people invoke the three commands. Documents change only after the person confirms the exact diff in review or rename. | Read [start](plugin/commands/start.md), [review](plugin/commands/review.md) and [rename](plugin/commands/rename.md), rendered from [termline/commands](termline/commands) for every client. Both tie confirmation to the exact preview. |
+| A Markdown edit gets feedback, including when the shared writer is running. Passing checks stay silent; pending work appears in review. | [Plugin hook and startup checks](tests/test_plugin.py) · [Shared-server tests](tests/test_shared_store.py) |
+| Only people invoke the three commands. All three lead to document review and require confirmation of the exact diff before applying it. | Read [start](plugin/commands/start.md), [review](plugin/commands/review.md) and [rename](plugin/commands/rename.md), rendered from [termline/commands](termline/commands) for every client. All three tie confirmation to the exact preview; [installed-command tests](tests/test_user_commands.py) exercise the flow. |
 | A person can choose between meanings, overrule an automatic change, defer a passage and reopen a choice. | Use the review demo above. The [glossary workflow tests](tests/test_glossary_workflows.py) cover the initial glossary cards, suggestions and undo. |
 | Decisions have authors and survive a rebuild from CSVs shared in Git. Conflicting rows identify their lines. | [Rebuild from vocabulary](tests/test_review.py) · [Conflicting CSV rows](tests/test_project.py) |
 | Protected flags, column names and URLs keep their spelling. Korean replacements handle particles and send ambiguous compounds to review. | [Context cases](tests/test_context.py) · [Korean boundary and particle tests](tests/test_resolution.py) |

@@ -1,14 +1,14 @@
 # termline
 
-termline helps teams choose project terminology and keep it consistent across documents, languages and AI agents. People remember three commands:
+termline helps teams choose shared concepts and names, reuse them while writing, and review document updates when the terminology changes. The same approved vocabulary serves people and AI agents across languages. People use three commands:
 
 | Command | What it does |
 |---|---|
-| **start** | Choose the project's standard terms. termline reads the documents, finds competing names and opens a review page with the agent's suggestions. |
-| **review** | Check the project's terminology and clean it up. Settle open questions on the review page, then approve the document diff before anything is written. |
+| **start** | Establish the project's terms from its documents, then review the document updates in the same flow. |
+| **review** | Settle pending terms and deferred choices, then inspect and approve the document diff. |
 | **rename** | Rename one term across the project. Decide the affected passages, then approve the document diff. |
 
-Merging, splitting, editing a definition or writing your own wording are choices on the review page, not separate commands. Agents look up terms, check their drafts and propose missing terms on their own; a person decides every standard and approves every document change.
+Merging, splitting, editing a definition and writing your own wording are choices within the same review flow. Agents use three MCP tools: **`termline_lookup`**, **`termline_check`** and **`termline_propose`**. A person decides the standards and approves the exact diff before termline propagates those decisions to documents.
 
 | Client | start | review | rename |
 |---|---|---|---|
@@ -16,7 +16,7 @@ Merging, splitting, editing a definition or writing your own wording are choices
 | Claude Code, project installation | `/termline-start` | `/termline-review` | `/termline-rename` |
 | Codex, project installation | `$termline-start` | `$termline-review` | `$termline-rename` |
 
-A [Relate](https://relatedb.ai) graph connects concepts, spellings, document passages and the evidence behind each decision.
+All three commands converge on one review flow: **choose standards → review affected passages → confirm the diff**. Start continues into document review after the first glossary choices. Rename enters with one naming decision already specified. A [Relate](https://relatedb.ai) graph connects concepts, spellings, document passages and the evidence behind each decision.
 
 Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
 
@@ -63,7 +63,7 @@ uv run termline install-agent --client both --project /absolute/path/to/project 
 
 This installs the MCP server, the Agent Skill, the three commands and lifecycle hooks while preserving unrelated settings. Accept Claude Code's project MCP prompt. In Codex, open `/hooks` to review and trust the generated hooks; installation does not grant trust. Then run `/termline-start` in Claude Code or `$termline-start` in Codex.
 
-Ask either agent to write or edit a document normally. The agent looks up reviewed vocabulary when a task needs it (set `context_injection = "auto"` under `[agent]` in `termline.toml` to add it to every request). The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
+Ask either agent to write or edit a document normally. `termline_lookup` reads one concept by default, or, with `scope: "text"`, one short line per term found in a task, passage or whole document. Reuse vocabulary already supplied; only missing or ambiguous terms need another lookup. Set `context_injection = "auto"` under `[agent]` in `termline.toml` to add relevant vocabulary to every request. The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
 
 [Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
 
@@ -78,11 +78,11 @@ With uv on your PATH, run `/reload-plugins`. To install from this clone, launch 
 
 | Command | What a person does |
 |---|---|
-| `/termline:start [folder]` | See what was read or skipped, choose standard names, separate meanings and approve new terms. Click a count for example sentences. |
+| `/termline:start [folder]` | See what was read or skipped, choose standard names and meanings, then review the resulting document updates and confirm the diff. |
 | `/termline:review [file or folder]` | Settle agent proposals, missing translations and deferred cards. Then inspect or overrule every document change across languages and confirm the diff in chat. |
 | `/termline:rename <old> -> <new> [language]` | Record the new standard and who chose it, decide the affected passages, then confirm the diff in chat. |
 
-Documents change only after the person confirms the exact diff in review or rename. When a translation names a concept with a word the glossary lacks, such as Japanese マスター for *master*, the agent proposes that word after start, review or rename, citing the passages. In review a person compares each passage with its source, edits the word if needed, and approves or rejects it; review then renames those passages like any other.
+Propagating a glossary decision to documents always requires the person's confirmation of the exact diff, including during start. When a translation names a concept with a word the glossary lacks, such as Japanese マスター for *master*, the agent proposes that word after start, review or rename, citing the passages. In review a person compares each passage with its source, edits the word if needed, and approves or rejects it; review then renames those passages like any other.
 
 Human decisions and their authors live in `vocab/*.csv`, shared through Git. New projects merge these files line by line. Conflicting rows stop the build with their line numbers. **Edit decision** reopens a saved card. [Plugin commands](plugin/commands/)
 

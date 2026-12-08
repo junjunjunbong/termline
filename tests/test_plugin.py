@@ -217,7 +217,7 @@ def test_installed_server(installed, project, tmp_path):
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
             await session.initialize()
             names = {tool.name for tool in (await session.list_tools()).tools}
-            assert names == {"termline_context", "termline_lookup", "termline_gaps", "termline_propose", "termline_check", "termline_plan", "termline_why"}
+            assert names == {"termline_lookup", "termline_propose", "termline_check"}
             result = await session.call_tool("termline_lookup", {"text": "score guide", "lang": "en"})
             assert not result.isError
             assert result.structuredContent["matches"][0]["use"]["en"] == "scoring guide"
@@ -411,7 +411,7 @@ def test_same_server_before_and_after_init(installed, tmp_path):
         async with stdio_client(params) as (r,w), ClientSession(r,w) as client:
             await client.initialize()
             calls = {"lookup":{"text":"draft"}, "propose":{"text":"draft","lang":"en","definition":"A draft.","proposed_by":"writer"},
-                     "check":{"text":"draft","lang":"en"}, "plan":{"change_id":"draft"}, "why":{"mention_id":"draft"}}
+                     "check":{"text":"draft","lang":"en"}}
             for name, arguments in calls.items():
                 result = await client.call_tool("termline_" + name, arguments)
                 assert len(result.content) == 1
@@ -515,7 +515,8 @@ def test_plugin_start_review_rename_end_to_end(installed, dependencies, tmp_path
 
     def run(*args, stdin=None, raw=False):
         command = ["sh", str(installed / "run.sh"), "workflow", str(root), str(dependencies), *args]
-        env = {**environment(installed, root, dependencies), "GIT_CONFIG_GLOBAL": os.devnull}
+        env = {**environment(installed, root, dependencies), "GIT_CONFIG_GLOBAL": os.devnull,
+               "GIT_CONFIG_NOSYSTEM": "1"}
         for key in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_DATA", "CLAUDE_PLUGIN_ROOT"):
             del env[key]
         p = subprocess.run(command, env=env, input=stdin, text=True, capture_output=True, timeout=60)
@@ -536,7 +537,9 @@ def test_plugin_start_review_rename_end_to_end(installed, dependencies, tmp_path
     assert "review" in run("review", "status", page["session"])["next"]
 
     assert run("review", "scan")["document_places"]["en"]["rename"] > 0
-    documents = run("review", "prepare", "--documents")
+    documents = run("review", "continue", page["session"])
+    assert documents["previous"] == page["session"] and documents["reviewer"] == "Editor"
+    assert run("review", "continue", page["session"])["session"] == documents["session"]
     if documents["items"]:
         run("review", "decide", documents["session"], "--decided-by", "Editor", "--line", answer(documents["items"]))
     preview = run("review", "status", documents["session"])

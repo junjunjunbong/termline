@@ -177,11 +177,20 @@ def test_apply_reports_gaps_within_requested_path(project, spelling):
         "1 translated passage has no registered local spelling. Run review to propose and decide spellings.")
 
 
-def test_mcp_gap_to_proposal(project, spelling):
+def test_review_gap_evidence_to_mcp_proposal(project, spelling):
     import asyncio
     pytest.importorskip("mcp")
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
+
+    # Review obtains translation coverage through the workflow/CLI. Agents only
+    # need the shared proposal tool to submit the attested spelling for a person.
+    response = subprocess.run([sys.executable, "-m", "termline", "--project", str(project.root),
+                               "gaps", "--change", "name-the-batch", "--lang", "ja", "--json"],
+                              capture_output=True, text=True, check=True, timeout=30)
+    group, = json.loads(response.stdout)["groups"]
+    ids = [p["id"] for p in group["passages"] if spelling["text"] in p["text"]]
+    assert set(ids) == set(spelling["evidence_ids"])
 
     async def run():
         params = StdioServerParameters(command=sys.executable,
@@ -189,12 +198,8 @@ def test_mcp_gap_to_proposal(project, spelling):
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as client:
             await client.initialize()
             tools = {t.name: t for t in (await client.list_tools()).tools}
-            assert tools["termline_gaps"].annotations.readOnlyHint and "termline_approve" not in tools
-            response = await client.call_tool("termline_gaps", {"change_id": "name-the-batch", "lang": "ja"})
-            assert not response.isError
-            group, = response.structuredContent["groups"]
-            ids = [p["id"] for p in group["passages"] if spelling["text"] in p["text"]]
-            assert set(ids) == set(spelling["evidence_ids"])
+            assert set(tools) == {"termline_lookup", "termline_check", "termline_propose"}
+            assert not tools["termline_propose"].annotations.readOnlyHint
             reply = await client.call_tool("termline_propose", spelling | {"evidence_ids": ids})
             assert not reply.isError and reply.structuredContent["status"] == "pending"
 
