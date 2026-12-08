@@ -156,9 +156,19 @@ One live sample per condition on a task and vocabulary we wrote shows what these
 | WMT25 Track 2 English–Chinese, 55 chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
 | WMT25 Track 2 Chinese–English, 56 chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
 
-termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting.
+termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting.
 
 Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, which count as misses. Claude runs stopped by its subscription limit were set aside and rerun in full; both attempts are reported.
+
+**After the fact: termline's terms in the prompt.** After these results, termline learned to find English plurals and to give a short result for a whole document, and gained a check that needs no model. Exploratory runs on the same sets used Codex and Grok; Claude was not run, for cost. In the main new condition, the runner put termline's terms for each segment into the prompt, with no tools.
+- Against the pasted glossary, 11 of 14 comparisons showed no clear difference, 3 were higher (Grok on Russian, Codex on English–Chinese) and none lower.
+- It used 0.47 to 1.03 times the pasted glossary's input tokens and 0.78 to 1.12 times its call time.
+- chrF2++ was 0.1 to 4.2 points lower in all 14.
+- The changed tools cut tool calls by 70 to 95%, and their input tokens fell from 3.2–12 to 2.0–5.8 times the pasted glossary.
+- One repair call per batch with a missing term changed term success by at most 0.2 points.
+- On Track 1, 81 to 84% of reference terms use the glossary's preferred form, so following the glossary alone can reach little more.
+
+[Amendment 8](eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-8-exploratory)
 
 ## How it differs
 

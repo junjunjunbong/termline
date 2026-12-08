@@ -142,8 +142,16 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - termline beat no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero.
 - Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points).
 - After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline; Codex and Grok sent nearly all of it.
-- termline used 2.7 to 12 times the input tokens of the pasted glossary. These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting.
+- termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache). These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting.
 - Claude's safety classifier withheld 40 COVID-19 segments in the Korean test; they count as misses.
+
+**After the fact: termline's terms in the prompt.** We then made termline find English plurals and give a short result for a whole document, and added a check that needs no model. Exploratory runs on the same sets used Codex and Grok only, for cost. [Amendment 8](../../eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](../../eval/external/results.md#amendment-8-exploratory)
+
+- With termline's terms for each segment put into the prompt and no tools, 11 of 14 comparisons with the pasted glossary showed no clear difference, 3 were higher and none lower.
+- That condition used 0.47 to 1.03 times the pasted glossary's input tokens and 0.78 to 1.12 times its call time. Its chrF2++ was 0.1 to 4.2 points lower.
+- The changed tools cut tool calls by 70 to 95%. Their input tokens fell from 3.2–12 to 2.0–5.8 times the pasted glossary.
+- One repair call for missing terms changed term success by at most 0.2 points.
+- On Track 1, 81 to 84% of reference terms use the glossary's preferred form, so following the glossary alone can reach little more.
 
 ## How we built it
 

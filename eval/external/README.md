@@ -26,4 +26,4 @@ Each run uses one coding CLI on its own subscription login. `ISOLATION` in [`cli
 
 - **Codex CLI.** The termline condition passes the MCP server with `-c mcp_servers.termline...`.
 - **Claude Code.** The termline condition uses `--mcp-config`.
-- **Native Grok Build.** This build cannot take a per-run MCP config. Its termline condition therefore uses a user-scope entry named `termline_bench` in `~/.grok/config.toml`, which runs [`termline_mcp.sh`](termline_mcp.sh) on the store named by `TERMLINE_BENCH_STORE`. Remove that entry when the runs finish. It was removed after the Amendment 6 and 7 runs, then added again for the Amendment 8 termline2 runs.
+- **Native Grok Build.** This build cannot take a per-run MCP config. Its termline condition therefore uses a user-scope entry named `termline_bench` in `~/.grok/config.toml`, which runs [`termline_mcp.sh`](termline_mcp.sh) on the store named by `TERMLINE_BENCH_STORE`. Remove that entry when the runs finish. It was added for the Amendment 6 and 7 runs and again for the Amendment 8 changed-tools runs, and removed after each.
