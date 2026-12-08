@@ -128,6 +128,23 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - No condition made a proposal in this sample.
 - The transcripts replay without a key.
 
+**Public translation benchmarks.** Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) translated public terminology test sets. Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Every condition ran once at medium effort, under a design registered before the first scored call. [Results, costs and failures](../../eval/external/results.md)
+
+| Term success (%), Codex / Claude / Grok | No glossary | Glossary pasted | termline tools |
+|---|---|---|---|
+| WMT25 English–Russian, registered 200 rows | 43 / 45 / 37 | 76 / 78 / 74 | 77 / 76 / 79 |
+| WMT25 English–German, 500 rows | 47 / 47 / 51 | 84 / 81 / 84 | 78 / 80 / 83 |
+| WMT25 English–Spanish, 500 rows | 47 / 45 / 50 | 82 / 81 / 81 | 79 / 78 / 81 |
+| WMT21 English–Korean, 695 segments | 56 / 63 / 61 | 67 / 74 / 72 | 64 / 71 / 73 |
+| WMT25 Track 2 English–Chinese, 55 report chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
+| WMT25 Track 2 Chinese–English, 56 report chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
+
+- termline beat no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero.
+- Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points).
+- After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline; Codex and Grok sent nearly all of it.
+- termline used 2.7 to 12 times the input tokens of the pasted glossary. These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting.
+- Claude's safety classifier withheld 40 COVID-19 segments in the Korean test; they count as misses.
+
 ## How we built it
 
 - Python 3.11 and relate-db 1.4.0.
@@ -169,6 +186,7 @@ Knowing the preferred term answers what to write. Updating a translation also ta
 - Import the terms and definitions teams already maintain in translation tools.
 - Find more of the missing local spellings. After one approved Japanese spelling, 10 of the 34 missed passages are still missed, in Spanish, Russian, Chinese, Polish and Portuguese.
 - Let reviewers decide proposed terms and definitions alongside the writing in a pull request.
+- Tell an agent when it has looked up only part of a long text. In the Track 2 benchmark, Claude sent about 40% of each chapter to termline and trailed the pasted glossary by 5 points.
 
 ## Built with
 
@@ -179,3 +197,4 @@ python · relate · cypher · mcp · claude-code · anthropic · claude · githu
 - **AI assistance:** termline was built with AI assistance. OpenAI Codex and Claude Code wrote code from written briefs; Claude Code also wrote the briefs, reviewed every change, ran the tests and made the commits.
 - **Reused code:** None from earlier projects. Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
 - **Data:** Kubernetes website content (CC BY 4.0) and Kubernetes community documents (Apache 2.0), pinned by commit; sources, licenses and SHA-256 recorded in `docs/data_checks/`.
+- **Benchmark data:** WMT25 terminology data (CC BY-NC 4.0) and the WMT21 English–Korean test, pinned by revision and hash, were used locally and are not redistributed; only aggregate scores are committed.

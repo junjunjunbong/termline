@@ -145,6 +145,21 @@ No method changed 63 of the 81 kept occurrences, which are API names such as `Fe
 
 One live sample per condition on a task and vocabulary we wrote shows what these agents did. An effect size would need independent tasks. No agent made a proposal in this trial. [Drafts and report](examples/agents/runs/field-trial/report.md) · [Counts](examples/agents/runs/field-trial/metrics.json)
 
+**Public translation benchmarks.** Three coding agents translated public terminology test sets: WMT25 Track 1 (English to German, Spanish and Russian), the WMT21 English–Korean test, and WMT25 Track 2 (Hong Kong Monetary Authority annual-report chapters between English and Traditional Chinese). Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) ran each condition once at medium effort. The design was registered before the first scored call. [Amendments 6 and 7](eval/PROTOCOL.md#amendment-6-2026-12-08-registered-before-any-scored-external-run) · [Results, costs and failures](eval/external/results.md)
+
+| Term success (%), Codex / Claude / Grok | No glossary | Glossary pasted | termline tools |
+|---|---|---|---|
+| WMT25 English–Russian, registered 200 rows | 43 / 45 / 37 | 76 / 78 / 74 | 77 / 76 / 79 |
+| WMT25 English–German, 500 rows | 47 / 47 / 51 | 84 / 81 / 84 | 78 / 80 / 83 |
+| WMT25 English–Spanish, 500 rows | 47 / 45 / 50 | 82 / 81 / 81 | 79 / 78 / 81 |
+| WMT21 English–Korean, 695 segments | 56 / 63 / 61 | 67 / 74 / 72 | 64 / 71 / 73 |
+| WMT25 Track 2 English–Chinese, 55 chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
+| WMT25 Track 2 Chinese–English, 56 chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
+
+termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting.
+
+Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, which count as misses. Claude runs stopped by its subscription limit were set aside and rerun in full; both attempts are reported.
+
 ## How it differs
 
 Agent Lexicon gives coding agents a reviewed vocabulary, scoped aliases and a pre-tool-call check. Vale and alex check prose against word lists. Crowdin, Lokalise, Phrase and Smartling maintain multilingual glossaries for translators. termline connects a writer's proposal, each mention and its translated passage to the same concept. A reviewer can follow that path to see why an individual occurrence should change or stay. [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon) · [Vale](https://docs.vale.sh/checks/substitution) · [alex](https://github.com/get-alex/alex) · [Crowdin](https://support.crowdin.com/glossary/) · [Lokalise](https://docs.lokalise.com/en/articles/1400629-glossary) · [Phrase](https://support.phrase.com/hc/en-us/articles/5709733372188-Term-Bases-Overview) · [Smartling](https://help.smartling.com/en-us/articles/16965806-introduction-to-the-glossary)

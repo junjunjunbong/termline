@@ -30,7 +30,8 @@ def main(argv=None):
     runs = defaultdict(list)
     stages = args.stage.split(",")
     for folder in sorted(f for stage in stages for f in args.root.glob(f"*/{stage}/*/*")):
-        if (folder / "translations.jsonl").is_file():
+        # A stopped attempt kept beside its rerun (folder.stopped-<time>) is reported separately, not scored.
+        if (folder / "translations.jsonl").is_file() and ".stopped-" not in folder.name:
             direction = folder.parents[2].name.split("_")[0]
             runs[(direction, folder.parent.name, folder.name)].append(folder)
     print("| direction | model | condition | chapters | term success | chrF2++ | BLEU | calls | tool calls | seconds |")
