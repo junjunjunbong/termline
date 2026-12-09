@@ -5,7 +5,7 @@ import pytest
 from termline import api
 from termline.graph import connect
 from termline.project import build
-from termline.task_context import MAX_CONTEXT_CHARS, MAX_INPUT_CHARS, task_context
+from termline.task_context import MAX_CONTEXT_CHARS, MAX_INPUT_CHARS, kept_text, task_context
 
 
 def by_id(result):
@@ -24,6 +24,18 @@ def test_task_context_uses_registered_aliases_and_protections(project):
     assert result["pending_count"] == 0
     assert not result["truncated"]
     assert result == task_context(project.store, "Use the test batch and score guide.", lang="en")
+
+
+@pytest.mark.parametrize("body, mention, kept", [
+    ("The file name stays field-hit-rate.csv. Columns follow.", "field-hit-rate", "field-hit-rate.csv"),
+    ("Read ./data/v1: then stop.", "data", "./data/v1"),
+    ("Pass --test-batch now.", "test-batch", "--test-batch"),
+    ("Version a.b.c ships.", "b", "a.b.c"),
+    ("Archive: test batch archive.", "test batch archive", "test batch archive"),
+])
+def test_kept_forms_leave_out_sentence_punctuation(body, mention, kept):
+    start = body.index(mention)
+    assert kept_text(body, start, start + len(mention)) == kept
 
 
 def test_task_context_preserves_languages_without_inventing_translations(project):

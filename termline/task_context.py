@@ -110,6 +110,20 @@ def _registered(db, catalog, text):
     return matches
 
 
+def kept_text(body, lo, hi):
+    """Widen a kept mention at body[lo:hi] to the whole name, path or file name around it.
+
+    Sentence punctuation after it (`field-hit-rate.csv.`) is not part of the name."""
+    while lo and (body[lo - 1].isalnum() or body[lo - 1] in "._/-:"):
+        lo -= 1
+    end = hi
+    while end < len(body) and (body[end].isalnum() or body[end] in "._/-:"):
+        end += 1
+    while end > hi and body[end - 1] in ".:":
+        end -= 1
+    return body[lo:end]
+
+
 def _kept_forms(db, ids):
     """Fetch the lookup API's protection evidence once for selected concepts."""
     result = defaultdict(set)
@@ -130,12 +144,7 @@ def _kept_forms(db, ids):
         "MATCH (m)-[:IN]->(p:Passage) RETURN c.id AS id, m.start AS lo, "
         "m.end AS hi, p.text AS text, r.id AS rule", {"ids": ids},
     ):
-        body, lo, hi = row["text"], row["lo"], row["hi"]
-        while lo and (body[lo - 1].isalnum() or body[lo - 1] in "._/-:"):
-            lo -= 1
-        while hi < len(body) and (body[hi].isalnum() or body[hi] in "._/-:"):
-            hi += 1
-        observed[row["id"], row["rule"]].add(body[lo:hi])
+        observed[row["id"], row["rule"]].add(kept_text(row["text"], row["lo"], row["hi"]))
     for (cid, _), values in observed.items():
         result[cid].update(sorted(values, key=lambda s: (len(s), s))[:5])
     return result
