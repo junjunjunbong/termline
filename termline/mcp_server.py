@@ -149,7 +149,8 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
         call, and `coverage` reports how much it read. detail='full' returns complete
         records as matches/truncated from up to 20,000 characters (limit=12/max_chars=6000
         by default, capped at 32/20000), with concept IDs and ambiguity; include_forms adds
-        registered forms there and in term scope. Pending proposals are not standards.
+        registered forms there and in term scope. detail applies to text scope; term scope
+        ignores it. Pending proposals are not standards.
         Compare the definitions of similar candidates; separate concept IDs are not
         interchangeable. If truncated, look up the omitted part separately."""
         return call("agent_lookup", text, lang, include_forms, scope=scope, limit=limit, max_chars=max_chars,

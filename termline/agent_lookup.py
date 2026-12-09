@@ -42,16 +42,16 @@ def agent_lookup(store, text, lang=None, include_forms=False, *, scope="term", l
     default: one line per term in `context`, with how much text it read, from up
     to 200,000 characters. detail="full" returns matches/truncated instead, with
     task_context's 12-concept/6000-character defaults and 20,000-character input cap.
-    Neither echoes the passage or counts the unrelated pending queue.
+    Neither echoes the passage or counts the unrelated pending queue. Term scope
+    ignores detail: its records are already short, and an agent asking for the
+    compact detail of one term should get them rather than an error.
     """
     if scope not in {"term", "text"}:
         raise ValueError("scope must be term or text")
     detail = detail or ("compact" if scope == "text" else "full")
     if detail not in {"compact", "full"}:
         raise ValueError("detail must be compact or full")
-    if scope == "term" and detail != "full":
-        raise ValueError("detail='compact' applies to scope='text'")
-    if detail == "compact" and include_forms:
+    if scope == "text" and detail == "compact" and include_forms:
         raise ValueError("include_forms needs detail='full'; the compact detail already lists allowed and avoided forms")
     # Validate optional bounds before doing any work. task_context also reports
     # requests above its maximum as truncated, so keep the original values.

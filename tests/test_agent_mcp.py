@@ -173,8 +173,13 @@ def test_lookup_term_and_text_scopes_over_stdio(project):
             assert compact["coverage"]["read_chars"] == compact["coverage"]["total_chars"]
             whole = await lookup(text="x " * 30_000 + "score guide", lang="en", scope="text")
             assert whole["terms"] == 1 and whole["coverage"]["read_chars"] == 60_011
+            # Term scope ignores detail rather than failing an agent that asks for the compact detail.
+            term = await lookup(text="score guide", lang="en")
+            assert await lookup(text="score guide", lang="en", detail="compact") == term
+            assert await lookup(text="score guide", lang="en", detail="compact", include_forms=True) == \
+                await lookup(text="score guide", lang="en", include_forms=True)
             for invalid in ({"scope": "all"}, {"limit": -1}, {"max_chars": -1}, {"detail": "short"},
-                            {"scope": "text", "include_forms": True}, {"detail": "compact"}):
+                            {"scope": "text", "include_forms": True}):
                 reply = await session.call_tool("termline_lookup", {"text": passage, **invalid})
                 assert reply.isError
 

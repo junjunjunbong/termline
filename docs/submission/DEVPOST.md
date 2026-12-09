@@ -159,7 +159,7 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 
 - The shipped tools raised term success over no glossary in all 7 sets, by 9 to 35 points. Against the pasted glossary, 6 showed no clear difference and 1 was higher (Chinese–English); none was lower.
 - termline's terms put into the prompt were again not below the pasted glossary: 4 sets were higher and 3 showed no clear difference. The tools were below the terms in the prompt in 4 of 7 sets, most on Russian (7.3 points on the registered 200 rows, 5.5 over all 500).
-- Every call made a text lookup of its batch or chapter, and 110 of the 111 Track 2 chapters passed at least 90% of their text to it. On Track 1 the model also looked up 4.5 to 6.5 single terms per call. Another 12 single-term lookups failed because the model asked for the short result for a single term, which the tool rejects.
+- Every call made a text lookup of its batch or chapter, and 110 of the 111 Track 2 chapters passed at least 90% of their text to it. On Track 1 the model also looked up 4.5 to 6.5 single terms per call. Another 12 single-term lookups failed because the model asked for the short result for a single term, which the tool then rejected; it now ignores that setting for a single term.
 - The tools used 3.6 to 4.9 times the pasted glossary's input tokens on Track 1, about the same on Korean, and 0.55 to 0.58 times on Track 2, where the pasted glossary is longest. The terms in the prompt used 0.19 to 0.60 times.
 - The tools' chrF2++ was within 0.5 points of the pasted glossary except on Korean (2.0 lower). The terms in the prompt were 0.4 to 2.8 points lower in all 7.
 
