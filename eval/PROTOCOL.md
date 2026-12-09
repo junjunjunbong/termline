@@ -224,3 +224,51 @@ Cost is reported as in Amendment 8, against the glossary condition. The report a
 - The runner, not a coding CLI, runs the tool loop, so the model sees no agent instructions beyond the runner's prompt.
 - The termline3 prompt names a different tool and scope than termline2, and the models differ, so termline3 and termline2 are not compared.
 - `muse-ember-1.1` was released on 2026-12-08. WMT25 and WMT21 may be in its training data.
+
+## Amendment 10 (2026-12-09, exploratory, registered after the Amendment 9 results and before any call it covers)
+
+The glossaries of Amendments 6 to 9 hold only terms that their test rows use. The WMT25 en-de glossary, for example, is the union of its 500 rows' terms (234 entries). A real termbase holds mostly terms that a given text never uses, and no earlier comparison with the pasted glossary tests that. This amendment enlarges that glossary with real term pairs the rows do not need, then repeats three conditions on `muse-ember-1.1`. It is exploratory and reported apart.
+
+**Data.** The data are the 500 WMT25 Track 1 en-de rows of Amendments 6 to 9. [`dilute.py`](external/wmt25_track1/dilute.py) adds English–German pairs from the WMT23 terminology task to the WMT25 glossary. The pairs come from the `term` hints of the German–English medical abstracts, reversed, and the source is pinned by revision and SHA-256.
+- **en-de-plus2000:** 2,234 entries (234 plus a seeded sample of 2,000).
+- **en-de-plusall:** 8,919 entries (234 plus all 8,685).
+
+Added English terms that are already WMT25 sources are dropped, so no added entry contradicts a WMT25 entry. Entries are listed alphabetically. As pasted, the list is 95,667 characters for the smaller glossary and 401,007 for the larger.
+
+**Offline measures, before any call.** For each row, termline's compact result was computed from each store. One measure is the share of the rows' WMT25 terms occurring in the source that a listed term contains.
+
+| Glossary | Entries | WMT25 terms listed | Lines from added entries (500 rows) | Median result per row |
+|---|---:|---:|---:|---:|
+| WMT25 only | 234 | 526 of 542 (97.0%) | 0 | 48 characters |
+| plus 2,000 | 2,234 | 526 of 542 (97.0%) | 117 | 57 characters |
+| plus all | 8,919 | 526 of 542 (97.0%) | 300 | 63 characters |
+
+**Model and conditions.** The model is `muse-ember-1.1`, run as in Amendment 9 with the same runner, base prompt, medium effort and batches of 20.
+- **glossary:** the enlarged glossary in the prompt, in the Amendment 6 format.
+- **inject:** termline's compact result for each row from the enlarged store, as in Amendment 8.
+- **termline3:** the shipped `termline_lookup` over the enlarged store, as in Amendment 9.
+
+The baseline is the Amendment 9 runs of the same model with the 234-entry glossary.
+
+**Measures.**
+- Term success, chrF2++ and BLEU from the official scorer.
+- The share of rows with every eligible term matched.
+- Calls, input tokens (cached and not) and output tokens, and seconds.
+
+**Comparisons.** Paired bootstrap as in Amendment 6, all exploratory:
+- at each enlarged size: inject − glossary and termline3 − glossary;
+- for each condition, each enlarged size − 234 entries, pairing the rows with the Amendment 9 run.
+
+**Expectations, stated before the calls.**
+- Term success in the glossary condition falls by a few points as the list grows. A WMT26 system paper reported a drop of 1.8 to 6.7 points when about 96% of the entries were irrelevant.
+- inject changes little.
+- The glossary condition's input tokens grow about in proportion to the list, roughly 40 times at 8,919 entries. inject's stay about flat.
+
+**Runs.** Each condition runs once, and every run is reported. Prompts do not change after a scored output has been seen. A harness failure reruns the whole condition, and both attempts are reported.
+
+**Caveats.**
+- The results come from one model, one pair and one run per condition.
+- The added entries come from another domain (medical), so the model can ignore most of them easily. A termbase from the same domain could hurt more. Some WMT23 pairs are misaligned, but they still serve as entries the rows do not need.
+- An added term that occurs in a row is a real entry the row does not ask for. inject lists it, and the pasted glossary holds it.
+- The API caches repeated prompt prefixes. The repeated list in the glossary condition is therefore reported with cached tokens counted apart.
+- termline at this commit ignores `detail` in term lookups (commit e5c954e). The termline3 runs therefore differ from Amendment 9's in that respect.

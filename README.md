@@ -156,7 +156,7 @@ One live sample per condition on a task and vocabulary we wrote shows what these
 | WMT25 Track 2 English–Chinese, 55 chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
 | WMT25 Track 2 Chinese–English, 56 chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
 
-termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting.
+termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting. A later exploratory run, below, adds terms the text does not use to one glossary.
 
 Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, which count as misses. Claude runs stopped by its subscription limit were set aside and rerun in full; both attempts are reported.
 
@@ -178,6 +178,21 @@ Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, whi
 - The tools' chrF2++ was within 0.5 points of the pasted glossary except on Korean (2.0 lower). The terms in the prompt were 0.4 to 2.8 points lower in all 7.
 
 [Amendment 9](eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
+
+**After the fact: a glossary with terms the text does not use.** The benchmark glossaries hold only terms their test rows use, while a real termbase mostly holds terms a given text never uses. We added real English–German term pairs from another WMT task (medical abstracts) to the 234-entry English–German glossary, making 2,234 and 8,919 entries, and ran `muse-ember-1.1` again. Exploratory, one model and one pair.
+
+| Term success (%), English–German, 500 rows | 234 entries | 2,234 entries | 8,919 entries |
+|---|---|---|---|
+| Glossary pasted | 81.0 | 76.2 | 74.8 |
+| termline's terms in the prompt | 82.9 | 82.0 | 81.8 |
+| termline tools | 82.1 | 80.5 | 77.2 |
+
+- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt lost about 1 point (intervals [−2.2, +0.4] and [−2.4, 0.0]) and were 5.7 and 7.0 points above pasting, with intervals above zero.
+- termline's terms used 5% and 1% of the pasted glossary's input tokens, which grew to 2.7 million over the 25 calls. The API cached none of the pasted list.
+- The tools were 4.2 points above pasting at 2,234 entries, but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned one of the added medical entries as the closest match.
+- chrF2++ with termline's terms in the prompt was again lower than with the pasted glossary, by 2.6 to 5.1 points.
+
+[Amendment 10](eval/PROTOCOL.md#amendment-10-2026-12-09-exploratory-registered-after-the-amendment-9-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need)
 
 ## How it differs
 
