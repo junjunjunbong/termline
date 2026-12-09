@@ -1,4 +1,4 @@
-"""Write eval/external/results.md from the scored external runs (Amendments 6, 7 and 8).
+"""Write eval/external/results.md from the scored external runs (Amendments 6 to 9).
 
 Reads the scores.json files the three scorers wrote under data/raw/external/runs/ and the run logs, and writes
 aggregate numbers only: no source, reference or model text, so the file can be committed while the benchmark data
@@ -15,7 +15,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from eval.external.cli_translate import limit_reached  # noqa: E402
+from eval.external.cli_translate import events, limit_reached  # noqa: E402
 from eval.external.compare import PAIRS, compare  # noqa: E402
 
 RUNS = ROOT / "data/raw/external/runs"
@@ -23,20 +23,26 @@ OUT = Path(__file__).with_name("results.md")
 MODELS = (("codex", "Codex CLI, gpt-6.2-sol"), ("claude", "Claude Code, claude-opus-5-5"), ("grok", "Grok Build, grok-4.7"))
 CONDITIONS = ("none", "glossary", "oracle", "termline")
 CONDITIONS8 = ("inject", "inject-repair", "termline2")  # Amendment 8, exploratory
+CONDITIONS9 = ("none", "glossary", "oracle", "inject", "termline3")  # Amendment 9, exploratory, muse-ember-1.1 only
 CONDITION_NAMES = dict(none="no glossary", glossary="glossary in prompt", oracle="row's own terms",
                        termline="termline tools", inject="termline terms in prompt",
-                       **{"inject-repair": "termline terms + repair"}, termline2="termline tools, changed")
-MCP = ("termline", "termline2")
+                       **{"inject-repair": "termline terms + repair"}, termline2="termline tools, changed",
+                       termline3="termline tools, shipped")
+MCP = ("termline", "termline2", "termline3")
 PAIRS8 = (("inject", "glossary"), ("inject", "termline"), ("inject-repair", "inject"), ("termline2", "termline"),
           ("inject", "none"))
 MODELS8 = tuple(m for m in MODELS if m[0] != "claude")
+MODELS9 = (("meta", "Meta Model API, muse-ember-1.1"),)
+PAIRS9 = (("termline3", "none"), ("termline3", "glossary"), ("inject", "glossary"), ("inject", "none"),
+          ("termline3", "inject"))
+NAMES = dict(MODELS + MODELS9)
 
 
 def tokens(cli, usage):
     """Input tokens with cached ones included, input tokens not read from cache, and output tokens, from each CLI's
     own usage fields."""
     u = {k: int(v or 0) for k, v in usage.items() if isinstance(v, (int, float))}
-    if cli == "codex":  # cached_input_tokens is part of input_tokens
+    if cli in ("codex", "meta"):  # cached_input_tokens is part of input_tokens
         total = u.get("input_tokens", 0)
         return total, total - u.get("cached_input_tokens", 0), u.get("output_tokens", 0)
     uncached = u.get("input_tokens", 0) + u.get("cache_creation_input_tokens", 0)
@@ -135,7 +141,7 @@ def repair_rows():
         g["still"] += sum(r.get("missing_after", 0) for r in log.values() if r.get("accepted"))
         g["calls"] += sum(c.get("stage") == "repair" for c in json.loads((f.parent / "calls.json").read_text()))
     for (bench, pair, cli), g in sorted(groups.items()):
-        rows.append(f"| {bench} | {pair} | {dict(MODELS)[cli]} | {g['segments']} | {g['terms']} | {g['missing']} | "
+        rows.append(f"| {bench} | {pair} | {NAMES[cli]} | {g['segments']} | {g['terms']} | {g['missing']} | "
                     f"{g['calls']} | {g['sent']} | {g['kept']} | {g['still']} |")
     return rows
 
@@ -166,8 +172,8 @@ def preferred_share():
 
 def run_sets(bench, pair, stage, name="scores.json"):
     out = {}
-    for cli, _ in MODELS:
-        for cond in CONDITIONS + CONDITIONS8:
+    for cli, _ in MODELS + MODELS9:
+        for cond in dict.fromkeys(CONDITIONS + CONDITIONS8 + CONDITIONS9):
             f = RUNS / bench / pair / stage / f"{cli}-medium" / cond / name
             if f.is_file():
                 log = f.parent.with_suffix(".log")
@@ -178,8 +184,8 @@ def run_sets(bench, pair, stage, name="scores.json"):
 def track2_sets(direction):
     out = {}
     root = RUNS / "wmt25_track2"
-    for cli, _ in MODELS:
-        for cond in CONDITIONS + CONDITIONS8:
+    for cli, _ in MODELS + MODELS9:
+        for cond in dict.fromkeys(CONDITIONS + CONDITIONS8 + CONDITIONS9):
             f = root / "_scores" / "pilot+rest" / direction / f"{cli}-medium" / cond / "scores.json"
             if f.is_file():
                 logs = sorted(l for stage in ("pilot", "rest")
@@ -208,14 +214,18 @@ def safety_stops():
 
 
 def context_texts(cli, raw):
-    """Texts one call passed to termline_context, read from the CLI's raw event stream."""
+    """Texts one call passed to termline_context (termline_lookup with scope "text" for the shipped tools), read
+    from the CLI's raw event stream."""
     texts, seen = [], set()
     for line in raw.splitlines():
         try:
             e = json.loads(line)
         except json.JSONDecodeError:
             continue
-        if cli == "claude" and e.get("type") == "assistant":
+        if cli == "meta" and e.get("type") == "tool_result" and e.get("name") == "termline_lookup":
+            if not e.get("refused") and (e.get("arguments") or {}).get("scope") == "text":
+                texts.append(e["arguments"].get("text", ""))
+        elif cli == "claude" and e.get("type") == "assistant":
             texts += [b["input"].get("text", "") for b in e.get("message", {}).get("content", [])
                       if b.get("type") == "tool_use" and b.get("name", "").endswith("termline_context")]
         elif cli == "codex" and e.get("type") == "item.completed":
@@ -232,12 +242,12 @@ def context_texts(cli, raw):
     return texts
 
 
-def track2_coverage(cond="termline"):
+def track2_coverage(cond="termline", models=MODELS):
     """Share of each chapter's source characters a tools condition passed to termline_context."""
     data = ROOT / "data/raw/external/wmt25_track2"
     rows = []
     for direction in ("en-zh", "zh-en"):
-        for cli, name in MODELS:
+        for cli, name in models:
             shares = []
             for report in sorted(data.glob(f"{direction}_*")):
                 src = {r["id"]: r["src"] for r in map(json.loads, (report / "segments.jsonl").read_text(
@@ -259,6 +269,29 @@ def track2_coverage(cond="termline"):
     return rows
 
 
+def lookup_kinds(cond="termline3", cli="meta"):
+    """For each set of a tools run on the shipped MCP: the model calls, the text-scope and single-term lookups they
+    made, the calls without a text-scope lookup, and tool calls refused or failed."""
+    groups = {}
+    for stage in ("scored", "pilot", "rest"):
+        for run in sorted(RUNS.glob(f"*/*/{stage}/{cli}-medium/{cond}")):
+            if not (run / "calls.json").is_file():
+                continue
+            rel = run.relative_to(RUNS)
+            key = (rel.parts[0], rel.parts[1].split("_")[0] if rel.parts[0] == "wmt25_track2" else rel.parts[1])
+            g = groups.setdefault(key, Counter())
+            for c in json.loads((run / "calls.json").read_text()):
+                raw = (run / "raw" / f"b{c['batch']:03d}-a{c['attempt']}.stdout").read_text(encoding="utf-8")
+                kinds = Counter()
+                for e in events(raw):
+                    if e.get("type") == "tool_result":
+                        scope = (e.get("arguments") or {}).get("scope", "term")
+                        kinds["failed" if e.get("refused") or e.get("error") else scope] += 1
+                g.update(kinds, calls=1, without=not kinds["text"])
+    return [f"| {bench} | {pair} | {g['calls']} | {g['text']} | {g['term']} | {g['without']} | {g['failed']} |"
+            for (bench, pair), g in sorted(groups.items())]
+
+
 def isolation_audit():
     """Tool calls outside each condition's tools in the scored runs, and whether the CLI refused them."""
     allowed = ("termline_context", "termline_lookup", "search_tool")  # search_tool: Grok's tool discovery
@@ -275,7 +308,7 @@ def isolation_audit():
                        if cond not in MCP or not str(t).split("__")[-1].endswith(allowed)]
                 if not odd:
                     continue
-                if cli == "claude":
+                if cli in ("claude", "meta"):
                     denied = len([d for d in c.get("denied") or []])
                 else:
                     prefix = "r" if c.get("stage") == "repair" else "b"
@@ -287,7 +320,7 @@ def isolation_audit():
                     r[0] += 1
                     r[1] += min(denied, 1)
                     denied = max(denied - 1, 0)
-    return [f"| {dict(MODELS)[cli]} | {cond} | `{tool}` | {n} | {d} |" for (cli, cond, tool), (n, d) in sorted(rows.items())]
+    return [f"| {NAMES[cli]} | {cond} | `{tool}` | {n} | {d} |" for (cli, cond, tool), (n, d) in sorted(rows.items())]
 
 
 def stopped_attempts():
@@ -324,11 +357,11 @@ def main(argv=None):
     md = ["# External terminology benchmarks: results",
           "",
           "Generated by [`report.py`](report.py) from the scored runs registered in "
-          "[Amendments 6, 7 and 8](../PROTOCOL.md). Aggregate numbers only; the benchmark data and model outputs stay "
+          "[Amendments 6 to 9](../PROTOCOL.md). Aggregate numbers only; the benchmark data and model outputs stay "
           "uncommitted under `data/raw/`. Each model and condition ran once at medium effort on its own subscription "
           "CLI. Conditions: no glossary; the whole glossary in the prompt; only the row's own glossary terms (an "
-          "upper reference); termline's MCP tools over a store built from the same glossary. Amendment 8's "
-          "exploratory conditions are reported apart, in the last sections.",
+          "upper reference); termline's MCP tools over a store built from the same glossary. The exploratory "
+          "Amendments 8 and 9 are reported apart, in the last sections.",
           "",
           "Term success is the official measure of each benchmark: WMT25 Track 1's per-sentence lemma or surface "
           "match, WMT21's exact match after Moses tokenization (a Korean particle attached to a correct term counts "
@@ -439,10 +472,54 @@ def main(argv=None):
           "|---|---:|---:|---:|---:|",
           *preferred_share(),
           "",
+          "## Amendment 9 (exploratory): the shipped MCP tools on muse-ember-1.1",
+          "",
+          "The termline and changed-tools runs above used termline's MCP before it was reduced to three tools "
+          "(`termline_lookup`, `termline_check`, `termline_propose`), so the shipped tools were not measured on "
+          "Codex or Grok. Amendment 9 runs one more model, Meta's `muse-ember-1.1` at medium reasoning effort, on "
+          "the Meta Model API: the runner calls the chat completions endpoint itself, with its own system prompt "
+          "and no built-in tools. termline tools, shipped: the runner offers only `termline_lookup`, as the shipped "
+          "MCP server lists it, runs each call through that server, and the prompt asks for one text-scope call "
+          "with the whole batch (or chapter). The other four conditions are those of Amendments 6 and 8. Compare "
+          "within this model only.",
+          "",
+          *results_table(t1 + w21 + t2, CONDITIONS9, MODELS9),
+          "",
+          "### Paired differences in term success",
+          "",
+          "Percentage points, 95% bootstrap interval as above. All exploratory.",
+          "",
+          *diff_table(t1 + w21 + t2, PAIRS9, MODELS9),
+          "",
+          "### Cost against the glossary in the prompt",
+          "",
+          "As in Amendment 8.",
+          "",
+          *cost_table(t1[1:] + w21 + t2, ("inject", "termline3"), MODELS9),
+          "",
+          "### Lookups in the shipped-tools runs",
+          "",
+          "Per set, from each answering or retried call's raw record: text-scope lookups, single-term lookups, "
+          "calls that made no text-scope lookup, and tool calls refused or returning an error.",
+          "",
+          "| benchmark | set | model calls | text-scope lookups | single-term lookups | calls without a text-scope "
+          "lookup | refused or failed |",
+          "|---|---|---:|---:|---:|---:|---:|",
+          *lookup_kinds(),
+          "",
+          "### How much of each chapter reached termline (shipped tools)",
+          "",
+          "As above: the characters passed to text-scope lookups, as a share of the chapter's source.",
+          "",
+          "| direction | model | chapters | median share sent | chapters under 90% |",
+          "|---|---|---:|---:|---:|",
+          *track2_coverage("termline3", MODELS9),
+          "",
           "## Isolation audit",
           "",
           "Tool calls outside `termline_context` and `termline_lookup` (or any tool call in a condition without "
-          "tools) in the scored runs, read from each call's record and raw output. In Amendments 6 and 7 every one "
+          "tools) in the scored runs, read from each call's record and raw output. In Amendment 9 the runner "
+          "answers any other tool call with an error and runs nothing. In Amendments 6 and 7 every one "
           "was refused by the CLI's permission rules before it ran. In Amendment 8, Grok's changed-tools runs made "
           "calls its rules did not refuse. The two `termline_check` calls passed text only to that read-only tool, "
           "which checks the text it is given. Each `use_tool` call without a tool name gave an input file under "

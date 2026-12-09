@@ -189,3 +189,38 @@ Cost is reported as calls, tool calls, input, cached, uncached and output tokens
 - The changes were designed after seeing the results on these same data. The plural rule is general English morphology, not fitted to items, but the decision to build it came from these misses.
 - The baselines ran earlier on 2026-12-08.
 - verify is more lenient than the official scorers. It accepts a target form as a word prefix with up to three changed letters, or as a substring in Chinese, Japanese, Korean and Thai. So it can miss a wrong form, or ask to repair a correct one.
+
+## Amendment 9 (2026-12-09, exploratory, registered after the Amendment 8 results and before any scored call it covers)
+
+After Amendment 8, termline's MCP server was reduced to three tools: `termline_lookup`, `termline_check` and `termline_propose`. `termline_context` was removed. `termline_lookup` with `scope: "text"` now returns the compact detail by default: one line per term, from up to 200,000 characters. The termline runs of Amendments 6 and 7 and the termline2 runs of Amendment 8 used the earlier tools, so the shipped tools have not been measured. Codex and Grok are not rerun, because their runs take longer than the time left before submission. This amendment runs one more model on the shipped tools instead. Its results are exploratory, reported apart, and replace no earlier result.
+
+**Model.** Meta's `muse-ember-1.1` on the Meta Model API, which is free until 2026-12-15. The runner calls the chat completions endpoint itself (`--cli meta` in [`cli_translate.py`](external/cli_translate.py)) at medium reasoning effort. Like Claude Code and Grok, it uses the runner's system prompt, and it has no built-in tools. Rate limits, server errors and dropped connections are retried with backoff and do not count as attempts. The inputs sent are the source segments and the glossary terms of each condition; references are never sent. Meta's pricing page states that content sent in this mode is not used to train its models.
+
+**Conditions.** Every condition uses the Amendment 6 base prompt, batches and parsing. [`cli_translate.py`](external/cli_translate.py) fixes the prompts.
+- **none, glossary, oracle:** as in Amendment 6.
+- **inject:** as in Amendment 8.
+- **termline3:** no glossary in the prompt. The runner starts the shipped MCP server over stdio and offers only `termline_lookup`, with the schema and description the server lists. It runs each tool call through the server, for up to 16 model turns per call. The prompt asks for one `termline_lookup` call with all of the batch's text (Track 2: the chapter) and `scope: "text"`, and for single-term lookups only for a term the model is unsure of.
+
+**Data and stages.** As in Amendment 8:
+- the 500 rows of each WMT25 Track 1 pair, with the registered 200 en-ru rows scored on their own;
+- the 695 WMT21 en-ko rows;
+- the 111 Track 2 chapters, pilot first, and the rest only if every pilot chapter parses in every condition.
+
+Before this amendment was written, the harness was tested on the 40 en-ru smoke rows, the 40 WMT21 dev rows and the two Track 2 harness chapters in all five conditions, plus one 20-row termline3 probe. Every call parsed and no prompt changed afterwards. They are reported as harness tests, not results.
+
+**Comparisons.** Paired bootstrap as in Amendment 6, all exploratory and within this model:
+- termline3 − none;
+- termline3 − glossary;
+- inject − glossary;
+- inject − none;
+- termline3 − inject.
+
+Cost is reported as in Amendment 8, against the glossary condition. The report also counts text-scope and single-term lookups, and the share of each Track 2 chapter passed to text-scope lookups.
+
+**Runs.** Each condition runs once, and every run is reported. Prompts do not change after a scored output has been seen. A harness failure reruns the whole condition, and both attempts are reported.
+
+**Caveats.**
+- One model, which no earlier amendment ran. The results cannot show whether the shipped tools would change the Codex or Grok results.
+- The runner, not a coding CLI, runs the tool loop, so the model sees no agent instructions beyond the runner's prompt.
+- The termline3 prompt names a different tool and scope than termline2, and the models differ, so termline3 and termline2 are not compared.
+- `muse-ember-1.1` was released on 2026-12-08. WMT25 and WMT21 may be in its training data.

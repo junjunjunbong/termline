@@ -26,6 +26,8 @@ def test_only_the_condition_changes_terminology_access(monkeypatch):
     items = json.loads(prompts["inject"].split("Segments:")[1])
     assert "terms" not in items[0] and items[1]["terms"] == ["contract → контракт (also: договор)"]
     assert "termline_context once" in prompts["termline2"] and "termline_context" not in prompts["inject"]
+    assert 'scope "text"' in prompts["termline3"] and "termline_context" not in prompts["termline3"]
+    assert tail == prompts["termline3"].split("Segments:")[1] and ct.TOOLS["termline3"] == ("termline_lookup",)
 
 
 def test_translations_take_the_final_json_after_narration():
@@ -56,7 +58,7 @@ def test_grok_denies_the_users_other_mcp_servers_in_every_condition():
         cmd = ct.command("grok", "grok-4.7", "medium", cond, "/s.rl", "hi", "/w")
         assert all(f"MCPTool({s}__*)" in cmd for s in ct.GROK_OTHER_MCP)
         removed = cmd[cmd.index("--disallowed-tools") + 1]
-        assert ("use_tool" in removed) == (cond not in ("termline", "termline2"))
+        assert ("use_tool" in removed) == (cond not in ct.MCP_CONDITIONS)
         assert removed.startswith("x_search,")
 
 
@@ -139,3 +141,48 @@ def test_repair_keeps_a_revision_only_if_it_adds_a_term_and_loses_none(tmp_path,
     log = json.loads((tmp_path / "repairs.json").read_text())
     assert log["a#1"] == dict(checked=1, missing_before=0)
     assert log["a#2"]["accepted"] and not log["a#3"]["accepted"]
+
+
+def meta_reply(content=None, calls=(), prompt=10, cached=0, out=3):
+    message = {"role": "assistant", "content": content}
+    if calls:
+        message["tool_calls"] = [{"id": f"c{i}", "type": "function", "function": {"name": n, "arguments": a}}
+                                 for i, (n, a) in enumerate(calls)]
+    return {"choices": [{"message": message, "finish_reason": "tool_calls" if calls else "stop"}],
+            "usage": {"prompt_tokens": prompt, "completion_tokens": out, "prompt_tokens_details": {"cached_tokens": cached},
+                      "completion_tokens_details": {"reasoning_tokens": 1}}}
+
+
+def test_meta_client_retries_rate_limits_and_refuses_tools_it_does_not_offer(tmp_path, monkeypatch):
+    import asyncio
+    import httpx
+    key = tmp_path / "key"
+    key.write_text("LLM_test\n")
+    monkeypatch.setattr(ct, "META_KEY", key)
+    answer = json.dumps({"translations": [{"id": "a#1", "text": "x"}]})
+    queue = [(429, {"error": "slow down"}), (200, meta_reply(calls=[("termline_lookup", '{"text": "x"}')])),
+             (200, meta_reply(answer, prompt=20, cached=5))]
+    sent = []
+
+    async def post(self, url, json=None, headers=None):
+        sent.append((json, headers))
+        status, body = queue.pop(0)
+        return httpx.Response(status, json=body, headers={"retry-after": "0"})
+
+    async def no_wait(seconds):
+        return None
+    monkeypatch.setattr(httpx.AsyncClient, "post", post)
+    monkeypatch.setattr(asyncio, "sleep", no_wait)
+    raw, err, code = ct.meta_call("muse-ember-1.1", "medium", "none", "/s.rl", "hi", 10)
+    assert code == 0 and err == "" and not queue
+    assert sent[0][1] == {"Authorization": "Bearer LLM_test"} and "LLM_test" not in raw
+    assert "tools" not in sent[0][0] and sent[0][0]["reasoning_effort"] == "medium"
+    assert sent[-1][0]["messages"][-1] == {"role": "tool", "tool_call_id": "c0",
+                                            "content": "Tool termline_lookup is not available."}
+    parsed = ct.parse("meta", raw)
+    assert parsed["text"] == answer and parsed["tools"] == ["termline_lookup"] and parsed["denied"] == ["termline_lookup"]
+    assert parsed["usage"] == {"input_tokens": 30, "cached_input_tokens": 5, "output_tokens": 6,
+                               "reasoning_output_tokens": 2}
+    assert ct.translations(parsed["text"], ["a#1"]) == {"a#1": "x"}
+    assert not ct.limit_reached("meta", raw, err)
+    assert ct.limit_reached("meta", json.dumps({"type": "failed", "turn": 1, "status": 429}), "")

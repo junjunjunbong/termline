@@ -10,6 +10,11 @@ Amendment 8 (exploratory, after the Amendment 6 and 7 results):
 - inject-repair: the inject run's translations, then one repair call for the segments whose translation
   lacks a term termline found (termline.verify); a revision is kept only if it loses no found term;
 - termline2: the termline condition with the changed tools (compact context, one call for the batch).
+Amendment 9 (exploratory, Meta's muse-ember-1.1 only):
+- termline3: the shipped MCP (lookup, check, propose), of which only termline_lookup is offered; the prompt asks
+  for one text-scope call with the whole batch, which returns the compact context by default.
+The `meta` client is not a CLI: the runner calls the Meta Model API's chat completions itself and, in termline3,
+runs the tool loop, executing each call through the termline MCP server over stdio.
 
 CLIs run without the user's instructions, memory, web search or other MCP servers where the CLI allows it
 (see ISOLATION). Every call's raw output is kept, so `--replay` re-parses a run without calling any model.
@@ -32,11 +37,17 @@ PYTHON = ROOT / ".venv/bin/python"
 GROK = Path.home() / ".grok/downloads/grok-1.0.92-macos-aarch64"  # native build on grok.com (x.ai) usage
 LANGS = {"en": "English", "de": "German", "es": "Spanish", "ru": "Russian", "ko": "Korean",
          "zh": "Traditional Chinese"}
-CONDITIONS = ("none", "glossary", "oracle", "termline", "inject", "inject-repair", "termline2")
-MCP_CONDITIONS = ("termline", "termline2")
+CONDITIONS = ("none", "glossary", "oracle", "termline", "inject", "inject-repair", "termline2", "termline3")
+MCP_CONDITIONS = ("termline", "termline2", "termline3")
 PROMPT_CONDITIONS = tuple(c for c in CONDITIONS if c != "inject-repair")  # inject-repair revises inject's output
 SYSTEM = "You are a professional translator. Follow the user's instructions exactly."
-TOOLS = ("termline_lookup", "termline_context")
+# The MCP tools each condition offers. termline and termline2 ran on the MCP before the three-tool change, which
+# removed termline_context; termline3 runs on the shipped MCP.
+TOOLS = dict(termline=("termline_lookup", "termline_context"), termline2=("termline_lookup", "termline_context"),
+             termline3=("termline_lookup",))
+META_URL = "https://api.meta.ai/v1/chat/completions"
+META_KEY = Path.home() / ".config/meta-model-api-key"  # read at call time, never logged
+META_MAX_TURNS = 16
 GROK_BUILTINS = ("x_search,run_terminal_command,read_file,search_replace,list_dir,grep,kill_command_or_subagent,todo_write,"
                  "get_command_or_subagent_output,scheduler_create,scheduler_delete,scheduler_list,monitor,workflow,"
                  "enter_plan_mode,exit_plan_mode,ask_user_question,send_feedback,image_gen,image_edit,"
@@ -49,6 +60,8 @@ ISOLATION = {
     "claude": "no setting sources, no built-in tools, only the MCP servers given, no slash commands, own system prompt",
     "grok": "native grok.com build; own system prompt; built-in tools and X search removed; web search off; no "
             "memory or subagents; the user's other MCP servers denied by rule",
+    "meta": "direct Meta Model API chat completions; own system prompt; no tools except, in termline3, "
+            "termline_lookup from the termline MCP server, run by this runner's tool loop",
 }
 
 
@@ -86,6 +99,13 @@ def prompt(cond, batch, glossary, src, tgt, store=None):
                      f"to 200,000 characters and lists each term it finds with the {LANGS[tgt]} form to use. Use those "
                      'forms, inflected as the sentence requires; forms after "also" are allowed too and forms after '
                      '"avoid" are not. Use termline_lookup only for a term you are unsure of.')
+    elif cond == "termline3":
+        lines.append(f"A terminology database is connected through the termline tools. Before translating, call "
+                     f'termline_lookup once with all the segments\' {LANGS[src]} text, lang "{tgt}" and scope "text"; '
+                     f"it reads up to 200,000 characters and lists each term it finds with the {LANGS[tgt]} form to "
+                     'use. Use those forms, inflected as the sentence requires; forms after "also" are allowed too and '
+                     'forms after "avoid" are not. For a term you are unsure of, call termline_lookup with that term '
+                     "alone.")
     lines.append('Return only a JSON object {"translations": [{"id": "...", "text": "..."}]} with one entry for every '
                  "id, in the same order. Do not add notes or other text. Do not inspect files or the workspace: "
                  "everything you need is in this message" + (" and the termline tools" if cond in MCP_CONDITIONS else "")
@@ -117,7 +137,7 @@ def command(cli, model, effort, cond, store, text, work):
             server = mcp_server(store)
             cmd += ["-c", f"mcp_servers.termline.command={json.dumps(server['command'])}",
                     "-c", f"mcp_servers.termline.args={json.dumps(server['args'])}",
-                    "-c", f"mcp_servers.termline.enabled_tools={json.dumps(list(TOOLS))}"]
+                    "-c", f"mcp_servers.termline.enabled_tools={json.dumps(list(TOOLS[cond]))}"]
         return cmd + [text]
     if cli == "claude":
         cmd = ["claude", "-p", "--model", model, "--effort", effort, "--tools", "", "--setting-sources", "",
@@ -125,7 +145,7 @@ def command(cli, model, effort, cond, store, text, work):
                "--system-prompt", SYSTEM, "--output-format", "stream-json", "--verbose"]
         if cond in MCP_CONDITIONS:
             cmd += ["--mcp-config", json.dumps({"mcpServers": {"termline": {"type": "stdio", **mcp_server(store)}}}),
-                    "--allowedTools", ",".join(f"mcp__termline__{t}" for t in TOOLS)]
+                    "--allowedTools", ",".join(f"mcp__termline__{t}" for t in TOOLS[cond])]
         return cmd + ["--", text]
     if cli == "grok":
         # MCP tools are reached through search_tool/use_tool; the user's other servers are denied by rule.
@@ -141,6 +161,97 @@ def command(cli, model, effort, cond, store, text, work):
 
 def prepare_work(cli, cond, store, work):
     work.mkdir(parents=True, exist_ok=True)
+
+
+def meta_call(model, effort, cond, store, text, timeout):
+    """One Meta Model API exchange: the prompt, then in an MCP condition the tool loop, each tool call run through
+    the termline MCP server. Returns the raw event log (one JSON object per line), an error note and 0 when the
+    model gave a final reply."""
+    import asyncio
+    log = []
+    code = asyncio.run(_meta_exchange(model, effort, cond, store, text, timeout, log))
+    failed = [e for e in map(json.loads, log) if e["type"] == "failed"]
+    return "\n".join(log) + "\n", json.dumps(failed[-1]) if failed else "", code
+
+
+async def _meta_exchange(model, effort, cond, store, text, timeout, log):
+    import asyncio
+    import httpx
+    note = lambda **e: log.append(json.dumps(e, ensure_ascii=False))
+    key = META_KEY.read_text(encoding="utf-8").strip()
+    messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": text}]
+
+    async def post(client, body, turn):
+        """The response, retrying rate limits, server errors and dropped connections; (None, status) otherwise."""
+        status = None
+        for attempt in range(1, 11):
+            wait = min(60, 2 ** attempt)
+            try:
+                r = await client.post(META_URL, json=body, headers={"Authorization": f"Bearer {key}"})
+            except httpx.HTTPError as exc:
+                status = type(exc).__name__
+                note(type="http_error", turn=turn, retry=attempt, error=status)
+            else:
+                if r.status_code == 200:
+                    return r.json(), 200
+                status = r.status_code
+                note(type="http_error", turn=turn, retry=attempt, status=status, body=r.text[:2000])
+                if status not in (408, 409, 429) and status < 500:
+                    return None, status  # a request the API refuses will not pass on a retry
+                if (after := r.headers.get("retry-after", "")).replace(".", "", 1).isdigit():
+                    wait = min(120, float(after) + 1)
+            await asyncio.sleep(wait)
+        return None, status
+
+    async def loop(client, session, tools):
+        for turn in range(1, META_MAX_TURNS + 1):
+            body = dict(model=model, messages=messages, reasoning_effort=effort, **({"tools": tools} if tools else {}))
+            response, status = await post(client, body, turn)
+            if response is None:
+                note(type="failed", turn=turn, status=status)
+                return 1
+            note(type="response", turn=turn, body=response)
+            message = response["choices"][0]["message"]
+            calls = message.get("tool_calls") or []
+            if not calls:
+                return 0
+            messages.append({k: message[k] for k in ("role", "content", "tool_calls") if k in message})
+            for c in calls:
+                name = c["function"]["name"]
+                try:
+                    arguments = json.loads(c["function"].get("arguments") or "{}")
+                except json.JSONDecodeError:
+                    arguments = None
+                refused = session is None or name not in TOOLS.get(cond, ()) or not isinstance(arguments, dict)
+                if refused:
+                    content, error = (f"Tool {name} is not available." if isinstance(arguments, dict)
+                                      else "The arguments are not a JSON object."), True
+                else:
+                    result = await session.call_tool(name, arguments)
+                    content = "\n".join(b.text for b in result.content if getattr(b, "type", "") == "text")
+                    error = bool(result.isError)
+                note(type="tool_result", turn=turn, id=c["id"], name=name, arguments=arguments, refused=refused,
+                     error=error, content=content)
+                messages.append({"role": "tool", "tool_call_id": c["id"], "content": content})
+        note(type="failed", turn=META_MAX_TURNS, status="turn limit")
+        return 2
+
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        if cond not in MCP_CONDITIONS:
+            return await loop(client, None, None)
+        from mcp import ClientSession, StdioServerParameters
+        from mcp.client.stdio import stdio_client
+        server = mcp_server(store)
+        with open(os.devnull, "w") as quiet:
+            async with stdio_client(StdioServerParameters(command=server["command"], args=server["args"]),
+                                    errlog=quiet) as (reader, writer), ClientSession(reader, writer) as session:
+                await session.initialize()
+                listed = (await session.list_tools()).tools
+                offered = [t for t in listed if t.name in TOOLS[cond]]
+                note(type="tools", listed=[t.name for t in listed], offered=[t.name for t in offered])
+                tools = [{"type": "function", "function": {"name": t.name, "description": t.description or "",
+                                                           "parameters": t.inputSchema}} for t in offered]
+                return await loop(client, session, tools)
 
 
 def events(raw):
@@ -185,6 +296,20 @@ def parse(cli, raw):
                 out["tools"].append(f"{e.get('toolName')}:{inner}" if inner else e.get("toolName"))
             elif kind == "end":
                 out.update(usage=e.get("usage", {}), turns=e.get("num_turns"), model_usage=e.get("modelUsage"))
+    elif cli == "meta":  # usage in Codex's field names: input_tokens includes cached_input_tokens
+        usage = dict(input_tokens=0, cached_input_tokens=0, output_tokens=0, reasoning_output_tokens=0)
+        for e in events(raw):
+            if e.get("type") == "response":
+                u, choice = e["body"].get("usage") or {}, e["body"]["choices"][0]
+                usage["input_tokens"] += u.get("prompt_tokens") or 0
+                usage["cached_input_tokens"] += (u.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
+                usage["output_tokens"] += u.get("completion_tokens") or 0
+                usage["reasoning_output_tokens"] += (u.get("completion_tokens_details") or {}).get("reasoning_tokens") or 0
+                out.update(text=choice["message"].get("content") or "", turns=e["turn"], finish=choice.get("finish_reason"))
+                out["tools"] += [c["function"]["name"] for c in choice["message"].get("tool_calls") or []]
+            elif e.get("type") == "tool_result" and e.get("refused"):
+                out.setdefault("denied", []).append(e["name"])
+        out["usage"] = usage
     return out
 
 
@@ -200,6 +325,8 @@ def limit_reached(cli, raw, err):
         if cli == "codex" and e.get("type") in ("error", "turn.failed"):
             if any(w in json.dumps(e).lower() for w in LIMIT_WORDS):
                 return True
+        if cli == "meta" and e.get("type") == "failed" and e.get("status") == 429:
+            return True
     return cli == "grok" and any(w in (err or "").lower() for w in LIMIT_WORDS)
 
 
@@ -224,6 +351,14 @@ def call(args, stem_base, text, ids, store, work, calls, info):
                 break
             raw, meta = stem.with_suffix(".stdout").read_text(), json.loads(stem.with_suffix(".json").read_text())
             err = ""
+        elif args.cli == "meta":
+            stem.with_suffix(".prompt").write_text(text, encoding="utf-8")
+            started = time.time()
+            raw, err, code = meta_call(args.model, args.effort, args.condition, store, text, args.timeout)
+            meta = dict(seconds=round(time.time() - started, 1), exit=code)
+            stem.with_suffix(".stdout").write_text(raw, encoding="utf-8")
+            stem.with_suffix(".stderr").write_text(err, encoding="utf-8")
+            stem.with_suffix(".json").write_text(json.dumps(meta), encoding="utf-8")
         else:
             stem.with_suffix(".prompt").write_text(text, encoding="utf-8")
             cmd = command(args.cli, args.model, args.effort, args.condition, store, text, work)
@@ -247,7 +382,8 @@ def call(args, stem_base, text, ids, store, work, calls, info):
         got = translations(parsed["text"], ids)
         calls.append(dict(**info, attempt=attempt, ok=got is not None, **meta,
                           usage=parsed["usage"], tools=parsed["tools"], turns=parsed.get("turns"),
-                          denied=parsed.get("denied"), model_usage=parsed.get("model_usage")))
+                          denied=parsed.get("denied"), model_usage=parsed.get("model_usage"),
+                          **({"finish": parsed.get("finish")} if args.cli == "meta" else {})))
         label = " ".join(f"{k} {v}" for k, v in info.items())
         print(f"[{args.cli} {args.condition}] {label} attempt {attempt}: "
               f"{'ok' if got else 'unparsed'} {meta.get('seconds')}s tools={len(parsed['tools'])}", flush=True)
@@ -325,7 +461,7 @@ def repair(args, segments, glossary, store, out, work, results, calls):
 
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--cli", choices=("codex", "claude", "grok"), required=True)
+    p.add_argument("--cli", choices=("codex", "claude", "grok", "meta"), required=True)
     p.add_argument("--model", required=True)
     p.add_argument("--effort", required=True)
     p.add_argument("--condition", choices=CONDITIONS, required=True)
@@ -360,11 +496,11 @@ def main(argv=None):
                                   env=dict(os.environ, GROK_DISABLE_AUTOUPDATER="1")).stdout.strip().splitlines()[0]
         except (OSError, subprocess.SubprocessError, IndexError):
             return None
-    binary = {"codex": ["codex"], "claude": ["claude"], "grok": [str(GROK)]}[args.cli]
+    binary = {"codex": ["codex"], "claude": ["claude"], "grok": [str(GROK)], "meta": None}[args.cli]
     git = ["git", "-C", str(ROOT)]
     manifest = dict(commit=version(git + ["rev-parse", "HEAD"]),
                     dirty=bool(version(git + ["status", "--porcelain", "--", "eval/external"])),
-                    cli_version=version(binary + ["--version"]),
+                    cli_version=version(binary + ["--version"]) if binary else f"{META_URL} (httpx)",
                     cli=args.cli, model=args.model, effort=args.effort, condition=args.condition,
                     pair=str(args.pair), ids=args.ids, segments=len(segments), batch=args.batch,
                     base=str(args.base) if args.base else None,

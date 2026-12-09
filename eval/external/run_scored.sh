@@ -1,10 +1,11 @@
 #!/bin/zsh
-# Scored runs registered in eval/PROTOCOL.md Amendments 6-8: the given conditions of every CLI on the given pairs.
+# Scored runs registered in eval/PROTOCOL.md Amendments 6-9: the given conditions of every CLI on the given pairs.
 # Usage: eval/external/run_scored.sh wmt25_track1 en-ru en-de en-es
 #        eval/external/run_scored.sh wmt21_enko en-ko
 #        IDS=pilot BATCH=1 eval/external/run_scored.sh wmt25_track2 en-zh_2015 ...   (Track 2 pilot, then IDS=rest)
 #        CLIS=claude ... runs only the named CLIs (for a rerun after a stopped attempt).
 #        CONDS="inject termline2 inject-repair" CLIS="codex grok" ... runs Amendment 8's conditions.
+#        CONDS="none glossary oracle inject termline3" CLIS=meta ... runs Amendment 9's.
 # Each CLI runs its conditions in parallel and the pairs in order; inject-repair starts once that pair's inject run
 # has finished, because it revises it. Outputs go under
 # data/raw/external/runs/<benchmark>/<pair>/<stage>/<cli>-medium/<condition>/ (never committed), where the stage is
@@ -43,5 +44,6 @@ clis=" ${CLIS:-codex claude grok} "
 [[ $clis == *" codex "* ]] && run_cli codex pro/gpt-6.2-sol "$@" &
 [[ $clis == *" claude "* ]] && run_cli claude claude-opus-5-5 "$@" &
 [[ $clis == *" grok "* ]] && run_cli grok grok-4.7 "$@" &
+[[ $clis == *" meta "* ]] && run_cli meta muse-ember-1.1 "$@" &  # Amendment 9; only when named in CLIS
 wait
 echo "scored runs finished: $bench $*"
