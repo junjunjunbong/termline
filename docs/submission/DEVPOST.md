@@ -144,7 +144,7 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - termline beat no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero.
 - Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points).
 - After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline; Codex and Grok sent nearly all of it.
-- termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache). These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting.
+- termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache). These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting. A later exploratory run, below, adds terms the text does not use to one glossary.
 - Claude's safety classifier withheld 40 COVID-19 segments in the Korean test; they count as misses.
 
 **After the fact: termline's terms in the prompt.** We then made termline find English plurals and give a short result for a whole document, and added a check that needs no model. Exploratory runs on the same sets used Codex and Grok only, for cost. [Amendment 8](../../eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](../../eval/external/results.md#amendment-8-exploratory)
@@ -212,11 +212,14 @@ In one live sample per condition, writers used the team's recall terms in Englis
 
 Knowing the preferred term answers what to write. Updating a translation also takes evidence about the passage. In the handbook, the linked English sentence already uses *evaluation batch*, so termline can suggest the team's Korean term. Withhold that link and a person has to decide. The review page shows both sentences together.
 
+A glossary that holds only the terms of the text is the easy case for pasting. The benchmark glossaries are built that way. When we added 8,685 real terms the text does not use, pasting lost 6.3 points of term success. termline's terms for each segment lost about 1. [Results](../../eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need)
+
 ## What's next
 
 - Import the terms and definitions teams already maintain in translation tools.
 - Find more of the missing local spellings. After one approved Japanese spelling, 10 of the 34 missed passages are still missed, in Spanish, Russian, Chinese, Polish and Portuguese.
 - Let reviewers decide proposed terms and definitions alongside the writing in a pull request.
+- Keep single-term lookups within the text's domain. With 8,919 English–German entries, 53 of 138 such lookups returned one of the added medical entries as the closest match, and the tools lost 5 points.
 - Tell an agent when it has looked up only part of a long text. In the Track 2 benchmark, Claude sent about 40% of each chapter to termline and trailed the pasted glossary by 5 points.
 
 ## Built with
