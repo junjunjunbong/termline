@@ -171,9 +171,9 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 | termline's terms in the prompt | 82.9 | 82.0 | 81.8 |
 | termline tools | 82.1 | 80.5 | 77.2 |
 
-- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt changed by about 1 point (intervals include zero) and were 5.7 and 7.0 points above pasting, with intervals above zero.
+- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt lost about 1 point (intervals [−2.2, +0.4] and [−2.4, 0.0]) and were 5.7 and 7.0 points above pasting, with intervals above zero.
 - termline's terms used 5% and 1% of the pasted glossary's input tokens, which grew to 2.7 million over the 25 calls. The API cached none of the pasted list.
-- The tools were 4.2 points above pasting at 2,234 entries, but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned an unrelated medical entry as the closest match.
+- The tools were 4.2 points above pasting at 2,234 entries, but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned one of the added medical entries as the closest match.
 - chrF2++ with termline's terms in the prompt was again lower than with the pasted glossary, by 2.6 to 5.1 points.
 
 ## How we built it
