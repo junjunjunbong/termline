@@ -24,6 +24,7 @@ from .graph import connect, writer
 from .gaps import gaps
 from .markdown import blocks, stored_markdown_options
 from .similarity import Catalog, normalize
+from .task_context import kept_text
 from .viewer_export import translation_graph
 
 __all__ = ["lookup", "gaps", "propose", "approve", "check", "check_document", "plan", "why", "apply", "export"]
@@ -62,12 +63,7 @@ def lookup(store, text, lang=None):
                 "RETURN m.start AS lo, m.end AS hi, p.text AS text, r.id AS rule",
                 {"id": cid},
             ):
-                body, lo, hi = row["text"], row["lo"], row["hi"]
-                while lo and (body[lo - 1].isalnum() or body[lo - 1] in "._/-:"):
-                    lo -= 1
-                while hi < len(body) and (body[hi].isalnum() or body[hi] in "._/-:"):
-                    hi += 1
-                observed[row["rule"]].add(body[lo:hi])
+                observed[row["rule"]].add(kept_text(row["text"], row["lo"], row["hi"]))
             for values in observed.values():
                 keep_forms.update(sorted(values, key=lambda s: (len(s), s))[:5])
             matches.append(
