@@ -1,4 +1,4 @@
-# Devpost description (draft)
+# Devpost description
 
 [For judges: run the demo and check the claims](../../JUDGES.md)
 
@@ -216,3 +216,4 @@ python · relate · cypher · mcp · claude-code · anthropic · claude · githu
 - **Reused code:** None from earlier projects. Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
 - **Data:** Kubernetes website content (CC BY 4.0) and Kubernetes community documents (Apache 2.0), pinned by commit; sources, licenses and SHA-256 recorded in `docs/data_checks/`.
 - **Benchmark data:** WMT25 terminology data (CC BY-NC 4.0) and the WMT21 English–Korean test, pinned by revision and hash, were used locally and are not redistributed; only aggregate scores are committed.
+- **Benchmark models:** Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`), Grok Build (`grok-4.7`) and Meta's `muse-ember-1.1` on the Meta Model API translated the benchmark sources. Reference translations were never sent to a model.
