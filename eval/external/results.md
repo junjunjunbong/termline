@@ -445,6 +445,8 @@ Per set, from each answering or retried call's raw record: text-scope lookups, s
 |---|---|---:|---:|---:|---:|---:|
 | wmt21_enko | en-ko | 35 | 35 | 52 | 0 | 0 |
 | wmt25_track1 | en-de | 25 | 25 | 115 | 0 | 5 |
+| wmt25_track1 | en-de-plus2000 | 25 | 26 | 136 | 0 | 0 |
+| wmt25_track1 | en-de-plusall | 25 | 26 | 138 | 0 | 0 |
 | wmt25_track1 | en-es | 25 | 25 | 113 | 0 | 4 |
 | wmt25_track1 | en-ru | 25 | 25 | 163 | 0 | 3 |
 | wmt25_track2 | en-zh | 55 | 55 | 8 | 0 | 0 |
@@ -458,6 +460,61 @@ As above: the characters passed to text-scope lookups, as a share of the chapter
 |---|---|---:|---:|---:|
 | en-zh | Meta Model API, muse-ember-1.1 | 55 | 100% | 0 |
 | zh-en | Meta Model API, muse-ember-1.1 | 56 | 100% | 1 |
+
+## Amendment 10 (exploratory): a glossary with entries the rows do not need
+
+The WMT25 en-de glossary holds only terms its 500 rows use (234 entries). Amendment 10 adds real English–German term pairs the rows do not need, from the WMT23 terminology task's medical abstracts, to 2,234 and 8,919 entries, and runs `muse-ember-1.1` as in Amendment 9 with the enlarged glossary pasted, termline's terms in the prompt, and the shipped tools. The 234-entry rows are the Amendment 9 runs.
+
+| set | model | condition | translated | term success | chrF2++ | BLEU | calls (unparsed) | tool calls | call minutes | input tokens | not from cache | output tokens |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | glossary in prompt | 500/500 | 81.0% (440/543) | 70.0 | 46.3 | 25 (0) | 0 | 3 | 62,685 | 62,685 | 62,609 |
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | termline terms in prompt | 500/500 | 82.9% (450/543) | 67.3 | 41.5 | 25 (0) | 0 | 4 | 32,819 | 32,703 | 98,161 |
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | termline tools, shipped | 500/500 | 82.1% (446/543) | 70.5 | 46.9 | 25 (0) | 145 | 5 | 226,965 | 185,645 | 98,383 |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | glossary in prompt | 500/500 | 76.2% (414/543) | 69.8 | 47.2 | 25 (0) | 0 | 3 | 669,335 | 669,335 | 57,488 |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | termline terms in prompt | 500/500 | 82.0% (445/543) | 66.6 | 41.1 | 25 (0) | 0 | 5 | 34,452 | 34,336 | 106,419 |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | termline tools, shipped | 500/500 | 80.5% (437/543) | 70.1 | 47.6 | 25 (0) | 162 | 6 | 241,313 | 210,937 | 104,101 |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | glossary in prompt | 500/500 | 74.8% (406/543) | 70.4 | 48.4 | 25 (0) | 0 | 4 | 2,733,785 | 2,733,785 | 56,037 |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | termline terms in prompt | 500/500 | 81.8% (444/543) | 65.3 | 39.0 | 25 (0) | 0 | 6 | 36,557 | 36,441 | 112,045 |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | termline tools, shipped | 500/500 | 77.2% (419/543) | 70.0 | 47.0 | 25 (0) | 164 | 10 | 239,773 | 199,985 | 105,127 |
+
+### Paired differences in term success
+
+Percentage points, 95% bootstrap interval as above. All exploratory.
+
+| set | model | inject − glossary | termline3 − glossary |
+|---|---|---:|---:|
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | +1.8 [-0.2, +4.0] | +1.1 [-0.9, +3.1] |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | +5.7 [+3.0, +8.5] | +4.2 [+1.5, +7.0] |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | +7.0 [+4.0, +10.1] | +2.4 [-0.7, +5.5] |
+
+### Against the 234-entry glossary, and rows with every term right
+
+The difference pairs each row with the same condition's Amendment 9 run. Rows with every term right count the rows with at least one eligible term.
+
+| glossary | condition | rows with every term right | term success − 234 entries |
+|---|---|---:|---:|
+| en-de, 234 entries (Amendment 9) | glossary in prompt | 80.2% (500 rows) | — |
+| en-de, 234 entries (Amendment 9) | termline terms in prompt | 81.8% (500 rows) | — |
+| en-de, 234 entries (Amendment 9) | termline tools, shipped | 81.2% (500 rows) | — |
+| en-de, 2,234 entries | glossary in prompt | 75.0% (500 rows) | -4.8 [-7.4, -2.2] |
+| en-de, 2,234 entries | termline terms in prompt | 80.8% (500 rows) | -0.9 [-2.2, +0.4] |
+| en-de, 2,234 entries | termline tools, shipped | 79.4% (500 rows) | -1.7 [-3.5, +0.2] |
+| en-de, 8,919 entries | glossary in prompt | 73.8% (500 rows) | -6.3 [-9.1, -3.4] |
+| en-de, 8,919 entries | termline terms in prompt | 80.6% (500 rows) | -1.1 [-2.4, +0.0] |
+| en-de, 8,919 entries | termline tools, shipped | 75.8% (500 rows) | -5.0 [-7.1, -2.8] |
+
+### Cost against the glossary in the prompt
+
+As in Amendment 8, within each glossary size.
+
+| set | model | condition | input tokens | not from cache | output tokens | call minutes | calls |
+|---|---|---|---:|---:|---:|---:|---:|
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | termline terms in prompt | 0.52× | 0.52× | 1.57× | 1.64× | 25 vs 25 |
+| en-de, 234 entries (Amendment 9) | Meta Model API, muse-ember-1.1 | termline tools, shipped | 3.62× | 2.96× | 1.57× | 1.85× | 25 vs 25 |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | termline terms in prompt | 0.05× | 0.05× | 1.85× | 1.70× | 25 vs 25 |
+| en-de, 2,234 entries | Meta Model API, muse-ember-1.1 | termline tools, shipped | 0.36× | 0.32× | 1.81× | 2.15× | 25 vs 25 |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | termline terms in prompt | 0.01× | 0.01× | 2.00× | 1.54× | 25 vs 25 |
+| en-de, 8,919 entries | Meta Model API, muse-ember-1.1 | termline tools, shipped | 0.09× | 0.07× | 1.88× | 2.68× | 25 vs 25 |
 
 ## Isolation audit
 

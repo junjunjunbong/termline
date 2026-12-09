@@ -179,6 +179,21 @@ Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, whi
 
 [Amendment 9](eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
 
+**After the fact: a glossary with terms the text does not use.** The benchmark glossaries hold only terms their test rows use, while a real termbase mostly holds terms a given text never uses. We added real English–German term pairs from another WMT task (medical abstracts) to the 234-entry English–German glossary, making 2,234 and 8,919 entries, and ran `muse-ember-1.1` again. Exploratory, one model and one pair.
+
+| Term success (%), English–German, 500 rows | 234 entries | 2,234 entries | 8,919 entries |
+|---|---|---|---|
+| Glossary pasted | 81.0 | 76.2 | 74.8 |
+| termline's terms in the prompt | 82.9 | 82.0 | 81.8 |
+| termline tools | 82.1 | 80.5 | 77.2 |
+
+- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt changed by about 1 point (intervals include zero) and were 5.7 and 7.0 points above pasting, with intervals above zero.
+- termline's terms used 5% and 1% of the pasted glossary's input tokens, which grew to 2.7 million over the 25 calls. The API cached none of the pasted list.
+- The tools were 4.2 points above pasting at 2,234 entries, but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned an unrelated medical entry as the closest match.
+- chrF2++ with termline's terms in the prompt was again lower than with the pasted glossary, by 2.6 to 5.1 points.
+
+[Amendment 10](eval/PROTOCOL.md#amendment-10-2026-12-09-exploratory-registered-after-the-amendment-9-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need)
+
 ## How it differs
 
 Agent Lexicon gives coding agents a reviewed vocabulary, scoped aliases and a pre-tool-call check. Vale and alex check prose against word lists. Crowdin, Lokalise, Phrase and Smartling maintain multilingual glossaries for translators. termline connects a writer's proposal, each mention and its translated passage to the same concept. A reviewer can follow that path to see why an individual occurrence should change or stay. [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon) · [Vale](https://docs.vale.sh/checks/substitution) · [alex](https://github.com/get-alex/alex) · [Crowdin](https://support.crowdin.com/glossary/) · [Lokalise](https://docs.lokalise.com/en/articles/1400629-glossary) · [Phrase](https://support.phrase.com/hc/en-us/articles/5709733372188-Term-Bases-Overview) · [Smartling](https://help.smartling.com/en-us/articles/16965806-introduction-to-the-glossary)
