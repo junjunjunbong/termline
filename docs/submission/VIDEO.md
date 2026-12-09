@@ -1,4 +1,4 @@
-# Two-minute video script (draft)
+# Two-minute video script
 
 The tool is the hero. The video opens on why precise terms matter, the graph's decision follows by 0:32, and the three commands tell the rest of the story. Kubernetes appears once, as evidence.
 
