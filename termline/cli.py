@@ -298,6 +298,13 @@ def render(result, fmt, cmd):
             print(f"- {f['surface']} [{f['start']},{f['end']}): {f['message']}")
     elif cmd == "context":
         print(result["context"])
+    elif cmd == "verify":
+        for item in result["items"]:
+            for term in item["missing"]:
+                also = f" (also: {', '.join(term['also'])})" if term["also"] else ""
+                print(f"- {item['id']}: {term['source']} → {' / '.join(term['use'])}{also} is missing")
+        checked = sum(i["checked"] for i in result["items"])
+        print(f"{result['missing_total']} of {checked} terms missing in {len(result['items'])} translations.")
     elif cmd == "lookup":
         for m in result["matches"]:
             print(
@@ -360,6 +367,7 @@ def main(argv=None):
             "apply",
             "lookup",
             "context",
+            "verify",
             "check",
             "propose",
             "approve",
@@ -384,8 +392,12 @@ def main(argv=None):
         p.add_argument("--format", choices=formats, default="md")
     parsers["context"].add_argument("--text", default="", help="task or passage to find relevant vocabulary")
     parsers["context"].add_argument("--lang")
-    parsers["context"].add_argument("--limit", type=int, default=12)
-    parsers["context"].add_argument("--max-chars", type=int, default=6000)
+    parsers["context"].add_argument("--limit", type=int, help="default 200 terms (compact) or 12 (full)")
+    parsers["context"].add_argument("--max-chars", type=int, help="default 16,000 (compact) or 6,000 (full)")
+    parsers["context"].add_argument("--detail", choices=("compact", "full"), default="compact",
+                                    help="compact: one line per term, reads up to 200,000 characters")
+    parsers["verify"].add_argument("--lang", required=True, help="language of the translations")
+    parsers["verify"].add_argument("items", type=Path, help="JSONL file of {id, source, translation}; - for stdin")
     parsers["gaps"].add_argument("--change")
     parsers["gaps"].add_argument("--lang")
     parsers["gaps"].add_argument("--suggest", action="store_true", help="Suggest attested names for this change and language")
@@ -492,7 +504,11 @@ def main(argv=None):
                 result = api.gaps(store, args.change, args.lang, suggest=args.suggest)
             elif cmd == "context":
                 from .task_context import task_context
-                result = task_context(store, args.text, args.lang, args.limit, args.max_chars)
+                result = task_context(store, args.text, args.lang, args.limit, args.max_chars, args.detail)
+            elif cmd == "verify":
+                from .verify import verify_translations
+                lines = (sys.stdin if str(args.items) == "-" else args.items.open(encoding="utf-8")).read()
+                result = verify_translations(store, [json.loads(l) for l in lines.splitlines() if l.strip()], args.lang)
             elif cmd == "lookup":
                 phrase = args.text or args.phrase
                 if not phrase:

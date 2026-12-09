@@ -356,5 +356,63 @@
       "forward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/forward_charlm/newswiki.pt",
       "backward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-ru/resolve/50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1/models/backward_charlm/newswiki.pt"
     }
+  },
+  {
+    "folder": "stanza/de",
+    "name": "Stanza de",
+    "url": "https://huggingface.co/stanfordnlp/stanza-de",
+    "revision": "9c9bd3f3451d92e43fa1928c78f39280aa39aff7",
+    "license": "README.md model card, Apache-2.0",
+    "manifest": "data/raw/C-manifests/Stanza-de.sha256",
+    "sha256": "9f14b3f08a43e98f4bce01c179af8d6b2dee42569351f24d9348282ca34bb8d4",
+    "files": {
+      "README.md": "463b9cba93d3ee824862c69be227644ab37821e4d655f591902d140b404f0a11",
+      "backward_charlm/newswiki.pt": "447e419d87d0623f6ae5a84021472ea8024d6a4b6803566aa8a4f5a80ef598e4",
+      "forward_charlm/newswiki.pt": "ba0ebfb852329cee8f13d9a0d0a30b4bdab7d95587029e78bd90c2a0dfe22248",
+      "lemma/combined_nocharlm.pt": "9955ddbc0e86dd999c0e6cb59f68859db064f5ffa3839d2ca42da0abf5e61ba5",
+      "mwt/combined.pt": "5831971876c8304aff46bc5b62d70498222d8226fad8251441a81fff6f2e108e",
+      "pos/combined_charlm.pt": "70743cbf80d7f09176348f55190493731c57309356c2edac8c855ed6b7d9bc2f",
+      "pretrain/conll17.pt": "19a5cefbfdb93f3696ace424b904553f1d2525e7c1500bf58fb22f06f7ddceb7",
+      "tokenize/combined.pt": "d0e7d4d7f78402d86cdaf9ecaeda3edb646739109f0e8667eb45aace752a8b4a"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/README.md",
+      "tokenize/combined.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/tokenize/combined.pt",
+      "lemma/combined_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/lemma/combined_nocharlm.pt",
+      "pos/combined_charlm.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/pos/combined_charlm.pt",
+      "pretrain/conll17.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/pretrain/conll17.pt",
+      "forward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/forward_charlm/newswiki.pt",
+      "backward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/backward_charlm/newswiki.pt",
+      "mwt/combined.pt": "https://huggingface.co/stanfordnlp/stanza-de/resolve/9c9bd3f3451d92e43fa1928c78f39280aa39aff7/models/mwt/combined.pt"
+    }
+  },
+  {
+    "folder": "stanza/es",
+    "name": "Stanza es",
+    "url": "https://huggingface.co/stanfordnlp/stanza-es",
+    "revision": "398932059e06fff6f193ecfbaaf3f94b9d8b082b",
+    "license": "README.md model card, Apache-2.0",
+    "manifest": "data/raw/C-manifests/Stanza-es.sha256",
+    "sha256": "82f7002000c35f6dbb1d11b3d64f157ac6ad60ee50c8b9f61e9143c5d5f177b0",
+    "files": {
+      "README.md": "9f651c167e5b7189b868858a2c72366408682d10719f7ccb36f42b3a99d6ba0c",
+      "backward_charlm/newswiki.pt": "bc1892d2d044c13668f449621cd85fac14e698aed107f9eea8fcae8f16fb595e",
+      "forward_charlm/newswiki.pt": "a8edffc309f86e8e31212eb15f90f188af2f93132d55a4dff17680d06308d2ea",
+      "lemma/combined_nocharlm.pt": "88a49c5acefc260b1934c5a9bdbe94e5b38bac287a8247b5f55715dc2a1ee300",
+      "mwt/combined.pt": "3e930b89ba7e2d17d894658edffff7a513e76ac32a2f04bd83e12d8a2e4e070c",
+      "pos/combined_charlm.pt": "3086ca78725736326e634c5798c48766cba1515a681bd5f20d69ef302bbee714",
+      "pretrain/conll17.pt": "d0c4fbb5a061f5fcca8855efbae04358313a1f00526e1a744986f5180c80846b",
+      "tokenize/combined.pt": "39343c9c4d4d9c6533ced1201d172e4ce47d3f757ee4f7f0bb248d54e484d6ba"
+    },
+    "urls": {
+      "README.md": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/README.md",
+      "tokenize/combined.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/tokenize/combined.pt",
+      "lemma/combined_nocharlm.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/lemma/combined_nocharlm.pt",
+      "pos/combined_charlm.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/pos/combined_charlm.pt",
+      "pretrain/conll17.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/pretrain/conll17.pt",
+      "forward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/forward_charlm/newswiki.pt",
+      "backward_charlm/newswiki.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/backward_charlm/newswiki.pt",
+      "mwt/combined.pt": "https://huggingface.co/stanfordnlp/stanza-es/resolve/398932059e06fff6f193ecfbaaf3f94b9d8b082b/models/mwt/combined.pt"
+    }
   }
 ]

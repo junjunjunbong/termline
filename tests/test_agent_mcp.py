@@ -18,7 +18,8 @@ MATCH = {"concept_id": "cp", "concept": "control plane", "definition": "Manages 
 def fake_api(expected_store):
     api = ModuleType("termline.api")
 
-    def lookup(store, text, lang=None, include_forms=False, *, scope="term", limit=None, max_chars=None):
+    def lookup(store, text, lang=None, include_forms=False, *, scope="term", limit=None, max_chars=None,
+               detail=None):
         assert Path(store) == expected_store and lang in (None, "en")
         if scope == "text":
             return {"matches": [MATCH], "truncated": False}
@@ -137,7 +138,7 @@ def test_lookup_term_and_text_scopes_over_stdio(project):
             assert await lookup(text="batch", include_forms=True) == lookup_forms(project.store, "batch")
 
             passage = "Use the test batch and score guide."
-            result = await lookup(text=passage, lang="en", scope="text")
+            result = await lookup(text=passage, lang="en", scope="text", detail="full")
             assert set(result) == {"matches", "truncated"}
             assert not result["truncated"]
             assert [m["concept_id"] for m in result["matches"]] == ["batch", "guide"]
@@ -148,23 +149,37 @@ def test_lookup_term_and_text_scopes_over_stdio(project):
             assert guide["matched_forms"] == [{"lang": "en", "text": "score guide", "status": "allowed"}]
             assert guide["relevance"]["kind"] == "registered"
 
-            expanded = await lookup(text="score guide", scope="text", include_forms=True)
+            expanded = await lookup(text="score guide", scope="text", detail="full", include_forms=True)
             assert {"lang": "en", "text": "scoring guide", "status": "preferred"} in expanded["matches"][0]["forms"]
-            missing = await lookup(text="score guide", lang="fr", scope="text")
+            missing = await lookup(text="score guide", lang="fr", scope="text", detail="full")
             assert missing["matches"][0]["use"] == {}
             assert missing["matches"][0]["missing_translation"] == "fr"
-            fuzzy = await lookup(text="Scoring Guidebook", scope="text")
+            fuzzy = await lookup(text="Scoring Guidebook", scope="text", detail="full")
             assert fuzzy["matches"][0]["relevance"]["kind"] == "candidate"
-            assert await lookup(text="", scope="text") == {"matches": [], "truncated": False}
+            assert await lookup(text="", scope="text", detail="full") == {"matches": [], "truncated": False}
 
-            limited = await lookup(text=passage, scope="text", limit=1)
+            limited = await lookup(text=passage, scope="text", detail="full", limit=1)
             assert len(limited["matches"]) == 1 and limited["truncated"]
             for scope in ("term", "text"):
-                tiny = await lookup(text="score guide", scope=scope, max_chars=1)
+                tiny = await lookup(text="score guide", scope=scope, max_chars=1, **({"detail": "full"} if scope == "text" else {}))
                 assert not tiny["matches"] and tiny["truncated"]
-            long = await lookup(text=" " * MAX_INPUT_CHARS + "score guide", scope="text")
+            long = await lookup(text=" " * MAX_INPUT_CHARS + "score guide", scope="text", detail="full")
             assert not long["matches"] and long["truncated"]
-            for invalid in ({"scope": "all"}, {"limit": -1}, {"max_chars": -1}):
+            # Text scope defaults to the compact detail: one line per term, with coverage.
+            compact = await lookup(text="Update the test batches and the score guide.", lang="en", scope="text")
+            assert set(compact) == {"context", "terms", "truncated", "coverage"}
+            assert compact["terms"] == 2 and not compact["truncated"]
+            assert "evaluation batch" in compact["context"] and "scoring guide" in compact["context"]
+            assert compact["coverage"]["read_chars"] == compact["coverage"]["total_chars"]
+            whole = await lookup(text="x " * 30_000 + "score guide", lang="en", scope="text")
+            assert whole["terms"] == 1 and whole["coverage"]["read_chars"] == 60_011
+            # Term scope ignores detail rather than failing an agent that asks for the compact detail.
+            term = await lookup(text="score guide", lang="en")
+            assert await lookup(text="score guide", lang="en", detail="compact") == term
+            assert await lookup(text="score guide", lang="en", detail="compact", include_forms=True) == \
+                await lookup(text="score guide", lang="en", include_forms=True)
+            for invalid in ({"scope": "all"}, {"limit": -1}, {"max_chars": -1}, {"detail": "short"},
+                            {"scope": "text", "include_forms": True}):
                 reply = await session.call_tool("termline_lookup", {"text": passage, **invalid})
                 assert reply.isError
 
@@ -179,14 +194,15 @@ def test_text_lookup_keeps_ambiguous_definitions_and_bounds_enriched_records(pro
     terms.append(dict(concept_id="gate", lang="en", text="score guide", status="allowed", note="", source_id=""))
     project.save("terms", terms)
     build(project)
-    result = agent_lookup(project.store, "Update the score guide.", "en", scope="text", include_forms=True)
+    result = agent_lookup(project.store, "Update the score guide.", "en", scope="text", detail="full", include_forms=True)
     by_id = {m["concept_id"]: m for m in result["matches"]}
     assert set(by_id) == {"guide", "gate"}
     assert by_id["guide"]["definition"] != by_id["gate"]["definition"]
     assert all(m["ambiguous"] for m in by_id.values())
     assert all(m["forms"] for m in by_id.values())
     budget = len(json.dumps(result["matches"], ensure_ascii=False, separators=(",", ":"))) - 1
-    bounded = agent_lookup(project.store, "score guide", "en", scope="text", include_forms=True, max_chars=budget)
+    bounded = agent_lookup(project.store, "score guide", "en", scope="text", detail="full", include_forms=True,
+                           max_chars=budget)
     assert bounded["truncated"]
     assert len(json.dumps(bounded["matches"], ensure_ascii=False, separators=(",", ":"))) <= budget
     assert all(m == by_id[m["concept_id"]] for m in bounded["matches"])
@@ -195,7 +211,7 @@ def test_text_lookup_keeps_ambiguous_definitions_and_bounds_enriched_records(pro
     next(c for c in concepts if c["id"] == "guide")["definition"] = "A complete definition. " * 2000
     project.save("concepts", concepts)
     build(project)
-    bounded = agent_lookup(project.store, "score guide", "en", scope="text", max_chars=1000)
+    bounded = agent_lookup(project.store, "score guide", "en", scope="text", detail="full", max_chars=1000)
     assert bounded["truncated"]
     assert all(m["concept_id"] != "guide" for m in bounded["matches"])
 

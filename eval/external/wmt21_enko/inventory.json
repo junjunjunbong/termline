@@ -1,0 +1,52 @@
+{
+  "splits": {
+    "test": {
+      "segments": 2100,
+      "documents": 19,
+      "segments_with_terms": 695,
+      "term_occurrences": 1040,
+      "term_types": {
+        "src_original_and_tgt_original": 978,
+        "src_lemma_and_tgt_original": 62
+      },
+      "distinct_term_ids": 142,
+      "distinct_en_ko_pairs": 142,
+      "segments_with_repeated_term": 36,
+      "segments_where_source_and_target_tag_order_differ": 71,
+      "occurrences_whose_id_is_a_glossary_row": 1040,
+      "occurrences_matching_that_glossary_row_exactly": 1030,
+      "reference_surface_among_tag_alternatives": 1040
+    },
+    "dev": {
+      "segments": 971,
+      "documents": 13,
+      "segments_with_terms": 286,
+      "term_occurrences": 405,
+      "term_types": {
+        "src_original_and_tgt_original": 387,
+        "src_lemma_and_tgt_original": 18
+      },
+      "distinct_term_ids": 89,
+      "distinct_en_ko_pairs": 89,
+      "segments_with_repeated_term": 12,
+      "segments_where_source_and_target_tag_order_differ": 18,
+      "occurrences_whose_id_is_a_glossary_row": 405,
+      "occurrences_matching_that_glossary_row_exactly": 402,
+      "reference_surface_among_tag_alternatives": 405
+    }
+  },
+  "exports": {
+    "dev.en-ko.jsonl": "cbd864ce058292fb50b74d24867fd4c4abaab0f342fde4064e58c3ae2900071a",
+    "glossary.en-ko.csv": "a4617275031df456277be75021444044157e7abcc2bd7934e13d9d7ae434f05b",
+    "glossary.en-ko.jsonl": "dd86b059cf7aa7213793379f791e6b081394feb464f9e1f91555f93761981a4a",
+    "test.en-ko.jsonl": "dfa9bcec934692dd57aec953fb8f369cc265022eb426ba6b52e5eeb90b504812"
+  },
+  "glossary": {
+    "rows": 594,
+    "distinct_en": 594,
+    "distinct_en_casefolded": 589,
+    "en_with_several_rows": [],
+    "rows_with_korean_alternatives": 63,
+    "korean_alternatives": 719
+  }
+}

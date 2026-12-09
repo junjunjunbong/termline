@@ -130,6 +130,39 @@ After termline applied its patch, every one of the 58 spellings was unchanged.
 - No condition made a proposal in this sample.
 - The transcripts replay without a key.
 
+**Public translation benchmarks.** Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) translated public terminology test sets. Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Every condition ran once at medium effort, under a design registered before the first scored call. [Results, costs and failures](../../eval/external/results.md)
+
+| Term success (%), Codex / Claude / Grok | No glossary | Glossary pasted | termline tools |
+|---|---|---|---|
+| WMT25 English–Russian, registered 200 rows | 43 / 45 / 37 | 76 / 78 / 74 | 77 / 76 / 79 |
+| WMT25 English–German, 500 rows | 47 / 47 / 51 | 84 / 81 / 84 | 78 / 80 / 83 |
+| WMT25 English–Spanish, 500 rows | 47 / 45 / 50 | 82 / 81 / 81 | 79 / 78 / 81 |
+| WMT21 English–Korean, 695 segments | 56 / 63 / 61 | 67 / 74 / 72 | 64 / 71 / 73 |
+| WMT25 Track 2 English–Chinese, 55 report chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
+| WMT25 Track 2 Chinese–English, 56 report chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
+
+- termline beat no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero.
+- Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points).
+- After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline; Codex and Grok sent nearly all of it.
+- termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache). These glossaries (181 to 1,630 entries) fit in a prompt, so this shows agents reach about the same terms by lookup, not that lookup beats pasting.
+- Claude's safety classifier withheld 40 COVID-19 segments in the Korean test; they count as misses.
+
+**After the fact: termline's terms in the prompt.** We then made termline find English plurals and give a short result for a whole document, and added a check that needs no model. Exploratory runs on the same sets used Codex and Grok only, for cost. [Amendment 8](../../eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](../../eval/external/results.md#amendment-8-exploratory)
+
+- With termline's terms for each segment put into the prompt and no tools, 11 of 14 comparisons with the pasted glossary showed no clear difference, 3 were higher and none lower.
+- That condition used 0.47 to 1.03 times the pasted glossary's input tokens and 0.78 to 1.12 times its call time. Its chrF2++ was 0.1 to 4.2 points lower.
+- The changed tools cut tool calls by 70 to 95%. Their input tokens fell from 3.2–12 to 2.0–5.8 times the pasted glossary.
+- One repair call for missing terms changed term success by at most 0.2 points.
+- On Track 1, 81 to 84% of reference terms use the glossary's preferred form, so following the glossary alone can reach little more.
+
+**After the MCP change: the shipped tools on another model.** termline's MCP was then reduced to three tools, and a text lookup now returns the short result by default. The Codex, Claude and Grok tools runs above used the earlier tools and were not rerun. Instead, Meta's `muse-ember-1.1` ran every set in five conditions through its API, with the shipped `termline_lookup` as its only tool. Exploratory, compared within this one model. [Amendment 9](../../eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](../../eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
+
+- The shipped tools raised term success over no glossary in all 7 sets, by 9 to 35 points. Against the pasted glossary, 6 showed no clear difference and 1 was higher (Chinese–English); none was lower.
+- termline's terms put into the prompt were again not below the pasted glossary: 4 sets were higher and 3 showed no clear difference. The tools were below the terms in the prompt in 4 of 7 sets, most on Russian (7.3 points on the registered 200 rows, 5.5 over all 500).
+- Every call made a text lookup of its batch or chapter, and 110 of the 111 Track 2 chapters passed at least 90% of their text to it. On Track 1 the model also looked up 4.5 to 6.5 single terms per call. Another 12 single-term lookups failed because the model asked for the short result for a single term, which the tool then rejected; it now ignores that setting for a single term.
+- The tools used 3.6 to 4.9 times the pasted glossary's input tokens on Track 1, about the same on Korean, and 0.55 to 0.58 times on Track 2, where the pasted glossary is longest. The terms in the prompt used 0.19 to 0.60 times.
+- The tools' chrF2++ was within 0.5 points of the pasted glossary except on Korean (2.0 lower). The terms in the prompt were 0.4 to 2.8 points lower in all 7.
+
 ## How we built it
 
 - Python 3.11 and relate-db 1.4.0.
@@ -171,6 +204,7 @@ Knowing the preferred term answers what to write. Updating a translation also ta
 - Import the terms and definitions teams already maintain in translation tools.
 - Find more of the missing local spellings. After one approved Japanese spelling, 10 of the 34 missed passages are still missed, in Spanish, Russian, Chinese, Polish and Portuguese.
 - Let reviewers decide proposed terms and definitions alongside the writing in a pull request.
+- Tell an agent when it has looked up only part of a long text. In the Track 2 benchmark, Claude sent about 40% of each chapter to termline and trailed the pasted glossary by 5 points.
 
 ## Built with
 
@@ -181,3 +215,4 @@ python · relate · cypher · mcp · claude-code · anthropic · claude · githu
 - **AI assistance:** termline was built with AI assistance. OpenAI Codex and Claude Code wrote code from written briefs; Claude Code also wrote the briefs, reviewed every change, ran the tests and made the commits.
 - **Reused code:** None from earlier projects. Third-party components and their licenses are listed in `THIRD_PARTY_NOTICES.md`.
 - **Data:** Kubernetes website content (CC BY 4.0) and Kubernetes community documents (Apache 2.0), pinned by commit; sources, licenses and SHA-256 recorded in `docs/data_checks/`.
+- **Benchmark data:** WMT25 terminology data (CC BY-NC 4.0) and the WMT21 English–Korean test, pinned by revision and hash, were used locally and are not redistributed; only aggregate scores are committed.

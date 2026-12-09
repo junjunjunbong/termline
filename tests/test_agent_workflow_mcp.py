@@ -76,14 +76,14 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                         assert not exported["termline_propose"].annotations.readOnlyHint
 
                         # B already has an active session and has read the old graph.
-                        baseline = await call(b, "termline_lookup", text="score guide", lang="en", scope="text")
+                        baseline = await call(b, "termline_lookup", text="score guide", lang="en", scope="text", detail="full")
                         assert baseline["matches"][0]["use"] == {"en": "scoring guide"}
                         proposed = await call(
                             a, "termline_propose", text="weather balloon", definition=definition,
                             lang="en", proposed_by="writer-a",
                         )
                         assert proposed["status"] == "pending"
-                        waiting = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        waiting = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text", detail="full")
                         assert "pending_count" not in waiting
                         assert all(c["concept"] != "weather balloon" for c in waiting["matches"])
                         assert definition not in json.dumps(waiting)
@@ -95,7 +95,7 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                         assert lookup["matches"][0]["concept_id"] == cid
                         assert lookup["matches"][0]["definition"] == definition
                         assert lookup["matches"][0]["use"]["en"] == "weather balloon"
-                        context = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        context = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text", detail="full")
                         assert context["matches"][0]["concept_id"] == cid
                         assert context["matches"][0]["definition"] == definition
 
@@ -115,7 +115,7 @@ def test_live_clients_see_human_approval_and_rebuilt_vocabulary(project, http_pr
                                               status="preferred", note="Human review", source_id=""))
                             save("terms", terms)
                         assert project.store.stat().st_ino != old_inode
-                        updated = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text")
+                        updated = await call(b, "termline_lookup", text="weather balloon", lang="en", scope="text", detail="full")
                         term = next(c for c in updated["matches"] if c["concept_id"] == cid)
                         assert term["definition"] == revised_definition
                         assert term["use"] == {"en": "atmospheric balloon"}

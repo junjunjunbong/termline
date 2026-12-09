@@ -170,26 +170,42 @@ One tool covers both lookup needs:
 
 | Call | Use it for |
 |---|---|
-| `termline_lookup(text, lang, scope="text")` | Vocabulary relevant to a task or passage, in the target language. |
+| `termline_lookup(text, lang, scope="text")` | Vocabulary relevant to a task, passage or whole document, in the target language. |
 | `termline_lookup(text, lang)` | One term, concept ID or description of a meaning; compare definitions before choosing. |
 
-Text scope returns a single `matches` list and a `truncated` flag. It preserves each
-returned concept's definition, preferred spellings, protected forms and ambiguity.
-Text scope does not echo the passage or return a second rendering of the same vocabulary.
-`include_forms: true` also includes registered spellings in either scope. If the
-result is truncated, retrieve the missing portion separately. Reuse vocabulary already
-supplied when it answers the question; another lookup is only needed for missing or
-ambiguous details. Text retrieval reads at most the first 20,000 input characters. Its
-default result budget is 12 concepts and 6,000 characters of serialized matches;
-explicit `limit` and `max_chars` are capped at 32 concepts and 20,000 characters.
-The character budget excludes the response envelope. A complete concept record
-is either included or omitted; definitions are not cut mid-sentence.
+By default text scope returns the compact detail: `context` holds one line per term with
+the text's spelling, the form to use, allowed (`also`) and avoided forms, protected
+spellings and a short definition. It reads up to 200,000 characters, so a whole document
+fits one call, and `coverage` reports how much it read. For agents it also finds regular
+English plurals of a term (`scoring guides`). Hooks with `auto` inject the same detail.
+
+`detail: "full"` returns a single `matches` list and a `truncated` flag instead. It
+preserves each returned concept's ID, definition, preferred spellings, protected forms and
+ambiguity, and reads at most the first 20,000 input characters. Its default result budget
+is 12 concepts and 6,000 characters of serialized matches; explicit `limit` and `max_chars`
+are capped at 32 concepts and 20,000 characters. The character budget excludes the
+response envelope. A complete concept record is either included or omitted; definitions
+are not cut mid-sentence. `include_forms: true` adds registered spellings to full records
+and to term scope.
+
+Neither detail echoes the passage. If the result is truncated, retrieve the missing
+portion separately. Reuse vocabulary already supplied when it answers the question;
+another lookup is only needed for missing or ambiguous details.
 
 You can inspect retrieval without a model call:
 
 ```sh
 uv run termline context --project "$TERMLINE_PROJECT" \
-  --text "Update the test batch and score guide." --lang en --format json
+  --text "Update the test batch and score guide." --lang en
+```
+
+`termline verify` checks translations without a model call. Each line of the JSONL file
+holds an `id`, a `source` and a `translation`. It lists the terms termline finds in a source
+whose preferred or allowed target form is absent from the translation. The check accepts
+an inflected or compound form, so read it as a list of places to look, not as a verdict.
+
+```sh
+uv run termline verify --project "$TERMLINE_PROJECT" --lang ko translations.jsonl
 ```
 
 ### Checks

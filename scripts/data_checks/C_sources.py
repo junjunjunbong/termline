@@ -107,11 +107,15 @@ def catalog():
     for lang, rev, package, charlm in (
         ("en", "3485d1dd01841c4cace1834d8078395a6f5e4520", "combined", "1billion"),
         ("ru", "50b33a3ee872de67e1e7cf1d42ade1d4b15bb9f1", "syntagrus", "newswiki"),
+        # The external Track 1 runs also score German and Spanish (Amendment 6). Each revision is the
+        # stanza-<lang> v1.11.0 tag, which also names the Russian revision above.
+        ("de", "9c9bd3f3451d92e43fa1928c78f39280aa39aff7", "combined", "newswiki"),
+        ("es", "398932059e06fff6f193ecfbaaf3f94b9d8b082b", "combined", "newswiki"),
     ):
         files = ["README.md", f"models/tokenize/{package}.pt", f"models/lemma/{package}_nocharlm.pt",
                  f"models/pos/{package}_charlm.pt", "models/pretrain/conll17.pt",
                  f"models/forward_charlm/{charlm}.pt", f"models/backward_charlm/{charlm}.pt"]
-        if lang == "en":
+        if lang != "ru":  # Russian has no multi-word token model
             files.append("models/mwt/combined.pt")
         model = hub(f"stanza/{lang}", f"Stanza {lang}", f"stanfordnlp/stanza-{lang}", rev,
                     "README.md model card, Apache-2.0", files)

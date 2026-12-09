@@ -63,7 +63,7 @@ uv run termline install-agent --client both --project /absolute/path/to/project 
 
 This installs the MCP server, the Agent Skill, the three commands and lifecycle hooks while preserving unrelated settings. Accept Claude Code's project MCP prompt. In Codex, open `/hooks` to review and trust the generated hooks; installation does not grant trust. Then run `/termline-start` in Claude Code or `$termline-start` in Codex.
 
-Ask either agent to write or edit a document normally. `termline_lookup` reads one concept by default, or the vocabulary relevant to a task or passage with `scope: "text"`. Reuse vocabulary already supplied; only missing or ambiguous terms need another lookup. Set `context_injection = "auto"` under `[agent]` in `termline.toml` to add relevant vocabulary to every request. The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
+Ask either agent to write or edit a document normally. `termline_lookup` reads one concept by default, or, with `scope: "text"`, one short line per term found in a task, passage or whole document. Reuse vocabulary already supplied; only missing or ambiguous terms need another lookup. Set `context_injection = "auto"` under `[agent]` in `termline.toml` to add relevant vocabulary to every request. The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
 
 [Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
 
@@ -144,6 +144,40 @@ No method changed 63 of the 81 kept occurrences, which are API names such as `Fe
 | termline tools | 0 | 11 |
 
 One live sample per condition on a task and vocabulary we wrote shows what these agents did. An effect size would need independent tasks. No agent made a proposal in this trial. [Drafts and report](examples/agents/runs/field-trial/report.md) · [Counts](examples/agents/runs/field-trial/metrics.json)
+
+**Public translation benchmarks.** Three coding agents translated public terminology test sets: WMT25 Track 1 (English to German, Spanish and Russian), the WMT21 English–Korean test, and WMT25 Track 2 (Hong Kong Monetary Authority annual-report chapters between English and Traditional Chinese). Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) ran each condition once at medium effort. The design was registered before the first scored call. [Amendments 6 and 7](eval/PROTOCOL.md#amendment-6-2026-12-08-registered-before-any-scored-external-run) · [Results, costs and failures](eval/external/results.md)
+
+| Term success (%), Codex / Claude / Grok | No glossary | Glossary pasted | termline tools |
+|---|---|---|---|
+| WMT25 English–Russian, registered 200 rows | 43 / 45 / 37 | 76 / 78 / 74 | 77 / 76 / 79 |
+| WMT25 English–German, 500 rows | 47 / 47 / 51 | 84 / 81 / 84 | 78 / 80 / 83 |
+| WMT25 English–Spanish, 500 rows | 47 / 45 / 50 | 82 / 81 / 81 | 79 / 78 / 81 |
+| WMT21 English–Korean, 695 segments | 56 / 63 / 61 | 67 / 74 / 72 | 64 / 71 / 73 |
+| WMT25 Track 2 English–Chinese, 55 chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
+| WMT25 Track 2 Chinese–English, 56 chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
+
+termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting.
+
+Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, which count as misses. Claude runs stopped by its subscription limit were set aside and rerun in full; both attempts are reported.
+
+**After the fact: termline's terms in the prompt.** After these results, termline learned to find English plurals and to give a short result for a whole document, and gained a check that needs no model. Exploratory runs on the same sets used Codex and Grok; Claude was not run, for cost. In the main new condition, the runner put termline's terms for each segment into the prompt, with no tools.
+- Against the pasted glossary, 11 of 14 comparisons showed no clear difference, 3 were higher (Grok on Russian, Codex on English–Chinese) and none lower.
+- It used 0.47 to 1.03 times the pasted glossary's input tokens and 0.78 to 1.12 times its call time.
+- chrF2++ was 0.1 to 4.2 points lower in all 14.
+- The changed tools cut tool calls by 70 to 95%, and their input tokens fell from 3.2–12 to 2.0–5.8 times the pasted glossary.
+- One repair call per batch with a missing term changed term success by at most 0.2 points.
+- On Track 1, 81 to 84% of reference terms use the glossary's preferred form, so following the glossary alone can reach little more.
+
+[Amendment 8](eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-8-exploratory)
+
+**After the MCP change: the shipped tools on another model.** termline's MCP was then reduced to three tools, and a text lookup now returns the short result by default. The Codex, Claude and Grok tools runs above used the earlier tools and were not rerun. Instead, Meta's `muse-ember-1.1` ran every set in five conditions through its API, with the shipped `termline_lookup` as its only tool. These runs are exploratory, and the comparisons are within this one model.
+- The shipped tools raised term success over no glossary in all 7 sets, by 9 to 35 points. Against the pasted glossary, 6 showed no clear difference and 1 was higher (Chinese–English); none was lower.
+- termline's terms put into the prompt were again not below the pasted glossary: 4 sets were higher and 3 showed no clear difference. The tools were below the terms in the prompt in 4 of 7 sets, most on Russian (7.3 points on the registered 200 rows, 5.5 over all 500).
+- Every call made a text lookup of its batch or chapter, and 110 of the 111 Track 2 chapters passed at least 90% of their text to it. On Track 1 the model also looked up 4.5 to 6.5 single terms per call. Another 12 single-term lookups failed because the model asked for the short result for a single term, which the tool then rejected; it now ignores that setting for a single term.
+- The tools used 3.6 to 4.9 times the pasted glossary's input tokens on Track 1, about the same on Korean, and 0.55 to 0.58 times on Track 2, where the pasted glossary is longest. The terms in the prompt used 0.19 to 0.60 times.
+- The tools' chrF2++ was within 0.5 points of the pasted glossary except on Korean (2.0 lower). The terms in the prompt were 0.4 to 2.8 points lower in all 7.
+
+[Amendment 9](eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
 
 ## How it differs
 

@@ -1,0 +1,18 @@
+{
+  "seed": "termline-wmt25-track2-pilot-v1",
+  "rule": "Per direction, rank chapters by source characters (ties by ID), split the ranking into 5 contiguous strata whose sizes differ by at most one, and take from each stratum the chapter with the smallest SHA-256 of UTF-8 seed + newline + ID. References and scores are not used.",
+  "en-zh": [
+    "full_data_2023.jsonl#2",
+    "full_data_2019.jsonl#11",
+    "full_data_2021.jsonl#3",
+    "full_data_2019.jsonl#10",
+    "full_data_2015.jsonl#4"
+  ],
+  "zh-en": [
+    "full_data_2022.jsonl#5",
+    "full_data_2018.jsonl#8",
+    "full_data_2016.jsonl#4",
+    "full_data_2020.jsonl#10",
+    "full_data_2020.jsonl#8"
+  ]
+}
