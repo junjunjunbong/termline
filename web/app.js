@@ -5,6 +5,7 @@ import {evidence} from "./evidence.js";
 import {story} from "./story.js";
 import {computedPlans, liveReport, provenance} from "./live_view.js";
 import {decodedBytes} from "./compression.js";
+import {refreshTour, startTour, tourSeen} from "./tour.js";
 
 const main = document.querySelector("main");
 const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
@@ -12,6 +13,8 @@ const last = {};
 let data;
 let selectedChange;
 let run = {mode: {}, busy: false};
+let currentView;
+let tourPending = false;
 
 async function rerun(mode) {
   if (run.busy) return;
@@ -63,6 +66,15 @@ if (![...selector.options].some(o => o.value === file)) selector.append(h("optio
 selector.value = file;
 selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) +
   (selector.value === "quickstart.json.gz" ? "#story" : "#plan"));
+const tourButton = document.querySelector("#tour-start");
+if (home === "story") {
+  tourButton.hidden = false;
+  tourButton.onclick = () => {
+    if (currentView === "story") return startTour();
+    tourPending = true;
+    location.hash = "story";
+  };
+}
 
 async function load() {
   if (!file.endsWith(".json.gz") || /[/\\]/.test(file)) throw Error("Choose a .json.gz filename inside web/data.");
@@ -141,6 +153,11 @@ function render() {
   main.replaceChildren(...content);
   remember();
   document.title = (names[view] || "Viewer") + " · termline";
+  currentView = view;
+  if (tourPending && view === "story") {
+    tourPending = false;
+    setTimeout(startTour);
+  } else refreshTour();
 }
 
 try {
@@ -149,6 +166,7 @@ try {
   document.querySelector("#footer").append(h("span", {}, "Read-only vocabulary snapshot"),
     h("span", {class: "mono", title: data.meta.rev}, data.meta.name, data.meta.rev ? " · " + data.meta.rev.slice(0, 12) : ""));
   render();
+  if (currentView === "story" && !tourSeen()) startTour();
   window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); main.focus({preventScroll: true}); });
 } catch (error) {
   main.replaceChildren(empty("Could not open the viewer", error.message),

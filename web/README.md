@@ -7,7 +7,7 @@ export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.ca
 uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 ```
 
-Quickstart opens with a Korean handbook sentence before and after the rename, alongside its English source. Select **Remove this link and rerun**. Relate loads on the first click, removes that passage’s link in memory and runs the engine’s Cypher. Compare **Before · saved** with **After · computed now**, then select **Restore the link**. **Withhold translation links** repeats the trial for all links. Expand **Cypher and returned rows** to inspect the writes and the verdict readback.
+Quickstart opens on a graph of the sentences that mention the term, and a five-step tour starts on the first visit (**Take the tour** replays it). The **Selected sentence** panel shows a Korean handbook sentence before and after the rename, alongside its English source. Select **Remove this link and rerun**. Relate loads on the first click, removes that passage’s link in memory and runs the engine’s Cypher. Compare **Before · saved** with **After · computed now**, then select **Restore the link**. **Withhold translation links** repeats the trial for all links. Expand **Cypher and returned rows** to inspect the writes and the verdict readback.
 
 - **Change plan** lists the mentions in the selected plan. The switch updates totals, reasons, suggestions and filters. Switching back restores the linked plan.
 - **Evidence** shows the translated passage alongside its source. Select a graph node to inspect its properties. Kubernetes document locations open the exact file and line at the snapshot revision.
