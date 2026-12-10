@@ -18,6 +18,7 @@
 <p align="center">
   <b><a href="https://junjunjunbong.github.io/termline/">Try it in your browser</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
   <b><a href="JUDGES.md">For judges</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="docs/TUTORIAL_KO.md">한국어 클릭 튜토리얼</a>&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#get-started">Get started</a>&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#how-it-uses-relate">How it uses Relate</a>&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#results">Results</a>
