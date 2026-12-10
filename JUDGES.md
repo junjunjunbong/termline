@@ -4,7 +4,7 @@ Precise domain terms tell a reader whether a team measured *disease recall* per 
 
 Hosted viewer: [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/), in the browser with nothing to install. The steps below run the same viewer locally.
 
-한국어로 직접 시연하려면 [클릭 튜토리얼](docs/TUTORIAL_KO.md)을 따라가세요. 뷰어, 리뷰 페이지, Claude Code 명령을 구분하고 화면별로 확인할 결과를 안내합니다.
+Follow the [demo walkthrough](docs/TUTORIAL.md) for each click and its expected result. It explains the viewer, the human review page and the Claude Code commands, then answers five questions about the demo.
 
 ## Try one rename, then review it
 
