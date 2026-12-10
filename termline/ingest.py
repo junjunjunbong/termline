@@ -515,9 +515,12 @@ def populate(project, graph):
     for c in graph.nodes["Change"].values():
         c["rev"] = ", ".join(dict.fromkeys(revisions))
         c["translation_links"] = True
-    choices = {(r["change_id"], r["scope"]): r["id"] for r in graph.nodes["PassageDecision"].values()}
-    if choices:
+    choices = {(r["change_id"], r["scope"]): r["id"] for r in graph.nodes["PassageDecision"].values()
+               if not (r["action"] == "rename" and r.get("applied"))}
+    kept = {r["scope"]: r["id"] for r in graph.nodes["PassageDecision"].values() if r["action"] == "keep"}
+    if choices or kept:
         for mention, change in graph.edges["Mention", "FOR_CHANGE", "Change"]:
-            choice = choices.get((change, graph.nodes["Mention"][mention]["scope"]))
+            scope = graph.nodes["Mention"][mention]["scope"]
+            choice = choices.get((change, scope)) or kept.get(scope)
             if choice:
                 graph.edge("Mention", "REVIEWED_BY", "PassageDecision", mention, choice)

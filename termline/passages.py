@@ -64,9 +64,11 @@ def save_choice(project, change, mention, location, action, replacement, *, expe
         decision = {**location, "id": uid("review", change, location["scope"]), "change_id": change,
                     "action": action, "replacement": replacement if action == "rename" else "",
                     "date": date.today().isoformat(), "decided_by": decided_by}
+        db.execute("MATCH (p:PassageDecision {id:$id}) DETACH DELETE p", {"id": decision["id"]})
         db.execute("MATCH (m:Mention {id:$mention}) CREATE (m)-[:REVIEWED_BY]->(p:PassageDecision) SET p += $props",
                    {"mention": mention, "props": decision})
-        save("passages", [*project.read("passages"), decision])
+        existing = [r for r in project.read("passages") if r["id"] != decision["id"]]
+        save("passages", [*existing, decision])
     return decision
 
 
@@ -76,6 +78,7 @@ def move_kept_spans(rows, path, before, after, edits):
     if not kept:
         return False
     old, new = Sentences(before), Sentences(after)
+    ids = {row["id"] for row in rows if "id" in row}
     changed = False
     for row in kept:
         for match in re.finditer(re.escape(row["surface"]), before):
@@ -87,35 +90,64 @@ def move_kept_spans(rows, path, before, after, edits):
             offset = start + sum(delta for _, hi, delta in edits if hi <= start)
             where = new.location(path, row["lang"], offset, row["surface"])
             if where["scope"] != row["scope"]:
-                row.update(where, id=uid("review", row["change_id"], where["scope"]))
+                old_scope = row["scope"]
+                new_id = uid("review", row["change_id"], where["scope"])
+                if "id" in row and new_id != row["id"] and new_id in ids:
+                    break
+                if "id" in row:
+                    ids.discard(row["id"])
+                    ids.add(new_id)
+                prev = list(dict.fromkeys([*(row.get("previous_scopes") or "").split(), old_scope]))
+                row.update(where, id=new_id)
+                if row.get("action") == "keep":
+                    row["previous_scopes"] = " ".join(prev)
                 changed = True
             break
     return changed
 
 
-def protect_chosen_wording(rows, path, before, after, edits):
-    """A person's replacement can deliberately contain the very spelling under review."""
+def protect_chosen_wording(rows, path, before, after, edits, flagged=None):
+    """A person's replacement is final in the span where they chose it.
+
+    It can deliberately contain the very spelling under review, or a name that the
+    check would flag there, such as an English gloss in a Korean sentence. Each
+    becomes a keep at its new place. flagged(text, lang) gives the check findings.
+    """
+    from .agreement import capitalize
     from .resolve import FLAGS, spelling
-    decisions = [r for r in rows if r["path"] == path and r["action"] == "rename"]
+    decisions = [r for r in rows if r["path"] == path and r["action"] == "rename" and not r.get("applied")]
     if not decisions:
         return False
     old, new = Sentences(before), Sentences(after)
     existing = {r["id"] for r in rows}
     accepted = []
-    for start, end, _ in edits:
-        offset = start + sum(delta for _, stop, delta in edits if stop <= start)
+    changed = False
+    findings = None
+    for start, end, delta in edits:
+        offset = start + sum(shift for _, stop, shift in edits if stop <= start)
+        stop = offset + end - start + delta
         for row in decisions:
             surface, replacement = row["surface"], row["replacement"]
-            if (not before.startswith(surface, start, end) or not after.startswith(replacement, offset)
+            # The applied wording can open a sentence with a capital.
+            if (not before.startswith(surface, start, end)
+                    or not after.startswith((replacement, capitalize(replacement)), offset)
                     or old.location(path, row["lang"], start, surface)["scope"] != row["scope"]):
                 continue
-            pattern = re.compile(spelling(surface, row["lang"]), FLAGS)
-            for match in pattern.finditer(after, offset, offset + len(replacement)):
-                where = new.location(path, row["lang"], match.start(), match[0])
+            applied_where = new.location(path, row["lang"], offset, after[offset:stop])
+            row["applied"] = f"{applied_where['occurrences']}:{uid('sent', applied_where['sentence'])}"
+            changed = True
+            spans = [(m.start(), m[0]) for m in re.compile(spelling(surface, row["lang"]), FLAGS).finditer(
+                after, offset, stop)]
+            if flagged:
+                if findings is None:
+                    findings = flagged(after, row["lang"])
+                spans += [(f["start"], f["surface"]) for f in findings if offset <= f["start"] and f["end"] <= stop]
+            for begin, spelled in spans:
+                where = new.location(path, row["lang"], begin, spelled)
                 key = uid("review", row["change_id"], where["scope"])
                 if key not in existing:
                     accepted.append(dict(where, id=key, change_id=row["change_id"], action="keep",
                                          replacement="", date=row["date"], decided_by=row.get("decided_by", "")))
                     existing.add(key)
     rows.extend(accepted)
-    return bool(accepted)
+    return changed or bool(accepted)

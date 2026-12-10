@@ -9,7 +9,8 @@ from pathlib import Path
 from . import query
 from .check import check_draft
 from .graph import uid
-from .korean import agree, particle_forms
+from .agreement import capital, fit
+from .korean import particle_forms
 from .markdown import blocks, stored_markdown_options
 from .passages import Sentences
 from .project import ALL_DECISIONS as ALL
@@ -73,7 +74,8 @@ def plan(project, db, limit=None):
     for change, cid in changes.items():
         for m in query.plan(db, change)["mentions"]:
             rows[m["path"]].append({**m, "change_id": change, "standard": standards.get((cid, m["lang"]))})
-    saved = {(r["change_id"], r["scope"]): r for r in project.read("passages")}
+    saved = {(r["change_id"], r["scope"]): r for r in project.read("passages")
+             if not (r["action"] == "rename" and r.get("applied"))}
     kept = {scope: r for (_, scope), r in saved.items() if r["action"] == "keep"}
     splits = []
     terms = project.read("terms")
@@ -113,11 +115,13 @@ def plan(project, db, limit=None):
         digests[path] = doc["digest"]
         body = raw.decode()
         sentences = Sentences(body)
-        hashes = {}
+        hashes, block_starts = {}, {}
         for block in blocks(path, body, markup):
             digest = hashlib.sha256(block.text.encode()).hexdigest()
+            block_start = sentences.lines[block.line - 1]
             for line in range(block.line, block.line + len(block.text.splitlines())):
                 hashes[line] = digest
+                block_starts[line] = block_start
         candidates = []
 
         def add(offset, surface, action, rule, reason, replacement, change, *, names=None, meanings=None, graph=None,
@@ -128,12 +132,15 @@ def plan(project, db, limit=None):
                 action = decision["action"]
                 replacement = decision["replacement"] or None
                 rule = "human/" + action
-            forms = particle_forms(lang, body[offset+len(surface):offset+len(surface)+3])
+            tail = body[offset+len(surface):offset+len(surface)+3]
+            forms = particle_forms(lang, tail)
             line = bisect_right(sentences.lines, offset)
+            head = body[block_starts[line]:offset] if line in block_starts else where["sentence"][:where["start"]]
             row = dict(id=uid("apply", change, where["scope"]), change_id=change, path=path, lang=lang,
                        line=line, col=offset-sentences.lines[line-1]+1, surface=surface, action=action,
                        rule=rule, reason=reason, replacement=replacement, scope=where["scope"],
-                       passage_hash=hashes.get(line), location=where, particle=forms)
+                       passage_hash=hashes.get(line), location=where, particle=forms,
+                       capital=capital(surface, head))
             if names:
                 row["names"] = names
                 row["meanings"] = meanings
@@ -142,11 +149,15 @@ def plan(project, db, limit=None):
             if finding:
                 row["finding"] = finding
             if replacement and action == "rename":
-                old, new = agree(surface, replacement, forms)
-                if old != surface:
+                old, new = fit(surface, replacement, lang, capitalized=row["capital"], tail=tail)
+                if (old, new) != (surface, replacement):
                     row["edit"] = {"surface": old, "replacement": new}
                 if old == new:
-                    return
+                    if row["rule"].startswith("human/"):
+                        row.update(action="keep", rule="human/keep", replacement=None)
+                        row.pop("edit", None)
+                    else:
+                        return
             candidates.append((offset, offset+len(surface), row))
 
         for m in rows[path]:

@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import stat
 from collections import Counter, defaultdict
@@ -94,7 +95,9 @@ def check(store, text, lang, path=None, before=None, *, annotate=False):
         project = project_for(store)
         file = Path(path)
         if project and (file.is_absolute() or (file.is_file() and not (project.root / file).is_file())):
-            path = os.path.relpath(file.resolve(), project.root.resolve())
+            path = Path(os.path.relpath(file.resolve(), project.root.resolve())).as_posix()
+        else:
+            path = posixpath.normpath(str(path).replace("\\", "/"))
     with connect(store) as db:
         return check_draft(db, text, lang, path, before=before, annotate=annotate)
 
@@ -177,14 +180,24 @@ def refresh_after_apply(project, change_id, updates, offsets, deferred=()):
             for row in rows:
                 pending.pop((row["scope"], row["change_id"]), None)
             decisions_changed = False
-            for target, (old, new) in updates.items():
-                path = os.path.relpath(target, project.root)
-                before, after = old.decode(), new.decode()
-                move_kept_spans(pending.values(), path, before, after, offsets[target])
-                if move_kept_spans(rows, path, before, after, offsets[target]):
-                    decisions_changed = True
-                if protect_chosen_wording(rows, path, before, after, offsets[target]):
-                    decisions_changed = True
+            with ExitStack() as reading:
+                stores = []
+
+                def flagged(text, lang, path):
+                    # The edits leave the vocabulary unchanged, so the current store checks the new text.
+                    if not stores:
+                        stores.append(reading.enter_context(connect(project.store)))
+                    return check_draft(stores[0], text, lang, path, include_kept=True, nonstandard=True)["findings"]
+
+                for target, (old, new) in updates.items():
+                    path = Path(os.path.relpath(target, project.root.resolve())).as_posix()
+                    before, after = old.decode(), new.decode()
+                    move_kept_spans(pending.values(), path, before, after, offsets[target])
+                    if move_kept_spans(rows, path, before, after, offsets[target]):
+                        decisions_changed = True
+                    if protect_chosen_wording(rows, path, before, after, offsets[target],
+                                              lambda text, lang, path=path: flagged(text, lang, path)):
+                        decisions_changed = True
             if decisions_changed:
                 file = project.vocab / "passages.csv"
                 rollback.callback(restore_file, file, file.read_bytes())

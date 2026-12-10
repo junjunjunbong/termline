@@ -17,6 +17,7 @@ from . import api, proposals, findings, batch
 from .decisions import using_project, vocabulary_edit
 from .gaps import find, link_label, marked, patterns, remaining_message
 from .graph import connect, writer
+from .agreement import capital, capitalize
 from .korean import particle_forms
 from .passages import Sentences, save_choice
 from .project import REVIEW_DIR, apply_generation, local_review_dir
@@ -192,6 +193,7 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
                       "source": {"text": source["text"], "lang": source["lang"],
                                  "spans": source_highlights(evidence, change).get(source["id"], [])}}
     return {**where, **comparison, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
+            "capital": capital(m["surface"], passage["text"][:m["start"]]),
             "english": english, "english_passage": english_passage,
             "action": mention["action"], "rule": mention["rule"], "reason": reason, "group": group,
             "steps": steps, "why": evidence}
@@ -361,7 +363,8 @@ class Review:
         if self.receipt.is_file():
             return read(self.receipt)["saved"]
         elif self.change:
-            decisions = {(r["change_id"], r["scope"]): r for r in self.project.read("passages")}
+            decisions = {(r["change_id"], r["scope"]): r for r in self.project.read("passages")
+                         if not (r["action"] == "rename" and r.get("applied"))}
             saved = {}
             for key, i in (self.items | self.rows).items():
                 row = decisions.get((i.get("change_id", self.change), i["scope"]))
@@ -483,7 +486,8 @@ class Review:
             replacement = options[choice]
         else:
             raise ValueError("Choose an available passage decision.")
-        keep = replacement is None or replacement == item["surface"]
+        applied = capitalize(replacement) if replacement and item.get("capital") else replacement
+        keep = replacement is None or applied == item["surface"]
         with vocabulary_edit(self.project) as save:
             with connect(self.project.store) as db:
                 current = batch.plan(self.project, db, self.snapshot["limit"])
@@ -496,7 +500,8 @@ class Review:
             decision = dict(location, id=uid("review", item["change_id"], item["scope"]), change_id=item["change_id"],
                             action="keep" if keep else "rename", replacement="" if keep else replacement,
                             date=date.today().isoformat(), decided_by=self.reviewer())
-            save("passages", [*self.project.read("passages"), decision])
+            existing = [r for r in self.project.read("passages") if r["id"] != decision["id"]]
+            save("passages", [*existing, decision])
         return decision
 
     def approve_new(self, later=()):
@@ -523,11 +528,13 @@ class Review:
             replacement = text if choice == "Edit" else item["replacement"]
             if choice != "A" and not (isinstance(replacement, str) and replacement.strip()):
                 raise ValueError("Supply the replacement wording.")
+            applied = capitalize(replacement.strip()) if replacement and item.get("capital") else (replacement or "")
+            keep = choice == "A" or applied == item["surface"]
             with using_project(self.project):
                 return save_choice(self.project, self.change, item_id,
                                    {k: item[k] for k in ("scope","path","lang","sentence","occurrence",
                                                          "occurrences","start","surface")},
-                                   "keep" if choice == "A" else "rename", replacement or "",
+                                   "keep" if keep else "rename", "" if keep else replacement,
                                    expected=item.get("action", "review"), decided_by=person)
         if item.get("kind") == "new" and (choice not in ("A", "Reject", "Edit") or concept):
             raise ValueError("Approve, reject or edit this new term.")

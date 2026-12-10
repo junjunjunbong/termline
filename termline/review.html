@@ -156,11 +156,18 @@ function button(text, handler, key) {
 function option(letter, title) {
   const box=node("section",null,"option"); box.append(node("span",letter+" · "+title,"tag")); return box;
 }
+function capitalized(word){
+  // Matches agreement.capitalize: a name such as iOS keeps its own spelling at a sentence start.
+  const [first]=Array.from(word), token=word.split(/\s/)[0], dash=token.indexOf("-");
+  const head=dash>1?token.slice(0,dash):token;
+  return first!==first.toUpperCase() && head===head.toLowerCase() ? first.toUpperCase()+word.slice(first.length) : word;
+}
 function sentence(el,item,word,replacing=false,style=replacing?"added":"removed") {
   // Engine offsets count Unicode code points, including non-BMP characters.
   const chars = Array.from(item.sentence);
   let tail=chars.slice(item.start+Array.from(item.surface).length).join("");
   const forms=item.particle;
+  if(replacing && item.capital && word) word=capitalized(word);
   if(replacing && forms && word && tail.startsWith(forms.original)){
     const last=Array.from(word.normalize("NFC")).pop().codePointAt(0)-0xAC00;
     if(last>=0 && last<11172){
