@@ -53,7 +53,7 @@ export function language(code) {
 }
 
 export function badge(action) {
-  return h("span", {class: "badge " + action}, h("b", {"aria-hidden": "true"}, marks[action]), cap(action));
+  return h("span", {class: "badge " + action}, h("b", {"aria-hidden": "true"}, marks[action]), verdict[action] || cap(action));
 }
 
 export function url(view, params = {}) {

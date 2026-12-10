@@ -127,9 +127,9 @@ export function evidence(ctx) {
   const {data, plan, params, example, back, backLabel} = ctx;
   const id = params.id || example?.id;
   const row = plan?.mentions.find(r => r.id === id);
-  const top = h("a", {class: "back-link", href: back}, backLabel || "← Back to change plan");
+  const top = h("a", {class: "back-link", href: back}, backLabel || "← Back to all mentions");
   if (!row) return [top, heading("Evidence", "Inspect the decision behind a mention."),
-    empty("No mention selected", "Choose a mention from the change plan.")];
+    empty("No mention selected", "Choose a mention from All mentions.")];
   const graph = data.evidence[id];
   const index = graph && nodeIndex(graph);
   const root = index?.get("Mention", id);

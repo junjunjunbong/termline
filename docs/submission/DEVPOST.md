@@ -64,7 +64,7 @@ Details:
 
 **Judges can inspect it directly.**
 - `uv run python examples/judge_check.py` opens the committed Kubernetes store and a fresh quickstart. It prints both plans with and without translation links, and PASS or FAIL.
-- The viewer opens on **One rename, end to end**. Every Kubernetes verdict links to the exact upstream line at the pinned commit.
+- The viewer opens on one overview: how many mentions are renamed, kept or sent to a person, and why. Every Kubernetes verdict links to the exact upstream line at the pinned commit.
 - `termline why` explains any verdict, and `termline query` runs read-only Cypher.
 - The committed stores (`stores/k8s-current.rl`, the agent run's `team.rl`) open directly.
 

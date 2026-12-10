@@ -1,15 +1,16 @@
 import {h} from "./ui.js";
 
-// A five-step walkthrough of the One rename screen. While it is open, the page outside the step's own control is inert,
-// so a stray click cannot leave the screen and end the tour.
-const KEY = "termline.tour";
+// A walkthrough of the overview: five steps for the Quickstart, three for Kubernetes. While it is open, the page
+// outside the step's own control is inert, so a stray click cannot leave the screen and end the tour.
+const keys = {quickstart: "termline.tour", k8s: "termline.tour.k8s"};
+let KEY = keys.quickstart;
 const linkRemoved = () => document.querySelector(".story-inspector .trial-button")?.textContent === "Restore the link";
 const linkCut = () => Boolean(document.querySelector('.story-node[data-role="linked"].is-cut'));
 const withheld = () => !document.querySelector(".story-inspector .trial-button");
 const LINKED = '.story-node[data-role="linked"]', SOURCE = '.story-node[data-role="source"]';
 const LINK_ROW = [LINKED, ".edge-label", SOURCE];
 // Each target is a selector, or a list of selectors lit as one area. The first area places the card.
-const steps = [
+const quickstartSteps = [
   {targets: [".term-chips"], title: "One vocabulary change",
     text: () => "These chips are the change. The team renamed test batch to evaluation batch, and the Japanese and Korean " +
       "handbooks retire their own words for it. termline now decides, sentence by sentence, whether to rename, keep, or ask a person."},
@@ -21,8 +22,8 @@ const steps = [
         "sentence that already says evaluation batch, so termline renames it automatically. The Selected sentence panel explains it in English."},
   {targets: [".story-inspector", LINK_ROW], allow: ".story-inspector .trial-button", title: "Is the link really the reason?",
     text: () => withheld()
-      ? "Withhold translation links is on, so every translated sentence needs a person. Turn the switch off after the tour " +
-        "to try removing just this link."
+      ? "Withhold translation links is on in All mentions, so every translated sentence needs a person. Turn it off " +
+        "after the tour to try removing just this link."
       : linkRemoved()
       ? "The lit parts changed. Without the link there is no evidence, so termline no longer renames the sentence. " +
         "Needs a person means it waits in the review page for someone to decide. Press Restore the link to undo, or Next."
@@ -31,11 +32,35 @@ const steps = [
   {targets: [['.story-node[data-role="literal"]', '.story-node[data-role="review"]']], title: "Not every match changes",
     text: () => "The command-line flag --test-batch keeps its fixed spelling. The pilot sentence goes to its owner, " +
       "who must confirm the scope."},
-  {targets: ["#screens", ".store-id"], title: "Explore on your own",
-    text: () => "After the tour, select any sentence in the graph to see its verdict. Change plan lists every sentence, " +
-      "Evidence shows the graph path behind one verdict, and Dataset switches to real Kubernetes documentation. " +
-      "Take the tour replays this."},
+  {targets: [".story-outcome", ".store-id"], title: "The whole rename at a glance",
+    text: () => "This card counts every place that uses the old name: renamed, kept, or sent to a person. See all lists " +
+      "them with their reasons, and Open evidence shows the graph path behind one verdict. Dataset switches to the real " +
+      "Kubernetes docs. Take the tour replays this."},
 ];
+
+// Numbers come from the screen, so the text follows the shipped snapshot.
+const outcome = name => document.querySelector(".story-outcome")?.dataset[name] || "";
+const gitLinks = () => document.querySelector('.reason-list a[href*="rule=git-ref"] b')?.textContent;
+const k8sSteps = [
+  {targets: [".story-outcome"], title: "The same rename on real docs",
+    text: () => "Kubernetes renamed master to control plane in 2020. In its English and Korean docs, termline found " +
+      outcome("total") + " places that use master. It renames " + outcome("renamed") + " of them automatically. " +
+      "The rest stay as they are or wait for a person."},
+  {targets: [".story-reasons"], title: "Most of them must not change",
+    text: () => (gitLinks() ? "The largest group, " + gitLinks() + " places, is master inside Git links, where renaming " +
+      "would break the link. " : "") + "Each row is one reason termline keeps the old name or asks a person. " +
+      "Select a row after the tour to list its places."},
+  {targets: [".outcome-link", ".store-id"], title: "Check any verdict",
+    text: () => "See all lists every place with filters. Each row opens its evidence: the graph path behind the verdict " +
+      "and the exact line in the Kubernetes docs at the pinned commit. Dataset switches back to the Quickstart walkthrough."},
+];
+let steps = quickstartSteps;
+
+// The app picks the tour for its dataset; a dataset without one hides Take the tour.
+export function chooseTour(dataset) {
+  steps = dataset === "k8s" ? k8sSteps : quickstartSteps;
+  KEY = keys[dataset] || keys.quickstart;
+}
 let index = -1;
 let paused = false;
 let card = null;
@@ -135,7 +160,7 @@ function ensureCard() {
   document.body.append(spot, card);
 }
 
-// Someone left the One rename screen, for example with the browser's back button. Keep the step for later.
+// Someone left the overview, for example with the browser's back button. Keep the step for later.
 function pause() {
   paused = true;
   highlight([]);
@@ -146,7 +171,7 @@ function pause() {
   card.replaceChildren(
     h("div", {class: "tour-head"}, h("span", {class: "tour-count"}, "Tour paused"),
       button("tour-close", "×", closeTour)),
-    h("p", {}, "Step " + (index + 1) + " is on the One rename screen."),
+    h("p", {}, "Step " + (index + 1) + " is on the overview."),
     h("div", {class: "tour-actions"}, button("tour-back", "End tour", closeTour),
       button("tour-next", "Back to the tour", () => { location.hash = "story"; })));
   card.querySelector(".tour-close").setAttribute("aria-label", "Close the tour");
@@ -231,12 +256,13 @@ function place(areas, moved) {
   const x = Math.min(Math.max(12, start + window.scrollX), window.scrollX + view.clientWidth - width - 12);
   card.style.top = y + "px";
   card.style.left = x + "px";
-  // A redraw (the page changed under the step) only scrolls if the card has left the window.
-  if (!moved && y >= window.scrollY && y + height <= window.scrollY + window.innerHeight) return;
   // Show every lit area with the card when they fit; otherwise the first area with the card.
   const fits = (from, to) => to - from < window.innerHeight - 40;
   let from = Math.min(all.top + window.scrollY, y), to = Math.max(all.bottom + window.scrollY, y + height);
   if (!fits(from, to)) { from = Math.min(top, y); to = Math.max(bottom, y + height); }
+  // Leave the page where it is if what matters is already on screen. A redraw only needs the card in view.
+  const visible = (a, b) => a >= window.scrollY + 8 && b <= window.scrollY + window.innerHeight - 8;
+  if (moved ? visible(from, to) : visible(y, y + height)) return;
   const scroll = fits(from, to) ? from - (window.innerHeight - (to - from)) / 2 : y + height - window.innerHeight + 20;
   if (Math.abs(window.scrollY - scroll) > 4) window.scrollTo({top: Math.max(0, scroll), behavior: "smooth"});
 }

@@ -5,10 +5,12 @@ import {evidence} from "./evidence.js";
 import {story} from "./story.js";
 import {computedPlans, liveReport, provenance} from "./live_view.js";
 import {decodedBytes} from "./compression.js";
-import {refreshTour, startTour, tourSeen} from "./tour.js";
+import {chooseTour, refreshTour, startTour, tourSeen} from "./tour.js";
 
 const main = document.querySelector("main");
-const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
+// One overview page; every other screen opens from it and links back.
+const names = {story: "Overview", plan: "All mentions", evidence: "Evidence", vocabulary: "Vocabulary", checks: "Draft checks"};
+const home = "story";
 const last = {};
 let data;
 let selectedChange;
@@ -62,16 +64,16 @@ applyTheme();
 document.querySelector(".skip").onclick = event => { event.preventDefault(); main.focus(); };
 
 const file = new URLSearchParams(location.search).get("data") || "quickstart.json.gz";
-const home = file === "quickstart.json.gz" ? "story" : "plan";
-if (home === "story") names.story = "One rename";
+// Each shipped dataset has its own tour.
+const tour = {"quickstart.json.gz": "quickstart", "k8s-current.json.gz": "k8s"}[file];
+if (tour) chooseTour(tour);
 document.querySelector(".brand").href = url(home);
 const selector = document.querySelector("#dataset");
 if (![...selector.options].some(o => o.value === file)) selector.append(h("option", {value: file}, file));
 selector.value = file;
-selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) +
-  (selector.value === "quickstart.json.gz" ? "#story" : "#plan"));
+selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value));
 const tourButton = document.querySelector("#tour-start");
-if (home === "story") {
+if (tour) {
   tourButton.hidden = false;
   tourButton.onclick = () => {
     if (currentView === "story") return startTour();
@@ -106,12 +108,6 @@ function checks({data}) {
         : h("p", {}, "No findings."))) : [empty("No drafts checked", "This export has no draft checks.")])];
 }
 
-function nav(view) {
-  const screens = ["story", "plan", "evidence", "vocabulary", "checks"].filter(id => names[id]);
-  document.querySelector("#screens").replaceChildren(...screens.map(id =>
-    h("a", {href: last[id] || url(id), "aria-current": view === id ? "page" : null}, names[id])));
-}
-
 function render() {
   const hash = location.hash.slice(1);
   const split = hash.indexOf("?");
@@ -122,9 +118,9 @@ function render() {
     params.id = new URLSearchParams(hash).get("mention");
     params.change = Object.keys(data.plans).find(id => data.plans[id].mentions.some(row => row.id === params.id));
   }
-  const remember = () => { last[view] = url(view, params); nav(view); };
+  const remember = () => { last[view] = url(view, params); };
   if (view !== "evidence") origin = view;
-  const fromStory = (origin || home) === "story" && names.story;
+  const fromList = origin === "plan";
   function replace(update) {
     Object.assign(params, update);
     history.replaceState(null, "", url(view, params));
@@ -138,20 +134,19 @@ function render() {
     (withheld ? withoutLinks(linkedPlan, data.evidence) : linkedPlan);
   const featured = exampleMention(linkedPlan, data.evidence);
   const example = plan?.mentions.find(row => row.id === featured?.id);
-  if (view === "plan" && plan && !last.evidence?.startsWith(url("evidence", {change: selectedChange}) + "&")) {
-    last.evidence = url("evidence", {change: selectedChange, id: example?.id});
-  }
   const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run,
     rerun, redraw: render, toggleLinks(all) { return rerun({all}); },
-    back: fromStory ? last.story || url("story") : last.plan || url("plan", {change: selectedChange}),
-    backLabel: fromStory ? "← Back to One rename" : "← Back to change plan"};
+    back: fromList ? last.plan || url("plan", {change: selectedChange}) : last.story || url("story"),
+    backLabel: fromList ? "← Back to all mentions" : "← Back to overview"};
   const draw = Object.hasOwn(names, view) ? {story, plan: changePlan, vocabulary, evidence, checks}[view] : null;
   const content = typeof draw === "function" ? draw(ctx) :
-    [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")];
+    [empty("Screen unavailable", "Select termline at the top to return to the overview.")];
+  if (["plan", "vocabulary", "checks"].includes(view) && typeof draw === "function") {
+    content.unshift(h("a", {class: "back-link", href: last.story || url("story")}, "← Back to overview"));
+  }
   const report = plan && ["plan", "story", "evidence"].includes(view) && liveReport(ctx);
   if (report) {
-    const controls = content.findIndex(el => el.classList?.contains("link-control") || el.classList?.contains("decision") ||
-      (run.mode.trial && el.classList?.contains("story-example")));
+    const controls = content.findIndex(el => ["link-control", "decision", "story-example"].some(cls => el.classList?.contains(cls)));
     content.splice(controls + 1, 0, report);
   }
   if (selectedChange && data.translation_run && data.meta.store_sha256) {
@@ -161,7 +156,7 @@ function render() {
   shownPlan = plan;
   run.fresh = false;
   remember();
-  document.title = (names[view] || "Viewer") + " · termline";
+  document.title = view === home ? "termline" : (names[view] || "Viewer") + " · termline";
   currentView = view;
   if (tourPending && view === "story") {
     tourPending = false;
@@ -172,10 +167,13 @@ function render() {
 try {
   data = await load();
   selector.title = data.meta.store;
-  document.querySelector("#footer").append(h("span", {}, "Read-only vocabulary snapshot"),
+  document.querySelector("#footer").append(
+    h("nav", {class: "footer-links", "aria-label": "More screens"},
+      ["plan", "vocabulary", "checks"].map(view => h("a", {href: url(view)}, names[view]))),
+    h("span", {}, "Read-only vocabulary snapshot"),
     h("span", {class: "mono", title: data.meta.rev}, data.meta.name, data.meta.rev ? " · " + data.meta.rev.slice(0, 12) : ""));
   render();
-  if (currentView === "story" && !tourSeen()) startTour();
+  if (tour && currentView === "story" && !tourSeen()) startTour();
   // Scroll and focus before drawing, so an open tour step can take both over.
   window.addEventListener("hashchange", () => { window.scrollTo(0, 0); main.focus({preventScroll: true}); render(); });
 } catch (error) {

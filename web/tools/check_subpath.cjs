@@ -46,11 +46,11 @@ async function check(address) {
     const entry = await load(new URL(doc.querySelector('script[type="module"]').src));
     await entry.link(link);
     await entry.evaluate();
-    assert.equal(doc.querySelector("h1")?.textContent, "One rename, end to end");
+    assert.equal(doc.querySelector("h1")?.textContent, "Rename a term without breaking the docs");
     // A first visit opens the tour, which holds the page until it is closed.
     assert.equal(doc.querySelector(".tour .tour-count")?.textContent, "Step 1 of 5");
     doc.querySelector(".tour-close").click();
-    doc.querySelector("#withhold").click();
+    doc.querySelector(".trial-button").click();
     const deadline = Date.now() + 20000;
     while (!doc.querySelector(".live-trace")) {
       const status = doc.querySelector(".live-status")?.textContent || "";
@@ -58,7 +58,7 @@ async function check(address) {
       assert.ok(Date.now() < deadline, "Timed out waiting for Relate");
       await new Promise(resolve => setTimeout(resolve, 20));
     }
-    assert.match(doc.querySelector(".numbers").textContent, /1 → 0/);
+    assert.match(doc.querySelector(".outcome-legend").textContent, /3 → 2/);
     const changed = new Promise(resolve => w.addEventListener("hashchange", resolve, {once: true}));
     w.location.hash = doc.querySelector(".story-inspector .inspect-link").hash;
     await changed;

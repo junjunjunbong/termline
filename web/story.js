@@ -1,5 +1,4 @@
-import {decisionLabel, empty, gloss, h, language, nodeIndex, passageText, ruleReason, table, verdict} from "./ui.js";
-import {linkControl} from "./plan.js";
+import {actions, decisionLabel, empty, gloss, h, language, nodeIndex, number, passageText, ruleReason, url, verdict} from "./ui.js";
 import {linkTrial} from "./live_view.js";
 
 // A mention's passage, its document and, for a translated rename, the source passage its verdict relied on.
@@ -44,7 +43,7 @@ function inspector(ctx, original) {
   const cut = source && linkCut(ctx, passage, source);
   const card = h("div", {class: "story-card"},
     h("small", {class: "story-kicker"}, "Selected sentence"),
-    h("h3", {}, "A sentence from the " + language(row.lang) + " handbook"),
+    h("h3", {}, "A sentence from the " + language(row.lang) + " docs"),
     h("p", {class: "story-verdict"}, h("strong", {class: "status " + row.action + (changed(ctx, row) ? " is-changed" : "")}, decisionLabel(row))),
     h("p", {class: "card-reason"}, ruleReason(data, row.rule)),
     wording,
@@ -130,8 +129,58 @@ function termChips(data, change, langs) {
   }).filter(Boolean);
 }
 
-const sectionLabel = (number, title, note) =>
-  h("div", {class: "section-label"}, h("span", {"aria-hidden": "true"}, number), h("h2", {}, title), note && h("p", {}, note));
+const sectionLabel = (index, title, note) =>
+  h("div", {class: "section-label"}, h("span", {"aria-hidden": "true"}, index), h("h2", {}, title), note && h("p", {}, note));
+
+const total = (plan, action) => Object.values(plan.counts).reduce((n, counts) => n + (counts[action] || 0), 0);
+const shift = (before, now) => before === now ? number(now) : number(before) + " → " + number(now);
+const list = items => items.length > 1 ? items.slice(0, -1).join(", ") + " and " + items.at(-1) : items[0];
+
+// The whole rename at a glance: how many mentions termline renames, keeps or sends to a person.
+function outcome(ctx) {
+  const {plan, linkedPlan, selectedChange} = ctx;
+  const all = plan.mentions.length;
+  const shown = actions.filter(action => total(linkedPlan, action) || total(plan, action));
+  return h("aside", {class: "story-outcome", "aria-label": "Every mention", "aria-live": "polite",
+    "data-total": number(all), "data-renamed": number(total(plan, "rename"))},
+    h("small", {class: "story-kicker"}, "Across all the docs"),
+    h("p", {class: "outcome-total"}, h("strong", {}, number(total(plan, "rename"))), " of " + number(all)),
+    h("p", {class: "outcome-text"}, "places that use the old name are renamed automatically. The rest are kept or go to a person."),
+    h("div", {class: "outcome-bar", "aria-hidden": "true"},
+      shown.map(action => h("span", {class: action, style: "flex-grow: " + total(plan, action)}))),
+    h("ul", {class: "outcome-legend"}, shown.map(action => h("li", {"data-action": action},
+      h("span", {class: "swatch " + action, "aria-hidden": "true"}), h("span", {}, verdict[action]),
+      h("b", {}, shift(total(linkedPlan, action), total(plan, action)))))),
+    h("a", {class: "outcome-link", href: url("plan", {change: selectedChange})}, "See all " + number(all) + " →"));
+}
+
+// Why the mentions that are not renamed stay: one row per verdict and reason, largest first.
+function reasons(ctx, index) {
+  const {data, plan, selectedChange} = ctx;
+  const groups = new Map();
+  for (const row of plan.mentions.filter(m => m.action !== "rename")) {
+    const key = row.action + " " + row.rule;
+    if (!groups.has(key)) groups.set(key, {action: row.action, rule: row.rule, count: 0});
+    groups.get(key).count++;
+  }
+  const sorted = [...groups.values()].sort((a, b) => b.count - a.count);
+  const top = sorted.slice(0, 6), rest = sorted.slice(6);
+  const largest = top[0]?.count || 1;
+  const others = rest.reduce((n, group) => n + group.count, 0);
+  const stay = plan.mentions.length - total(plan, "rename");
+  return h("section", {class: "story-reasons", "aria-live": "polite"},
+    sectionLabel(index, "Why the rest are not renamed",
+      number(stay) + " places stay as they are or wait for a person. Select a reason to list them."),
+    h("ol", {class: "reason-list"}, top.map(group => h("li", {},
+      h("a", {href: url("plan", {change: selectedChange, action: group.action, rule: group.rule})},
+        h("span", {class: "reason-text"}, ruleReason(data, group.rule)),
+        h("strong", {class: "status " + group.action}, verdict[group.action]),
+        h("span", {class: "reason-bar", "aria-hidden": "true"},
+          h("i", {class: group.action, style: "width: " + (100 * group.count / largest).toFixed(1) + "%"})),
+        h("b", {}, number(group.count)))))),
+    rest.length ? h("p", {class: "reason-more"}, "And " + number(others) + " more for " + rest.length + " other reasons. ",
+      h("a", {href: url("plan", {change: selectedChange})}, "See all mentions →")) : null);
+}
 
 export function story(ctx) {
   const {data, linkedPlan, plan} = ctx;
@@ -149,33 +198,32 @@ export function story(ctx) {
     review: rows.find(m => m.action === "review"),
   };
   const shown = Object.values(nodes).filter(Boolean);
+  // The graph cards hold a sentence or two. Long paragraphs, as in the Kubernetes docs, skip the graph.
+  const source = linked && located(data, linked).source;
+  const fits = linked && [...shown.map(m => located(data, m).passage), source]
+    .every(passage => !passage || Array.from(passage.text).length <= 240);
   const selected = shown.find(m => m.id === ctx.params.sentence) || linked;
-  const total = linkedPlan.mentions.length;
-  const actions = ["rename", "keep", "review"];
-  const counts = Object.entries(plan.counts).map(([lang, totals]) => h("tr", {},
-    h("th", {scope: "row"}, language(lang)), actions.map(action => {
-      const before = linkedPlan.counts[lang][action];
-      return h("td", {}, totals[action] !== before ? before + " → " + totals[action] : totals[action]);
-    })));
+  const all = linkedPlan.mentions.length;
   const chips = termChips(data, change, Object.keys(plan.counts));
   const from = data.terms.find(t => t.concept_id === change.from_concept && t.lang === "en" && t.status === "deprecated");
   return [
-    h("div", {class: "page-heading story-hero"},
-      h("p", {class: "eyebrow"}, "One vocabulary change"),
-      h("h1", {}, "One rename, end to end"),
-      h("p", {class: "lede"}, "The team renamed ", from ? h("i", {}, from.text) : "a term", " to ", h("i", {}, change.to_term),
-        " in the English, Japanese and Korean handbooks. Each card below is a sentence that mentions it. Each line is a " +
-        "relationship Relate uses to decide whether the sentence is renamed, kept, or sent to a person."),
+    h("div", {class: "story-hero"},
+      h("div", {class: "story-intro"},
+        h("p", {class: "eyebrow"}, "One vocabulary change"),
+        h("h1", {}, "Rename a term without breaking the docs"),
+        h("p", {class: "lede"}, change.decided_by || "The team", " renamed ", from ? h("i", {}, from.text) : "a term", " to ",
+          h("i", {}, change.to_term), " in the " + list(Object.keys(plan.counts).map(language)) + " docs. termline read every " +
+          "sentence that uses the old name and decided whether to rename it, keep it, or ask a person. Each decision " +
+          "follows relationships in a Relate graph.")),
+      outcome(ctx),
       h("section", {class: "story-decision", "aria-label": "The change"},
         chips.length && h("ul", {class: "term-chips"}, chips),
         h("p", {}, "Recorded by ", change.decided_by, " · ", change.date))),
-    ...(linked ? [h("article", {class: "story-example"},
-      sectionLabel("01", "The sentences and their links", shown.length + " of the " + total + " sentences that use the old term" +
-        (located(data, linked).source ? ", plus the English sentence the translations follow" : "") +
+    ...(fits ? [h("article", {class: "story-example"},
+      sectionLabel("01", "How termline decides one sentence", shown.length + " of the " + number(all) + " sentences that use the old term" +
+        (source ? ", plus the " + language(source.lang) + " sentence the translations follow" : "") +
         ". Select one to see its verdict and the reason."),
       h("div", {class: "story-stage"}, graph(ctx, change, nodes, selected), inspector(ctx, selected)))] : []),
-    linkControl(ctx),
-    h("section", {class: "panel breakdown", "aria-live": "polite"}, sectionLabel("02", "Across the handbook", "All " + total + " mentions, by language."),
-      table(["Language", ...actions.map(a => verdict[a])], counts, "numbers")),
+    reasons(ctx, fits ? "02" : "01"),
   ];
 }

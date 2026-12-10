@@ -100,7 +100,7 @@ export function linkTrial(ctx, passage, source, comparisonTarget) {
   const link = {src: passage.id, dst: source.id};
   if (ctx.withheld) return h("section", {class: "link-trial"}, h("p", {},
     "All translation links are withheld, so this sentence has no link to remove. " +
-    "Turn off Withhold translation links to try this link alone."));
+    "Turn off Withhold translation links on All mentions to try this link alone."));
   const removed = sameLink(ctx.run?.mode.link, link);
   const active = sameLink(ctx.run?.mode.trial, link);
   const section = h("section", {class: "link-trial", "aria-label": "Try this translation link"},
