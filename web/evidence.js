@@ -1,5 +1,5 @@
-import {badge, changeName, decisionLabel, documentLocation, empty, h, heading, language, localDecision, nodeIndex,
-  passageText, properties, ruleReason, shellArg} from "./ui.js";
+import {appliedEdit, badge, changeName, decisionLabel, documentLocation, empty, h, heading, language, localDecision,
+  nodeIndex, passageText, properties, ruleReason, shellArg} from "./ui.js";
 import {linkTrial} from "./live_view.js";
 
 function shortName(n) {
@@ -133,9 +133,9 @@ export function evidence(ctx) {
   const graph = data.evidence[id];
   const index = graph && nodeIndex(graph);
   const root = index?.get("Mention", id);
-  const term = row.replacement;
+  const {surface: appliedSurface, replacement: term} = appliedEdit(row);
   const summary = h("section", {class: "panel decision"},
-    h("div", {class: "decision-main"}, badge(row.action), h("h2", {lang: row.lang}, row.surface),
+    h("div", {class: "decision-main"}, badge(row.action), h("h2", {lang: row.lang}, appliedSurface),
       h("p", {class: "path"}, documentLocation(data, row.path, row.line, row.col))),
     h("div", {}, h("h3", {}, "Suggested term"), h("strong", {lang: row.lang}, term || "None recorded")),
     h("div", {class: "decision-rule"}, h("h3", {}, ctx.withheld ? "Reason with links withheld" : "Reason"),

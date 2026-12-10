@@ -17,7 +17,7 @@ method, endpoint, data = json.load(sys.stdin)
 print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
 `;
   const requests = [];
-  let firstRenderMs, dataReady;
+  let firstRenderMs, dataReady, pauseNext, resumeRequest;
   const dom = new JSDOM(fs.readFileSync("termline/review.html","utf8"), {
     runScripts: "dangerously", url:url.href,
     beforeParse(window) {
@@ -34,6 +34,12 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       window.fetch = async (path, options) => {
         const body = options.body && JSON.parse(options.body);
         requests.push({ path, body });
+        if(path===pauseNext){
+          pauseNext=null;
+          const error=await new Promise(resolve=>resumeRequest=resolve);
+          resumeRequest=null;
+          if(error) return {ok:false,json:async()=>({error})};
+        }
         const [code,result]=JSON.parse(execFileSync(python,["-c",bridge,project,session],{
           input:JSON.stringify([options.method||"GET",path,body]),encoding:"utf8",maxBuffer:16*1024*1024
         }));
@@ -67,6 +73,102 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     const cards = [...document.querySelectorAll("article")];
     const button = (card, label) => [...card.querySelectorAll("button")].find(b => b.textContent === label);
     const details=(root,label)=>[...root.querySelectorAll("details")].find(d=>d.firstChild.textContent.includes(label));
+    if(mode==="save-feedback"){
+      const card=cards[0], [english,korean]=card.querySelectorAll("fieldset");
+      const own=group=>[...group.querySelectorAll("label")].find(l=>l.textContent==="Write my own");
+      const field=group=>group.querySelector('input[type="text"]');
+      const set=(control,value)=>{control.value=value;control.dispatchEvent(new Event("input"));};
+      const error=group=>group.querySelector(".field-error");
+      const finish=document.getElementById("finish"), notice=document.getElementById("notice");
+      const originalFinish=finish.textContent;
+      for(const note of card.querySelectorAll(".name-note")){
+        if(!note.textContent) continue;
+        assert.equal(dom.window.getComputedStyle(note).display,"block");
+        assert.ok(!note.textContent.includes(".”."));
+      }
+      const notes=[...card.querySelectorAll(":scope > .name-note")];
+      assert.equal(notes.length,2);
+      assert.match(notes[0].textContent,/evaluation batch already exists.*one evaluation run\.$/);
+      assert.match(notes[1].textContent,/평가 묶음 already exists.*one evaluation run\.$/);
+      assert.equal(dom.window.getComputedStyle(error(english)).display,"none");
+
+      // Missing choices and whitespace both get a visible error without a request or rerender.
+      own(english).click();set(field(english),"   ");
+      button(card,"Save standard names").click();
+      assert.equal(requests.length,1);
+      assert.equal(document.activeElement,field(english));
+      assert.equal(error(english).textContent,"Enter a standard name for English.");
+      assert.equal(error(korean).textContent,"Choose a standard name for Korean or write your own.");
+      assert.equal(error(english).hidden,false);
+      assert.equal(error(english).getAttribute("role"),"alert");
+      assert.equal(field(english).getAttribute("aria-describedby"),error(english).id);
+      assert.equal(field(english).getAttribute("aria-invalid"),"true");
+      set(field(english),"disease recall");
+      assert.equal(error(english).hidden,true);
+      button(card,"Save standard names").click();
+      assert.equal(document.activeElement,korean.querySelector('input[type="radio"]'));
+      assert.equal(field(english).value,"disease recall");
+      own(korean).click();set(field(korean),"");
+      button(card,"Save standard names").click();
+      assert.equal(error(korean).textContent,"Enter a standard name for Korean.");
+      assert.equal(requests.length,1);
+      set(field(korean),"질병 재현율");
+      assert.equal(error(korean).hidden,true);
+      assert.equal(field(korean).hasAttribute("aria-invalid"),false);
+
+      // Delay a save: Finish cannot race it, and a server error preserves every entered value.
+      pauseNext="decision";
+      button(card,"Save standard names").click();
+      await until(()=>resumeRequest);
+      assert.equal(finish.disabled,true);
+      assert.equal(finish.textContent,"Saving…");
+      assert.equal(notice.textContent,"Saving…");
+      assert.equal(document.querySelector("main").getAttribute("aria-busy"),"true");
+      assert.equal(field(english).disabled,true);
+      finish.click();
+      assert.deepEqual(requests.map(r=>r.path),["state","decision"]);
+      resumeRequest("The save failed. Try again.");
+      await until(()=>notice.textContent==="The save failed. Try again.");
+      assert.equal(finish.disabled,false);
+      assert.equal(finish.textContent,originalFinish);
+      assert.equal(document.querySelector("main").hasAttribute("aria-busy"),false);
+      assert.equal(document.querySelector("article"),card);
+      assert.equal(field(english).value,"disease recall");
+      assert.equal(field(korean).value,"질병 재현율");
+      assert.equal(field(english).disabled,false);
+      assert.equal(document.getElementById("approve-new").disabled,true);
+
+      pauseNext="decision";
+      button(card,"Save standard names").click();
+      await until(()=>resumeRequest);
+      resumeRequest();
+      await until(()=>document.querySelector(".saved"));
+      assert.equal(finish.disabled,false);
+      assert.equal(finish.textContent,originalFinish);
+      assert.deepEqual(requests.at(-1).body.values,{en:"disease recall",ko:"질병 재현율"});
+      assert.equal(document.getElementById("accept").disabled,true);
+      button(document,"Edit decision").click();
+      await until(()=>!document.querySelector(".saved"));
+
+      // Finish recovers from an error and remains disabled after a successful finish.
+      pauseNext="finish";finish.click();
+      await until(()=>resumeRequest);
+      assert.equal(finish.disabled,true);
+      assert.equal(notice.textContent,"Finishing review…");
+      resumeRequest("Could not finish. Try again.");
+      await until(()=>notice.textContent==="Could not finish. Try again.");
+      assert.equal(finish.disabled,false);
+      assert.equal(finish.textContent,originalFinish);
+      finish.click();
+      await until(()=>notice.textContent.includes("Return to chat"));
+      assert.equal(finish.disabled,true);
+      assert.ok([...document.querySelectorAll("button")].every(b=>b.disabled));
+      assert.ok([...document.querySelectorAll("input,select,textarea")].every(c=>c.id==="withhold" ? !c.disabled : c.disabled));
+      assert.equal(document.getElementById("withhold").disabled,false);
+      assert.equal(document.querySelector("main").hasAttribute("aria-busy"),false);
+      assert.equal(requests.filter(r=>r.path==="finish").length,2);
+      return;
+    }
     if(mode==="capital"){
       // A sentence-initial card previews the applied capital, for the suggestion and for typed wording.
       const card=cards[0], after=()=>card.querySelector(".grid section:nth-child(2) mark.added").textContent;
@@ -93,6 +195,10 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       button(card,"Edit text").click();
       const form=card.querySelector("form");
       assert.equal(form.hidden,false);
+      form.querySelector("input").value="   ";
+      form.dispatchEvent(new Event("submit",{cancelable:true}));
+      assert.equal(form.querySelector(".field-error").textContent,"Enter a spelling.");
+      assert.equal(requests.length,1);
       form.querySelector("input").value="試験";
       form.dispatchEvent(new Event("submit",{cancelable:true}));
       await until(()=>button(document,"Edit decision"));
@@ -105,6 +211,15 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     }
     if(mode==="apply"){
       assert.equal(document.querySelector('#stages [aria-current="step"]').textContent,"2 · Review documents");
+      const ownCard=cards[0];
+      button(ownCard,"Write my own").click();
+      const ownForm=ownCard.querySelector("form"), ownField=ownForm.querySelector("input");
+      ownField.value="   ";ownField.dispatchEvent(new Event("input"));
+      ownForm.dispatchEvent(new Event("submit",{cancelable:true}));
+      assert.equal(ownCard.querySelector(".field-error").textContent,"Enter replacement wording.");
+      assert.equal(ownCard.querySelector(".field-error").hidden,false);
+      assert.equal(document.activeElement,ownField);
+      assert.deepEqual(requests.map(r=>r.path),["state"]);
       const control=document.getElementById("withhold");
       control.click();
       assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 3 → 1.*needs a person 2 → 4/);
@@ -154,6 +269,17 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
         +"Run review again to see the rest. Return to chat to inspect and approve the exact diff.");
       assert.equal(document.querySelector('#stages [aria-current="step"]').textContent,"3 · Approve the diff");
       assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
+      assert.equal(control.disabled,false);
+      control.click();
+      assert.equal(control.checked,true);
+      assert.equal(document.getElementById("comparison").hidden,false);
+      assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 3 → 1.*needs a person 2 → 4/);
+      control.click();
+      assert.equal(document.getElementById("finish").disabled,true);
+      const keptAfterFinish=details(document,"renamed automatically");keptAfterFinish.open=true;
+      const otherGroup=[...keptAfterFinish.querySelectorAll("details")].find(d=>!d.open);
+      if(otherGroup){otherGroup.open=true;assert.ok([...otherGroup.querySelectorAll("button")].every(b=>b.disabled));}
+      assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
       return;
     }
     if(mode==="proposals"){
@@ -175,6 +301,12 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     assert.deepEqual(names.map(n => n.value), ["evaluation batch", "alert display"]);
     const definition = "A set of examples scored together in one evaluation run.";
     assert.ok(names[0].parentElement.nextElementSibling.textContent.includes(definition));
+    names[1].value = "   ";
+    names[1].dispatchEvent(new Event("input"));
+    button(meanings, "Save both names").click();
+    assert.equal(meanings.querySelector(".field-error:not([hidden])").textContent, "Enter a name for the second meaning.");
+    assert.equal(document.activeElement, names[1]);
+    assert.equal(requests.length, 1);
     names[1].value = "alert preview";
     names[1].dispatchEvent(new Event("input"));
     assert.equal(names[1].parentElement.nextElementSibling.textContent, "");

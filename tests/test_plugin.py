@@ -27,7 +27,11 @@ def read_json(path):
 def installed(tmp_path_factory):
     source = ROOT / read_json(MARKET)["plugins"][0]["source"]
     scratch = tmp_path_factory.mktemp("plugin install")
+    # Opt in to testing a published GitHub marketplace/ref; ordinary CI uses this checkout.
+    marketplace = os.environ.get("TERMLINE_TEST_MARKETPLACE_SOURCE")
     if not shutil.which("claude"):
+        if marketplace:
+            pytest.fail("TERMLINE_TEST_MARKETPLACE_SOURCE requires the Claude Code CLI.")
         # Exercise the same detached layout on development hosts without Claude Code.
         return shutil.copytree(source, scratch / "cache", ignore=shutil.ignore_patterns("__pycache__"))
     env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR") if k in os.environ}
@@ -35,9 +39,9 @@ def installed(tmp_path_factory):
 
     def cli(*args):
         return subprocess.run(["claude", "plugin", *args], env=env, cwd=scratch, check=True,
-                              capture_output=True, text=True, timeout=30).stdout
+                              capture_output=True, text=True, timeout=120 if marketplace else 30).stdout
 
-    cli("marketplace", "add", str(ROOT))
+    cli("marketplace", "add", marketplace or str(ROOT))
     cli("install", "termline@termline")
     record = next(entry for entry in json.loads(cli("list", "--json")) if entry["id"] == "termline@termline")
     assert record["enabled"]

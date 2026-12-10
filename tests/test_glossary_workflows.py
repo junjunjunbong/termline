@@ -173,6 +173,16 @@ def test_review_page_suggested_inputs_and_existing_name_notice(project, evidence
     assert files(project.vocab, "*.csv") == before
 
 
+def test_review_page_validation_and_save_feedback(project, evidence):
+    review = start(project, evidence[:1])
+    item, = review.items
+    review.suggestions([dict(id=item, choice="Standards", reason="Keep both language names together.",
+                             values={"en": "evaluation batch", "ko": "평가 묶음"})])
+    before = files(project.vocab, "*.csv")
+    exercise_forms(review, "save-feedback")
+    assert files(project.vocab, "*.csv") == before
+
+
 def test_start_all_card_types_and_exact_undo(project, evidence):
     docs = files(project.root/"docs", "*.md")
     review = start(project, evidence)
