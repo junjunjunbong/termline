@@ -24,10 +24,10 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><h3>0 of 58</h3>occurrences Kubernetes contributors kept were changed by termline. Find-and-replace changed 51.<br><sub>registered, scored once</sub></td>
-    <td align="center" width="25%"><h3>0 findings</h3>in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted.<br><sub>one live sample per condition</sub></td>
-    <td align="center" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered before the first scored call</sub></td>
-    <td align="center" width="25%"><h3>+7.0 points</h3>term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens.<br><sub>exploratory, one model</sub></td>
+    <td align="center" valign="top" width="25%"><h3>0 of 58</h3>occurrences Kubernetes contributors kept were changed by termline. Find-and-replace changed 51.<br><sub>registered, scored once</sub></td>
+    <td align="center" valign="top" width="25%"><h3>0 findings</h3>in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted.<br><sub>one live sample per condition</sub></td>
+    <td align="center" valign="top" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered before the first scored call</sub></td>
+    <td align="center" valign="top" width="25%"><h3>+7.0 points</h3>term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens.<br><sub>exploratory, one model</sub></td>
   </tr>
 </table>
 
@@ -47,25 +47,19 @@ termline's search for missing local spellings found three of the four occurrence
 
 ## How it works
 
-```mermaid
-flowchart LR
-    D["Markdown documents<br/>English · 한국어 · 日本語"] --> G[("Relate graph<br/>one .rl file")]
-    V["vocab/*.csv<br/>decisions, shared in Git"] --> G
-    G -- "termline_lookup" --> A["Claude Code · Codex"]
-    A -- "termline_propose" --> R
-    A -- "each edit: termline_check" --> G
-    P["A person runs<br/>start · review · rename"] --> R["Review page<br/>passage, source, why"]
-    G -- "Cypher plan" --> R
-    R -- "the person approves the exact diff" --> D
-```
+<p align="center">
+  <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. Both tools read one Relate graph, a single .rl file of concepts, terms in each language, passages, translation links and decisions. When the team renames a term: the rename, a Cypher plan over the graph, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written.">
+</p>
 
 People use three commands. All three end in one review flow: **choose standards → review affected passages → confirm the diff**.
 
-| Command | What a person does | Claude Code plugin | Claude Code project | Codex project |
-|---|---|---|---|---|
-| **start** | See what was read or skipped, choose standard names and meanings, then review the resulting document updates. | `/termline:start [folder]` | `/termline-start` | `$termline-start` |
-| **review** | Settle agent proposals, missing translations and deferred cards, then inspect or overrule every document change. | `/termline:review [file or folder]` | `/termline-review` | `$termline-review` |
-| **rename** | Record the new standard and who chose it, decide the affected passages, then confirm the diff. | `/termline:rename <old> -> <new> [language]` | `/termline-rename` | `$termline-rename` |
+| Command | What a person does | In Claude Code |
+|---|---|---|
+| **start** | See what was read or skipped, choose standard names and meanings, then review the resulting document updates. | `/termline:start [folder]` |
+| **review** | Settle agent proposals, missing translations and deferred cards, then inspect or overrule every document change. | `/termline:review [file or folder]` |
+| **rename** | Record the new standard and who chose it, decide the affected passages, then confirm the diff. | `/termline:rename <old> -> <new> [language]` |
+
+A [project installation](#connect-an-agent) names them `/termline-start`, `/termline-review` and `/termline-rename` in Claude Code, and `$termline-start`, `$termline-review` and `$termline-rename` in Codex.
 
 Merging, splitting, editing a definition and writing your own wording are choices within the same review flow. Agents use three MCP tools:
 
@@ -76,7 +70,7 @@ Merging, splitting, editing a definition and writing your own wording are choice
 | `termline_check` | Checks a draft or a saved document for old, invented or undefined names, and for edits to spellings termline keeps. The hooks run it after every Markdown edit. |
 
 <p align="center">
-  <img src="docs/img/review-page.png" width="720" alt="The review page. Each passage shows A, before, and B, after, with its file and line, the reason and a Why panel. Buttons: A, keep; B, change; Write my own; Decide later.">
+  <img src="docs/img/review-page.png" width="840" alt="The review page. Each passage shows A, before, and B, after, with its file and line, the reason and a Why panel. Buttons: A, keep; B, change; Write my own; Decide later.">
 </p>
 <p align="center"><sub>The review page. A person keeps, changes or rewrites each passage, or decides later. Every automatic change shows its evidence and can be overruled.</sub></p>
 
@@ -90,17 +84,6 @@ Each project builds a single persistent `.rl` file from its vocabulary CSVs and 
 <p align="center"><sub>Why one Korean Kubernetes sentence was renamed: the mention, its passage, the English source passage and the term that source uses.</sub></p>
 
 A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, the Cypher rule follows `TRANSLATION_OF` to the source passage and checks whether it `USES` the term the change `ADOPTS`.
-
-```mermaid
-flowchart LR
-    M(("Mention<br/>마스터")) -- IN --> P["Passage<br/>Korean, line 66"]
-    P -- TRANSLATION_OF --> S["Passage<br/>English, line 95"]
-    S -- USES --> T["Term<br/>control plane"]
-    C["Change"] -- ADOPTS --> T
-    M -- REFERS_TO --> K["Concept"]
-    T -- NAMES --> K
-    M -- DECIDED_BY --> R["Rule<br/>translated"]
-```
 
 Every decision can be asked again in Cypher. This query reads the evidence above from the shipped store:
 
