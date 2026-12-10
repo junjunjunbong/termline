@@ -2,19 +2,17 @@
 
 ## Scope and dependency
 
-Implementation: [5da9c33](https://github.com/junjunjunbong/termline/commit/5da9c33a3b5c5927fed75c1cf3ae205b0d17b577), on `fix/review-ui-release-readiness`.
-
-This branch starts at [PR #16](https://github.com/junjunjunbong/termline/pull/16), commit `bdc1cf300abe4e86e23d463473dd658d60e7e255`. P0 remains a separate review. The P1 work used a separate worktree and did not edit the original checkout or change the guard, passage-decision or capitalization engine code.
+This branch (`fix/review-ui-release-readiness`) is rebased onto `main` after [PR #16](https://github.com/junjunjunbong/termline/pull/16) merged at `a3226ee`. Original P1 implementation: [5da9c33](https://github.com/junjunjunbong/termline/commit/5da9c33a3b5c5927fed75c1cf3ae205b0d17b577), followed by review fixes after rebase.
 
 ## Review UI
 
 - A missing language choice, an empty custom name, or whitespace-only custom wording produces an inline error before any save request. Focus moves to the first invalid field. Existing entries remain intact.
-- Standard-name and definition choices both validate their inputs. Document-review custom wording also rejects an empty replacement with a visible explanation.
+- Standard-name, definition, split-name, spelling-edit, proposal-edit, and document-review custom wording forms all validate required fields inline before submitting.
 - Existing-name notices display the definition as written, without adding another quote or period. Separate notices have their own line and spacing.
 - While a request is pending, the page displays `Saving…` or `Finishing review…` and disables editing and Finish. An error restores the previous control states and entered values for retry.
-- A completed save renders the new server state, preserving the correct disabled buttons. A completed Finish locks action buttons while keeping the read-only translation-link comparison available.
+- A completed save renders the new server state, preserving the correct disabled buttons. A completed Finish locks editing inputs and action buttons (including lazy-rendered disclosure rows) while keeping only the read-only translation-link comparison available.
 
-The DOM regression uses the real ReviewPage handler. It covers invalid inputs, delayed responses, an ignored click on a visibly disabled Finish, server errors, retry, successful completion and comparison after Finish.
+The DOM regression uses the real ReviewPage handler. It covers invalid inputs (including split names and spelling edits), delayed responses, an ignored click on a visibly disabled Finish, server errors, retry, successful completion, locked controls, and comparison after Finish.
 
 ## Viewer refresh
 
@@ -23,8 +21,8 @@ Quickstart was rebuilt in a temporary copy. Kubernetes was exported from the com
 | Dataset | Verification |
 |---|---|
 | Quickstart | All 10 plan decisions and 11 other aligned mentions retain their verdicts. The export includes current builtin rules and metadata. |
-| Kubernetes | All 2,572 action/rule/concept/replacement decisions retain their values. The applied edit for sentence-initial `Master` is now `Control plane`. |
-| Viewer rendering | Plan, overview and evidence use the applied spelling for an actual rename. Keep/review entries and legacy or malformed edit metadata retain the dictionary-form fallback. |
+| Kubernetes | All 2,572 action/rule/concept/replacement decisions retain their values. The applied edit for sentence-initial `Master` is now `Control plane`, and Korean particle-agreed renames pair `edit.surface` with `edit.replacement` (`마스터와 → 컨트롤 플레인과`). |
+| Viewer rendering | Plan, overview and evidence use both `edit.surface` and `edit.replacement` for an actual rename. Keep/review entries and legacy or malformed edit metadata retain the dictionary-form fallback. |
 | Live Relate | Saved and computed results match with and without translation links; removing and restoring the Korean example links changes and restores the expected verdict. |
 
 The Kubernetes store SHA-256 is unchanged:
@@ -85,4 +83,4 @@ The fresh Claude configuration had no login. These checks exercised installation
 
 ## Integration
 
-Merge the approved P0 work before integrating this dependent branch. If P0 receives further code changes, synchronize the branch and check the resulting integration. The Pages workflow publishes `web/` when the changes reach `main`; this branch push does not publish the hosted viewer.
+Rebased onto `main` after PR #16 merged (`a3226ee`) and re-verified with full local and CI checks. The Pages workflow publishes `web/` once this PR merges into `main`.

@@ -17,6 +17,12 @@ export const verdict = {rename: "Renamed automatically", keep: "Kept", review: "
 export function decisionLabel(row) {
   return row.rule === "human/rename" ? "Renamed by a reviewer" : verdict[row.action];
 }
+export function appliedEdit(row) {
+  const edit = row.action === "rename" && typeof row.edit?.replacement === "string" && row.edit.replacement.trim()
+    ? row.edit : null;
+  const surface = edit && typeof edit.surface === "string" && edit.surface.trim() ? edit.surface : row.surface;
+  return {surface, replacement: edit ? edit.replacement : row.replacement};
+}
 export function ruleReason(data, rule) {
   if (rule.startsWith("human/")) return "A reviewer chose this wording.";
   return data.rules.find(r => r.id === rule)?.rationale || "The project vocabulary sets this wording.";

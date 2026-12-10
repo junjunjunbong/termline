@@ -163,6 +163,7 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       await until(()=>notice.textContent.includes("Return to chat"));
       assert.equal(finish.disabled,true);
       assert.ok([...document.querySelectorAll("button")].every(b=>b.disabled));
+      assert.ok([...document.querySelectorAll("input,select,textarea")].every(c=>c.id==="withhold" ? !c.disabled : c.disabled));
       assert.equal(document.getElementById("withhold").disabled,false);
       assert.equal(document.querySelector("main").hasAttribute("aria-busy"),false);
       assert.equal(requests.filter(r=>r.path==="finish").length,2);
@@ -194,6 +195,10 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       button(card,"Edit text").click();
       const form=card.querySelector("form");
       assert.equal(form.hidden,false);
+      form.querySelector("input").value="   ";
+      form.dispatchEvent(new Event("submit",{cancelable:true}));
+      assert.equal(form.querySelector(".field-error").textContent,"Enter a spelling.");
+      assert.equal(requests.length,1);
       form.querySelector("input").value="試験";
       form.dispatchEvent(new Event("submit",{cancelable:true}));
       await until(()=>button(document,"Edit decision"));
@@ -271,6 +276,9 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       assert.match(document.getElementById("verdict-totals").textContent,/renamed automatically 3 → 1.*needs a person 2 → 4/);
       control.click();
       assert.equal(document.getElementById("finish").disabled,true);
+      const keptAfterFinish=details(document,"renamed automatically");keptAfterFinish.open=true;
+      const otherGroup=[...keptAfterFinish.querySelectorAll("details")].find(d=>!d.open);
+      if(otherGroup){otherGroup.open=true;assert.ok([...otherGroup.querySelectorAll("button")].every(b=>b.disabled));}
       assert.deepEqual(requests.map(r=>r.path),["state","evidence","decision","undo","finish"]);
       return;
     }
@@ -293,6 +301,12 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     assert.deepEqual(names.map(n => n.value), ["evaluation batch", "alert display"]);
     const definition = "A set of examples scored together in one evaluation run.";
     assert.ok(names[0].parentElement.nextElementSibling.textContent.includes(definition));
+    names[1].value = "   ";
+    names[1].dispatchEvent(new Event("input"));
+    button(meanings, "Save both names").click();
+    assert.equal(meanings.querySelector(".field-error:not([hidden])").textContent, "Enter a name for the second meaning.");
+    assert.equal(document.activeElement, names[1]);
+    assert.equal(requests.length, 1);
     names[1].value = "alert preview";
     names[1].dispatchEvent(new Event("input"));
     assert.equal(names[1].parentElement.nextElementSibling.textContent, "");

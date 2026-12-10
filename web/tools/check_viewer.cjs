@@ -305,25 +305,46 @@ async function check() {
 
   const {evidence} = await import(pathToFileURL(path.join(web, "evidence.js")));
   const {changePlan} = await import(pathToFileURL(path.join(web, "plan.js")));
+  // Korean particle-agreed renames must pair edit.surface and edit.replacement together.
+  const koreanEdit = rows.find(row => row.lang === "ko" && row.action === "rename" && row.edit?.surface === "마스터와");
+  assert.ok(koreanEdit, "Missing Korean particle-agreed Kubernetes rename");
+  assert.deepEqual(koreanEdit.edit, {surface: "마스터와", replacement: "컨트롤 플레인과"});
+  {
+    const preview = {data, plan: {...plan, mentions: [koreanEdit]}, linkedPlan: plan, selectedChange: change,
+      example: koreanEdit, params: {id: koreanEdit.id}, replace() {}, run: {busy: false, mode: {}}, back: "#plan"};
+    const list = document.createElement("main");
+    list.append(...changePlan(preview));
+    assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, "마스터와");
+    assert.equal(find(".mention-table tbody tr", list).cells[4].textContent, "컨트롤 플레인과");
+    assert.equal(find(".feature h2", list).textContent, "마스터와 → 컨트롤 플레인과");
+    const detail = document.createElement("main");
+    detail.append(...evidence(preview));
+    assert.equal(find(".decision-main h2", detail).textContent, "마스터와");
+    assert.equal(find(".decision > div:nth-child(2) strong", detail).textContent, "컨트롤 플레인과");
+  }
   // Applied spelling only decorates actual renames. Legacy exports can lack it.
-  for (const [action, edit, expected] of [
-    ["rename", capital.edit, "Control plane"],
-    ["rename", undefined, "control plane"],
-    ["rename", {}, "control plane"],
-    ["rename", {replacement: 23}, "control plane"],
-    ["rename", {replacement: " "}, "control plane"],
-    ["review", capital.edit, "control plane"],
-    ["keep", capital.edit, "control plane"],
+  for (const [action, edit, expectedSurface, expected] of [
+    ["rename", capital.edit, "Master", "Control plane"],
+    ["rename", {surface: "마스터와", replacement: "컨트롤 플레인과"}, "마스터와", "컨트롤 플레인과"],
+    ["rename", {replacement: "Control plane"}, "Master", "Control plane"],
+    ["rename", undefined, "Master", "control plane"],
+    ["rename", {}, "Master", "control plane"],
+    ["rename", {replacement: 23}, "Master", "control plane"],
+    ["rename", {replacement: " "}, "Master", "control plane"],
+    ["review", capital.edit, "Master", "control plane"],
+    ["keep", capital.edit, "Master", "control plane"],
   ]) {
     const row = {...capital, action, edit};
     const preview = {data, plan: {...plan, mentions: [row]}, selectedChange: change, example: row,
       params: {id: row.id}, replace() {}, run: {busy: false}, back: "#plan"};
     const list = document.createElement("main");
     list.append(...changePlan(preview));
+    assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, expectedSurface);
     assert.equal(find(".mention-table tbody tr", list).cells[4].textContent, expected);
-    assert.equal(find(".feature h2", list).textContent, "Master → " + expected);
+    assert.equal(find(".feature h2", list).textContent, expectedSurface + " → " + expected);
     const detail = document.createElement("main");
     detail.append(...evidence(preview));
+    assert.equal(find(".decision-main h2", detail).textContent, expectedSurface);
     assert.equal(find(".decision > div:nth-child(2) strong", detail).textContent, expected);
   }
   const {documentLocation, passageText} = await import(pathToFileURL(path.join(web, "ui.js")));

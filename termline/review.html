@@ -153,7 +153,10 @@ async function save(path, data) {
     const result = await request(path, data);
     if (path === "finish") {
       finished = true;
-      restore(); // Read-only translation-link comparisons remain available after Finish.
+      // Keep editing controls locked after Finish; leave only read-only translation-link comparison.
+      const withhold = byId("withhold");
+      if (withhold && controls.has(withhold)) withhold.disabled = controls.get(withhold);
+      controls.clear();
       document.querySelectorAll("button").forEach(b => b.disabled = true);
       showStage(state.change?2:1);
       const next=state.change
@@ -293,10 +296,12 @@ function automaticRow(item,preview=false){
   }
   row.append(node("p",saved?.action==="keep"?"A reviewer chose to keep this passage unchanged.":(preview && item.local_reason)||item.reason),why(item));
   if(!preview && !saved && item.action==="rename" && !item.rule.startsWith("human/")){
-    row.append(button("Keep this one instead",()=>{
+    const b=button("Keep this one instead",()=>{
       expanded.add("keep");expanded.add("keep/Earlier passage decision");
       save("decision",{id:item.id,choice:"A"});
-    }));
+    });
+    b.disabled=finished;
+    row.append(b);
   }
   if(saved && !preview) savedFooter(row,item);
   return row;
@@ -349,7 +354,11 @@ function savedFooter(article,item){
   const person=state.saved[item.id]?.decided_by;
   if(person) article.append(node("small","Decision by "+person));
   article.append(node("p",state.change?"Saved for the document preview. Documents change only after you approve the diff.":"Saved to the glossary. Review the document updates next, then approve their diff.","meta"));
-  if(state.editable.includes(item.id)) article.append(button("Edit decision",()=>save("undo",{id:item.id})));
+  if(state.editable.includes(item.id)){
+    const b=button("Edit decision",()=>save("undo",{id:item.id}));
+    b.disabled=finished;
+    article.append(b);
+  }
 }
 function savedLabel(row){
   if(row.action==="keep") return "Saved: keep this passage unchanged";
@@ -519,11 +528,16 @@ function groupCard(article,item,saved){
     const names=item.meanings.map((m,i)=>{
       const initial=suggested?.choice==="Split"?suggested.values.names[i]:"";
       const control=input(two,"Name for the "+(i?"second":"first")+" meaning · "+m.definition,initial);
-      liveNote(two,control,item.lang);return control;
+      const validate=requiredText(control,"Enter a name for the "+(i?"second":"first")+" meaning.");
+      liveNote(two,control,item.lang);return {control,validate};
     });
-    two.append(button("Save both names",()=>send("Split",{names:names.map(n=>n.value)})));
+    two.append(button("Save both names",()=>{
+      let valid=true;
+      for(const field of names) if(!field.validate(valid)) valid=false;
+      if(valid) send("Split",{names:names.map(n=>n.control.value)});
+    }));
     controls.append(button("A · One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
-      button("B · Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].focus();},"b"),one,two);
+      button("B · Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].control.focus();},"b"),one,two);
   }
   suggestion(article,item);
   if(!saved) article.append(controls);
@@ -554,9 +568,10 @@ function card(item,index) {
     suggestion(article,item);
     if(saved){savedFooter(article,item);return article;}
     const form=node("form"), word=input(form,"Spelling",item.text);
+    const validWord=requiredText(word,"Enter a spelling.");
     form.hidden=true;
     const submit=node("button","Approve edited spelling");submit.type="submit";form.append(submit);
-    form.onsubmit=e=>{e.preventDefault();save("decision",{id:item.id,choice:"Edit",text:word.value});};
+    form.onsubmit=e=>{e.preventDefault();if(!validWord()) return;save("decision",{id:item.id,choice:"Edit",text:word.value});};
     actions.append(button("Approve",()=>save("decision",{id:item.id,choice:"A"}),"a"),
                    button("Reject",()=>save("decision",{id:item.id,choice:"Reject"}),"r"),
                    button("Edit text",()=>{form.hidden=false;word.focus();},"e"));
@@ -621,9 +636,10 @@ function card(item,index) {
   const validWording=requiredText(wording,state.change?"Enter replacement wording.":"Enter a term.");
   const payload={id:item.id,choice:"Edit"};
   if(state.change) wording.oninput=()=>sentence(preview,item,wording.value,true);
-  let definition, target;
+  let definition, validDefinition, target;
   if(!state.change) {
     definition=input(form,"Proposal definition",item.definition,"textarea");
+    validDefinition=requiredText(definition,"Enter a definition.");
     liveNote(form,wording,item.lang);
     const search=input(form,"Search existing concepts","");
     target=input(form,"Add to","","select");
@@ -649,7 +665,9 @@ function card(item,index) {
   const submit=node("button","Save wording"); submit.type="submit"; form.append(submit);
   form.onsubmit=e=>{
     e.preventDefault();
-    if(!validWording()) return;
+    let valid=validWording(true);
+    if(validDefinition && !validDefinition(valid)) valid=false;
+    if(!valid) return;
     payload.text=wording.value;
     if(definition) {payload.definition=definition.value; payload.concept=target.value || null;}
     save("decision",payload);

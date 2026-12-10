@@ -1,5 +1,5 @@
-import {actions, badge, cap, changeName, documentLocation, empty, h, heading, language, localDecision, meanings, number,
-  paginate, ruleReason, searchBox, select, table, url} from "./ui.js";
+import {actions, appliedEdit, badge, cap, changeName, documentLocation, empty, h, heading, language, localDecision,
+  meanings, number, paginate, ruleReason, searchBox, select, table, url} from "./ui.js";
 
 export function withoutLinks(plan, graphs) {
   const counts = Object.fromEntries(Object.keys(plan.counts).map(lang =>
@@ -36,11 +36,10 @@ function overview(ctx) {
     table(["Language", ...actions.map(cap)], languages, "numbers"));
   if (!example) return counts;
   const location = documentLocation(data, example.path, example.line);
-  const replacement = example.action === "rename" && typeof example.edit?.replacement === "string" && example.edit.replacement.trim()
-    ? example.edit.replacement : example.replacement;
+  const {surface, replacement} = appliedEdit(example);
   return h("div", {class: "overview"}, counts, h("section", {class: "feature"},
     h("div", {class: "feature-label"}, h("span", {class: "graph-symbol", "aria-hidden": "true"}, "⑂"), "Evidence preview"),
-    h("h2", {}, example.surface, replacement ? [" → ", replacement] : null),
+    h("h2", {}, surface, replacement ? [" → ", replacement] : null),
     h("p", {}, language(example.lang), " · ", ruleReason(data, example.rule)),
     typeof location !== "string" && h("small", {class: "feature-source"}, location),
     h("a", {class: "feature-link", href: url("evidence", {change: selectedChange, id: example.id})},
@@ -79,9 +78,8 @@ function mentions(ctx) {
     results.replaceChildren(...paginate(rows, params.page, 15, page, group => table(
       ["Mention / document", "Language", "Action", "Rule", "Suggested term", ""], group.map(r => {
         const href = url("evidence", {change: selectedChange, id: r.id});
-        const replacement = r.action === "rename" && typeof r.edit?.replacement === "string" && r.edit.replacement.trim()
-          ? r.edit.replacement : r.replacement;
-        return h("tr", {}, h("td", {class: "mention-cell"}, h("a", {href, class: "mention-name"}, r.surface),
+        const {surface, replacement} = appliedEdit(r);
+        return h("tr", {}, h("td", {class: "mention-cell"}, h("a", {href, class: "mention-name"}, surface),
           h("small", {class: "path"}, documentLocation(data, r.path, r.line, r.col))),
         h("td", {}, language(r.lang)), h("td", {}, badge(r.action)), h("td", {}, ruleReason(data, r.rule)),
         h("td", {}, replacement || "—"), h("td", {}, h("a", {href, class: "inspect-link",
