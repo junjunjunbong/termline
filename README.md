@@ -22,7 +22,7 @@ Without the glossary, three agents called the team's *disease recall* (per photo
 
 termline’s search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
 
-Hosted viewer: available when the repository is public.
+Hosted viewer: [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/), in the browser with nothing to install. The steps below run the same viewer locally.
 
 **[For judges](JUDGES.md)** · [![CI](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml)
 
