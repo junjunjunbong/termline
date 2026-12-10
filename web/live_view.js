@@ -1,4 +1,4 @@
-import {decisionLabel, h, language, localDecision, number, ruleReason, shellArg} from "./ui.js";
+import {decisionLabel, gloss, h, language, localDecision, number, ruleReason, shellArg} from "./ui.js";
 
 const verdictFields = ["action", "rule", "concept", "replacement"];
 
@@ -98,19 +98,23 @@ export function linkTrial(ctx, passage, source, comparisonTarget) {
   const graph = ctx.data.translation_run;
   if (!graph || !ctx.plan.translation_comparison || !source) return null;
   const link = {src: passage.id, dst: source.id};
+  if (ctx.withheld) return h("section", {class: "link-trial"}, h("p", {},
+    "All translation links are withheld, so this sentence has no link to remove. " +
+    "Turn off Withhold translation links to try this link alone."));
   const removed = sameLink(ctx.run?.mode.link, link);
   const active = sameLink(ctx.run?.mode.trial, link);
   const section = h("section", {class: "link-trial", "aria-label": "Try this translation link"},
     h("button", {class: "trial-button", disabled: ctx.run?.busy, onclick: () =>
       ctx.rerun({trial: link, link: removed ? undefined : link})},
     removed ? "Restore the link" : "Remove this link and rerun"));
-  if (!active || !ctx.run.result) return section;
+  if (!active || !ctx.run.result || comparisonTarget === false) return section;
 
   const ids = new Set(graph.edges.IN.filter(edge => edge.dst === passage.id).map(edge => edge.src));
   const saved = new Map(ctx.linkedPlan.mentions.map(m => [m.id, m]));
   const computed = new Map(ctx.run.result.verdicts.filter(row => row.change === ctx.plan.change || !row.change)
     .map(row => [row.id, row]));
-  const terms = graph.nodes.Mention.filter(m => ids.has(m.id) && (saved.has(m.id) || graph.unplanned[m.id]))
+  // Only this change's terms: other vocabulary in the passage does not depend on the link.
+  const terms = graph.nodes.Mention.filter(m => ids.has(m.id) && saved.has(m.id))
     .sort((a, b) => a.start - b.start);
   function column(title, getRow) {
     const text = Array.from(passage.text);
@@ -131,12 +135,13 @@ export function linkTrial(ctx, passage, source, comparisonTarget) {
       const row = getRow(m.id);
       return h("p", {}, h("strong", {lang: passage.lang}, m.surface),
         row?.replacement && row.action === "rename" && h("span", {lang: passage.lang}, " → " + row.replacement),
+        gloss(ctx.data, passage.lang, m.surface, row?.action === "rename" && row.replacement),
         h("span", {class: "trial-verdict"}, row ? decisionLabel(row) : "No verdict returned"));
     }));
   }
   const comparison = h("div", {class: "trial-comparison"},
-    column("Before · saved", id => saved.get(id) || graph.unplanned[id]),
-    column("After · computed now", id => computed.get(id)));
+    column("Saved plan · with the link", id => saved.get(id)),
+    column("Computed now by Relate · " + (removed ? "without the link" : "with the link"), id => computed.get(id)));
   if (comparisonTarget) comparisonTarget.replaceChildren(comparison);
   else section.append(comparison);
   return section;

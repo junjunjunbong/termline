@@ -1,4 +1,4 @@
-import {appliedEdit, badge, changeName, decisionLabel, documentLocation, empty, h, heading, language, localDecision,
+import {appliedEdit, badge, changeName, decisionLabel, documentLocation, empty, gloss, h, heading, language, localDecision,
   nodeIndex, passageText, properties, ruleReason, shellArg} from "./ui.js";
 import {linkTrial} from "./live_view.js";
 
@@ -124,10 +124,10 @@ function graphPanel(data, graph, index, root, highlights) {
 }
 
 export function evidence(ctx) {
-  const {data, plan, params, example, back} = ctx;
+  const {data, plan, params, example, back, backLabel} = ctx;
   const id = params.id || example?.id;
   const row = plan?.mentions.find(r => r.id === id);
-  const top = h("a", {class: "back-link", href: back}, "← Back to change plan");
+  const top = h("a", {class: "back-link", href: back}, backLabel || "← Back to change plan");
   if (!row) return [top, heading("Evidence", "Inspect the decision behind a mention."),
     empty("No mention selected", "Choose a mention from the change plan.")];
   const graph = data.evidence[id];
@@ -136,8 +136,8 @@ export function evidence(ctx) {
   const {surface: appliedSurface, replacement: term} = appliedEdit(row);
   const summary = h("section", {class: "panel decision"},
     h("div", {class: "decision-main"}, badge(row.action), h("h2", {lang: row.lang}, appliedSurface),
-      h("p", {class: "path"}, documentLocation(data, row.path, row.line, row.col))),
-    h("div", {}, h("h3", {}, "Suggested term"), h("strong", {lang: row.lang}, term || "None recorded")),
+      gloss(data, row.lang, appliedSurface), h("p", {class: "path"}, documentLocation(data, row.path, row.line, row.col))),
+    h("div", {}, h("h3", {}, "Suggested term"), h("strong", {lang: row.lang}, term || "None recorded"), gloss(data, row.lang, term)),
     h("div", {class: "decision-rule"}, h("h3", {}, ctx.withheld ? "Reason with links withheld" : "Reason"),
       h("p", {}, ruleReason(data, row.rule))));
   const parts = [top, heading("Evidence", "Follow one mention from its document to the rule and source behind the decision."), summary];

@@ -1,5 +1,5 @@
-import {actions, appliedEdit, badge, cap, changeName, documentLocation, empty, h, heading, language, localDecision,
-  meanings, number, paginate, ruleReason, searchBox, select, table, url} from "./ui.js";
+import {actions, appliedEdit, badge, cap, changeName, documentLocation, empty, gloss, h, heading, language, localDecision,
+  number, paginate, ruleReason, searchBox, select, table, url, verdict} from "./ui.js";
 
 export function withoutLinks(plan, graphs) {
   const counts = Object.fromEntries(Object.keys(plan.counts).map(lang =>
@@ -17,14 +17,14 @@ export function linkControl({plan, withheld, toggleLinks, run}) {
   return h("div", {class: "link-control"},
     h("label", {}, h("input", {id: "withhold", type: "checkbox", role: "switch", checked: withheld,
       disabled: !available || run.busy, onchange: event => toggleLinks(event.target.checked)}), " Withhold translation links"),
-    h("small", {}, available ? "This preview records nothing and changes nothing on disk."
+    h("small", {}, available ? "Relate recomputes the verdicts without any translation link. Nothing is recorded or changed on disk."
       : "Export this project again to compare the two plans."));
 }
 
 function metrics(plan) {
   return h("section", {class: "metrics", "aria-label": "Mentions by action"}, actions.map(action => {
     const total = Object.values(plan.counts).reduce((n, counts) => n + (counts[action] || 0), 0);
-    return h("div", {class: "metric"}, badge(action), h("strong", {}, number(total)), h("small", {}, meanings[action]));
+    return h("div", {class: "metric"}, badge(action), h("strong", {}, number(total)), h("small", {}, verdict[action]));
   }));
 }
 
@@ -40,6 +40,7 @@ function overview(ctx) {
   return h("div", {class: "overview"}, counts, h("section", {class: "feature"},
     h("div", {class: "feature-label"}, h("span", {class: "graph-symbol", "aria-hidden": "true"}, "⑂"), "Evidence preview"),
     h("h2", {}, surface, replacement ? [" → ", replacement] : null),
+    gloss(data, example.lang, surface, replacement),
     h("p", {}, language(example.lang), " · ", ruleReason(data, example.rule)),
     typeof location !== "string" && h("small", {class: "feature-source"}, location),
     h("a", {class: "feature-link", href: url("evidence", {change: selectedChange, id: example.id})},
@@ -50,6 +51,9 @@ function mentions(ctx) {
   const {params, plan, selectedChange, replace, data} = ctx;
   const languageCodes = Object.keys(plan.counts);
   const ruleNames = [...new Set(plan.mentions.map(m => m.rule))].sort();
+  // Two rules can share a rationale; name the rule too so the choices stay distinct.
+  const reasons = ruleNames.map(r => ruleReason(data, r));
+  const ruleLabel = (r, i) => reasons.indexOf(reasons[i]) !== reasons.lastIndexOf(reasons[i]) ? reasons[i] + " (" + r + ")" : reasons[i];
   const results = h("div");
   const count = h("span", {class: "count", role: "status"});
   const field = (name, value) => { replace({[name]: value, page: ""}); update(); };
@@ -61,7 +65,7 @@ function mentions(ctx) {
   const form = h("div", {class: "filters"},
     select("Language", [["", "All languages"], ...languageCodes.map(l => [l, language(l)])], params.lang || "", v => field("lang", v)),
     select("Action", [["", "All actions"], ...actions.map(a => [a, cap(a)])], params.action || "", v => field("action", v)),
-    select("Rule", [["", "All rules"], ...ruleNames.map(r => [r, ruleReason(data, r)])], params.rule || "", v => field("rule", v)),
+    select("Rule", [["", "All rules"], ...ruleNames.map((r, i) => [r, ruleLabel(r, i)])], params.rule || "", v => field("rule", v)),
     searchBox("Document path", "Search paths…", params.path || "", v => field("path", v)));
   function update() {
     const path = (params.path || "").trim().toLowerCase();
@@ -80,7 +84,7 @@ function mentions(ctx) {
         const href = url("evidence", {change: selectedChange, id: r.id});
         const {surface, replacement} = appliedEdit(r);
         return h("tr", {}, h("td", {class: "mention-cell"}, h("a", {href, class: "mention-name"}, surface),
-          h("small", {class: "path"}, documentLocation(data, r.path, r.line, r.col))),
+          gloss(data, r.lang, surface, replacement), h("small", {class: "path"}, documentLocation(data, r.path, r.line, r.col))),
         h("td", {}, language(r.lang)), h("td", {}, badge(r.action)), h("td", {}, ruleReason(data, r.rule)),
         h("td", {}, replacement || "—"), h("td", {}, h("a", {href, class: "inspect-link",
           "aria-label": (data.evidence[r.id] ? "Inspect evidence for " : "Inspect plan entry for ") + r.path + ":" + r.line + ":" + r.col},
@@ -95,7 +99,15 @@ function mentions(ctx) {
 export function changePlan(ctx) {
   const {data, selectedChange, plan} = ctx;
   const choices = Object.keys(data.plans).map(id => [id, changeName(data.changes.find(c => c.id === id) || {id}, data)]);
-  return [heading("Change plan", "See how a change to your agents’ shared vocabulary affects documents in each language.",
+  const change = data.changes.find(c => c.id === selectedChange);
+  const from = change && data.terms.find(t => t.concept_id === change.from_concept && t.lang === "en" && t.status === "deprecated");
+  const langs = plan ? Object.keys(plan.counts).map(language) : [];
+  const list = langs.length > 1 ? langs.slice(0, -1).join(", ") + " and " + langs.at(-1) : langs[0];
+  const intro = from && change.to_term && list ? [change.decided_by || "The team", " renamed ", h("i", {}, from.text), " to ",
+    h("i", {}, change.to_term), change.date ? " on " + change.date : "", ". Each row below is one mention in the " + list +
+    " documents and what termline does with it. Inspect decision follows one example to its evidence."]
+    : "See how a vocabulary change affects documents in each language.";
+  return [heading("Change plan", intro,
     choices.length ? select("Change", choices, selectedChange, change => { location.hash = url("plan", {change}); }) : null),
     ...(plan ? [linkControl(ctx), metrics(plan), overview(ctx), mentions(ctx)] : [empty("No change plans", "The snapshot contains no planned changes.")])];
 }

@@ -1,4 +1,4 @@
-import {h, empty, exampleMention, heading, language, table, url} from "./ui.js";
+import {cap, h, empty, exampleMention, heading, language, table, url} from "./ui.js";
 import {changePlan, withoutLinks} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
@@ -13,11 +13,15 @@ const last = {};
 let data;
 let selectedChange;
 let run = {mode: {}, busy: false};
+let shownPlan;
 let currentView;
+let origin;
 let tourPending = false;
 
 async function rerun(mode) {
   if (run.busy) return;
+  // Remember each verdict on screen, so the story can light up what the rerun changes.
+  const before = new Map((shownPlan?.mentions || []).map(m => [m.id, m.action]));
   run = {mode, busy: true, message: "Loading Relate in your browser…"};
   render();
   try {
@@ -28,7 +32,7 @@ async function rerun(mode) {
       const status = main.querySelector(".live-status");
       if (status) status.textContent = message;
     });
-    run = {mode, result, plans: computedPlans(data, result, mode)};
+    run = {mode, result, plans: computedPlans(data, result, mode), before, fresh: true};
   } catch (error) {
     const reason = (error.message || String(error)).replace(/[.\s]+$/, "");
     run = {mode: {all: mode.all}, message: "Showing the saved result. The live run could not start: " + reason + "."};
@@ -94,10 +98,10 @@ async function load() {
 
 function checks({data}) {
   return [heading("Draft checks", "Findings from the exported drafts."),
-    ...(data.checks.length ? data.checks.map(draft => h("section", {class: "panel"},
+    ...(data.checks.length ? data.checks.map(draft => h("section", {class: "panel draft-check"},
       h("div", {class: "detail-title"}, h("h2", {}, draft.path), h("span", {class: "lang-tag"}, language(draft.lang))),
-      draft.findings.length ? table(["Finding", "Text", "Offsets", "Advice"], draft.findings.map(f =>
-        h("tr", {}, h("td", {}, f.kind), h("td", {lang: draft.lang}, f.surface),
+      draft.findings.length ? table(["Finding", "Text", "Characters", "Advice"], draft.findings.map(f =>
+        h("tr", {}, h("td", {}, cap(f.kind.replaceAll("_", " "))), h("td", {lang: draft.lang}, f.surface),
           h("td", {}, f.start + "–" + f.end), h("td", {}, f.message))))
         : h("p", {}, "No findings."))) : [empty("No drafts checked", "This export has no draft checks.")])];
 }
@@ -119,6 +123,8 @@ function render() {
     params.change = Object.keys(data.plans).find(id => data.plans[id].mentions.some(row => row.id === params.id));
   }
   const remember = () => { last[view] = url(view, params); nav(view); };
+  if (view !== "evidence") origin = view;
+  const fromStory = (origin || home) === "story" && names.story;
   function replace(update) {
     Object.assign(params, update);
     history.replaceState(null, "", url(view, params));
@@ -136,8 +142,9 @@ function render() {
     last.evidence = url("evidence", {change: selectedChange, id: example?.id});
   }
   const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run,
-    rerun, toggleLinks(all) { return rerun({all}); },
-    back: last.plan || url("plan", {change: selectedChange})};
+    rerun, redraw: render, toggleLinks(all) { return rerun({all}); },
+    back: fromStory ? last.story || url("story") : last.plan || url("plan", {change: selectedChange}),
+    backLabel: fromStory ? "← Back to One rename" : "← Back to change plan"};
   const draw = Object.hasOwn(names, view) ? {story, plan: changePlan, vocabulary, evidence, checks}[view] : null;
   const content = typeof draw === "function" ? draw(ctx) :
     [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")];
@@ -151,6 +158,8 @@ function render() {
     content.push(provenance(data, selectedChange));
   }
   main.replaceChildren(...content);
+  shownPlan = plan;
+  run.fresh = false;
   remember();
   document.title = (names[view] || "Viewer") + " · termline";
   currentView = view;
@@ -167,7 +176,8 @@ try {
     h("span", {class: "mono", title: data.meta.rev}, data.meta.name, data.meta.rev ? " · " + data.meta.rev.slice(0, 12) : ""));
   render();
   if (currentView === "story" && !tourSeen()) startTour();
-  window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); main.focus({preventScroll: true}); });
+  // Scroll and focus before drawing, so an open tour step can take both over.
+  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); main.focus({preventScroll: true}); render(); });
 } catch (error) {
   main.replaceChildren(empty("Could not open the viewer", error.message),
     h("p", {}, "Serve the repository with ", h("code", {}, "python3 -m http.server --directory web"),

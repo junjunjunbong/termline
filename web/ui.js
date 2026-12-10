@@ -227,3 +227,22 @@ export function documentLocation(data, path, line, col) {
   return h("a", {class: "upstream", href, target: "_blank", rel: "noopener noreferrer",
     title: "Open this line in the Kubernetes source"}, label);
 }
+
+// The English term for the same concept and status, so readers without the other language can follow along.
+// A Korean particle can follow the term (마스터와), so the longest term that starts the text also counts.
+export function englishTerm(data, lang, text) {
+  if (lang === "en" || !text) return null;
+  const term = data.terms.find(t => t.lang === lang && t.text === text) || data.terms
+    .filter(t => t.lang === lang && t.text && text.startsWith(t.text)).sort((a, b) => b.text.length - a.text.length)[0];
+  if (!term) return null;
+  const english = data.terms.filter(t => t.lang === "en" && t.concept_id === term.concept_id);
+  return (english.find(t => t.status === term.status) || english.find(t => t.status === "preferred"))?.text || null;
+}
+
+// "In English: test batch → evaluation batch" beside a Korean or Japanese term.
+export function gloss(data, lang, from, to) {
+  const before = englishTerm(data, lang, from);
+  if (!before) return null;
+  const after = to && englishTerm(data, lang, to);
+  return h("span", {class: "gloss"}, "In English: ", h("i", {}, before), after ? [" → ", h("i", {}, after)] : null);
+}
