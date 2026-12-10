@@ -1,20 +1,25 @@
 <p align="center">
-  <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/banner.png" width="840" alt="termline. Research agents write the team's precise domain terms in every language, and every document follows when a term changes. Claude Code plugin, MCP server, Relate by Neo4j, English, Korean and Japanese."></a>
+  <a href="https://junjunjunbong.github.io/termline/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.png">
+      <img src="docs/img/banner.png" width="840" alt="termline. Research agents write the team's precise domain terms in every language, and every document follows when a term changes. Example decision: test batch becomes evaluation batch. The English source sentence uses evaluation batch, and the Korean and Japanese sentences are renamed from 시험 묶음 to 평가 묶음 and from テストバッチ to 評価バッチ.">
+    </picture>
+  </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
-  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-17624b"></a>
-  <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-17624b"></a>
-  <a href="https://relatedb.ai"><img alt="Relate 1.4.0" src="https://img.shields.io/badge/Relate-1.4.0-17624b"></a>
-  <a href="#connect-an-agent"><img alt="MCP: three tools" src="https://img.shields.io/badge/MCP-3%20tools-17624b"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a38"></a>
+  <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-3a3a38"></a>
+  <a href="https://relatedb.ai"><img alt="Relate 1.4.0" src="https://img.shields.io/badge/Relate-1.4.0-3a3a38"></a>
+  <a href="#connect-an-agent"><img alt="MCP: three tools" src="https://img.shields.io/badge/MCP-3%20tools-3a3a38"></a>
 </p>
 
 <p align="center">
-  <b><a href="https://junjunjunbong.github.io/termline/">Try it in your browser</a></b> ·
-  <b><a href="JUDGES.md">For judges</a></b> ·
-  <a href="#get-started">Get started</a> ·
-  <a href="#how-it-uses-relate">How it uses Relate</a> ·
+  <b><a href="https://junjunjunbong.github.io/termline/">Try it in your browser</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
+  <b><a href="JUDGES.md">For judges</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#get-started">Get started</a>&nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="#how-it-uses-relate">How it uses Relate</a>&nbsp;&nbsp;&nbsp;&nbsp;
   <a href="#results">Results</a>
 </p>
 
@@ -22,14 +27,14 @@
   <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. A Korean sentence is renamed because its English source uses the new term. Removing that translation link makes Relate rerun the plan in the browser, and the sentence goes to a person. The Cypher statements and their rows. A real Kubernetes Korean page. The saved evidence path. The review page where a person keeps or changes each passage.">
 </p>
 
-<table>
-  <tr>
-    <td align="center" valign="top" width="25%"><h3>0 of 58</h3>occurrences Kubernetes contributors kept were changed by termline. Find-and-replace changed 51.<br><sub>registered, scored once</sub></td>
-    <td align="center" valign="top" width="25%"><h3>0 findings</h3>in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted.<br><sub>one live sample per condition</sub></td>
-    <td align="center" valign="top" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered</sub></td>
-    <td align="center" valign="top" width="25%"><h3>+7.0 points</h3>term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens.<br><sub>exploratory, one model</sub></td>
-  </tr>
-</table>
+<p align="center">
+  <a href="#results">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="docs/img/results-dark.png">
+      <img src="docs/img/results.png" width="840" alt="What the measurements show. 0 of 58: occurrences Kubernetes contributors kept were changed by termline; find-and-replace changed 51. Registered, scored once. 0 findings: in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted. One live sample per condition. 21 of 21: benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points. Registered. +7.0 points: term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens. Exploratory, one model.">
+    </picture>
+  </a>
+</p>
 
 ## Why termline
 
@@ -48,7 +53,10 @@ termline's search for missing local spellings found three of the four occurrence
 ## How it works
 
 <p align="center">
-  <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. Both tools read one Relate graph, a single .rl file of concepts, terms in each language, passages, translation links and decisions. When the team renames a term: the rename, a Cypher plan over the graph, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written.">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/img/how-it-works-dark.png">
+    <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. termline_lookup and termline_check read one Relate graph, a single .rl file of concepts, terms in each language, passages, translation links and each decision with who made it. When the team renames a term: the rename, a Cypher plan over the graph, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written. The rename, the review page and the exact diff are a person's decisions.">
+  </picture>
 </p>
 
 People use three commands. All three end in one review flow: **choose standards → review affected passages → confirm the diff**.
@@ -198,7 +206,7 @@ The frozen engine was scored once against what contributors and translators did,
 | Kept occurrences changed anyway (damage) | **0 / 58** | 4 / 58 | 10 / 58 | 51 / 58 |
 | English lines renamed automatically | 32 / 110 | 110 / 110 | 110 / 110 | 110 / 110 |
 | Translated passages renamed automatically | 69 / 202 | 170 / 202 | 170 / 202 | 170 / 202 |
-| Translated passages renamed with translation links withheld | 25 / 202 | — | — | — |
+| Translated passages renamed with translation links withheld | 25 / 202 | not run | not run | not run |
 
 A strong model alone found more renames, but it changed 4 occurrences contributors kept. termline changed none. The registered model was `gpt-6.2-sol` with `xhigh` reasoning, one call per document. [Comparison](eval/alone/run/comparison.md) · [Method and offline rescoring](eval/alone/README.md#rescore-committed-answers-without-a-model)
 
