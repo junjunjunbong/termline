@@ -162,7 +162,7 @@ class DraftPolicy:
         return self.policies[cid].decide(path, *context, lang=lang, successor=self.history_names.get(term["id"]))
 
 
-def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False):
+def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False, nonstandard=False):
     catalog = Catalog(db)
     policy = DraftPolicy(db, catalog)
 
@@ -215,7 +215,7 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
             status = term["status"]
             if status in {"deprecated", "forbidden"}:
                 kind, rule = status, "term-status"
-            elif status == "allowed" or (len(seen) > 1 and normalize(term["text"]) != standard):
+            elif status == "allowed" or ((nonstandard or len(seen) > 1) and normalize(term["text"]) != standard):
                 kind, rule = "synonym_drift", "one-term"
             else:
                 continue
@@ -275,12 +275,17 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
                         preferred,
                     )
                 )
-    keeps = {r["scope"] for r in db.execute("MATCH (d:PassageDecision {path:$path, lang:$lang, action:'keep'}) "
-                                           "RETURN d.scope AS scope", {"path": path, "lang": lang})} if known_path and not include_kept else set()
+    if known_path and not include_kept:
+        from .guard import canonical_path
+        keep_path = canonical_path(db, path, lang)
+        keeps = {r["scope"] for r in db.execute("MATCH (d:PassageDecision {path:$path, lang:$lang, action:'keep'}) "
+                                               "RETURN d.scope AS scope", {"path": keep_path, "lang": lang})}
+    else:
+        keep_path, keeps = path, set()
     if keeps:
         from .passages import Sentences
         sentences = Sentences(text)
-        findings = [f for f in findings if sentences.location(path, lang, f["start"], f["surface"])["scope"] not in keeps]
+        findings = [f for f in findings if sentences.location(keep_path, lang, f["start"], f["surface"])["scope"] not in keeps]
     if before is not None:
         from .guard import edit_findings
         findings.extend(edit_findings(before, text, lang, policy, path if known_path else None))

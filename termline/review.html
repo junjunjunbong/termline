@@ -158,7 +158,8 @@ function option(letter, title) {
 }
 function capitalized(word){
   // Matches agreement.capitalize: a name such as iOS keeps its own spelling at a sentence start.
-  const [first]=Array.from(word), head=word.split(/\s/)[0];
+  const [first]=Array.from(word), token=word.split(/\s/)[0], dash=token.indexOf("-");
+  const head=dash>1?token.slice(0,dash):token;
   return first!==first.toUpperCase() && head===head.toLowerCase() ? first.toUpperCase()+word.slice(first.length) : word;
 }
 function sentence(el,item,word,replacing=false,style=replacing?"added":"removed") {

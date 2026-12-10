@@ -34,8 +34,13 @@ def turn(project, before):
 
 @pytest.mark.parametrize(("head", "complete", "opens"), [
     ("", True, True), ("", False, False), ("Run it. ", True, True), ("- ", True, True), ("## ", True, True),
-    ("> **", True, True), ("“", True, True), ("1. ", True, True), ("Steps:\n- ", False, True),
-    ("Inspect the ", True, False), ("Note: ", True, False), ("v1.2", True, False), ("the gate\n", True, False),
+    ("> **", True, True), ("“", True, True), ("1. ", True, True), ("1) ", True, True),
+    ("Steps:\n- ", False, True), ("Steps:\n1. ", False, True), ("Steps:\n1) ", False, True),
+    ("“Run it.” ", True, True), ("(Run it.) ", True, True), ("| ", True, True), ("| Name | ", True, True),
+    ("> [!NOTE]\n> ", False, True), ("Inspect the ", True, False), ("Note: ", True, False),
+    ("v1.2", True, False), ("the gate\n", True, False), ("Inspect the\n**", True, False),
+    ("Inspect the\n*", True, False), ("> Read the\n> ", True, False), ("See e.g. ", True, False),
+    ("in U.S. ", True, False),
 ])
 def test_opens_sentence(head, complete, opens):
     assert opens_sentence(head, complete) is opens
@@ -48,6 +53,10 @@ def test_opens_sentence(head, complete, opens):
     ("test batch", "", "evaluation batch", "evaluation batch"),
     ("Test batch", "", "iOS build", "iOS build"),
     ("Test batch", "", "Evaluation Batch", "Evaluation Batch"),
+    ("Test batch", "", "non-ASCII text", "Non-ASCII text"),
+    ("Test batch", "", "multi-GPU training", "Multi-GPU training"),
+    ("Test batch", "", "gRPC-based", "gRPC-based"),
+    ("Test batch", "", "k-NN search", "k-NN search"),
 ])
 def test_sentence_case(surface, head, replacement, applied):
     assert fit(surface, replacement, "en", capitalized=capital(surface, head)) == (surface, applied)
@@ -161,3 +170,192 @@ def test_review_page_previews_the_capital(project):
     session = prepare(project, batch.ALL, limit="docs/en/draft.md")["session"]
     subprocess.run([node, "tests/review_forms.cjs", sys.executable, str(project.root), session, "capital"],
                    check=True, timeout=30)
+
+
+def test_query_batch_and_review_agree_on_heading_without_blank_line(project):
+    draft = project.root / "docs/en/draft.md"
+    draft.write_text("# Release\nTest batch results go to the owner.\n")
+    build(project)
+    q_mention, = (m for m in api.plan(project.store, CHANGE, "en")["mentions"] if m["path"] == "en/draft.md")
+    b_row, = prepare(project, batch.ALL, limit="docs/en/draft.md")["automatic_rows"]
+    r_row, = [r for r in prepare(project, CHANGE)["automatic_rows"] if r["path"] == "docs/en/draft.md"]
+    expected = {"surface": "Test batch", "replacement": "Evaluation batch"}
+    assert q_mention["edit"] == expected
+    assert b_row["capital"] is True and b_row["edit"] == expected
+    assert r_row["capital"] is True
+
+
+@pytest.mark.parametrize("combined", [True, False])
+def test_sentence_initial_lowercase_edit_records_keep(project, combined):
+    draft = project.root / "docs/en/draft.md"
+    path = "docs/en/draft.md"
+    rules = project.read("rules")
+    rules.append(dict(id="review-start", action="review", kind="prose", pattern="test batch results",
+                      concept_id="batch", rationale="Check start.", source_id="handbook"))
+    project.save("rules", rules)
+    draft.write_text("Test batch results go to the owner.\n")
+    build(project)
+    session = Review(project, prepare(project, batch.ALL if combined else CHANGE,
+                                      limit=path if combined else None)["session"])
+    card = next(c for c in session.items.values() if c["path"] == path)
+    session.decide(card["id"], "Edit", text="test batch")
+    preview = apply(session)
+    assert not [c for c in preview["changes"] if c["path"] == path]
+    assert any(k["path"] == path and k["rule"] == "human/keep" for k in preview["kept"])
+    assert draft.read_text() == "Test batch results go to the owner.\n"
+    assert not api.check(project.store, draft.read_text(), "en", path)["findings"]
+
+
+def test_guard_rejects_corrupted_wording_and_mixed_keep_bypass(project):
+    from termline.graph import uid
+    from termline.guard import follows, human_rule
+
+    assert follows("평가 배치를", "평가 배치", "ko")
+    assert not follows("평가 배치 아님", "평가 배치", "ko")
+    assert not follows("allotment", "lot", "en")
+    assert human_rule([{"action": "keep", "replacement": ""},
+                       {"action": "rename", "replacement": "evaluation batch"}])["wording"] == []
+
+    release = project.root / "docs/en/release.md"
+    old = release.read_text()
+    session = Review(project, prepare(project, CHANGE)["session"])
+    for card in session.items.values():
+        session.decide(card["id"], "B" if card["lang"] == "en" else "A")
+    apply(session)
+
+    for bad in ("deprecated evaluation batch", "fake evaluation batch", "evaluation batching"):
+        corrupted = old.replace("pilot test batch", f"pilot {bad}")
+        found = api.check(project.store, corrupted, "en", "docs/en/release.md", before=old)["findings"]
+        assert any(f["kind"] == "needs_review" and f["suggest"] == "evaluation batch" for f in found), bad
+
+    # Even if another change records a keep on the same span, a rename wording cannot bypass human/keep.
+    rows = project.read("passages")
+    en_row = next(r for r in rows if r["path"] == "docs/en/release.md")
+    keep_row = dict(en_row, id=uid("review", "other-change", en_row["scope"]),
+                    change_id="other-change", action="keep", replacement="", applied="")
+    project.save("passages", [*rows, keep_row])
+    build(project)
+    found = api.check(project.store, old.replace("pilot test batch", "pilot evaluation batch"),
+                      "en", "docs/en/release.md", before=old)["findings"]
+    assert any(f["kind"] == "kept_spelling" and f["rule"] == "human/keep" for f in found)
+
+
+def test_applied_rename_does_not_leak_to_new_or_reverted_paragraphs(project):
+    release = project.root / "docs/en/release.md"
+    original = release.read_text()
+    session = Review(project, prepare(project, CHANGE)["session"])
+    for card in session.items.values():
+        session.decide(card["id"], "B" if card["lang"] == "en" else "A")
+    apply(session)
+
+    # A new paragraph later in the same file with the same sentence must still require human review.
+    with_new = release.read_text() + "\n## Historical pilot\n\nInspect the pilot test batch with its owner.\n"
+    release.write_text(with_new)
+    build(project)
+    new_mention, = [m for m in api.plan(project.store, CHANGE, "en")["mentions"]
+                    if m["path"] == "en/release.md" and m["line"] > 7]
+    assert new_mention["action"] == "review" and not new_mention["rule"].startswith("human/")
+    reopened = prepare(project, CHANGE)
+    assert any(i["path"] == "docs/en/release.md" and i["line"] > 7 for i in reopened["items"])
+    agent_edited = with_new.replace("Inspect the pilot test batch", "Inspect the pilot evaluation batch")
+    finding, = api.check(project.store, agent_edited, "en", "docs/en/release.md", before=with_new)["findings"]
+    assert finding["kind"] == "needs_review" and "The plan leaves this to a person" in finding["message"]
+
+    # Reverting line 3 allows reviewing and re-deciding it without an ID collision.
+    release.write_text(original)
+    build(project)
+    reverted = Review(project, prepare(project, CHANGE)["session"])
+    en_card = next(c for c in reverted.items.values() if c["path"] == "docs/en/release.md")
+    reverted.decide(en_card["id"], "A")
+    build(project)
+    kept_mention, = [m for m in api.plan(project.store, CHANGE, "en")["mentions"]
+                     if m["path"] == "en/release.md" and m["line"] == 3]
+    assert kept_mention["action"] == "keep" and kept_mention["rule"] == "human/keep"
+
+
+def test_move_kept_spans_preserves_same_turn_guard_in_edited_sentence(project):
+    summary = project.root / "docs/ko/summary.md"
+    path = "docs/ko/summary.md"
+    summary.write_text("# 요약\n\n시험 묶음(test batch)은 지난주에 닫았다.\n")
+    build(project)
+    before = summary.read_text()
+    session = Review(project, prepare(project, batch.ALL, limit=path)["session"])
+    cards = {c["surface"]: c for c in session.items.values()}
+    session.decide(cards["test batch"]["id"], "Edit", text="evaluation batch")
+    session.decide(cards["시험 묶음"]["id"], "A")
+    apply(session)
+
+    # Undoing the kept Korean term in the same sentence during the same turn is still caught as human/keep.
+    corrupted = summary.read_text().replace("시험 묶음", "평가 묶음")
+    found = api.check(project.store, corrupted, "ko", path, before=before)["findings"]
+    assert any(f["kind"] == "kept_spelling" and f["rule"] == "human/keep" and f["suggest"] == "시험 묶음"
+               for f in found)
+
+
+def test_guard_catches_korean_particle_change_on_kept_term(project):
+    korean = project.root / "docs/ko/evaluation.md"
+    before = korean.read_text()
+    session = Review(project, prepare(project, CHANGE)["session"])
+    for card in session.items.values():
+        session.decide(card["id"], "B" if card["lang"] == "en" else "A")
+    apply(session)
+    after_apply = korean.read_text()
+    corrupted = after_apply.replace("시험 묶음을 시작하기 전에", "평가 배치를 시작하기 전에")
+    for base in (before, after_apply):
+        found = api.check(project.store, corrupted, "ko", "docs/ko/evaluation.md", before=base)["findings"]
+        assert any(f["kind"] == "kept_spelling" and f["rule"] == "human/keep" and f["suggest"] == "시험 묶음"
+                   for f in found)
+
+
+def test_solo_english_gloss_in_korean_doc_and_later_rename_stay_consistent(project):
+    from termline.cli import record_rename
+
+    summary = project.root / "docs/ko/summary.md"
+    path = "docs/ko/summary.md"
+    summary.write_text("# 요약\n\ntest batch를 확인한다.\n")
+    build(project)
+    session = Review(project, prepare(project, batch.ALL, limit=path)["session"])
+    cards = {c["surface"]: c for c in session.items.values()}
+    session.decide(cards["test batch"]["id"], "Edit", text="evaluation batch")
+    apply(session)
+
+    # Protected even when evaluation batch was the only occurrence of the concept at apply time.
+    updated = summary.read_text() + "\n평가 묶음은 월요일에 연다.\n"
+    assert not api.check(project.store, updated, "ko", path)["findings"]
+
+    # A later rename of evaluation batch stays consistent across query.plan, batch.plan, and guard.
+    c2 = record_rename(project, "evaluation batch", "scoring cohort", "en", "Team")["id"]
+    build(project)
+    q_row, = [m for m in api.plan(project.store, c2, "ko")["mentions"] if m["path"] == "ko/summary.md"]
+    assert q_row["action"] == "keep" and q_row["rule"] == "human/keep"
+    with api.connect(project.store) as db:
+        b_row, = [m for m in batch.plan(project, db, limit=path)["mentions"] if m["surface"] == "evaluation batch"]
+    assert b_row["action"] == "keep" and b_row["rule"] == "human/keep"
+
+
+def test_guard_protects_kept_unregistered_custom_wording(project):
+    draft = project.root / "docs/en/draft.md"
+    path = "docs/en/draft.md"
+    draft.write_text("Inspect the pilot test batch with its owner.\n")
+    build(project)
+    session = Review(project, prepare(project, batch.ALL, limit=path)["session"])
+    card, = session.items.values()
+    session.decide(card["id"], "Edit", text="Scoring Guidebook")
+    apply(session)
+    after = draft.read_text()
+    undone = after.replace("Scoring Guidebook", "something else")
+    found = api.check(project.store, undone, "en", path, before=after)["findings"]
+    assert any(f["kind"] == "kept_spelling" and f["rule"] == "human/keep" and f["suggest"] == "Scoring Guidebook"
+               for f in found)
+
+
+def test_guard_honors_corpus_relative_and_dot_slash_paths(project):
+    release = project.root / "docs/en/release.md"
+    old = release.read_text()
+    session = Review(project, prepare(project, CHANGE)["session"])
+    for card in session.items.values():
+        session.decide(card["id"], "B" if card["lang"] == "en" else "A")
+    apply(session)
+    new = release.read_text()
+    assert not api.check(project.store, new, "en", "en/release.md", before=old)["findings"]
+    assert not api.check(project.store, new, "en", "./docs/en/release.md", before=old)["findings"]

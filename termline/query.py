@@ -10,7 +10,7 @@ from .resolve import FLAGS, spelling
 
 ACTIONS = ("rename", "keep", "review", "unrelated")
 # Characters before a mention that decide whether it opens a sentence.
-HEAD = 24
+HEAD = 128
 
 
 def plan(db, change, lang=None, *, translation_links=True):
@@ -48,9 +48,13 @@ def plan(db, change, lang=None, *, translation_links=True):
         "WHEN r.action='rename' THEN coalesce(change_edge.replacement, t.text) ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
         {**params, "local": not translation_links, "head": HEAD}).fetchall()
     choices = {r["p"]["scope"]: r["p"] for r in db.execute(
-        "MATCH (p:PassageDecision {change_id:$change}) RETURN properties(p) AS p", {"change": change})}
+        "MATCH (p:PassageDecision {change_id:$change}) WHERE coalesce(p.applied, '') = '' RETURN properties(p) AS p",
+        {"change": change})}
+    kept = {r["p"]["scope"]: r["p"] for r in db.execute(
+        "MATCH (p:PassageDecision {action:'keep'}) RETURN properties(p) AS p")}
     for row in rows:
-        choice = choices.get(row.pop("scope"))
+        scope = row.pop("scope")
+        choice = choices.get(scope) or kept.get(scope)
         if choice:
             row.update(action=choice["action"], rule="human/" + choice["action"],
                        replacement=choice["replacement"] or None)

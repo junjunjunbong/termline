@@ -76,6 +76,8 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
       assert.equal(after(),"Score rubric");
       field.value="iOS guide";field.dispatchEvent(new Event("input"));
       assert.equal(after(),"iOS guide");
+      field.value="non-ASCII guide";field.dispatchEvent(new Event("input"));
+      assert.equal(after(),"Non-ASCII guide");
       const renames=details(document,"renamed automatically");renames.open=true;
       await until(()=>renames.querySelector("mark.added"));
       assert.deepEqual([...renames.querySelectorAll("mark.added")].map(m=>m.textContent).sort(),
