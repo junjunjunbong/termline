@@ -1,36 +1,132 @@
-# termline
+<p align="center">
+  <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/banner.png" width="840" alt="termline. Research agents write the team's precise domain terms in every language, and every document follows when a term changes. Claude Code plugin, MCP server, Relate by Neo4j, English, Korean and Japanese."></a>
+</p>
 
-termline helps teams choose shared concepts and names, reuse them while writing, and review document updates when the terminology changes. The same approved vocabulary serves people and AI agents across languages. People use three commands:
+<p align="center">
+  <a href="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-17624b"></a>
+  <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-17624b"></a>
+  <a href="https://relatedb.ai"><img alt="Relate 1.4.0" src="https://img.shields.io/badge/Relate-1.4.0-17624b"></a>
+  <a href="#connect-an-agent"><img alt="MCP: three tools" src="https://img.shields.io/badge/MCP-3%20tools-17624b"></a>
+</p>
 
-| Command | What it does |
+<p align="center">
+  <b><a href="https://junjunjunbong.github.io/termline/">Try it in your browser</a></b> ·
+  <b><a href="JUDGES.md">For judges</a></b> ·
+  <a href="#get-started">Get started</a> ·
+  <a href="#how-it-uses-relate">How it uses Relate</a> ·
+  <a href="#results">Results</a>
+</p>
+
+<p align="center">
+  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. A Korean sentence is renamed because its English source uses the new term. Removing that translation link makes Relate rerun the plan in the browser, and the sentence goes to a person. The Cypher statements and their rows. A real Kubernetes Korean page. The saved evidence path. The review page where a person keeps or changes each passage.">
+</p>
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="25%"><h3>0 of 58</h3>occurrences Kubernetes contributors kept were changed by termline. Find-and-replace changed 51.<br><sub>registered, scored once</sub></td>
+    <td align="center" valign="top" width="25%"><h3>0 findings</h3>in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted.<br><sub>one live sample per condition</sub></td>
+    <td align="center" valign="top" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered</sub></td>
+    <td align="center" valign="top" width="25%"><h3>+7.0 points</h3>term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens.<br><sub>exploratory, one model</sub></td>
+  </tr>
+</table>
+
+## Why termline
+
+Research teams define precise terms. *Disease recall* is counted per photo, *field disease recall* per field. Without the glossary, three agents called them “photo hit rate” and “field hit rate”, in English and Korean. A reader then has to check the denominators to know what was measured. [Field trial](examples/agents/runs/field-trial/report.md)
+
+When the team renames a term, the rename has to reach every language, but not every occurrence. A command flag such as `--test-batch`, a URL or a quoted old name must stay. On the Kubernetes rename of *master* to *control plane*, find-and-replace changed 51 of the 58 occurrences contributors kept.
+
+termline keeps one vocabulary in a [Relate](https://relatedb.ai) graph and gives it to people and agents:
+
+- **Agents use the team's terms.** They look terms up before writing, propose missing ones instead of inventing them, and are checked after every edit.
+- **A rename becomes a plan.** Each passage is renamed, kept or sent to a person, and the graph path that decided it stays inspectable.
+- **A person decides.** The review page shows each passage, its source sentence and why. Nothing is written until the person approves the exact diff.
+
+termline's search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
+
+## How it works
+
+<p align="center">
+  <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. Both tools read one Relate graph, a single .rl file of concepts, terms in each language, passages, translation links and decisions. When the team renames a term: the rename, a Cypher plan over the graph, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written.">
+</p>
+
+People use three commands. All three end in one review flow: **choose standards → review affected passages → confirm the diff**.
+
+| Command | What a person does | In Claude Code |
+|---|---|---|
+| **start** | See what was read or skipped, choose standard names and meanings, then review the resulting document updates. | `/termline:start [folder]` |
+| **review** | Settle agent proposals, missing translations and deferred cards, then inspect or overrule every document change. | `/termline:review [file or folder]` |
+| **rename** | Record the new standard and who chose it, decide the affected passages, then confirm the diff. | `/termline:rename <old> -> <new> [language]` |
+
+A [project installation](#connect-an-agent) names them `/termline-start`, `/termline-review` and `/termline-rename` in Claude Code, and `$termline-start`, `$termline-review` and `$termline-rename` in Codex.
+
+Merging, splitting, editing a definition and writing your own wording are choices within the same review flow. Agents use three MCP tools:
+
+| Tool | What it does |
 |---|---|
-| **start** | Establish the project's terms from its documents, then review the document updates in the same flow. |
-| **review** | Settle pending terms and deferred choices, then inspect and approve the document diff. |
-| **rename** | Rename one term across the project. Decide the affected passages, then approve the document diff. |
+| `termline_lookup` | Returns the agreed term, definition, allowed and avoided forms and protected spellings for one concept. With `scope: "text"`, returns one short line per term found in a task, passage or whole document. |
+| `termline_propose` | Submits a missing term or an unregistered local spelling, with its evidence, for a person to decide in review. |
+| `termline_check` | Checks a draft or a saved document for old, invented or undefined names, and for edits to spellings termline keeps. The hooks run it after every Markdown edit. |
 
-Merging, splitting, editing a definition and writing your own wording are choices within the same review flow. Agents use three MCP tools: **`termline_lookup`**, **`termline_check`** and **`termline_propose`**. A person decides the standards and approves the exact diff before termline propagates those decisions to documents.
+<p align="center">
+  <img src="docs/img/review-page.png" width="840" alt="The review page. Each passage shows A, before, and B, after, with its file and line, the reason and a Why panel. Buttons: A, keep; B, change; Write my own; Decide later.">
+</p>
+<p align="center"><sub>The review page. A person keeps, changes or rewrites each passage, or decides later. Every automatic change shows its evidence and can be overruled.</sub></p>
 
-| Client | start | review | rename |
-|---|---|---|---|
-| Claude Code plugin | `/termline:start` | `/termline:review` | `/termline:rename` |
-| Claude Code, project installation | `/termline-start` | `/termline-review` | `/termline-rename` |
-| Codex, project installation | `$termline-start` | `$termline-review` | `$termline-rename` |
+## How it uses Relate
 
-All three commands converge on one review flow: **choose standards → review affected passages → confirm the diff**. Start continues into document review after the first glossary choices. Rename enters with one naming decision already specified. A [Relate](https://relatedb.ai) graph connects concepts, spellings, document passages and the evidence behind each decision.
+Each project builds a single persistent `.rl` file from its vocabulary CSVs and documents. Agents share the same definitions, and reviewers can reopen the exact graph behind a decision. The [Kubernetes store](stores/k8s-current.rl) ships with the repository.
 
-Without the glossary, three agents called the team's *disease recall* (per photo) “photo hit rate” and *field disease recall* (per field) “field hit rate”, in English and Korean. [Field trial](examples/agents/runs/field-trial/report.md)
+<p align="center">
+  <img src="docs/img/evidence-path.png" width="840" alt="The saved evidence path for the Korean mention 마스터: the mention is in a Korean passage at line 66, which is a translation of an English passage at line 95, which uses the term control plane. The mention was decided by the translated rule and suggests the Korean term 컨트롤 플레인.">
+</p>
+<p align="center"><sub>Why one Korean Kubernetes sentence was renamed: the mention, its passage, the English source passage and the term that source uses.</sub></p>
 
-termline’s search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
+A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, the Cypher rule follows `TRANSLATION_OF` to the source passage and checks whether it `USES` the term the change `ADOPTS`.
 
-Hosted viewer: [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/), in the browser with nothing to install. The steps below run the same viewer locally.
+Every decision can be asked again in Cypher. This query reads the evidence above from the shipped store:
 
-**[For judges](JUDGES.md)** · [![CI](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/junjunjunbong/termline/actions/workflows/ci.yml)
+```sh
+uv run termline query --store stores/k8s-current.rl "MATCH (m:Mention {id:'m-6d2369ba901337a3118c'})-[d:DECIDED_BY]->(r:Rule)
+MATCH (m)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)-[:USES]->(t:Term)
+WHERE d.source_passage=s.id AND d.translated_passage=p.id
+RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS term"
+```
 
-[<img src="docs/img/story-opening.png" width="720" alt="The Korean sentence before and after the rename, its English source with evaluation batch highlighted, and the button to remove the link.">](docs/img/story-opening.png)
+| rule | alignment | source_line | term |
+| --- | --- | --- | --- |
+| translated | literal:ClaimRef | 95 | control plane |
 
-*The English source uses “evaluation batch”, so 시험 묶음 becomes 평가 묶음 in Korean. Click **Remove this link and rerun** to see the sentence go to a person.*
+- **Links are checked, not trusted.** Paragraph-position links are checked against concepts across languages, numbers, inline code, link targets and length. A contradictory link remains visible and sends the case to review. [Schema](docs/CONTRACT.md#store-schema) · [Resolution and alignment](docs/ENGINE.md#resolution-and-alignment)
+- **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly: **Withhold translation links** reruns the whole plan in memory, and **Cypher and returned rows** shows the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
+- **The graph finds what the glossary is missing.** `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
+- **The same rules guard agents' edits.** After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
 
-## See it in one minute
+## Why not just paste the glossary?
+
+On the benchmark glossaries, pasting works about as well. Those glossaries hold only the terms their test rows use (181 to 1,630 entries). A real termbase mostly holds terms a given text never uses. We added real English–German term pairs from another WMT task (medical abstracts) to the 234-entry English–German glossary and ran `muse-ember-1.1` again.
+
+| Term success (%), English–German, 500 rows | 234 entries | 2,234 entries | 8,919 entries | Input tokens at 8,919 |
+|---|---:|---:|---:|---:|
+| Glossary pasted | 81.0 | 76.2 | **74.8** | 2,733,785 |
+| termline's terms in the prompt | 82.9 | 82.0 | **81.8** | 36,557 |
+| termline tools | 82.1 | 80.5 | 77.2 | 239,773 |
+
+- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt lost about 1 point (intervals [−2.2, +0.4] and [−2.4, 0.0]) and were 5.7 and 7.0 points above pasting, with intervals above zero.
+- The API cached none of the pasted list.
+- The tools were 4.2 points above pasting at 2,234 entries but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned one of the added medical entries as the closest match.
+- chrF2++ with termline's terms in the prompt was lower than with the pasted glossary, by 2.6 to 5.1 points.
+
+Exploratory: one model, one language pair, added entries from another domain. [Amendment 10](eval/PROTOCOL.md#amendment-10-2026-12-09-exploratory-registered-after-the-amendment-9-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need)
+
+## Get started
+
+### In the browser
+
+Open the [hosted viewer](https://junjunjunbong.github.io/termline/). Nothing to install. It runs the same Relate WebAssembly engine as the local viewer.
+
+### On your machine, in one minute
 
 Run these commands from the repository root with [uv](https://docs.astral.sh/uv/) installed. The project requires [Python 3.10 or newer](pyproject.toml) and [CI tests Python 3.11](.github/workflows/ci.yml). The demo runs locally without Claude Code or a model key.
 
@@ -52,7 +148,21 @@ uv run python examples/quickstart/review_demo.py --no-browser
 
 On this temporary handbook, open **renamed automatically → Why** to see the source sentence and graph path. Choose **Keep this one instead** to overrule a rename or **Decide later** on an uncertain passage. Ctrl-C removes the copy.
 
-## Connect Claude Code and Codex
+### In Claude Code, as a plugin
+
+```text
+/plugin marketplace add junjunjunbong/termline
+/plugin install termline@termline
+```
+
+With uv on your PATH, run `/reload-plugins`. To install from this clone, launch Claude Code in `examples/quickstart` and use `/plugin marketplace add ../..` for the first line.
+
+Propagating a glossary decision to documents always requires the person's confirmation of the exact diff, including during start. When a translation names a concept with a word the glossary lacks, such as Japanese マスター for *master*, the agent proposes that word after start, review or rename, citing the passages. In review a person compares each passage with its source, edits the word if needed, and approves or rejects it; review then renames those passages like any other.
+
+Human decisions and their authors live in `vocab/*.csv`, shared through Git. New projects merge these files line by line. Conflicting rows stop the build with their line numbers. **Edit decision** reopens a saved card. [Plugin commands](plugin/commands/)
+
+<a id="connect-an-agent"></a>
+### In Claude Code and Codex, as a project installation
 
 Install both clients in a project with one command from this clone. The project needs no setup first:
 
@@ -65,42 +175,23 @@ This installs the MCP server, the Agent Skill, the three commands and lifecycle 
 
 Ask either agent to write or edit a document normally. `termline_lookup` reads one concept by default, or, with `scope: "text"`, one short line per term found in a task, passage or whole document. Reuse vocabulary already supplied; only missing or ambiguous terms need another lookup. Set `context_injection = "auto"` under `[agent]` in `termline.toml` to add relevant vocabulary to every request. The hooks check Markdown edits, including edits made through the shell, stay silent when a check passes, and request one correction for clear errors. Agents propose missing terms; the person decides them in review. A saved decision is visible on the next tool call in the same agent session. Claude Code's plugin runs the same hooks.
 
-[Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin below are alternative entry points; avoid enabling both hook sets in the same project.
+[Setup, review and removal walkthrough](docs/AGENT_WORKFLOW.md). This project installation and the Claude marketplace plugin are alternative entry points; avoid enabling both hook sets in the same project.
 
-## Use the Claude Code marketplace plugin
+## Results
 
-```text
-/plugin marketplace add junjunjunbong/termline
-/plugin install termline@termline
-```
+Each real case was scored once against what contributors and translators did. Designs, answer keys and hashes were fixed in advance; later changes are dated amendments and reported apart. [Protocol](eval/PROTOCOL.md)
 
-With uv on your PATH, run `/reload-plugins`. To install from this clone, launch Claude Code in `examples/quickstart` and use `/plugin marketplace add ../..` for the first line.
+| Evaluation | Status | Result |
+|---|---|---|
+| [Kubernetes: *master* → *control plane*](#kubernetes-master--control-plane) | registered, scored once | Changed **0 of 58** kept occurrences (model alone 4, find-and-replace 51). Renamed 32 of 110 English lines and 69 of 202 translated passages automatically. |
+| [MDN: *Feature Policy* → *Permissions Policy*](#mdn-feature-policy--permissions-policy) | registered, scored once | Changed **3 of 81** kept occurrences (find-and-replace 18). Renamed 105 of 108 English lines automatically. |
+| [Agents writing one report](#agents-writing-one-report) | one live sample per condition | **0** term findings in final drafts, against 12 without a glossary and 5 with it pasted. |
+| [Public translation benchmarks](#public-translation-benchmarks) | registered | Raised term success over no glossary in **21 of 21** comparisons, by 8 to 42 points. Against the pasted glossary: 14 no clear difference, 2 higher, 5 lower. |
+| [Larger glossaries](#why-not-just-paste-the-glossary) | exploratory | Pasting lost 6.3 points at 8,919 entries; termline's terms in the prompt lost about 1. |
 
-| Command | What a person does |
-|---|---|
-| `/termline:start [folder]` | See what was read or skipped, choose standard names and meanings, then review the resulting document updates and confirm the diff. |
-| `/termline:review [file or folder]` | Settle agent proposals, missing translations and deferred cards. Then inspect or overrule every document change across languages and confirm the diff in chat. |
-| `/termline:rename <old> -> <new> [language]` | Record the new standard and who chose it, decide the affected passages, then confirm the diff in chat. |
+### Kubernetes: *master* → *control plane*
 
-Propagating a glossary decision to documents always requires the person's confirmation of the exact diff, including during start. When a translation names a concept with a word the glossary lacks, such as Japanese マスター for *master*, the agent proposes that word after start, review or rename, citing the passages. In review a person compares each passage with its source, edits the word if needed, and approves or rejects it; review then renames those passages like any other.
-
-Human decisions and their authors live in `vocab/*.csv`, shared through Git. New projects merge these files line by line. Conflicting rows stop the build with their line numbers. **Edit decision** reopens a saved card. [Plugin commands](plugin/commands/)
-
-## How the graph decides
-
-Each project builds a single persistent `.rl` file from its vocabulary CSVs and documents. Agents share the same definitions, and reviewers can reopen the exact graph behind a decision. The [Kubernetes store](stores/k8s-current.rl) ships with the repository.
-
-A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, the Cypher rule follows `TRANSLATION_OF` to the source passage and checks whether it `USES` the term the change `ADOPTS`. Paragraph-position links are checked against concepts across languages, numbers, inline code, link targets and length. A contradictory link remains visible and sends the case to review. [Schema](docs/CONTRACT.md#store-schema) · [Resolution and alignment](docs/ENGINE.md#resolution-and-alignment)
-
-The decision records the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly. **Withhold translation links** reruns the whole plan in memory. **Cypher and returned rows** exposes the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
-
-The graph also finds what the glossary is missing. `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model: the gap, a scripted proposal and approval, and the automatic rename with its source evidence. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
-
-The same rules guard agents' own edits. After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
-
-## Validation
-
-**Kubernetes renamed *master* to *control plane*.** The frozen engine was scored once against what contributors and translators did, using the revision before each edit and the language teams' own glossaries. The protocol and answer-key hashes were fixed in advance. Deviations are dated amendments. [Protocol](eval/PROTOCOL.md) · [Registered scores](eval/results/scores.md)
+The frozen engine was scored once against what contributors and translators did, using the revision before each edit and the language teams' own glossaries. The protocol and answer-key hashes were fixed in advance. [Registered scores](eval/results/scores.md)
 
 | Check against contributor edits | termline | Model alone | Skip URLs and code | Find-and-replace |
 |---|---:|---:|---:|---:|
@@ -111,15 +202,22 @@ The same rules guard agents' own edits. After a Markdown edit, the check compare
 
 A strong model alone found more renames, but it changed 4 occurrences contributors kept. termline changed none. The registered model was `gpt-6.2-sol` with `xhigh` reasoning, one call per document. [Comparison](eval/alone/run/comparison.md) · [Method and offline rescoring](eval/alone/README.md#rescore-committed-answers-without-a-model)
 
-**After the fact: the model with termline.** Defined after these results were seen and scored on the same archived answers, without a new model call. When termline's keep decisions guard the model's edits, the model still renames all 110 English lines, and kept occurrences changed drop from 4 to 2. The two left are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](eval/posthoc/model_with_termline.md) · [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc)
-
 Review counts as a miss. termline found all 110 English lines and referred 78 to a person. Among the translations, 98 went to review, one was kept and 34 were missed because team glossaries lacked local spellings such as Japanese マスター. [Post-hoc breakdown](eval/posthoc/breakdown.json)
 
-**After the fact: the gap search on those 34 misses.** The gap search above was built after the scoring. Its measurement rules were committed before it ran once on the historical revisions. It showed a person 6 of the 34 missed passages, all Japanese, sharing one spelling the Japanese glossary lacks, マスター. Approving that one spelling made all 22 Japanese misses visible: 5 renamed automatically and 17 sent to a person. Translation recall rose from 69 to 74 of 202. The 10 misses in other languages stay missed, and English verdicts did not change. [Spelling finder on the misses](eval/posthoc/gap_misses.md) · [Amendment 5](eval/PROTOCOL.md#amendment-5-2026-12-06-exploratory-post-hoc)
+<details>
+<summary>After the fact: the model with termline, the gap search on the 34 misses, and the submitted engine</summary>
 
-The submitted engine adds Korean word boundaries, checks on paragraph-position links, and changes to proposal and language handling. Re-running it on the pinned snapshot changes one of 2,572 decisions. The Korean compound 마스터노드 goes to review. [Pinned regression](docs/ENGINE.md#kubernetes-regression)
+**The model with termline.** Defined after these results were seen and scored on the same archived answers, without a new model call. When termline's keep decisions guard the model's edits, the model still renames all 110 English lines, and kept occurrences changed drop from 4 to 2. The two left are a linked design-document title, which termline's edit guard flags for a person. [Post-hoc comparison](eval/posthoc/model_with_termline.md) · [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc)
 
-**MDN Web Docs renamed *Feature Policy* to *Permissions Policy*.** This second real case was registered and scored once in the same way. The W3C renamed the specification, and MDN's English pages followed in one migration. A separate run built the answer key from MDN's Git history without seeing termline's method. [MDN protocol](eval/mdn/PROTOCOL.md) · [Registered MDN scores](eval/mdn/results/scores.md)
+**The gap search on those 34 misses.** The gap search was built after the scoring. Its measurement rules were committed before it ran once on the historical revisions. It showed a person 6 of the 34 missed passages, all Japanese, sharing one spelling the Japanese glossary lacks, マスター. Approving that one spelling made all 22 Japanese misses visible: 5 renamed automatically and 17 sent to a person. Translation recall rose from 69 to 74 of 202. The 10 misses in other languages stay missed, and English verdicts did not change. [Spelling finder on the misses](eval/posthoc/gap_misses.md) · [Amendment 5](eval/PROTOCOL.md#amendment-5-2026-12-06-exploratory-post-hoc)
+
+**The submitted engine.** It adds Korean word boundaries, checks on paragraph-position links, and changes to proposal and language handling. Re-running it on the pinned snapshot changes one of 2,572 decisions. The Korean compound 마스터노드 goes to review. [Pinned regression](docs/ENGINE.md#kubernetes-regression)
+
+</details>
+
+### MDN: *Feature Policy* → *Permissions Policy*
+
+This second real case was registered and scored once in the same way. The W3C renamed the specification, and MDN's English pages followed in one migration. A separate run built the answer key from MDN's Git history without seeing termline's method. [MDN protocol](eval/mdn/PROTOCOL.md) · [Registered MDN scores](eval/mdn/results/scores.md)
 
 | Check against contributor edits | termline | Skip URLs and code | Find-and-replace |
 |---|---:|---:|---:|
@@ -129,23 +227,32 @@ The submitted engine adds Korean word boundaries, checks on paragraph-position l
 
 No method changed 63 of the 81 kept occurrences, which are API names such as `FeaturePolicy`. Of the 18 written as words, termline changed 3: a heading on Firefox's experimental-features page and two hidden HTML comments on the privacy page. The MDN pack protects API and header names, macros and code, as the protocol records. Neither the Japanese nor the Chinese glossary had the new name, so termline renamed none of the 7 translated lines. It sent the two lines that use the English name to a person, kept an English gloss in parentheses, and did not see four Japanese lines that use the local name 機能ポリシー. Find-and-replace scores 3 because any rename on a line counts. On two Chinese lines it wrote the English name where translators wrote 权限策略.
 
-**After the fact: MDN note boxes.** After scoring we found that two renamed lines sat in MDN note boxes, which Markdown marks like quotations, so termline had kept their wording. The MDN pack now reads note boxes as prose. Run once more on the same inputs and key, termline renames 107 of 108 English lines and still changes 3 of 81 kept occurrences. The registered result above stays as it is. [MDN Amendment 1](eval/mdn/PROTOCOL.md#amendment-1-2026-12-06-after-the-fact) · [After-the-fact scores](eval/mdn/posthoc/callouts/scores.md)
+<details>
+<summary>After the fact: note boxes, sentences about the rename, and translations</summary>
 
-**After the fact: sentences about the rename.** On a current MDN page, termline also renamed a sentence that explains the rename itself, turning "the older Feature Policy specification, which was superseded by Permissions Policy" into nonsense. termline now keeps an old name when the same sentence names its successor next to a word such as *superseded by* or *renamed to*. The MDN pack also treats hidden HTML comments as literal. Run once more on the same inputs and key, termline still renames 107 of 108 English lines and changes 1 of 81 kept occurrences instead of 3. Both fixed occurrences are the hidden comments; the sentence rule changed nothing on the scored pages. The one left is the Firefox heading, which gives the name Firefox shipped. A third fix, found on current pages, sends an old name used on purpose without the new name to a person and keeps a heading that lists both names. On current English pages it stopped five unwanted renames and still renames the one real leftover; it changed no scored number. Kubernetes verdicts did not change. [MDN Amendment 2](eval/mdn/PROTOCOL.md#amendment-2-2026-12-06-after-the-fact) · [After-the-fact scores](eval/mdn/posthoc/history/scores.md) · [MDN Amendment 3](eval/mdn/PROTOCOL.md#amendment-3-2026-12-06-after-the-fact) · [Current pages before and after](eval/mdn/METHOD.md#amendment-3-development-check-after-the-fact) · [Amendment 3 scores](eval/mdn/posthoc/past/scores.md)
+**MDN note boxes.** After scoring we found that two renamed lines sat in MDN note boxes, which Markdown marks like quotations, so termline had kept their wording. The MDN pack now reads note boxes as prose. Run once more on the same inputs and key, termline renames 107 of 108 English lines and still changes 3 of 81 kept occurrences. The registered result above stays as it is. [MDN Amendment 1](eval/mdn/PROTOCOL.md#amendment-1-2026-12-06-after-the-fact) · [After-the-fact scores](eval/mdn/posthoc/callouts/scores.md)
 
-**After the fact: MDN translations.** MDN moves English pages and records each move in a redirect file. termline now follows those files, and found the English page for all 22 of the 53 translations that had none at the same path. termline still renamed 0 of 7 translated lines, because neither the Japanese nor the Chinese team had a word for the new name; a person now sees 3 of the 7 instead of 2. The spelling finder showed 2 of the 7 passages but proposed no old spelling, so the four Japanese lines that use the local old name stay unseen, and termline found no local new name in the text. [MDN Amendment 4](eval/mdn/PROTOCOL.md#amendment-4-2026-12-06-after-the-fact-exploratory) · [Translation scores](eval/mdn/posthoc/translations/scores.md)
+**Sentences about the rename.** On a current MDN page, termline also renamed a sentence that explains the rename itself, turning "the older Feature Policy specification, which was superseded by Permissions Policy" into nonsense. termline now keeps an old name when the same sentence names its successor next to a word such as *superseded by* or *renamed to*. The MDN pack also treats hidden HTML comments as literal. Run once more on the same inputs and key, termline still renames 107 of 108 English lines and changes 1 of 81 kept occurrences instead of 3. Both fixed occurrences are the hidden comments; the sentence rule changed nothing on the scored pages. The one left is the Firefox heading, which gives the name Firefox shipped. A third fix, found on current pages, sends an old name used on purpose without the new name to a person and keeps a heading that lists both names. On current English pages it stopped five unwanted renames and still renames the one real leftover; it changed no scored number. Kubernetes verdicts did not change. [MDN Amendment 2](eval/mdn/PROTOCOL.md#amendment-2-2026-12-06-after-the-fact) · [After-the-fact scores](eval/mdn/posthoc/history/scores.md) · [MDN Amendment 3](eval/mdn/PROTOCOL.md#amendment-3-2026-12-06-after-the-fact) · [Current pages before and after](eval/mdn/METHOD.md#amendment-3-development-check-after-the-fact) · [Amendment 3 scores](eval/mdn/posthoc/past/scores.md)
 
-**Which terms did the agents use?** Three Claude Sonnet 5.5 agents wrote Methods, Results and a Korean summary from the same notes.
+**MDN translations.** MDN moves English pages and records each move in a redirect file. termline now follows those files, and found the English page for all 22 of the 53 translations that had none at the same path. termline still renamed 0 of 7 translated lines, because neither the Japanese nor the Chinese team had a word for the new name; a person now sees 3 of the 7 instead of 2. The spelling finder showed 2 of the 7 passages but proposed no old spelling, so the four Japanese lines that use the local old name stay unseen, and termline found no local new name in the text. [MDN Amendment 4](eval/mdn/PROTOCOL.md#amendment-4-2026-12-06-after-the-fact-exploratory) · [Translation scores](eval/mdn/posthoc/translations/scores.md)
+
+</details>
+
+### Agents writing one report
+
+Three Claude Sonnet 5.5 agents wrote Methods, Results and a Korean summary from the same notes.
 
 | Vocabulary available | Findings in final drafts | Model requests |
 |---|---|---:|
 | None | 12 (9 name drift, 1 unregistered name, 2 undefined abbreviations) | 3 |
 | Pasted into the prompt | 5 (4 unregistered names, 1 name drift) | 3 |
-| termline tools | 0 | 11 |
+| termline tools | **0** | 11 |
 
 One live sample per condition on a task and vocabulary we wrote shows what these agents did. An effect size would need independent tasks. No agent made a proposal in this trial. [Drafts and report](examples/agents/runs/field-trial/report.md) · [Counts](examples/agents/runs/field-trial/metrics.json)
 
-**Public translation benchmarks.** Three coding agents translated public terminology test sets: WMT25 Track 1 (English to German, Spanish and Russian), the WMT21 English–Korean test, and WMT25 Track 2 (Hong Kong Monetary Authority annual-report chapters between English and Traditional Chinese). Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) ran each condition once at medium effort. The design was registered before the first scored call. [Amendments 6 and 7](eval/PROTOCOL.md#amendment-6-2026-12-08-registered-before-any-scored-external-run) · [Results, costs and failures](eval/external/results.md)
+### Public translation benchmarks
+
+Three coding agents translated public terminology test sets: WMT25 Track 1 (English to German, Spanish and Russian), the WMT21 English–Korean test, and WMT25 Track 2 (Hong Kong Monetary Authority annual-report chapters between English and Traditional Chinese). Each agent had no glossary, the whole glossary pasted into the prompt, or termline's lookup tools over a store built from that glossary. Codex CLI (`gpt-6.2-sol`), Claude Code (`claude-opus-5-5`) and Grok Build (`grok-4.7`) ran each condition once at medium effort. The design was registered before the first scored call. [Amendments 6 and 7](eval/PROTOCOL.md#amendment-6-2026-12-08-registered-before-any-scored-external-run) · [Results, costs and failures](eval/external/results.md)
 
 | Term success (%), Codex / Claude / Grok | No glossary | Glossary pasted | termline tools |
 |---|---|---|---|
@@ -156,11 +263,15 @@ One live sample per condition on a task and vocabulary we wrote shows what these
 | WMT25 Track 2 English–Chinese, 55 chapters | 73 / 75 / 72 | 97 / 97 / 98 | 97 / 92 / 98 |
 | WMT25 Track 2 Chinese–English, 56 chapters | 77 / 79 / 77 | 96 / 96 / 97 | 96 / 91 / 97 |
 
-termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting. A later exploratory run, below, adds terms the text does not use to one glossary.
+termline raised term success over no glossary in all 21 model-and-set comparisons, by 8 to 42 points, with every 95% interval above zero. The 21 include the 500 Russian rows, of which the registered 200 are part. Against the pasted glossary, 14 comparisons showed no clear difference, 2 were higher (Grok on Russian) and 5 lower. The largest gaps were Codex on German (6 points) and Claude on Track 2 (5 points). After the fact we found that Claude sent a median 40% of each Track 2 chapter to termline and translated the rest without looking terms up, while Codex and Grok sent nearly all of it. termline used 2.7 to 12 times the input tokens of the pasted glossary (0.9 to 7.4 times without tokens read from cache) and 1.0 to 2.5 times the call time. These glossaries hold 181 to 1,630 entries and fit in a prompt. So the result is that agents reached about the same terms by looking them up as by reading the whole glossary, not that lookup beats pasting. [A later exploratory run](#why-not-just-paste-the-glossary) adds terms the text does not use to one glossary.
 
 Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, which count as misses. Claude runs stopped by its subscription limit were set aside and rerun in full; both attempts are reported.
 
-**After the fact: termline's terms in the prompt.** After these results, termline learned to find English plurals and to give a short result for a whole document, and gained a check that needs no model. Exploratory runs on the same sets used Codex and Grok; Claude was not run, for cost. In the main new condition, the runner put termline's terms for each segment into the prompt, with no tools.
+<details>
+<summary>After the fact: termline's terms in the prompt, and the shipped tools on another model</summary>
+
+**termline's terms in the prompt.** After these results, termline learned to find English plurals and to give a short result for a whole document, and gained a check that needs no model. Exploratory runs on the same sets used Codex and Grok; Claude was not run, for cost. In the main new condition, the runner put termline's terms for each segment into the prompt, with no tools.
+
 - Against the pasted glossary, 11 of 14 comparisons showed no clear difference, 3 were higher (Grok on Russian, Codex on English–Chinese) and none lower.
 - It used 0.47 to 1.03 times the pasted glossary's input tokens and 0.78 to 1.12 times its call time.
 - chrF2++ was 0.1 to 4.2 points lower in all 14.
@@ -170,7 +281,8 @@ Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, whi
 
 [Amendment 8](eval/PROTOCOL.md#amendment-8-2026-12-08-exploratory-registered-after-the-amendment-6-and-7-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-8-exploratory)
 
-**After the MCP change: the shipped tools on another model.** termline's MCP was then reduced to three tools, and a text lookup now returns the short result by default. The Codex, Claude and Grok tools runs above used the earlier tools and were not rerun. Instead, Meta's `muse-ember-1.1` ran every set in five conditions through its API, with the shipped `termline_lookup` as its only tool. These runs are exploratory, and the comparisons are within this one model.
+**The shipped tools on another model.** termline's MCP was then reduced to three tools, and a text lookup now returns the short result by default. The Codex, Claude and Grok tools runs above used the earlier tools and were not rerun. Instead, Meta's `muse-ember-1.1` ran every set in five conditions through its API, with the shipped `termline_lookup` as its only tool. These runs are exploratory, and the comparisons are within this one model.
+
 - The shipped tools raised term success over no glossary in all 7 sets, by 9 to 35 points. Against the pasted glossary, 6 showed no clear difference and 1 was higher (Chinese–English); none was lower.
 - termline's terms put into the prompt were again not below the pasted glossary: 4 sets were higher and 3 showed no clear difference. The tools were below the terms in the prompt in 4 of 7 sets, most on Russian (7.3 points on the registered 200 rows, 5.5 over all 500).
 - Every call made a text lookup of its batch or chapter, and 110 of the 111 Track 2 chapters passed at least 90% of their text to it. On Track 1 the model also looked up 4.5 to 6.5 single terms per call. Another 12 single-term lookups failed because the model asked for the short result for a single term, which the tool then rejected; it now ignores that setting for a single term.
@@ -179,24 +291,16 @@ Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, whi
 
 [Amendment 9](eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
 
-**After the fact: a glossary with terms the text does not use.** The benchmark glossaries hold only terms their test rows use, while a real termbase mostly holds terms a given text never uses. We added real English–German term pairs from another WMT task (medical abstracts) to the 234-entry English–German glossary, making 2,234 and 8,919 entries, and ran `muse-ember-1.1` again. Exploratory, one model and one pair.
-
-| Term success (%), English–German, 500 rows | 234 entries | 2,234 entries | 8,919 entries |
-|---|---|---|---|
-| Glossary pasted | 81.0 | 76.2 | 74.8 |
-| termline's terms in the prompt | 82.9 | 82.0 | 81.8 |
-| termline tools | 82.1 | 80.5 | 77.2 |
-
-- Pasting the larger glossaries lowered term success by 4.8 and 6.3 points, with both intervals below zero. termline's terms in the prompt lost about 1 point (intervals [−2.2, +0.4] and [−2.4, 0.0]) and were 5.7 and 7.0 points above pasting, with intervals above zero.
-- termline's terms used 5% and 1% of the pasted glossary's input tokens, which grew to 2.7 million over the 25 calls. The API cached none of the pasted list.
-- The tools were 4.2 points above pasting at 2,234 entries, but fell by 5.0 points at 8,919, where the difference from pasting was not clear. After the fact, 53 of their 138 single-term lookups at that size returned one of the added medical entries as the closest match.
-- chrF2++ with termline's terms in the prompt was again lower than with the pasted glossary, by 2.6 to 5.1 points.
-
-[Amendment 10](eval/PROTOCOL.md#amendment-10-2026-12-09-exploratory-registered-after-the-amendment-9-results-and-before-any-call-it-covers) · [Results](eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need)
+</details>
 
 ## How it differs
 
-Agent Lexicon gives coding agents a reviewed vocabulary, scoped aliases and a pre-tool-call check. Vale and alex check prose against word lists. Crowdin, Lokalise, Phrase and Smartling maintain multilingual glossaries for translators. termline connects a writer's proposal, each mention and its translated passage to the same concept. A reviewer can follow that path to see why an individual occurrence should change or stay. [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon) · [Vale](https://docs.vale.sh/checks/substitution) · [alex](https://github.com/get-alex/alex) · [Crowdin](https://support.crowdin.com/glossary/) · [Lokalise](https://docs.lokalise.com/en/articles/1400629-glossary) · [Phrase](https://support.phrase.com/hc/en-us/articles/5709733372188-Term-Bases-Overview) · [Smartling](https://help.smartling.com/en-us/articles/16965806-introduction-to-the-glossary)
+| Tool | Focus |
+|---|---|
+| [Agent Lexicon](https://github.com/SkeinRank/agent-lexicon) | Gives coding agents a reviewed vocabulary, scoped aliases and a pre-tool-call check. |
+| [Vale](https://docs.vale.sh/checks/substitution), [alex](https://github.com/get-alex/alex) | Check prose against word lists. |
+| [Crowdin](https://support.crowdin.com/glossary/), [Lokalise](https://docs.lokalise.com/en/articles/1400629-glossary), [Phrase](https://support.phrase.com/hc/en-us/articles/5709733372188-Term-Bases-Overview), [Smartling](https://help.smartling.com/en-us/articles/16965806-introduction-to-the-glossary) | Maintain multilingual glossaries for translators. |
+| **termline** | Connects a writer's proposal, each mention and its translated passage to the same concept. A reviewer can follow that path to see why an individual occurrence should change or stay. |
 
 ## Other ways to use termline
 
