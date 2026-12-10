@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. A Korean sentence is renamed because its English source uses the new term. Removing that translation link makes Relate rerun the plan in the browser, and the sentence goes to a person. The Cypher statements and their rows. A real Kubernetes Korean page. The saved evidence path. The review page where a person keeps or changes each passage.">
+  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link makes Relate recompute the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path. The review page where a person keeps or changes each passage.">
 </p>
 
 <p align="center">
