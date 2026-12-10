@@ -8,19 +8,19 @@
 </p>
 
 <p align="center">
+  <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/nav-try.svg" height="34" alt="Try it in your browser"></a>&nbsp;
+  <a href="JUDGES.md"><img src="docs/img/nav-judges.svg" height="34" alt="For judges"></a>&nbsp;
+  <a href="#get-started"><img src="docs/img/nav-get-started.svg" height="34" alt="Get started"></a>&nbsp;
+  <a href="#how-it-uses-relate"><img src="docs/img/nav-relate.svg" height="34" alt="How it uses Relate"></a>&nbsp;
+  <a href="#results"><img src="docs/img/nav-results.svg" height="34" alt="Results"></a>
+</p>
+
+<p align="center">
   <a href="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a38"></a>
   <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-3a3a38"></a>
   <a href="https://relatedb.ai"><img alt="Relate 1.4.0" src="https://img.shields.io/badge/Relate-1.4.0-3a3a38"></a>
   <a href="#connect-an-agent"><img alt="MCP: three tools" src="https://img.shields.io/badge/MCP-3%20tools-3a3a38"></a>
-</p>
-
-<p align="center">
-  <b><a href="https://junjunjunbong.github.io/termline/">Try it in your browser</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
-  <b><a href="JUDGES.md">For judges</a></b>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#get-started">Get started</a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#how-it-uses-relate">How it uses Relate</a>&nbsp;&nbsp;&nbsp;&nbsp;
-  <a href="#results">Results</a>
 </p>
 
 <p align="center">
