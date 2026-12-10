@@ -24,7 +24,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. A Korean sentence is renamed because its English source uses the new term. Removing that translation link makes Relate rerun the plan in the browser, and the sentence goes to a person. The Cypher statements and their rows. A real Kubernetes Korean page. The saved evidence path. The review page where a person keeps or changes each passage.">
+  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link makes Relate recompute the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path. The review page where a person keeps or changes each passage.">
 </p>
 
 <p align="center">
@@ -107,7 +107,7 @@ RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS t
 | translated | literal:ClaimRef | 95 | control plane |
 
 - **Links are checked, not trusted.** Paragraph-position links are checked against concepts across languages, numbers, inline code, link targets and length. A contradictory link remains visible and sends the case to review. [Schema](docs/CONTRACT.md#store-schema) · [Resolution and alignment](docs/ENGINE.md#resolution-and-alignment)
-- **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly: **Withhold translation links** reruns the whole plan in memory, and **Cypher and returned rows** shows the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
+- **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly: **Withhold translation links** recomputes the verdicts without the links in memory, and **Cypher and returned rows** shows the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
 - **The graph finds what the glossary is missing.** `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
 - **The same rules guard agents' edits.** After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
 
@@ -146,7 +146,7 @@ uv run python -m http.server 8473 --bind 127.0.0.1 --directory web
 
 The check prints **PASS** after opening the Kubernetes store and building a fresh handbook. On a MacBook Pro, this block reached the viewer and its data in **3.2 seconds** from a fresh clone with an empty uv cache. [Recorded timing](docs/ENGINE.md#walkthrough-timing)
 
-Open **One rename, end to end** in the [local viewer](http://127.0.0.1:8473/). The English handbook already uses *evaluation batch* for *test batch*. Its linked Japanese and Korean sentences can follow the rename. A five-step tour opens on the first visit. In the **Selected sentence** panel beside the graph, see *시험 묶음* change to *평가 묶음*. Click **Remove this link and rerun**, then **Restore the link**. The `--test-batch` flag keeps its spelling and the pilot passage goes to a person. Switch **Dataset** to Kubernetes to inspect a verdict at its upstream line.
+Open the [local viewer](http://127.0.0.1:8473/). Its overview counts how many of the 10 mentions termline renames, keeps or sends to a person, and why. The English handbook already uses *evaluation batch* for *test batch*. Its linked Japanese and Korean sentences can follow the rename. A five-step tour opens on the first visit. In the **Selected sentence** panel beside the graph, see *시험 묶음* change to *평가 묶음*. Click **Remove this link and rerun**, then **Restore the link**. The `--test-batch` flag keeps its spelling and the pilot passage goes to a person. Switch **Dataset** to Kubernetes to inspect a verdict at its upstream line.
 
 For the human review page, run this in a second terminal and open the printed address.
 

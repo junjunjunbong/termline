@@ -30,6 +30,8 @@ async function boot(suffix = "", response = fixture, status = 200, options = {})
     localStorage: w.localStorage, matchMedia: () => ({matches: false, addEventListener() {}}),
     requestAnimationFrame: w.requestAnimationFrame.bind(w)});
   w.DecompressionStream = options.legacyGzip ? undefined : DecompressionStream;
+  // The tour opens on a first visit; most checks start as a returning visitor.
+  if (!options.tour) for (const key of ["termline.tour", "termline.tour.k8s"]) w.localStorage.setItem(key, "done");
   w.scrollTo = () => {};
   w.HTMLElement.prototype.scrollIntoView = () => {};
   const requests = [];
@@ -86,7 +88,7 @@ function checkFlag(passage, marked = true) {
 }
 
 async function check() {
-  const offline = await boot("", quick, 200, {offline: true, legacyGzip: true});
+  const offline = await boot("#plan", quick, 200, {offline: true, legacyGzip: true});
   assert.deepEqual(offline.requests, ["./data/quickstart.json.gz"]);
   find("#withhold").click();
   const deadline = Date.now() + 20000;
@@ -99,17 +101,35 @@ async function check() {
   assert.equal(document.querySelector(".trial-comparison"), null);
   offline.dom.window.close();
 
-  const demo = await boot("", quick);
+  const demo = await boot("", quick, 200, {tour: true});
   assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
   assert.equal(find("#dataset").value, "quickstart.json.gz");
-  assert.equal(find("h1").textContent, "One rename, end to end");
-  const opening = find("main > .page-heading + .story-example");
+  assert.equal(find("h1").textContent, "Rename a term without breaking the docs");
+  assert.equal(document.title, "termline");
+  assert.equal(document.querySelector("#screens"), null);
+  assert.deepEqual([...document.querySelectorAll(".footer-links a")].map(a => [a.textContent, a.hash]),
+    [["All mentions", "#plan"], ["Vocabulary", "#vocabulary"], ["Draft checks", "#checks"]]);
+  assert.equal(find(".outcome-total").textContent, "3 of 10");
+  assert.equal(find(".outcome-link").hash, "#plan?change=name-the-batch");
+  const reasonRows = () => [...document.querySelectorAll(".reason-list a")].map(a =>
+    [find(".reason-text", a).textContent, find(".status", a).textContent, find("b", a).textContent]);
+  assert.deepEqual(reasonRows(), [
+    ["The command-line option has a fixed spelling.", "Kept", "3"],
+    ["External fixture names are stable.", "Kept", "2"],
+    ["The pilot owner must confirm the scope.", "Needs a person", "1"],
+    ["The translation needs source evidence for the adopted term.", "Needs a person", "1"]]);
+  assert.equal(find(".reason-list a").hash, "#plan?change=name-the-batch&action=keep&rule=builtin%2Fflag");
+  const opening = find("main > .story-hero + .story-example");
   assert.deepEqual([...opening.querySelectorAll("p[lang=ko]")].map(p => [p.textContent, find("mark", p).textContent]), [
     ["시험 묶음을 준비하고 기준 답안을 첨부한다.", "시험 묶음"],
     ["평가 묶음을 준비하고 기준 답안을 첨부한다.", "평가 묶음"],
   ]);
   assert.equal(find("p[lang=en] mark", opening).textContent, "evaluation batch");
-  assert.equal(find(".link-trial p", opening).textContent, "Removing the link sends this sentence to a person.");
+  assert.deepEqual([...opening.querySelectorAll(".story-wording .gloss")].map(g => g.textContent),
+    ["In English: test batch", "In English: evaluation batch"]);
+  assert.equal(find(".card-reason", opening).textContent, "The source passage uses the preferred term in prose.");
+  assert.equal(find(".link-trial p", opening).textContent,
+    "Try it: remove the link to the English sentence. Relate recomputes the verdicts in this page without it.");
   assert.equal(find(".trial-button", opening).textContent, "Remove this link and rerun");
   assert.deepEqual([...document.querySelectorAll(".term-chips li")].map(li => li.textContent),
     ["ENtest batch → evaluation batch", "JAテストバッチ → 評価バッチ", "KO시험 묶음 → 평가 묶음"]);
@@ -120,58 +140,111 @@ async function check() {
   assert.equal(find(".story-concept").textContent, "concept · evaluation batch");
   assert.equal(find(".edge-label").textContent, "translation of");
   assert.equal(cutLinks(), 0);
-  assert.match(find(".status", node("linked")).textContent, /^Renamed automatically · 평가 묶음$/);
-  assert.match(find(".status", node("translated")).textContent, /^Renamed automatically · 評価バッチ$/);
-  // The tour opens on the first visit and points at the change, then at the Korean sentence.
+  assert.equal(find(".story-node-verdict", node("linked")).textContent, "Renamed automatically → 평가 묶음");
+  assert.equal(find(".story-node-verdict", node("translated")).textContent, "Renamed automatically → 評価バッチ");
+  assert.equal(find(".gloss", node("linked")).textContent, "In English: test batch → evaluation batch");
+  assert.equal(node("linked").getAttribute("aria-pressed"), "true");
+  const storyCounts = () => [...document.querySelectorAll(".outcome-legend li")].map(li => [li.dataset.action, find("b", li).textContent]);
+  assert.deepEqual(storyCounts(), [["rename","3"],["keep","5"],["review","2"]]);
+  console.log("Quickstart with links", JSON.stringify(storyCounts()));
+  // The tour opens on the first visit. Clicks outside it do nothing, so the screen cannot change under it.
   assert.equal(find(".tour .tour-count").textContent, "Step 1 of 5");
-  assert.ok(find(".story-hero").classList.contains("tour-target"));
+  assert.ok(find(".term-chips").classList.contains("tour-target"));
+  node("translated").click();
+  find(".story-inspector .inspect-link").click();
+  assert.equal(node("translated").getAttribute("aria-pressed"), "false");
+  assert.equal(location.hash, "");
+  assert.equal(find(".tour-hint").hidden, false);
+  // Tab stays inside the card.
+  const tab = shiftKey => document.dispatchEvent(new window.KeyboardEvent("keydown", {key: "Tab", shiftKey, bubbles: true}));
+  tab(false);
+  assert.equal(document.activeElement, find(".tour-close"));
+  tab(true);
+  assert.equal(document.activeElement, find(".tour-next"));
+  assert.match(find(".story-example .section-label p").textContent, /^4 of the 10 sentences that use the old term, plus the English sentence the translations follow\./);
   find(".tour-next").click();
   assert.equal(find(".tour .tour-count").textContent, "Step 2 of 5");
   assert.ok(node("linked").classList.contains("tour-target"));
-  find(".tour-close").click();
-  assert.equal(document.querySelector(".tour, .tour-target"), null);
-  assert.equal(localStorage.getItem("termline.tour"), "done");
-  const storyCounts = () => [...find(".numbers tbody").rows].map(row => [...row.cells].map(c => c.textContent));
-  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1","2","0"],["Korean","1","1","1"]]);
-  console.log("Quickstart with links", JSON.stringify(storyCounts()));
-  const trial = () => find(".trial-comparison").textContent;
+  find(".tour-next").click();
+  assert.ok(find(".story-inspector").classList.contains("tour-target"));
+  assert.equal(find(".tour h2").textContent, "Is the link really the reason?");
+  assert.match(find(".tour p").textContent, /^termline renamed this Korean sentence only because of its link/);
+  // The panel and the link row are lit together.
+  for (const lit of [find(".story-inspector"), node("linked"), node("source"), find(".edge-label")]) assert.ok(lit.classList.contains("tour-target"));
+  // Step 3 asks for the link button, which still works and updates the step.
   await compute(".trial-button");
+  assert.equal(find(".tour .tour-count").textContent, "Step 3 of 5");
+  assert.match(find(".tour p").textContent, /^The lit parts changed\. Without the link there is no evidence/);
+  // What the rerun changed glows once: the Korean card, its link label and the verdict in the panel.
+  assert.ok(node("linked").classList.contains("is-changed"));
+  assert.ok(find(".edge-label").classList.contains("is-changed"));
+  assert.ok(find(".story-inspector .status").classList.contains("is-changed"));
+  assert.ok(!node("translated").classList.contains("is-changed"));
+  find(".tour-close").click();
+  assert.equal(document.querySelector(".tour, .tour-target, .tour-spot"), null);
+  assert.equal(document.activeElement, find("#tour-start"));
+  assert.equal(localStorage.getItem("termline.tour"), "done");
+  const trial = () => find(".trial-comparison").textContent;
   const status = () => find(".live-status").textContent;
   const prefix = "Computed in your browser by Relate 1.4.0 · ";
   assert.equal(status(), prefix + "with one translation link removed · Korean 1 → 0 automatic renames · matches the saved verdicts for this link setting");
-  assert.equal(document.querySelector(".live-differences"), null);
-  assert.match(trial(), /Before · saved.*Renamed automatically.*After · computed now.*Needs a person/);
-  assert.deepEqual([...document.querySelectorAll(".trial-passage")].map(p => p.querySelector("mark").textContent),
-    ["평가 묶음", "시험 묶음"]);
-  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1","2","0"],["Korean","1 → 0","1","1 → 2"]]);
+  assert.equal(document.querySelector(".live-differences, .trial-comparison"), null);
+  const inspector = () => find(".story-inspector");
+  assert.equal(find(".status", inspector()).textContent, "Needs a person");
+  assert.equal(find(".card-reason", inspector()).textContent, "The translation needs source evidence for the adopted term.");
+  assert.equal(find(".unchanged", inspector()).textContent, "Unchanged. termline asks a person to decide.");
+  assert.match(find(".link-trial p", inspector()).textContent, /^The link is removed\./);
+  assert.deepEqual(storyCounts(), [["rename","3 → 2"],["keep","5"],["review","2 → 3"]]);
+  assert.equal(find(".outcome-total").textContent, "2 of 10");
+  assert.deepEqual(reasonRows()[2], ["The translation needs source evidence for the adopted term.", "Needs a person", "2"]);
   assert.equal(find(".trial-button").textContent, "Restore the link");
   assert.equal(cutLinks(), 1);
-  assert.equal(find(".edge-label").textContent, "link withheld");
+  assert.equal(find(".edge-label").textContent, "link removed");
+  assert.ok(node("linked").classList.contains("is-cut"));
   assert.equal(find(".status", node("linked")).textContent, "Needs a person");
   find(".live-trace summary").click();
   await new Promise(resolve => setTimeout(resolve, 20));
   assert.match(find(".live-trace").textContent, /DELETE e.*rows returned/s);
   await compute(".trial-button");
-  assert.match(trial(), /After · computed now.*Renamed automatically/);
+  assert.equal(find(".status", inspector()).textContent, "Renamed automatically");
+  assert.equal(find(".story-node-verdict", node("linked")).textContent, "Renamed automatically → 평가 묶음");
   assert.equal(status(), prefix + "with translation links · 3 automatic renames · matches the saved run with links");
   assert.equal(cutLinks(), 0);
+  // Withholding every link is a switch on All mentions; the overview shows the result.
+  await openHash("plan");
+  assert.equal(find(".back-link").textContent, "← Back to overview");
   await compute("#withhold");
   assert.equal(status(), prefix + "without translation links · Japanese 1 → 0 and Korean 1 → 0 automatic renames · matches the saved run without links");
-  assert.deepEqual(storyCounts(), [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
+  assert.deepEqual([...find(".numbers tbody").rows].map(row => [...row.cells].map(c => c.textContent)),
+    [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
+  await openHash("story");
+  assert.deepEqual(storyCounts(), [["rename","3 → 1"],["keep","5"],["review","2 → 4"]]);
   console.log("Quickstart with links withheld", JSON.stringify(storyCounts()));
   assert.equal(cutLinks(), 2);
   const nodes = ["linked", "literal", "review"].map(node);
   assert.deepEqual(nodes.map(n => find(".status", n).textContent), ["Needs a person", "Kept", "Needs a person"]);
   assert.equal(find(".story-card p[lang=en] mark").textContent, "evaluation batch");
   checkFlag(find(".story-node-text", nodes[1]));
-  const links = nodes.map(n => n.hash);
-  for (const hash of links) {
-    await openHash(hash);
+  assert.match(find(".link-trial p", inspector()).textContent, /^All translation links are withheld/);
+  assert.equal(document.querySelector(".story-inspector .trial-button"), null);
+  // Selecting a sentence stays on this screen; only Open evidence leaves it.
+  const links = [];
+  for (const role of ["linked", "literal", "review"]) {
+    node(role).click();
+    assert.equal(node(role).getAttribute("aria-pressed"), "true");
+    assert.match(location.hash, /^#story\?sentence=m-/);
+    assert.equal(find("h1").textContent, "Rename a term without breaking the docs");
+    const link = find(".inspect-link", inspector());
+    links.push(link.hash);
+    await go(() => link.click());
+    assert.equal(find(".back-link").textContent, "← Back to overview");
+    assert.match(find(".back-link").hash, /^#story\?sentence=m-/);
     assert.ok(find(".graph-node"));
-    if (hash === links[1]) checkFlag(find(".excerpt"));
+    if (role === "literal") checkFlag(find(".excerpt"));
     assert.equal(find(".graph-node").closest("main").querySelector("h1").textContent, "Evidence");
     await openHash("story");
   }
+  await openHash("plan");
   await compute("#withhold");
   const quickData = JSON.parse(gunzipSync(quick));
   const flag = Object.values(quickData.plans)[0].mentions.find(m => m.lang === "ko" && m.surface === "test-batch");
@@ -187,9 +260,17 @@ async function check() {
   direct.dom.window.close();
   // Restore the original window for the navigation checks below.
   demo.dom.window.close();
-  const quickNav = await boot("#story", quick);
+  const quickNav = await boot("#story", quick, 200, {tour: true});
+  assert.equal(find(".tour .tour-count").textContent, "Step 1 of 5");
   assert.deepEqual([...find("#dataset").options].map(o => o.textContent), ["Quickstart", "Kubernetes"]);
   await openHash("checks");
+  // Leaving the overview pauses the tour instead of ending it.
+  assert.equal(find(".tour .tour-count").textContent, "Tour paused");
+  await go(() => find(".tour .tour-next").click());
+  assert.equal(find(".tour .tour-count").textContent, "Step 1 of 5");
+  find(".tour-close").click();
+  await openHash("checks");
+  assert.equal(document.querySelector(".tour"), null);
   assert.match(find("main").textContent, /No findings\./);
   assert.match(find("main").textContent, /drafts\/drift.md/);
   assert.deepEqual([...find("tbody").rows].map(row => row.cells[1].textContent),
@@ -199,12 +280,37 @@ async function check() {
   assert.match(find("main").textContent, /Candidate concept/);
   find("#dataset").value = "k8s-current.json.gz";
   find("#dataset").dispatchEvent(new window.Event("change", {bubbles: true}));
-  assert.deepEqual(quickNav.navigations, ["?data=k8s-current.json.gz#plan"]);
+  assert.deepEqual(quickNav.navigations, ["?data=k8s-current.json.gz"]);
   quickNav.dom.window.close();
   const first = await boot(quickNav.navigations[0]);
   assert.deepEqual(first.requests, ["./data/k8s-current.json.gz"]);
-  assert.equal(find("h1").textContent, "Change plan");
+  // The Kubernetes overview has a three-step tour, and its long paragraphs skip the sentence graph.
+  assert.equal(find("h1").textContent, "Rename a term without breaking the docs");
+  assert.equal(document.querySelector(".tour"), null);
+  find("#tour-start").click();
+  assert.equal(find(".tour .tour-count").textContent, "Step 1 of 3");
+  assert.match(find(".tour p").textContent, /found 2,572 places that use master\. It renames 67 of them automatically\./);
+  assert.ok(find(".story-outcome").classList.contains("tour-target"));
+  find(".tour-next").click();
+  assert.match(find(".tour p").textContent, /^The largest group, 1,922 places, is master inside Git links/);
+  find(".tour-next").click();
+  assert.equal(find(".tour h2").textContent, "Check any verdict");
+  find(".tour-next").click();
+  assert.equal(document.querySelector(".tour"), null);
+  assert.equal(localStorage.getItem("termline.tour.k8s"), "done");
+  assert.equal(document.querySelector(".story-example"), null);
+  assert.equal(find(".outcome-total").textContent, "67 of 2,572");
+  assert.equal(find(".story-reasons .section-label span").textContent, "01");
+  assert.deepEqual([...find(".reason-list li").querySelectorAll(".reason-text, b")].map(n => n.textContent),
+    ["This part of the link selects a Git ref.", "1,922"]);
+  assert.match(find(".reason-more").textContent, /^And 166 more for 15 other reasons\./);
+  await go(() => find(".reason-list a").click());
+  assert.equal(find(".count").textContent, "1,922 matched");
+  await openHash("plan");
+  assert.equal(find("h1").textContent, "All mentions");
   assert.equal(find(".page-heading option:checked").textContent, "master → control plane (also retires 마스터)");
+  assert.match(find(".page-heading p").textContent,
+    /^Kubernetes WG Naming renamed master to control plane on 2020-10-16\. Each row below is one place in the English and Korean docs/);
   const change = data.changes[0].id;
   const plan = data.plans[change];
   const graphs = data.evidence;
@@ -230,7 +336,7 @@ async function check() {
     return Object.fromEntries([...find(".numbers tbody").rows].map(row => {
       const [lang, ...cells] = [...row.cells].map(c => c.textContent);
       return [{English: "en", Korean: "ko"}[lang], Object.fromEntries(["rename", "keep", "review", "unrelated"]
-        .map((a, i) => [a, Number(cells[i].replaceAll(",", ""))]))];
+        .map((a, i) => [a, Number(cells[i].split("→").pop().trim().replaceAll(",", ""))]))];
     }));
   }
   assert.deepEqual(screenCounts(), plan.counts);
@@ -241,7 +347,7 @@ async function check() {
   assert.deepEqual(capital.edit, {surface: "Master", replacement: "Control plane"});
   async function capitalPreview() {
     field("Language", "en");
-    field("Action", "rename");
+    field("Verdict", "rename");
     field("Document path", capital.path);
     const link = [...document.querySelectorAll(".inspect-link")].find(a => a.hash.includes(capital.id));
     assert.ok(link, "Missing capitalized rename in the plan");
@@ -257,7 +363,7 @@ async function check() {
   console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
   await capitalPreview();
   field("Language", "ko");
-  field("Action", "review");
+  field("Verdict", "review");
   field("Document path", "persistent-volumes");
   assert.match(find(".mention-table").textContent, /마스터/);
   await go(() => find(".inspect-link").click());
@@ -271,8 +377,8 @@ async function check() {
   assert.notEqual(find(".mention-cell").textContent, firstPage);
 
   field("Language", "ko");
-  field("Action", "rename");
-  field("Rule", "translated");
+  field("Verdict", "rename");
+  field("Reason", "translated");
   field("Document path", "persistent-volumes");
   const filtered = rows.filter(r => r.lang === "ko" && r.action === "rename" && r.rule === "translated" && r.path.includes("persistent-volumes"));
   assert.ok(filtered.length);
@@ -286,10 +392,10 @@ async function check() {
   assert.equal(find(".passage-card:last-child .upstream").href, blob + "content/en/docs/concepts/storage/persistent-volumes.md#L95");
   assert.ok(find(".alignment").textContent.includes("ClaimRef"));
   await compute(".trial-button");
-  assert.match(trial(), /After · computed now.*Needs a person/);
+  assert.match(trial(), /Saved plan · with the link.*Renamed automatically.*Computed now by Relate · without the link.*Needs a person/);
   assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved verdicts for this link setting/);
   await compute(".trial-button");
-  assert.match(trial(), /After · computed now.*Renamed automatically/);
+  assert.match(trial(), /Computed now by Relate · with the link.*Renamed automatically/);
   const outgoing = [...document.querySelectorAll(".wire-label")].map(n => n.textContent);
   for (const rel of ["IN", "TRANSLATION_OF", "DECIDED_BY", "SUGGESTS", "TRANSLATES", "FROM"]) assert.ok(outgoing.includes(rel));
   find('.graph-node[title="Source · glossary"]').click();
@@ -337,10 +443,10 @@ async function check() {
     list.append(...changePlan(preview));
     assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, "마스터와");
     assert.equal(find(".mention-table tbody tr", list).cells[4].textContent, "컨트롤 플레인과");
-    assert.equal(find(".feature h2", list).textContent, "마스터와 → 컨트롤 플레인과");
     const detail = document.createElement("main");
     detail.append(...evidence(preview));
     assert.equal(find(".decision-main h2", detail).textContent, "마스터와");
+    assert.equal(find(".decision-main .gloss", detail).textContent, "In English: master");
     assert.equal(find(".decision > div:nth-child(2) strong", detail).textContent, "컨트롤 플레인과");
   }
   // Applied spelling only decorates actual renames. Legacy exports can lack it.
@@ -362,7 +468,6 @@ async function check() {
     list.append(...changePlan(preview));
     assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, expectedSurface);
     assert.equal(find(".mention-table tbody tr", list).cells[4].textContent, expected);
-    assert.equal(find(".feature h2", list).textContent, expectedSurface + " → " + expected);
     const detail = document.createElement("main");
     detail.append(...evidence(preview));
     assert.equal(find(".decision-main h2", detail).textContent, expectedSurface);
@@ -413,6 +518,7 @@ async function check() {
   extra.plans.other = {change: "other", rev: "", counts: {}, mentions: []};
   const other = await boot("?data=another.json.gz", JSON.stringify(extra));
   assert.deepEqual(other.requests, ["./data/another.json.gz"]);
+  await openHash("plan");
   await go(() => field("Change", "other"));
   assert.match(find(".count").textContent, /0 matched/);
   await openHash("vocabulary?tab=terms&status=forbidden");
@@ -449,7 +555,7 @@ async function check() {
   assert.match(status(), /1 mention differs from the saved run without links/);
   assert.ok(find(".live-differences").textContent.includes(wrong.path));
   field("Language", "en");
-  field("Action", "rename");
+  field("Verdict", "rename");
   assert.match(find(".count").textContent, /1 matched/);
   mismatch.dom.window.close();
   console.log("Verified", rows.length, "mentions,", Object.keys(graphs).length, "evidence graphs and highlights");

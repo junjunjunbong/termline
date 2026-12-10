@@ -1,23 +1,29 @@
-import {h, empty, exampleMention, heading, language, table, url} from "./ui.js";
+import {cap, h, empty, exampleMention, heading, language, table, url} from "./ui.js";
 import {changePlan, withoutLinks} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
 import {story} from "./story.js";
 import {computedPlans, liveReport, provenance} from "./live_view.js";
 import {decodedBytes} from "./compression.js";
-import {refreshTour, startTour, tourSeen} from "./tour.js";
+import {chooseTour, refreshTour, startTour, tourSeen} from "./tour.js";
 
 const main = document.querySelector("main");
-const names = {vocabulary: "Vocabulary", plan: "Change plan", evidence: "Evidence", checks: "Draft checks"};
+// One overview page; every other screen opens from it and links back.
+const names = {story: "Overview", plan: "All mentions", evidence: "Evidence", vocabulary: "Vocabulary", checks: "Draft checks"};
+const home = "story";
 const last = {};
 let data;
 let selectedChange;
 let run = {mode: {}, busy: false};
+let shownPlan;
 let currentView;
+let origin;
 let tourPending = false;
 
 async function rerun(mode) {
   if (run.busy) return;
+  // Remember each verdict on screen, so the story can light up what the rerun changes.
+  const before = new Map((shownPlan?.mentions || []).map(m => [m.id, m.action]));
   run = {mode, busy: true, message: "Loading Relate in your browser…"};
   render();
   try {
@@ -28,7 +34,7 @@ async function rerun(mode) {
       const status = main.querySelector(".live-status");
       if (status) status.textContent = message;
     });
-    run = {mode, result, plans: computedPlans(data, result, mode)};
+    run = {mode, result, plans: computedPlans(data, result, mode), before, fresh: true};
   } catch (error) {
     const reason = (error.message || String(error)).replace(/[.\s]+$/, "");
     run = {mode: {all: mode.all}, message: "Showing the saved result. The live run could not start: " + reason + "."};
@@ -58,16 +64,16 @@ applyTheme();
 document.querySelector(".skip").onclick = event => { event.preventDefault(); main.focus(); };
 
 const file = new URLSearchParams(location.search).get("data") || "quickstart.json.gz";
-const home = file === "quickstart.json.gz" ? "story" : "plan";
-if (home === "story") names.story = "One rename";
+// Each shipped dataset has its own tour.
+const tour = {"quickstart.json.gz": "quickstart", "k8s-current.json.gz": "k8s"}[file];
+if (tour) chooseTour(tour);
 document.querySelector(".brand").href = url(home);
 const selector = document.querySelector("#dataset");
 if (![...selector.options].some(o => o.value === file)) selector.append(h("option", {value: file}, file));
 selector.value = file;
-selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value) +
-  (selector.value === "quickstart.json.gz" ? "#story" : "#plan"));
+selector.onchange = () => location.assign("?data=" + encodeURIComponent(selector.value));
 const tourButton = document.querySelector("#tour-start");
-if (home === "story") {
+if (tour) {
   tourButton.hidden = false;
   tourButton.onclick = () => {
     if (currentView === "story") return startTour();
@@ -94,18 +100,12 @@ async function load() {
 
 function checks({data}) {
   return [heading("Draft checks", "Findings from the exported drafts."),
-    ...(data.checks.length ? data.checks.map(draft => h("section", {class: "panel"},
+    ...(data.checks.length ? data.checks.map(draft => h("section", {class: "panel draft-check"},
       h("div", {class: "detail-title"}, h("h2", {}, draft.path), h("span", {class: "lang-tag"}, language(draft.lang))),
-      draft.findings.length ? table(["Finding", "Text", "Offsets", "Advice"], draft.findings.map(f =>
-        h("tr", {}, h("td", {}, f.kind), h("td", {lang: draft.lang}, f.surface),
+      draft.findings.length ? table(["Finding", "Text", "Characters", "Advice"], draft.findings.map(f =>
+        h("tr", {}, h("td", {}, cap(f.kind.replaceAll("_", " "))), h("td", {lang: draft.lang}, f.surface),
           h("td", {}, f.start + "–" + f.end), h("td", {}, f.message))))
         : h("p", {}, "No findings."))) : [empty("No drafts checked", "This export has no draft checks.")])];
-}
-
-function nav(view) {
-  const screens = ["story", "plan", "evidence", "vocabulary", "checks"].filter(id => names[id]);
-  document.querySelector("#screens").replaceChildren(...screens.map(id =>
-    h("a", {href: last[id] || url(id), "aria-current": view === id ? "page" : null}, names[id])));
 }
 
 function render() {
@@ -118,7 +118,9 @@ function render() {
     params.id = new URLSearchParams(hash).get("mention");
     params.change = Object.keys(data.plans).find(id => data.plans[id].mentions.some(row => row.id === params.id));
   }
-  const remember = () => { last[view] = url(view, params); nav(view); };
+  const remember = () => { last[view] = url(view, params); };
+  if (view !== "evidence") origin = view;
+  const fromList = origin === "plan";
   function replace(update) {
     Object.assign(params, update);
     history.replaceState(null, "", url(view, params));
@@ -132,27 +134,29 @@ function render() {
     (withheld ? withoutLinks(linkedPlan, data.evidence) : linkedPlan);
   const featured = exampleMention(linkedPlan, data.evidence);
   const example = plan?.mentions.find(row => row.id === featured?.id);
-  if (view === "plan" && plan && !last.evidence?.startsWith(url("evidence", {change: selectedChange}) + "&")) {
-    last.evidence = url("evidence", {change: selectedChange, id: example?.id});
-  }
   const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run,
-    rerun, toggleLinks(all) { return rerun({all}); },
-    back: last.plan || url("plan", {change: selectedChange})};
+    rerun, redraw: render, toggleLinks(all) { return rerun({all}); },
+    back: fromList ? last.plan || url("plan", {change: selectedChange}) : last.story || url("story"),
+    backLabel: fromList ? "← Back to all mentions" : "← Back to overview"};
   const draw = Object.hasOwn(names, view) ? {story, plan: changePlan, vocabulary, evidence, checks}[view] : null;
   const content = typeof draw === "function" ? draw(ctx) :
-    [empty("Screen unavailable", "Use the navigation above to open the change plan or vocabulary.")];
+    [empty("Screen unavailable", "Select termline at the top to return to the overview.")];
+  if (["plan", "vocabulary", "checks"].includes(view) && typeof draw === "function") {
+    content.unshift(h("a", {class: "back-link", href: last.story || url("story")}, "← Back to overview"));
+  }
   const report = plan && ["plan", "story", "evidence"].includes(view) && liveReport(ctx);
   if (report) {
-    const controls = content.findIndex(el => el.classList?.contains("link-control") || el.classList?.contains("decision") ||
-      (run.mode.trial && el.classList?.contains("story-example")));
+    const controls = content.findIndex(el => ["link-control", "decision", "story-example"].some(cls => el.classList?.contains(cls)));
     content.splice(controls + 1, 0, report);
   }
   if (selectedChange && data.translation_run && data.meta.store_sha256) {
     content.push(provenance(data, selectedChange));
   }
   main.replaceChildren(...content);
+  shownPlan = plan;
+  run.fresh = false;
   remember();
-  document.title = (names[view] || "Viewer") + " · termline";
+  document.title = view === home ? "termline" : (names[view] || "Viewer") + " · termline";
   currentView = view;
   if (tourPending && view === "story") {
     tourPending = false;
@@ -163,11 +167,15 @@ function render() {
 try {
   data = await load();
   selector.title = data.meta.store;
-  document.querySelector("#footer").append(h("span", {}, "Read-only vocabulary snapshot"),
+  document.querySelector("#footer").append(
+    h("nav", {class: "footer-links", "aria-label": "More screens"},
+      ["plan", "vocabulary", "checks"].map(view => h("a", {href: url(view)}, names[view]))),
+    h("span", {}, "Read-only vocabulary snapshot"),
     h("span", {class: "mono", title: data.meta.rev}, data.meta.name, data.meta.rev ? " · " + data.meta.rev.slice(0, 12) : ""));
   render();
-  if (currentView === "story" && !tourSeen()) startTour();
-  window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); main.focus({preventScroll: true}); });
+  if (tour && currentView === "story" && !tourSeen()) startTour();
+  // Scroll and focus before drawing, so an open tour step can take both over.
+  window.addEventListener("hashchange", () => { window.scrollTo(0, 0); main.focus({preventScroll: true}); render(); });
 } catch (error) {
   main.replaceChildren(empty("Could not open the viewer", error.message),
     h("p", {}, "Serve the repository with ", h("code", {}, "python3 -m http.server --directory web"),
