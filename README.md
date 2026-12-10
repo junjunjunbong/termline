@@ -2,7 +2,7 @@
   <a href="https://junjunjunbong.github.io/termline/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.png">
-      <img src="docs/img/banner.png" width="840" alt="termline. Research agents write the team's precise domain terms in every language, and every document follows when a term changes. Example decision: test batch becomes evaluation batch. The English source sentence uses evaluation batch, and the Korean and Japanese sentences are renamed from 시험 묶음 to 평가 묶음 and from テストバッチ to 評価バッチ.">
+      <img src="docs/img/banner.png" width="840" alt="termline. Precise domain terms in every language. Research agents write the team's exact vocabulary, and every document follows when a term changes. Relate graph change plan (handbook.rl): test batch becomes evaluation batch. English source uses evaluation batch; Korean renames 시험 묶음 to 평가 묶음; Japanese renames テストバッチ to 評価バッチ; command flag --test-batch is kept.">
     </picture>
   </a>
 </p>
