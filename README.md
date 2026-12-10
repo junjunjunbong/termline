@@ -26,7 +26,7 @@
   <tr>
     <td align="center" valign="top" width="25%"><h3>0 of 58</h3>occurrences Kubernetes contributors kept were changed by termline. Find-and-replace changed 51.<br><sub>registered, scored once</sub></td>
     <td align="center" valign="top" width="25%"><h3>0 findings</h3>in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted.<br><sub>one live sample per condition</sub></td>
-    <td align="center" valign="top" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered before the first scored call</sub></td>
+    <td align="center" valign="top" width="25%"><h3>21 of 21</h3>benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points.<br><sub>registered</sub></td>
     <td align="center" valign="top" width="25%"><h3>+7.0 points</h3>term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens.<br><sub>exploratory, one model</sub></td>
   </tr>
 </table>
