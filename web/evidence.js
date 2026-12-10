@@ -133,7 +133,8 @@ export function evidence(ctx) {
   const graph = data.evidence[id];
   const index = graph && nodeIndex(graph);
   const root = index?.get("Mention", id);
-  const term = row.replacement;
+  const term = row.action === "rename" && typeof row.edit?.replacement === "string" && row.edit.replacement.trim()
+    ? row.edit.replacement : row.replacement;
   const summary = h("section", {class: "panel decision"},
     h("div", {class: "decision-main"}, badge(row.action), h("h2", {lang: row.lang}, row.surface),
       h("p", {class: "path"}, documentLocation(data, row.path, row.line, row.col))),

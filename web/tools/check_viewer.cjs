@@ -214,10 +214,27 @@ async function check() {
   }
   assert.deepEqual(screenCounts(), plan.counts);
   console.log("Viewer with links", JSON.stringify(screenCounts()));
+  const capital = rows.find(row => row.surface === "Master" && row.edit?.replacement === "Control plane");
+  assert.ok(capital, "Missing sentence-initial Kubernetes rename");
+  assert.equal(capital.replacement, "control plane", "The glossary keeps its dictionary spelling");
+  assert.deepEqual(capital.edit, {surface: "Master", replacement: "Control plane"});
+  async function capitalPreview() {
+    field("Language", "en");
+    field("Action", "rename");
+    field("Document path", capital.path);
+    const link = [...document.querySelectorAll(".inspect-link")].find(a => a.hash.includes(capital.id));
+    assert.ok(link, "Missing capitalized rename in the plan");
+    assert.equal(link.closest("tr").cells[4].textContent, "Control plane");
+    await go(() => link.click());
+    assert.equal(find(".decision > div:nth-child(2) strong").textContent, "Control plane");
+    await openHash("plan");
+  }
+  await capitalPreview();
   await compute("#withhold");
   assert.deepEqual(screenCounts(), withheldCounts);
   assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved run without links/);
   console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
+  await capitalPreview();
   field("Language", "ko");
   field("Action", "review");
   field("Document path", "persistent-volumes");
@@ -287,6 +304,28 @@ async function check() {
   assert.equal(document.documentElement.dataset.theme, "dark");
 
   const {evidence} = await import(pathToFileURL(path.join(web, "evidence.js")));
+  const {changePlan} = await import(pathToFileURL(path.join(web, "plan.js")));
+  // Applied spelling only decorates actual renames. Legacy exports can lack it.
+  for (const [action, edit, expected] of [
+    ["rename", capital.edit, "Control plane"],
+    ["rename", undefined, "control plane"],
+    ["rename", {}, "control plane"],
+    ["rename", {replacement: 23}, "control plane"],
+    ["rename", {replacement: " "}, "control plane"],
+    ["review", capital.edit, "control plane"],
+    ["keep", capital.edit, "control plane"],
+  ]) {
+    const row = {...capital, action, edit};
+    const preview = {data, plan: {...plan, mentions: [row]}, selectedChange: change, example: row,
+      params: {id: row.id}, replace() {}, run: {busy: false}, back: "#plan"};
+    const list = document.createElement("main");
+    list.append(...changePlan(preview));
+    assert.equal(find(".mention-table tbody tr", list).cells[4].textContent, expected);
+    assert.equal(find(".feature h2", list).textContent, "Master → " + expected);
+    const detail = document.createElement("main");
+    detail.append(...evidence(preview));
+    assert.equal(find(".decision > div:nth-child(2) strong", detail).textContent, expected);
+  }
   const {documentLocation, passageText} = await import(pathToFileURL(path.join(web, "ui.js")));
   const sample = document.createElement("p");
   const prose = "😀 Use `` `x` `` or `<flag>`, then a lone `.";

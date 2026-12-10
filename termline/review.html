@@ -44,6 +44,9 @@ fieldset {border:1px solid var(--line);border-radius:8px;margin:.6em 0;padding:1
 .radio {display:flex;align-items:center;gap:.5em;color:var(--ink)}
 label { display:grid; gap:3px }
 .saved { color:var(--accent); font-weight:700 }
+.name-note, .field-error { display:block; margin:.35em 0; overflow-wrap:anywhere }
+.field-error { font-weight:700; color:var(--ink) }
+[aria-invalid="true"] { border-color:var(--ink); outline:2px solid var(--ink) }
 #notice { color:var(--sub); margin:12px 0 }
 details { margin:.5em 0 }
 summary { cursor:pointer }
@@ -123,18 +126,34 @@ function focusCard(index) {
 }
 async function save(path, data) {
   if (saving || finished || byId("withhold").checked) return;
+  const needsReviewer=!state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path);
+  const person=byId("person");
+  if (needsReviewer && !person.value.trim()) {
+    notify("Enter your name to save these decisions.");
+    person.focus(); person.reportValidity(); return;
+  }
   saving = true;
+  const main=document.querySelector("main"), finish=byId("finish"), finishLabel=finish.textContent;
+  // Keep every control's prior state. On an error the existing forms and their values stay in place.
+  const controls=new Map([...document.querySelectorAll("button,input,select,textarea")].map(c=>[c,c.disabled]));
+  const restore=()=>{
+    for(const [control,disabled] of controls) control.disabled=disabled;
+    controls.clear();
+  };
+  for(const control of controls.keys()) control.disabled=true;
+  main.setAttribute("aria-busy","true");
+  finish.textContent=path==="finish"?"Finishing…":"Saving…";
+  notify(path==="finish"?"Finishing review…":"Saving…");
   try {
-    if (!state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path)) {
-      const person=byId("person");
-      if (!person.value.trim()) { person.focus(); person.reportValidity(); return; }
+    if (needsReviewer) {
       state.reviewer=(await request("reviewer",{name:person.value})).reviewer;
       showReviewer();
     }
-    if (path==="reviewer") return;
+    if (path==="reviewer") { notify("Name saved."); return; }
     const result = await request(path, data);
     if (path === "finish") {
       finished = true;
+      restore(); // Read-only translation-link comparisons remain available after Finish.
       document.querySelectorAll("button").forEach(b => b.disabled = true);
       showStage(state.change?2:1);
       const next=state.change
@@ -144,11 +163,19 @@ async function save(path, data) {
       byId("notice").scrollIntoView({block:"nearest"});
     } else {
       if(path==="decision") later.delete(data.id);
+      // Restore before rendering so the new state can set its own disabled controls.
+      restore();
       state = result; render();
       if(!state.automatic_rows?.some(i=>i.id===data.id)) focusCard(active);
       notify(path==="undo" ? "Choose again on the reopened card." : "Decision saved.");
     }
-  } catch (err) { notify(err.message); } finally { saving = false; }
+  } catch (err) { notify(err.message); }
+  finally {
+    if(!finished) restore();
+    finish.textContent=finishLabel;
+    main.removeAttribute("aria-busy");
+    saving = false;
+  }
 }
 function button(text, handler, key) {
   const b = node("button",text); b.type="button"; b.onclick=handler; if(key) b.dataset.key=key; return b;
@@ -345,6 +372,21 @@ function input(form, title, value, tag="input") {
   const label=node("label",title), control=node(tag);
   control.value=value; label.append(control); form.append(label); return control;
 }
+let textField=0;
+function requiredText(control,message){
+  const error=node("small",null,"field-error");
+  error.id="wording-error-"+(++textField);error.hidden=true;error.setAttribute("role","alert");
+  control.setAttribute("aria-describedby",error.id);control.parentElement.append(error);
+  const validate=(focus=true)=>{
+    const valid=Boolean(control.value.trim());
+    error.textContent=valid?"":message;error.hidden=valid;
+    if(valid) control.removeAttribute("aria-invalid"); else control.setAttribute("aria-invalid","true");
+    if(!valid && focus) control.focus();
+    return valid;
+  };
+  control.addEventListener("input",()=>{if(!error.hidden)validate(false);});
+  return validate;
+}
 function normalized(text) {
   const folded=Array.from(text.normalize("NFKC"),c=>casefold[c] ?? c.toLowerCase()).join("");
   return folded.split(/[\p{White_Space}\u001c-\u001f]+/u).filter(Boolean).join(" ");
@@ -357,11 +399,11 @@ function existingNote(lang,text) {
   return owners(lang,text).map(c=>{
     const standard=c.preferred[lang]||c.name;
     const target=standard===text.trim()?"":" as "+standard;
-    return text.trim()+" already exists"+target+". Its definition stays “"+c.definition+"”.";
+    return text.trim()+" already exists"+target+". Its definition stays: "+c.definition;
   }).join(" ");
 }
 function liveNote(parent,control,lang) {
-  const note=node("small");note.setAttribute("aria-live","polite");parent.append(note);
+  const note=node("small",null,"name-note");note.setAttribute("aria-live","polite");parent.append(note);
   const update=()=>{note.textContent=existingNote(lang,control.value);};
   control.addEventListener("input",update);update();
 }
@@ -376,7 +418,7 @@ function suggestion(article,item){
     s.choice==="Standards"?Object.entries(s.values):[];
   for(const [lang,name] of names){
     const note=existingNote(lang,name);
-    if(note) article.append(node("small",note));
+    if(note) article.append(node("small",note,"name-note"));
   }
 }
 let optionGroup=0;
@@ -387,8 +429,25 @@ function alternatives(parent,title,values,{initial="",lang=""}={}){
   let chosen;
   const custom=node("input"); custom.type="text"; custom.hidden=true; custom.setAttribute("aria-label","Your wording");
   custom.value=initial;
-  const note=node("small");note.setAttribute("aria-live","polite");
-  const update=()=>{if(lang) note.textContent=existingNote(lang,chosen===null?custom.value:chosen||"");};
+  const note=node("small",null,"name-note");note.setAttribute("aria-live","polite");
+  const error=node("small",null,"field-error");error.id=name+"-error";error.hidden=true;error.setAttribute("role","alert");
+  group.setAttribute("aria-describedby",error.id);
+  custom.setAttribute("aria-describedby",error.id);
+  const value=()=>chosen===null?custom.value:chosen;
+  const validate=(focus=true)=>{
+    const message=chosen===undefined
+      ? (lang?"Choose a standard name for "+languageName(lang)+" or write your own.":"Choose a definition or write your own.")
+      : !String(value()).trim() ? (lang?"Enter a standard name for "+languageName(lang)+".":"Enter your own definition.") : "";
+    error.textContent=message;error.hidden=!message;
+    if(message) group.setAttribute("aria-invalid","true"); else group.removeAttribute("aria-invalid");
+    if(message && chosen===null) custom.setAttribute("aria-invalid","true"); else custom.removeAttribute("aria-invalid");
+    if(message && focus) (chosen===null?custom:group.querySelector("input[type=radio]")).focus();
+    return !message;
+  };
+  const update=()=>{
+    if(lang) note.textContent=existingNote(lang,value()||"");
+    if(!error.hidden) validate(false);
+  };
   custom.oninput=update;
   for(const [value,label] of [...values,[null,"Write my own"]]){
     const line=node("label",null,"radio"), control=node("input");
@@ -396,8 +455,8 @@ function alternatives(parent,title,values,{initial="",lang=""}={}){
     control.onchange=()=>{chosen=value;custom.hidden=value!==null;update();if(value===null)custom.focus();};
     line.append(control,document.createTextNode(label));group.append(line);
   }
-  group.append(custom,note);parent.append(group);
-  return ()=>chosen===null?custom.value:chosen;
+  group.append(custom,note,error);parent.append(group);
+  return {value,validate};
 }
 function groupCard(article,item,saved){
   const controls=node("div");
@@ -421,14 +480,22 @@ function groupCard(article,item,saved){
       if(!saved) {
         for(const f of forms){
           const note=existingNote(lang,f.text);
-          if(note) controls.append(node("small",note));
+          if(note) controls.append(node("small",note,"name-note"));
         }
         const candidate=suggested?.choice==="Standards"?suggested.values[lang]:"";
         const initial=forms.some(f=>normalized(f.text)===normalized(candidate))?"":candidate;
         fields.set(lang,alternatives(controls,"Standard name · "+lang,labels,{initial,lang}));
       }
     }
-    controls.append(button("Save standard names",()=>send("Standards",Object.fromEntries([...fields].map(([lang,get])=>[lang,get()])))));
+    controls.append(button("Save standard names",()=>{
+      let valid=true;
+      const values={};
+      for(const [lang,field] of fields){
+        if(!field.validate(valid)) valid=false;
+        values[lang]=field.value();
+      }
+      if(valid) send("Standards",values);
+    }));
   }else{
     const grid=node("div",null,"grid");
     for(const [index,m] of item.meanings.entries()){
@@ -446,7 +513,9 @@ function groupCard(article,item,saved){
       const label=node("label",null,"radio");label.append(replace,"Replace this approved definition with my selection");
       one.append(label);
     }
-    one.append(button("Save definition",()=>send("One",{definition:definition(),...(replace.checked?{edit_approved_definition:true}:{})})));
+    one.append(button("Save definition",()=>{
+      if(definition.validate()) send("One",{definition:definition.value(),...(replace.checked?{edit_approved_definition:true}:{})});
+    }));
     const names=item.meanings.map((m,i)=>{
       const initial=suggested?.choice==="Split"?suggested.values.names[i]:"";
       const control=input(two,"Name for the "+(i?"second":"first")+" meaning · "+m.definition,initial);
@@ -549,6 +618,7 @@ function card(item,index) {
   }
   const form=node("form"); form.hidden=true;
   const wording=input(form,state.change?"Replacement wording":"Term",state.change?(item.replacement||""):item.text);
+  const validWording=requiredText(wording,state.change?"Enter replacement wording.":"Enter a term.");
   const payload={id:item.id,choice:"Edit"};
   if(state.change) wording.oninput=()=>sentence(preview,item,wording.value,true);
   let definition, target;
@@ -567,10 +637,10 @@ function card(item,index) {
       }
       if(Array.from(target.options).some(o=>o.value===selected)) target.value=selected;
     }
-    const targetNote=node("small");form.append(targetNote);
+    const targetNote=node("small",null,"name-note");form.append(targetNote);
     function describeTarget(){
       const c=state.concepts.find(c=>c.id===target.value);
-      targetNote.textContent=c?"Its approved definition stays “"+c.definition+"”.":"";
+      targetNote.textContent=c?"Its approved definition stays: "+c.definition:"";
     }
     filter(); target.onchange=describeTarget;
     search.oninput=wording.oninput=()=>{filter();describeTarget();};
@@ -578,7 +648,9 @@ function card(item,index) {
   }
   const submit=node("button","Save wording"); submit.type="submit"; form.append(submit);
   form.onsubmit=e=>{
-    e.preventDefault(); payload.text=wording.value;
+    e.preventDefault();
+    if(!validWording()) return;
+    payload.text=wording.value;
     if(definition) {payload.definition=definition.value; payload.concept=target.value || null;}
     save("decision",payload);
   };
