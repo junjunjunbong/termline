@@ -4,6 +4,8 @@ Precise domain terms tell a reader whether a team measured *disease recall* per 
 
 Hosted viewer: [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/), in the browser with nothing to install. The steps below run the same viewer locally.
 
+Follow the [demo walkthrough](docs/TUTORIAL.md) for each click and its expected result. It explains the viewer, the human review page and the Claude Code commands, then answers five questions about the demo.
+
 ## Try one rename, then review it
 
 termline’s search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)

@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/nav-try.svg" height="34" alt="Try it in your browser"></a>&nbsp;
   <a href="JUDGES.md"><img src="docs/img/nav-judges.svg" height="34" alt="For judges"></a>&nbsp;
+  <a href="docs/TUTORIAL.md"><img src="docs/img/nav-walkthrough.svg" height="34" alt="Demo walkthrough"></a>&nbsp;
   <a href="#get-started"><img src="docs/img/nav-get-started.svg" height="34" alt="Get started"></a>&nbsp;
   <a href="#how-it-uses-relate"><img src="docs/img/nav-relate.svg" height="34" alt="How it uses Relate"></a>&nbsp;
   <a href="#results"><img src="docs/img/nav-results.svg" height="34" alt="Results"></a>
