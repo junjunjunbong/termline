@@ -5,10 +5,12 @@ import hashlib
 import re
 
 from .graph import LABELS
-from .korean import agree, particle_forms
+from .agreement import capital, fit
 from .resolve import FLAGS, spelling
 
 ACTIONS = ("rename", "keep", "review", "unrelated")
+# Characters before a mention that decide whether it opens a sentence.
+HEAD = 24
 
 
 def plan(db, change, lang=None, *, translation_links=True):
@@ -35,14 +37,16 @@ def plan(db, change, lang=None, *, translation_links=True):
         "OPTIONAL MATCH (m)-[:SUGGESTS]->(t:Term) "
         "RETURN m.id AS id, d.lang AS lang, d.path AS path, m.line AS line, m.col AS col, "
         "m.surface AS surface, m.scope AS scope, p.digest AS passage_hash, "
-        "substring(p.text,m.end,12) AS tail, "
+        "substring(p.text,m.end,12) AS tail, m.start <= $head AS whole, "
+        "substring(p.text,CASE WHEN m.start > $head THEN m.start-$head ELSE 0 END,"
+        "CASE WHEN m.start > $head THEN $head ELSE m.start END) AS head, "
         "CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text, "
         "CASE WHEN $local THEN coalesce(decision.local_action,r.action) ELSE r.action END AS action, "
         "CASE WHEN $local THEN coalesce(decision.local_concept,c.name) ELSE c.name END AS concept, "
         "CASE WHEN $local THEN coalesce(decision.local_rule,r.id) ELSE r.id END AS rule, "
         "CASE WHEN $local AND decision.local_rule IS NOT NULL THEN decision.local_replacement "
         "WHEN r.action='rename' THEN coalesce(change_edge.replacement, t.text) ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
-        {**params, "local": not translation_links}).fetchall()
+        {**params, "local": not translation_links, "head": HEAD}).fetchall()
     choices = {r["p"]["scope"]: r["p"] for r in db.execute(
         "MATCH (p:PassageDecision {change_id:$change}) RETURN properties(p) AS p", {"change": change})}
     for row in rows:
@@ -50,11 +54,12 @@ def plan(db, change, lang=None, *, translation_links=True):
         if choice:
             row.update(action=choice["action"], rule="human/" + choice["action"],
                        replacement=choice["replacement"] or None)
-        tail = row.pop("tail")
-        if tail and row["action"] == "rename":
-            surface, replacement = agree(row["surface"], row["replacement"], particle_forms(row["lang"], tail))
-            if surface != row["surface"]:
-                row["edit"] = {"surface": surface, "replacement": replacement}
+        tail, head, whole = row.pop("tail"), row.pop("head"), row.pop("whole")
+        if row["action"] == "rename" and row["replacement"]:
+            edit = fit(row["surface"], row["replacement"], row["lang"],
+                       capitalized=capital(row["surface"], head, whole), tail=tail or "")
+            if edit != (row["surface"], row["replacement"]):
+                row["edit"] = dict(zip(("surface", "replacement"), edit))
         legacy = row.pop("legacy_text")
         if legacy is not None:
             row["passage_hash"] = hashlib.sha256(legacy.encode()).hexdigest()

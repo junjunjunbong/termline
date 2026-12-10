@@ -9,7 +9,8 @@ from pathlib import Path
 from . import query
 from .check import check_draft
 from .graph import uid
-from .korean import agree, particle_forms
+from .agreement import capital, fit
+from .korean import particle_forms
 from .markdown import blocks, stored_markdown_options
 from .passages import Sentences
 from .project import ALL_DECISIONS as ALL
@@ -128,12 +129,14 @@ def plan(project, db, limit=None):
                 action = decision["action"]
                 replacement = decision["replacement"] or None
                 rule = "human/" + action
-            forms = particle_forms(lang, body[offset+len(surface):offset+len(surface)+3])
+            tail = body[offset+len(surface):offset+len(surface)+3]
+            forms = particle_forms(lang, tail)
             line = bisect_right(sentences.lines, offset)
             row = dict(id=uid("apply", change, where["scope"]), change_id=change, path=path, lang=lang,
                        line=line, col=offset-sentences.lines[line-1]+1, surface=surface, action=action,
                        rule=rule, reason=reason, replacement=replacement, scope=where["scope"],
-                       passage_hash=hashes.get(line), location=where, particle=forms)
+                       passage_hash=hashes.get(line), location=where, particle=forms,
+                       capital=capital(surface, where["sentence"][:where["start"]]))
             if names:
                 row["names"] = names
                 row["meanings"] = meanings
@@ -142,8 +145,8 @@ def plan(project, db, limit=None):
             if finding:
                 row["finding"] = finding
             if replacement and action == "rename":
-                old, new = agree(surface, replacement, forms)
-                if old != surface:
+                old, new = fit(surface, replacement, lang, capitalized=row["capital"], tail=tail)
+                if (old, new) != (surface, replacement):
                     row["edit"] = {"surface": old, "replacement": new}
                 if old == new:
                     return

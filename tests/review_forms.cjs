@@ -67,6 +67,21 @@ print(json.dumps(p.dispatch(method,p.prefix+endpoint,p.address,p.origin,data)))
     const cards = [...document.querySelectorAll("article")];
     const button = (card, label) => [...card.querySelectorAll("button")].find(b => b.textContent === label);
     const details=(root,label)=>[...root.querySelectorAll("details")].find(d=>d.firstChild.textContent.includes(label));
+    if(mode==="capital"){
+      // A sentence-initial card previews the applied capital, for the suggestion and for typed wording.
+      const card=cards[0], after=()=>card.querySelector(".grid section:nth-child(2) mark.added").textContent;
+      assert.equal(after(),"Scoring guide");
+      const field=card.querySelector("form input");
+      field.value="score rubric";field.dispatchEvent(new Event("input"));
+      assert.equal(after(),"Score rubric");
+      field.value="iOS guide";field.dispatchEvent(new Event("input"));
+      assert.equal(after(),"iOS guide");
+      const renames=details(document,"renamed automatically");renames.open=true;
+      await until(()=>renames.querySelector("mark.added"));
+      assert.deepEqual([...renames.querySelectorAll("mark.added")].map(m=>m.textContent).sort(),
+                       ["Evaluation batch","evaluation batch","scoring guide"]);
+      return;
+    }
     if(mode==="spelling"){
       const card=cards[0];
       assert.match(card.querySelector("h2").textContent,/Add 試験組 as an old Japanese spelling of evaluation batch/);

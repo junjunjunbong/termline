@@ -17,6 +17,7 @@ from . import api, proposals, findings, batch
 from .decisions import using_project, vocabulary_edit
 from .gaps import find, link_label, marked, patterns, remaining_message
 from .graph import connect, writer
+from .agreement import capital
 from .korean import particle_forms
 from .passages import Sentences, save_choice
 from .project import REVIEW_DIR, apply_generation, local_review_dir
@@ -192,6 +193,7 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
                       "source": {"text": source["text"], "lang": source["lang"],
                                  "spans": source_highlights(evidence, change).get(source["id"], [])}}
     return {**where, **comparison, "id": m["id"], "line": m["line"], "replacement": replacement, "particle": particle,
+            "capital": capital(m["surface"], where["sentence"][:where["start"]]),
             "english": english, "english_passage": english_passage,
             "action": mention["action"], "rule": mention["rule"], "reason": reason, "group": group,
             "steps": steps, "why": evidence}

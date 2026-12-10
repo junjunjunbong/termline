@@ -93,8 +93,14 @@ def move_kept_spans(rows, path, before, after, edits):
     return changed
 
 
-def protect_chosen_wording(rows, path, before, after, edits):
-    """A person's replacement can deliberately contain the very spelling under review."""
+def protect_chosen_wording(rows, path, before, after, edits, flagged=None):
+    """A person's replacement is final in the span where they chose it.
+
+    It can deliberately contain the very spelling under review, or a name that the
+    check would flag there, such as an English gloss in a Korean sentence. Each
+    becomes a keep at its new place. flagged(text) gives the check findings.
+    """
+    from .agreement import capitalize
     from .resolve import FLAGS, spelling
     decisions = [r for r in rows if r["path"] == path and r["action"] == "rename"]
     if not decisions:
@@ -102,16 +108,25 @@ def protect_chosen_wording(rows, path, before, after, edits):
     old, new = Sentences(before), Sentences(after)
     existing = {r["id"] for r in rows}
     accepted = []
-    for start, end, _ in edits:
-        offset = start + sum(delta for _, stop, delta in edits if stop <= start)
+    findings = None
+    for start, end, delta in edits:
+        offset = start + sum(shift for _, stop, shift in edits if stop <= start)
+        stop = offset + end - start + delta
         for row in decisions:
             surface, replacement = row["surface"], row["replacement"]
-            if (not before.startswith(surface, start, end) or not after.startswith(replacement, offset)
+            # The applied wording can open a sentence with a capital.
+            if (not before.startswith(surface, start, end)
+                    or not after.startswith((replacement, capitalize(replacement)), offset)
                     or old.location(path, row["lang"], start, surface)["scope"] != row["scope"]):
                 continue
-            pattern = re.compile(spelling(surface, row["lang"]), FLAGS)
-            for match in pattern.finditer(after, offset, offset + len(replacement)):
-                where = new.location(path, row["lang"], match.start(), match[0])
+            spans = [(m.start(), m[0]) for m in re.compile(spelling(surface, row["lang"]), FLAGS).finditer(
+                after, offset, offset + len(replacement))]
+            if flagged:
+                if findings is None:
+                    findings = flagged(after, row["lang"])
+                spans += [(f["start"], f["surface"]) for f in findings if offset <= f["start"] and f["end"] <= stop]
+            for begin, spelled in spans:
+                where = new.location(path, row["lang"], begin, spelled)
                 key = uid("review", row["change_id"], where["scope"])
                 if key not in existing:
                     accepted.append(dict(where, id=key, change_id=row["change_id"], action="keep",
