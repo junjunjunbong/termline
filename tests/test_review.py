@@ -124,8 +124,13 @@ def test_all_proposal_buttons_and_access(project):
     assert api.lookup(project.store, "mark period", "en")["matches"][0]["concept_id"] == "guide"
 
 
-def test_custom_new_and_empty_nearest(tmp_path):
+def test_custom_new_and_empty_nearest(tmp_path, monkeypatch):
     from termline.project import Project
+    # Like the project fixture: the reviewer comes from an isolated Git identity, not the machine's.
+    config = tmp_path / "test.gitconfig"
+    config.write_text("[user]\n\tname = Test Reviewer\n")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", str(config))
+    monkeypatch.setenv("GIT_CEILING_DIRECTORIES", str(tmp_path))
     root = tmp_path / "empty"
     init(root)
     p = Project(root)
