@@ -2,6 +2,8 @@
 
 Precise domain terms tell a reader whether a team measured *disease recall* per photo or *field disease recall* per field. termline gives research agents the team's definitions in each language and carries a person's naming decision across documents, showing which passages can change, which literals must stay and which translations need review.
 
+Demo video (1:56): [youtu.be/WW3Wr5znwfw](https://youtu.be/WW3Wr5znwfw)
+
 Hosted viewer: [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/), in the browser with nothing to install. The steps below run the same viewer locally.
 
 The viewer opens with a five-step tour of its first screen, and the Kubernetes dataset with a three-step one. **Take the tour** in the header replays either.

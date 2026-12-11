@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="142" height="34" viewBox="0 0 142 34" role="img" aria-label="Watch the demo">
+  <style>
+    @media (prefers-color-scheme: dark) {
+      rect { fill: #2a322e; stroke: #4b5a52; }
+      text { fill: #f2f5f2; }
+      path { fill: #f2f5f2; }
+    }
+  </style>
+  <rect x="0.5" y="0.5" width="141" height="33" rx="8" fill="#262a28" stroke="#1f2321" stroke-width="1"/>
+  <path d="M13 11.5V22.5L22 17Z" fill="#f4f5f2"/>
+  <text x="81" y="17.5" text-anchor="middle" dominant-baseline="central" fill="#f4f5f2" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13" font-weight="600" letter-spacing="-0.01em">Watch the demo</text>
+</svg>
