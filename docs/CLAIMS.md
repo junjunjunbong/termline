@@ -34,7 +34,7 @@ The last command lists 15 Korean passages: two use spellings the Korean glossary
 
 | Claim | Check |
 |---|---|
-| The engine and browser run identical Cypher. | Run `node web/tools/check_live.mjs` for both datasets in both switch positions. Look for **rename → review → rename** on removing and restoring each Korean example's link. The [export test](../tests/test_viewer.py) compares statement text and order. |
+| The engine and browser run identical Cypher, and the browser reaches the engine's verdict for all 2,572 Kubernetes mentions and the Quickstart's 10, with translation links on and off. | Run `node web/tools/check_live.mjs`; it compares action, rule, concept and replacement for every mention in both datasets and both switch positions. Look for **rename → review → rename** on removing and restoring each Korean example's link. The [export test](../tests/test_viewer.py) compares statement text and order. |
 | Paragraph position alone can be misleading. A contradictory link stays visible and cannot authorize a rename. | The [alignment tests](../tests/test_alignment.py) exercise reordered paragraphs. The [engine](../docs/ENGINE.md#language-and-paragraph-checks) lists the content cues. |
 | Agents can look up agreed forms, definitions and protected spellings. | In the [CLI walkthrough](../README.md#five-minutes-from-a-clone), look up *score guide*. Compare the returned forms with the [agent instructions](../skills/termline/SKILL.md). |
 | Agents can propose terms. Repeated submissions are idempotent, different definitions remain distinct and a person approves. | The [proposal tests](../tests/test_api.py) vary the denominator under the same name and rebuild the vocabulary. [Review decisions](../plugin/commands/review.md) |

@@ -2,7 +2,7 @@
   <a href="https://junjunjunbong.github.io/termline/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.png">
-      <img src="docs/img/banner.png" width="840" alt="termline. Precise domain terms in every language. Research agents write the team's exact vocabulary, and every document follows when a term changes. Relate graph change plan (handbook.rl): test batch becomes evaluation batch. English source uses evaluation batch; Korean renames 시험 묶음 to 평가 묶음; Japanese renames テストバッチ to 評価バッチ; command flag --test-batch is kept.">
+      <img src="docs/img/banner.png" width="840" alt="termline. Precise domain terms in every language. AI agents and people write the team's exact terms, and every document follows when a term changes. Relate graph change plan (handbook.rl): test batch becomes evaluation batch. English source uses evaluation batch; Korean renames 시험 묶음 to 평가 묶음; Japanese renames テストバッチ to 評価バッチ; command flag --test-batch is kept.">
     </picture>
   </a>
 </p>
@@ -38,7 +38,7 @@
 
 ## Why termline
 
-Research teams define precise terms. *Disease recall* is counted per photo, *field disease recall* per field. Without the glossary, three agents called them “photo hit rate” and “field hit rate”, in English and Korean. A reader then has to check the denominators to know what was measured. [Field trial](examples/agents/runs/field-trial/report.md)
+Teams define precise terms. In our field trial, *disease recall* is counted per photo, *field disease recall* per field. Without the glossary, three agents called them “photo hit rate” and “field hit rate”, in English and Korean. A reader then has to check the denominators to know what was measured. [Field trial](examples/agents/runs/field-trial/report.md)
 
 When the team renames a term, the rename has to reach every language, but not every occurrence. A command flag such as `--test-batch`, a URL or a quoted old name must stay. On the Kubernetes rename of *master* to *control plane*, find-and-replace changed 51 of the 58 occurrences contributors kept.
 
@@ -84,7 +84,9 @@ Merging, splitting, editing a definition and writing your own wording are choice
 
 ## How it uses Relate
 
-Each project builds a single persistent `.rl` file from its vocabulary CSVs and documents. Agents share the same definitions, and reviewers can reopen the exact graph behind a decision. The [Kubernetes store](stores/k8s-current.rl) ships with the repository.
+- **Mode: single file.** Each project builds one persistent `.rl` file from its vocabulary CSVs and documents. The viewer rebuilds an exported copy in Relate WebAssembly, in memory, to rerun a plan without a link.
+- **Why this mode:** the file ships with the repository and opens directly, so every agent shares the same definitions and a reviewer can reopen the exact graph behind a decision. A single-file store has one writer, so when several agents work together one MCP server owns the store and answers their requests. [Shared access](docs/ENGINE.md#shared-access)
+- **What the graph models:** concepts and their terms in each language; documents, passages and the mentions in them; translation links between passages; renames, proposed terms, and the rule that decided each mention.
 
 <p align="center">
   <img src="docs/img/evidence-path.png" width="840" alt="The saved evidence path for the Korean mention 마스터: the mention is in a Korean passage at line 66, which is a translation of an English passage at line 95, which uses the term control plane. The mention was decided by the translated rule and suggests the Korean term 컨트롤 플레인.">
@@ -110,6 +112,16 @@ RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS t
 - **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly: **Withhold translation links** recomputes the verdicts without the links in memory, and **Cypher and returned rows** shows the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
 - **The graph finds what the glossary is missing.** `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
 - **The same rules guard agents' edits.** After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
+
+### Where the data lives
+
+| Path | What it holds |
+|---|---|
+| [`stores/k8s-current.rl`](stores/k8s-current.rl) | The Kubernetes snapshot: 2,572 decisions, 8,895 nodes and 21,523 relationships |
+| [`examples/quickstart/snapshot.rl`](examples/quickstart/snapshot.rl) | The Quickstart handbook, with a pending *pause interval* proposal. [Queries](docs/QUERIES.md) run on it |
+| [`examples/agents/runs/field-trial/team.rl`](examples/agents/runs/field-trial/team.rl) | The recorded agent field trial |
+| [`packs/kubernetes/vocab/`](packs/kubernetes/vocab), [`examples/quickstart/vocab/`](examples/quickstart/vocab) | The vocabulary CSVs the stores are built from |
+| [`web/data/`](web/data) | The viewer's exports of both plans, and the recorded review for the browser review page |
 
 ## Why not just paste the glossary?
 
@@ -384,6 +396,10 @@ The optional GitHub pull-request check reviews changed Markdown lines, plans new
 ## Model and key
 
 Lookup, proposals, checks, plans, exports, the viewer, the review page and the MCP server run locally without a model key. Replay the recorded trial with `uv run python examples/agents/run.py --replay field-trial`. For a new live trial, set `ANTHROPIC_API_KEY` in the launching shell. The recording used Anthropic Claude Sonnet 5.5 (`claude-sonnet-5-5`). [Demo setup](examples/agents/README.md) · [Recorded settings](examples/agents/runs/field-trial/manifest.json)
+
+## Prior work and AI use
+
+termline was started for the Relate by Neo4j hackathon; the first commit is `7fcbccc` on 2026-12-04, and no code comes from earlier projects. It was built with AI assistance: OpenAI Codex and Claude Code wrote code from written briefs, and Claude Code also wrote the briefs, reviewed every change, ran the tests and made the commits.
 
 ## License
 
