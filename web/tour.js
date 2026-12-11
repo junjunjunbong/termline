@@ -9,6 +9,7 @@ const linkCut = () => Boolean(document.querySelector('.story-node[data-role="lin
 const withheld = () => !document.querySelector(".story-inspector .trial-button");
 const LINKED = '.story-node[data-role="linked"]', SOURCE = '.story-node[data-role="source"]';
 const LINK_ROW = [LINKED, ".edge-label", SOURCE];
+const reviewLabel = () => document.querySelector(".outcome-review")?.textContent.replace(/ →$/, "");
 // Each target is a selector, or a list of selectors lit as one area. The first area places the card.
 const quickstartSteps = [
   {targets: [".term-chips"], title: "One vocabulary change",
@@ -33,9 +34,9 @@ const quickstartSteps = [
     text: () => "The command-line flag --test-batch keeps its fixed spelling. The pilot sentence goes to its owner, " +
       "who must confirm the scope."},
   {targets: [".story-outcome", ".store-id"], title: "The whole rename at a glance",
-    text: () => "This card counts every place that uses the old name: renamed, kept, or sent to a person. See all lists " +
-      "them with their reasons, and Open evidence shows the graph path behind one verdict. Dataset switches to the real " +
-      "Kubernetes docs. Take the tour replays this."},
+    text: () => "This card counts every place that uses the old name: renamed, kept, or sent to a person. " +
+      (reviewLabel() ? reviewLabel() + " opens the review page, where you settle them and approve the exact diff. " : "") +
+      "See all lists every place with its reason. Dataset switches to the real Kubernetes docs. Take the tour replays this."},
 ];
 
 // Numbers come from the screen, so the text follows the shipped snapshot.

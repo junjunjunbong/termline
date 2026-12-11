@@ -10,7 +10,6 @@
 <p align="center">
   <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/nav-try.svg" height="34" alt="Try it in your browser"></a>&nbsp;
   <a href="https://youtu.be/WW3Wr5znwfw"><img src="docs/img/nav-demo.svg" height="34" alt="Watch the 2-minute demo video"></a>&nbsp;
-  <a href="JUDGES.md"><img src="docs/img/nav-judges.svg" height="34" alt="For judges"></a>&nbsp;
   <a href="#get-started"><img src="docs/img/nav-get-started.svg" height="34" alt="Get started"></a>&nbsp;
   <a href="#how-it-uses-relate"><img src="docs/img/nav-relate.svg" height="34" alt="How it uses Relate"></a>&nbsp;
   <a href="#results"><img src="docs/img/nav-results.svg" height="34" alt="Results"></a>
@@ -133,7 +132,7 @@ Exploratory: one model, one language pair, added entries from another domain. [A
 
 ### In the browser
 
-Open the [hosted viewer](https://junjunjunbong.github.io/termline/). Nothing to install. It runs the same Relate WebAssembly engine as the local viewer.
+Open the [hosted viewer](https://junjunjunbong.github.io/termline/). Nothing to install. It runs the same Relate WebAssembly engine as the local viewer. A tour opens on the first visit. **Decide the 2 that need a person** opens the review page: keep, change or write your own wording, then approve the diff and read the `git diff` of exactly those lines. In the browser that page answers from a recording of the real review server.
 
 ### On your machine, in one minute
 
@@ -188,7 +187,7 @@ Ask either agent to write or edit a document normally. `termline_lookup` reads o
 
 ## Results
 
-Each real case was scored once against what contributors and translators did. Designs, answer keys and hashes were fixed in advance; later changes are dated amendments and reported apart. [Protocol](eval/PROTOCOL.md)
+Each real case was scored once against what contributors and translators did. Designs, answer keys and hashes were fixed in advance; later changes are dated amendments and reported apart. [Protocol](eval/PROTOCOL.md) · [Claims and how to check them](docs/CLAIMS.md) · [Limits](#limits)
 
 | Evaluation | Status | Result |
 |---|---|---|
@@ -301,6 +300,20 @@ Claude's safety classifier withheld 40 COVID-19 segments in the Korean test, whi
 [Amendment 9](eval/PROTOCOL.md#amendment-9-2026-12-09-exploratory-registered-after-the-amendment-8-results-and-before-any-scored-call-it-covers) · [Results](eval/external/results.md#amendment-9-exploratory-the-shipped-mcp-tools-on-muse-ember-11)
 
 </details>
+
+### Limits
+
+Where to be cautious, and what the evidence covers. [Every claim and how to check it](docs/CLAIMS.md)
+
+| Where to be cautious | What the evidence covers |
+|---|---|
+| Human review is a real cost. | Of 110 English lines contributors renamed, 32 were automatic and 78 needed a person. The registered score counts review as a miss. [Protocol](eval/PROTOCOL.md) · [Breakdown](eval/posthoc/breakdown.json) |
+| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. The gap search was built for these misses after scoring. Measured once afterwards, it showed a person 6 of the 34. Approving the one spelling they share, マスター, made all 22 Japanese misses visible (5 renamed, 17 to a person). The other 10 stay missed. [Spelling finder on the misses](eval/posthoc/gap_misses.md) · [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) · [Example](docs/submission/DEVPOST.md#validation) |
+| The historical comparisons cover two renames, and the second has few translations. | For Kubernetes *master* → *control plane*, the model alone renamed 110/110 English lines and 170/202 translated passages, and changed 4/58 kept occurrences. termline changed 0/58. [Registered comparison](eval/alone/run/comparison.md) For MDN *Feature Policy* → *Permissions Policy*, only 7 translated lines changed, and neither team glossary had the new name. termline renamed none of them. [MDN protocol](eval/mdn/PROTOCOL.md) · [Registered MDN scores](eval/mdn/results/scores.md) |
+| The model-with-termline combinations are post hoc. | They were defined after the model-alone results were seen and reuse the archived answers. They are not registered measures. [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc) |
+| The agent field trial has one live sample per condition. | We wrote the task and vocabulary. The three agents made no proposals in this sample. These drafts show behavior on that task. [Recording and report](examples/agents/runs/field-trial/report.md) |
+| Looking terms up is not better than pasting a glossary that fits in the prompt. | Against the pasted glossary, 14 of 21 comparisons showed no clear difference, 2 were higher and 5 lower, at 2.7 to 12 times the input tokens (0.9 to 7.4 without tokens read from cache). After the fact, putting termline's terms into the prompt cost about as much as pasting, but its chrF2++ was 0.1 to 4.2 points lower, and on Track 1 the references use the glossary's preferred form for only 81 to 84% of terms. Claude sent a median 40% of each Track 2 chapter to termline and trailed by 5 points. Claude's safety classifier withheld 40 Korean COVID-19 segments, counted as misses. With 8,919 English–German entries, most of them terms the text does not use, the tools also lost 5.0 points and were not clearly above pasting (one model, one pair). [Results](eval/external/results.md) · [Amendment 10](eval/external/results.md#amendment-10-exploratory-a-glossary-with-entries-the-rows-do-not-need) |
+| The scored and submitted engines differ. | Re-running the submitted resolver changes one of 2,572 pinned decisions. The Korean compound 마스터노드 now needs a person. [Pinned regression and reproduction command](docs/ENGINE.md#kubernetes-regression) |
 
 ## How it differs
 

@@ -111,6 +111,10 @@ async function check() {
     [["All mentions", "#plan"], ["Vocabulary", "#vocabulary"], ["Draft checks", "#checks"]]);
   assert.equal(find(".outcome-total").textContent, "3 of 10");
   assert.equal(find(".outcome-link").hash, "#plan?change=name-the-batch");
+  // The Quickstart review also runs in the browser; the button counts the linked plan's sentences.
+  assert.equal(find(".outcome-review").getAttribute("href"), "./review.html");
+  assert.equal(find(".outcome-review").textContent, "Decide the 2 that need a person →");
+  assert.equal(find(".video-link").getAttribute("href"), "https://youtu.be/WW3Wr5znwfw");
   const reasonRows = () => [...document.querySelectorAll(".reason-list a")].map(a =>
     [find(".reason-text", a).textContent, find(".status", a).textContent, find("b", a).textContent]);
   assert.deepEqual(reasonRows(), [
@@ -180,6 +184,11 @@ async function check() {
   assert.ok(find(".edge-label").classList.contains("is-changed"));
   assert.ok(find(".story-inspector .status").classList.contains("is-changed"));
   assert.ok(!node("translated").classList.contains("is-changed"));
+  // The last step names the review button by its label.
+  find(".tour-next").click();
+  find(".tour-next").click();
+  assert.equal(find(".tour .tour-count").textContent, "Step 5 of 5");
+  assert.match(find(".tour p").textContent, /Decide the 2 that need a person opens the review page/);
   find(".tour-close").click();
   assert.equal(document.querySelector(".tour, .tour-target, .tour-spot"), null);
   assert.equal(document.activeElement, find("#tour-start"));
@@ -196,6 +205,7 @@ async function check() {
   assert.match(find(".link-trial p", inspector()).textContent, /^The link is removed\./);
   assert.deepEqual(storyCounts(), [["rename","3 → 2"],["keep","5"],["review","2 → 3"]]);
   assert.equal(find(".outcome-total").textContent, "2 of 10");
+  assert.equal(find(".outcome-review").textContent, "Decide the 2 that need a person →");
   assert.deepEqual(reasonRows()[2], ["The translation needs source evidence for the adopted term.", "Needs a person", "2"]);
   assert.equal(find(".trial-button").textContent, "Restore the link");
   assert.equal(cutLinks(), 1);
@@ -300,6 +310,8 @@ async function check() {
   assert.equal(localStorage.getItem("termline.tour.k8s"), "done");
   assert.equal(document.querySelector(".story-example"), null);
   assert.equal(find(".outcome-total").textContent, "67 of 2,572");
+  // Only the Quickstart review is recorded for the browser.
+  assert.equal(document.querySelector(".outcome-review"), null);
   assert.equal(find(".story-reasons .section-label span").textContent, "01");
   assert.deepEqual([...find(".reason-list li").querySelectorAll(".reason-text, b")].map(n => n.textContent),
     ["This part of the link selects a Git ref.", "1,922"]);
