@@ -2,7 +2,7 @@
 
 The tool is the hero. The video opens on why precise terms matter, the graph's decision follows by 0:32, and the three commands tell the rest of the story. Kubernetes appears once, as evidence.
 
-[Judges' walkthrough and evidence](../../JUDGES.md)
+[Hosted viewer](https://junjunjunbong.github.io/termline/) · [Claims and how to check them](../CLAIMS.md)
 
 Every number on screen comes from one of these:
 - a committed file (`eval/results/scores.md`, `eval/alone/run/comparison.md`, `examples/agents/runs/field-trial/report.md`);

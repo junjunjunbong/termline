@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>termline · Review decisions</title>
+<script src="./review_demo.js"></script>
+<style>
+:root { color-scheme:light dark; --bg:#f5f5f0; --paper:#fffefa; --ink:#222b27; --sub:#526458; --line:#c8d0c6; --accent:#17563d; --tint:#e3eee5; --old:#fff0cd; --new:#c8ead6; }
+@media(prefers-color-scheme:dark) {
+ :root { --bg:#18211e; --paper:#202c26; --ink:#ecf1e9; --sub:#afc2b3; --line:#46594b; --accent:#acd9bc; --tint:#2e4034; --old:#644e28; --new:#325741; }
+}
+* { box-sizing:border-box }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 Inter,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif }
+main { max-width:1080px; padding:34px clamp(14px,4vw,48px) 64px; margin:auto }
+header { border-top:4px solid var(--accent); padding-top:20px }
+h1 { margin:.2em 0; font-size:clamp(1.9rem,5vw,3rem); line-height:1.15; letter-spacing:-.04em }
+h2 { font-size:1.1rem; margin:0; overflow-wrap:anywhere }
+.meta, small, label, summary { color:var(--sub) }
+#progress { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin:12px 0 }
+progress { height:8px; accent-color:var(--accent) }
+article { background:var(--paper); margin:20px 0; padding:clamp(14px,3vw,28px); border:1px solid var(--line); border-radius:12px; scroll-margin:12px }
+article:focus, :focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+.heading, footer, .actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center }
+.heading, footer { justify-content:space-between }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:16px 0 }
+.option { border:1px solid var(--line); padding:14px; border-radius:8px; min-width:0 }
+.option > .tag, .option > strong { display:block }
+.option p { margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere }
+.tag { display:inline-block; font-weight:700; color:var(--accent); font-size:.8rem; letter-spacing:.03em }
+mark { color:var(--ink); background:var(--old); border-radius:3px; padding:0 2px }
+mark.removed { text-decoration:line-through; background:var(--old) }
+mark.added { text-decoration:underline; background:var(--new) }
+.source-pair p { white-space:pre-wrap; overflow-wrap:anywhere; margin:.25em 0 }
+.suggestion { padding:9px 12px; border-left:3px solid var(--accent); background:var(--tint); margin:14px 0 }
+button, input, select, textarea { font:inherit; color:var(--ink); background:var(--paper); border:1px solid var(--line); border-radius:6px; padding:8px 12px }
+button { cursor:pointer }
+button:enabled:hover { border-color:var(--accent); background:var(--tint) }
+button:disabled { opacity:.55; cursor:default }
+button.primary { background:var(--accent); color:var(--paper); border-color:var(--accent) }
+button.primary:enabled:hover { background:var(--ink) }
+form { display:grid; gap:10px; margin:14px 0 }
+[hidden] { display:none !important }
+main.comparing :is(#progress,#automatic,#reviewer,#ask-name,#keys,#cards,#approve-new,footer,#notice) { display:none }
+fieldset {border:1px solid var(--line);border-radius:8px;margin:.6em 0;padding:12px}
+.radio {display:flex;align-items:center;gap:.5em;color:var(--ink)}
+label { display:grid; gap:3px }
+.saved { color:var(--accent); font-weight:700 }
+.name-note, .field-error { display:block; margin:.35em 0; overflow-wrap:anywhere }
+.field-error { font-weight:700; color:var(--ink) }
+[aria-invalid="true"] { border-color:var(--ink); outline:2px solid var(--ink) }
+#notice { color:var(--sub); margin:12px 0 }
+details { margin:.5em 0 }
+summary { cursor:pointer }
+details details { margin-left:1em }
+.evidence-row { padding:12px 0; border-top:1px solid var(--line) }
+.edit-label { display:block; margin:.65em 0 .15em }
+.edit-label + p { margin:0 }
+pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:24em; overflow:auto }
+.stages { display:flex; flex-wrap:wrap; gap:.5em 1.5em; padding:0; list-style:none; color:#697581; font-size:.88rem }
+.stages [aria-current="step"] { color:inherit; font-weight:700; text-decoration:underline; text-underline-offset:.3em }
+@media(max-width:580px) { .grid { gap:6px } .option { padding:8px } main { padding-left:10px; padding-right:10px } }
+</style>
+<main>
+<header><div class="tag">termline</div><h1 id="title">Review</h1>
+<ol class="stages" id="stages" aria-label="Review steps">
+  <li>1 · Choose terms</li><li>2 · Review documents</li><li>3 · Approve the diff</li>
+</ol>
+<p id="workflow" class="meta"></p>
+<p id="path-scope" class="meta" hidden></p>
+<p id="scope" hidden></p>
+<section id="link-control" hidden>
+  <label class="radio"><input type="checkbox" role="switch" id="withhold"> Withhold translation links</label>
+  <small id="link-note">This preview records nothing and changes nothing on disk.</small>
+  <p id="verdict-totals" aria-live="polite"></p>
+</section>
+<div id="progress"><strong id="counter"></strong><progress aria-label="Review progress"></progress></div>
+<div id="automatic" class="meta"></div>
+<div id="comparison" hidden></div>
+<p class="meta" id="reviewer" hidden></p>
+<form id="ask-name" hidden><label>Your name for these decisions
+  <input id="person" autocomplete="name" required></label>
+  <div><button type="submit">Use this name</button></div>
+</form></header>
+<small id="keys"></small>
+<div id="cards"></div>
+<button id="approve-new" hidden>Approve all new terms</button>
+<footer><button id="accept">Accept all agent suggestions</button><button id="finish" class="primary">Finish</button></footer>
+<p id="notice" role="status" hidden></p>
+</main>
+<script>
+"use strict";
+const byId = id => document.getElementById(id);
+const languageNames=new Intl.DisplayNames(["en"],{type:"language"});
+function languageName(code){
+  try { return languageNames.of(code); } catch { return code; }
+}
+let state, casefold, active = 0, saving = false, finished = false;
+const later=new Set();
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function notify(text) {
+  const n = byId("notice"); n.textContent = text; n.hidden = !text;
+}
+function showStage(index) {
+  [...byId("stages").children].forEach((step,i)=>{
+    if(i===index) step.setAttribute("aria-current","step"); else step.removeAttribute("aria-current");
+  });
+}
+async function request(path, payload) {
+  const res = await fetch(path, payload === undefined ? {} : {
+    method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+  });
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error);
+  return body;
+}
+function focusCard(index) {
+  const cards = byId("cards").querySelectorAll("article");
+  if (!cards.length) return;
+  active = Math.max(0, Math.min(index, cards.length-1));
+  cards[active].focus({preventScroll:true});
+  cards[active].scrollIntoView({block:"nearest"});
+}
+async function save(path, data) {
+  if (saving || finished || byId("withhold").checked) return;
+  const needsReviewer=!state.reviewer && ["reviewer","decision","approve-new","accept-all"].includes(path);
+  const person=byId("person");
+  if (needsReviewer && !person.value.trim()) {
+    notify("Enter your name to save these decisions.");
+    person.focus(); person.reportValidity(); return;
+  }
+  saving = true;
+  const main=document.querySelector("main"), finish=byId("finish"), finishLabel=finish.textContent;
+  // Keep every control's prior state. On an error the existing forms and their values stay in place.
+  const controls=new Map([...document.querySelectorAll("button,input,select,textarea")].map(c=>[c,c.disabled]));
+  const restore=()=>{
+    for(const [control,disabled] of controls) control.disabled=disabled;
+    controls.clear();
+  };
+  for(const control of controls.keys()) control.disabled=true;
+  main.setAttribute("aria-busy","true");
+  finish.textContent=path==="finish"?"Finishing…":"Saving…";
+  notify(path==="finish"?"Finishing review…":"Saving…");
+  try {
+    if (needsReviewer) {
+      state.reviewer=(await request("reviewer",{name:person.value})).reviewer;
+      showReviewer();
+    }
+    if (path==="reviewer") { notify("Name saved."); return; }
+    const result = await request(path, data);
+    if (path === "finish") {
+      finished = true;
+      // Keep editing controls locked after Finish; leave only read-only translation-link comparison.
+      const withhold = byId("withhold");
+      if (withhold && controls.has(withhold)) withhold.disabled = controls.get(withhold);
+      controls.clear();
+      document.querySelectorAll("button").forEach(b => b.disabled = true);
+      showStage(state.change?2:1);
+      const next=state.change
+        ? (result.changes?.length?" Return to chat to inspect and approve the exact diff.":"")
+        : " Return to chat to continue with the document review.";
+      notify(result.message+next);
+      byId("notice").scrollIntoView({block:"nearest"});
+    } else {
+      if(path==="decision") later.delete(data.id);
+      // Restore before rendering so the new state can set its own disabled controls.
+      restore();
+      state = result; render();
+      if(!state.automatic_rows?.some(i=>i.id===data.id)) focusCard(active);
+      notify(path==="undo" ? "Choose again on the reopened card." : "Decision saved.");
+    }
+  } catch (err) { notify(err.message); }
+  finally {
+    if(!finished) restore();
+    finish.textContent=finishLabel;
+    main.removeAttribute("aria-busy");
+    saving = false;
+  }
+}
+function button(text, handler, key) {
+  const b = node("button",text); b.type="button"; b.onclick=handler; if(key) b.dataset.key=key; return b;
+}
+function option(letter, title) {
+  const box=node("section",null,"option"); box.append(node("span",letter+" · "+title,"tag")); return box;
+}
+function capitalized(word){
+  // Matches agreement.capitalize: a name such as iOS keeps its own spelling at a sentence start.
+  const [first]=Array.from(word), token=word.split(/\s/)[0], dash=token.indexOf("-");
+  const head=dash>1?token.slice(0,dash):token;
+  return first!==first.toUpperCase() && head===head.toLowerCase() ? first.toUpperCase()+word.slice(first.length) : word;
+}
+function sentence(el,item,word,replacing=false,style=replacing?"added":"removed") {
+  // Engine offsets count Unicode code points, including non-BMP characters.
+  const chars = Array.from(item.sentence);
+  let tail=chars.slice(item.start+Array.from(item.surface).length).join("");
+  const forms=item.particle;
+  if(replacing && item.capital && word) word=capitalized(word);
+  if(replacing && forms && word && tail.startsWith(forms.original)){
+    const last=Array.from(word.normalize("NFC")).pop().codePointAt(0)-0xAC00;
+    if(last>=0 && last<11172){
+      const final=last%28;
+      tail=forms[final===0?"vowel":final===8?"rieul":"consonant"]+tail.slice(forms.original.length);
+    }
+  }
+  el.replaceChildren(chars.slice(0,item.start).join(""),node("mark",word,style),tail);
+}
+function disclosure(title){
+  const details=node("details");
+  details.append(node("summary",title));
+  return details;
+}
+const verdictNames={rename:"renamed automatically",keep:"kept",unrelated:"kept for a different meaning",review:"needs a person",chosen:"renamed by a reviewer"};
+function why(item){
+  const details=disclosure("Why");
+  const saved=state.saved[item.id];
+  const steps=[...(item.steps||[])];
+  if(state.change){
+    steps.unshift(languageName(item.lang)+" passage, "+item.path+":"+item.line+".");
+    if(item.reason) steps.push(item.reason);
+    if(saved?.action==="keep") steps.push("A reviewer chose to keep this passage unchanged.");
+    else if(saved?.action==="rename") steps.push("A reviewer chose “"+saved.replacement+"”.");
+    else steps.push(({rename:"Rename.",keep:"Keep unchanged.",unrelated:"Different meaning. Keep unchanged.",review:"Ask a reviewer."})[item.action]||"Ask a reviewer.");
+  }else if(item.kind==="variants"){
+    steps.push("These spellings occur in the project documents. Choose the standard name in each language.");
+  }else if(item.kind==="meanings"){
+    steps.push("The cited passages use the same spelling with the definitions shown here.");
+  }else{
+    steps.push("Proposed with the definition “"+item.definition+"”.");
+    if(item.nearest) steps.push("The closest registered concept is “"+item.nearest.name+"”.");
+  }
+  details.append(node("p",steps.join(" → ")));
+  const source=item.source || ((item.english_passage || item.english) && {text:item.english_passage || item.english,lang:"en"});
+  if(source){
+    const pair=node("div",null,"grid source-pair"), left=node("section"), right=node("section");
+    const local=node("p"), original=node("p"), chars=Array.from(source.text);
+    local.lang=item.lang; original.lang=source.lang;
+    sentence(local,item,item.surface,false,"");
+    let cursor=0;
+    for(const [start,end] of source.spans||[]){
+      original.append(chars.slice(cursor,start).join(""),node("mark",chars.slice(start,end).join("")));
+      cursor=end;
+    }
+    original.append(chars.slice(cursor).join(""));
+    left.append(node("strong",languageName(item.lang)+" sentence"),local);
+    right.append(node("strong",languageName(source.lang)+" source passage"),original);
+    pair.append(left,right);details.append(pair);
+  }
+  if(state.translation_comparison && item.local_action){
+    const action=saved?.action || item.local_action || item.action;
+    const verdict=action==="rename" && (saved || item.rule==="human/rename")?"chosen":action;
+    const reason=saved ? "a reviewer chose this wording." : item.local_reason || item.reason;
+    details.append(node("p","Without this translation link: "+verdictNames[verdict]+", because "+
+      reason.replace(/^(The|This|A|An)\b/,s=>s.toLowerCase())));
+  }
+  const raw=disclosure("Show graph path"), pre=node("pre");
+  raw.append(pre); details.append(raw);
+  raw.ontoggle=async()=>{
+    if(!raw.open || pre.textContent) return;
+    try { pre.textContent=(await request("evidence",{id:item.id})).text; }
+    catch(err){ notify(err.message); }
+  };
+  return details;
+}
+const expanded=new Set(), visibleRows=new Map();
+function remember(title,key){
+  const details=disclosure(title);
+  details.open=expanded.has(key);
+  details.addEventListener("toggle",()=>{
+    if(details.isConnected) details.open?expanded.add(key):expanded.delete(key);
+  });
+  return details;
+}
+function verdictGroup(item,preview){
+  const saved=state.saved[item.id];
+  const action=saved?.action || (preview && item.local_action) || item.action;
+  if(action==="unrelated") return "keep";
+  if(action==="rename" && (saved || item.rule==="human/rename")) return "chosen";
+  return action;
+}
+function automaticRow(item,preview=false){
+  const row=node("section",null,"evidence-row"), saved=state.saved[item.id];
+  const changing=["chosen","rename"].includes(verdictGroup(item,preview)), before=node("p");
+  row.append(node("strong",item.path+" · line "+item.line));
+  sentence(before,item,item.surface,false,changing?"removed":"");
+  if(changing) row.append(node("small","Before","edit-label"));
+  row.append(before);
+  if(changing){
+    const replacement=saved?.replacement || (preview && "local_replacement" in item?item.local_replacement:item.replacement);
+    const after=node("p");
+    if(replacement) sentence(after,item,replacement,true);
+    else after.textContent="No replacement recorded.";
+    row.append(node("small","After","edit-label"),after);
+  }
+  row.append(node("p",saved?.action==="keep"?"A reviewer chose to keep this passage unchanged.":(preview && item.local_reason)||item.reason),why(item));
+  if(!preview && !saved && item.action==="rename" && !item.rule.startsWith("human/")){
+    const b=button("Keep this one instead",()=>{
+      expanded.add("keep");expanded.add("keep/Earlier passage decision");
+      save("decision",{id:item.id,choice:"A"});
+    });
+    b.disabled=finished;
+    row.append(b);
+  }
+  if(saved && !preview) savedFooter(row,item);
+  return row;
+}
+function renderAutomatic(preview=false){
+  const container=byId(preview?"comparison":"automatic");container.replaceChildren();
+  if(!state.change) return;
+  const sections={rename:new Map(),keep:new Map(),chosen:new Map()};
+  if(preview) sections.review=new Map();
+  for(const item of preview?[...(state.automatic_rows||[]),...state.items]:state.automatic_rows||[]){
+    const saved=state.saved[item.id];
+    const section=sections[verdictGroup(item,preview)];
+    const reason=saved?"Earlier passage decision":(preview && item.local_reason)||item.group||item.reason;
+    if(!section.has(reason)) section.set(reason,[]);
+    section.get(reason).push(item);
+  }
+  for(const [action,groups] of Object.entries(sections)){
+    const count=[...groups.values()].reduce((n,rows)=>n+rows.length,0);
+    if(action==="chosen" && !count) continue;
+    const sectionKey=(preview?"comparison/":"")+action;
+    const title=action==="review" && count!==1?"need a person":verdictNames[action];
+    const outer=remember(count+" "+title,sectionKey);
+    for(const [reason,rows] of groups){
+      const key=sectionKey+"/"+reason, group=remember(reason+" ("+rows.length+")",key), body=node("div");
+      if(rows.length<=20) group.open=true;
+      const fill=()=>{
+        if(!outer.open || !group.open || body.childElementCount) return;
+        const end=visibleRows.get(key)||20;
+        body.append(...rows.slice(0,end).map(item=>automaticRow(item,preview)));
+        if(end<rows.length) body.append(button("Show more",()=>{
+          visibleRows.set(key,end+20);body.replaceChildren();fill();
+        }));
+      };
+      group.append(body);outer.append(group);
+      outer.addEventListener("toggle",fill);group.addEventListener("toggle",fill);fill();
+    }
+    container.append(outer);
+  }
+}
+// Three entry points share the same terms, documents and exact-diff approval flow.
+const pageText={
+  start:["Choose your first terms","Choose the standard names and meanings for this project. Compare the options or enter your own wording. Saving updates the glossary. Continue with the document review in this command."],
+  terms:["Review terms","Settle open terminology questions. Compare the options or enter your own wording. Agent suggestions need your approval. Saving updates the glossary; the documents come next."],
+  documents:["Review documents","Bring each place in the documents in line with the glossary. Keep, change, or write your own wording. Documents change only after you approve the diff."],
+  rename:["Rename across documents","Decide how the new name applies to each passage. Keep, change, or write your own wording. Documents change only after you approve the diff."],
+};
+pageText.review=pageText.terms;
+pageText.apply=pageText.documents;
+function savedFooter(article,item){
+  const person=state.saved[item.id]?.decided_by;
+  if(person) article.append(node("small","Decision by "+person));
+  article.append(node("p",state.change?"Saved for the document preview. Documents change only after you approve the diff.":"Saved to the glossary. Review the document updates next, then approve their diff.","meta"));
+  if(state.editable.includes(item.id)){
+    const b=button("Edit decision",()=>save("undo",{id:item.id}));
+    b.disabled=finished;
+    article.append(b);
+  }
+}
+function savedLabel(row){
+  if(row.action==="keep") return "Saved: keep this passage unchanged";
+  if(row.action==="rename") return "Saved: change to "+row.replacement;
+  if(row.status==="rejected") return "Saved: rejected";
+  if(row.spelling_kind) return "Saved: added "+(row.edited_text||row.text)+" as "+(row.spelling_kind==="old-spelling"?"an old spelling":"an allowed variant");
+  if(row.kind){
+    const d=JSON.parse(row.decision);
+    if(d.choice==="Standards") return "Saved: "+Object.entries(d).filter(([k])=>k!=="choice").map(([k,v])=>k+" · "+v).join(" / ");
+    return d.choice==="Split" ? "Saved: "+d.names.join(" / ") : "Saved: "+d.definition;
+  }
+  const word=row.edited_text||row.text;
+  if(row.decision.endsWith("merge")){
+    const concept=state.concepts.find(c=>c.id===row.concept_id);
+    return "Saved: added "+word+" as another name for "+(concept?.preferred[row.lang]||concept?.name||"the selected concept");
+  }
+  return "Saved: added "+word+" as a new term";
+}
+function input(form, title, value, tag="input") {
+  const label=node("label",title), control=node(tag);
+  control.value=value; label.append(control); form.append(label); return control;
+}
+let textField=0;
+function requiredText(control,message){
+  const error=node("small",null,"field-error");
+  error.id="wording-error-"+(++textField);error.hidden=true;error.setAttribute("role","alert");
+  control.setAttribute("aria-describedby",error.id);control.parentElement.append(error);
+  const validate=(focus=true)=>{
+    const valid=Boolean(control.value.trim());
+    error.textContent=valid?"":message;error.hidden=valid;
+    if(valid) control.removeAttribute("aria-invalid"); else control.setAttribute("aria-invalid","true");
+    if(!valid && focus) control.focus();
+    return valid;
+  };
+  control.addEventListener("input",()=>{if(!error.hidden)validate(false);});
+  return validate;
+}
+function normalized(text) {
+  const folded=Array.from(text.normalize("NFKC"),c=>casefold[c] ?? c.toLowerCase()).join("");
+  return folded.split(/[\p{White_Space}\u001c-\u001f]+/u).filter(Boolean).join(" ");
+}
+function owners(lang,text) {
+  const name=normalized(text);
+  return state.concepts.filter(c=>c.forms.some(f=>f.lang===lang && normalized(f.text)===name));
+}
+function existingNote(lang,text) {
+  return owners(lang,text).map(c=>{
+    const standard=c.preferred[lang]||c.name;
+    const target=standard===text.trim()?"":" as "+standard;
+    return text.trim()+" already exists"+target+". Its definition stays: "+c.definition;
+  }).join(" ");
+}
+function liveNote(parent,control,lang) {
+  const note=node("small",null,"name-note");note.setAttribute("aria-live","polite");parent.append(note);
+  const update=()=>{note.textContent=existingNote(lang,control.value);};
+  control.addEventListener("input",update);update();
+}
+function suggestion(article,item){
+  const s=state.suggestions[item.id];
+  if(!s) return;
+  const values=s.values ? Object.values(s.values).flat().join(" / ") : "";
+  const split=item.names && (s.choice==="A" || s.choice==="B") ? item.names[s.choice==="A"?0:1] : "";
+  const choice={Standards:"standard names",One:"one meaning",Split:"two concepts"}[s.choice]||s.choice;
+  article.append(node("p","Agent suggests "+choice+(values||split?" · "+(values||split):"")+" · "+s.reason,"suggestion"));
+  const names=s.choice==="Split"?s.values.names.map(n=>[item.lang,n]):
+    s.choice==="Standards"?Object.entries(s.values):[];
+  for(const [lang,name] of names){
+    const note=existingNote(lang,name);
+    if(note) article.append(node("small",note,"name-note"));
+  }
+}
+let optionGroup=0;
+function alternatives(parent,title,values,{initial="",lang=""}={}){
+  const group=node("fieldset");
+  group.append(node("legend",title));
+  const name="option-"+(++optionGroup);
+  let chosen;
+  const custom=node("input"); custom.type="text"; custom.hidden=true; custom.setAttribute("aria-label","Your wording");
+  custom.value=initial;
+  const note=node("small",null,"name-note");note.setAttribute("aria-live","polite");
+  const error=node("small",null,"field-error");error.id=name+"-error";error.hidden=true;error.setAttribute("role","alert");
+  group.setAttribute("aria-describedby",error.id);
+  custom.setAttribute("aria-describedby",error.id);
+  const value=()=>chosen===null?custom.value:chosen;
+  const validate=(focus=true)=>{
+    const message=chosen===undefined
+      ? (lang?"Choose a standard name for "+languageName(lang)+" or write your own.":"Choose a definition or write your own.")
+      : !String(value()).trim() ? (lang?"Enter a standard name for "+languageName(lang)+".":"Enter your own definition.") : "";
+    error.textContent=message;error.hidden=!message;
+    if(message) group.setAttribute("aria-invalid","true"); else group.removeAttribute("aria-invalid");
+    if(message && chosen===null) custom.setAttribute("aria-invalid","true"); else custom.removeAttribute("aria-invalid");
+    if(message && focus) (chosen===null?custom:group.querySelector("input[type=radio]")).focus();
+    return !message;
+  };
+  const update=()=>{
+    if(lang) note.textContent=existingNote(lang,value()||"");
+    if(!error.hidden) validate(false);
+  };
+  custom.oninput=update;
+  for(const [value,label] of [...values,[null,"Write my own"]]){
+    const line=node("label",null,"radio"), control=node("input");
+    control.type="radio";control.name=name;
+    control.onchange=()=>{chosen=value;custom.hidden=value!==null;update();if(value===null)custom.focus();};
+    line.append(control,document.createTextNode(label));group.append(line);
+  }
+  group.append(custom,note,error);parent.append(group);
+  return {value,validate};
+}
+function groupCard(article,item,saved){
+  const controls=node("div");
+  const suggested=state.suggestions[item.id];
+  const send=(choice,values)=>save("decision",{id:item.id,choice,values});
+  if(item.kind==="variants"){
+    article.append(node("p",item.definition));
+    const fields=new Map();
+    for(const lang of new Set(item.forms.map(f=>f.lang))){
+      const forms=item.forms.filter(f=>f.lang===lang);
+      const labels=forms.map(f=>{
+        const counts=Object.entries(f.counts);
+        const breakdown=counts.length && (counts.length>1 || counts[0][0]!==lang) ? " ("+counts.map(([l,n])=>l+" "+n).join(", ")+")" : "";
+        const sample=disclosure(f.text+" · "+f.count+(f.count===1?" place":" places")+breakdown);
+        for(const example of f.examples||[]){
+          sample.append(node("p",example.sentence),node("small",example.file+" · line "+example.line));
+        }
+        article.append(sample);
+        return [f.text,f.text];
+      });
+      if(!saved) {
+        for(const f of forms){
+          const note=existingNote(lang,f.text);
+          if(note) controls.append(node("small",note,"name-note"));
+        }
+        const candidate=suggested?.choice==="Standards"?suggested.values[lang]:"";
+        const initial=forms.some(f=>normalized(f.text)===normalized(candidate))?"":candidate;
+        fields.set(lang,alternatives(controls,"Standard name · "+lang,labels,{initial,lang}));
+      }
+    }
+    controls.append(button("Save standard names",()=>{
+      let valid=true;
+      const values={};
+      for(const [lang,field] of fields){
+        if(!field.validate(valid)) valid=false;
+        values[lang]=field.value();
+      }
+      if(valid) send("Standards",values);
+    }));
+  }else{
+    const grid=node("div",null,"grid");
+    for(const [index,m] of item.meanings.entries()){
+      const box=node("section",null,"option");
+      box.append(node("span",index?"Second meaning":"First meaning","tag"));
+      box.append(node("strong",m.definition),node("p",m.sentence),node("small",m.file+" · line "+m.line));grid.append(box);
+    }
+    article.append(grid);
+    const one=node("div"),two=node("div");one.hidden=two.hidden=true;
+    const definition=alternatives(one,"Definition",item.meanings.map(m=>[m.definition,m.definition]));
+    const replace=node("input");replace.type="checkbox";
+    const existing=owners(item.lang,item.text);
+    if(existing.length===1){
+      one.append(node("p","Current approved definition: "+existing[0].definition));
+      const label=node("label",null,"radio");label.append(replace,"Replace this approved definition with my selection");
+      one.append(label);
+    }
+    one.append(button("Save definition",()=>{
+      if(definition.validate()) send("One",{definition:definition.value(),...(replace.checked?{edit_approved_definition:true}:{})});
+    }));
+    const names=item.meanings.map((m,i)=>{
+      const initial=suggested?.choice==="Split"?suggested.values.names[i]:"";
+      const control=input(two,"Name for the "+(i?"second":"first")+" meaning · "+m.definition,initial);
+      const validate=requiredText(control,"Enter a name for the "+(i?"second":"first")+" meaning.");
+      liveNote(two,control,item.lang);return {control,validate};
+    });
+    two.append(button("Save both names",()=>{
+      let valid=true;
+      for(const field of names) if(!field.validate(valid)) valid=false;
+      if(valid) send("Split",{names:names.map(n=>n.control.value)});
+    }));
+    controls.append(button("A · One meaning",()=>{one.hidden=false;two.hidden=true;},"a"),
+      button("B · Two concepts",()=>{two.hidden=false;one.hidden=true;names[0].control.focus();},"b"),one,two);
+  }
+  suggestion(article,item);
+  if(!saved) article.append(controls);
+  return article;
+}
+function card(item,index) {
+  const article=node("article"), heading=node("div",null,"heading"), actions=node("div",null,"actions");
+  article.tabIndex=0; article.addEventListener("focusin",()=>active=index); article.onpointerdown=()=>active=index;
+  heading.append(node("h2",state.change ? "Passage "+(index+1)+" · "+languageName(item.lang) : item.text));
+  const saved=state.saved[item.id];
+  if(saved) heading.append(node("span",savedLabel(saved),"saved"));
+  article.append(heading);
+  if(item.kind==="spelling"){
+    const lang=languageName(item.lang), old=item.spelling_kind==="old-spelling";
+    const kind=old?"an old "+lang+" spelling":"an allowed "+lang+" variant";
+    heading.firstChild.replaceChildren("Add "+item.text+" as "+kind+" of ",node("em",item.concept),"?");
+    article.append(node("p","Proposed by "+item.proposed_by+" · "+item.places+" scanned "+
+                        lang+" passage"+(item.places===1?"":"s")+" contain"+(item.places===1?"s":"")+" this word."));
+    for(const p of item.evidence){
+      const pair=node("div",null,"grid"), local=node("div"), source=node("div");
+      local.append(node("small",p.path+" · line "+p.line),node("p",p.text));
+      source.append(node("small","Aligned source"));
+      for(const sentence of p.source_sentences) source.append(node("p",sentence));
+      pair.append(local,source);
+      article.append(pair,node("small",p.link_label+". "+(p.check||"")));
+    }
+    if(item.missing_evidence) article.append(node("p","Some cited passages have changed. Check the evidence again."));
+    suggestion(article,item);
+    if(saved){savedFooter(article,item);return article;}
+    const form=node("form"), word=input(form,"Spelling",item.text);
+    const validWord=requiredText(word,"Enter a spelling.");
+    form.hidden=true;
+    const submit=node("button","Approve edited spelling");submit.type="submit";form.append(submit);
+    form.onsubmit=e=>{e.preventDefault();if(!validWord()) return;save("decision",{id:item.id,choice:"Edit",text:word.value});};
+    actions.append(button("Approve",()=>save("decision",{id:item.id,choice:"A"}),"a"),
+                   button("Reject",()=>save("decision",{id:item.id,choice:"Reject"}),"r"),
+                   button("Edit text",()=>{form.hidden=false;word.focus();},"e"));
+    article.append(actions,form);
+    return article;
+  }
+  if(item.kind==="variants" || item.kind==="meanings"){
+    heading.firstChild.textContent=(item.kind==="variants"?"Same concept, several names":"Same name, different meanings")+" · "+item.text;
+    groupCard(article,item,saved);
+    article.append(why(item));
+    if(saved) savedFooter(article,item);
+    return article;
+  }
+  const isNew=item.kind==="new";
+  const grid=node("div",null,"grid");
+  const a=option("A",state.change?(item.names?"After · "+item.names[0]:"Before"):"Proposed term");
+  const b=option("B",state.change?(item.names?"After · "+item.names[1]:"After"):"Nearest concept");
+  const preview=node("p");
+  if(state.change) {
+    const old=node("p");
+    if(item.names){
+      const original=node("p");
+      sentence(original,item,item.surface);
+      article.append(node("small","Before"),original);
+      item.meanings.forEach((m,index)=>{
+        const side=index?b:a;
+        side.append(node("p",m.definition),node("small",m.file+" · line "+m.line));
+      });
+    }
+    sentence(old,item,item.names?item.names[0]:item.surface,Boolean(item.names)); a.append(old);
+    sentence(preview,item,item.names?.[1] || saved?.replacement || item.replacement || "…",true); b.append(preview);
+  } else {
+    a.append(node("strong",item.text), node("p",item.definition), node("small",item.lang+" · "+(isNew?"Project glossary review":item.proposed_by)));
+    for(const definition of item.other_definitions||[]){
+      article.append(node("p","Another proposal uses the same name. Its definition: "+definition));
+    }
+    const near=item.nearest;
+    if(near) {
+      b.append(node("strong",near.name),node("p",near.definition));
+      for(const [lang,term] of Object.entries(near.preferred)) b.append(node("div",lang+" · "+term));
+      // Quickstart comparisons: pause interval scores 0.41, score rubric 0.51,
+      // and exact registered spellings 1.0. Use 0.5 for close and 0.8 for very close.
+      const similarity=node("small",near.score>=0.8?"very close":near.score>=0.5?"close":"loosely related");
+      similarity.title="Similarity "+near.score;similarity.tabIndex=0;b.append(similarity);
+    } else b.append(node("p","No existing concept."));
+  }
+  grid.append(a); if(!isNew) grid.append(b); article.append(grid);
+  if(state.change) {
+    article.append(node("div",item.path+" · line "+item.line,"meta"));
+    article.append(node("div",item.reason));
+    if(item.english) article.append(node("p","English source · "+item.english));
+    if(item.english_passage) article.append(node("p","Aligned English passage · "+item.english_passage));
+  }
+  suggestion(article,item);
+  article.append(why(item));
+  if(saved) {
+    savedFooter(article,item);
+    return article;
+  }
+  const form=node("form"); form.hidden=true;
+  const wording=input(form,state.change?"Replacement wording":"Term",state.change?(item.replacement||""):item.text);
+  const validWording=requiredText(wording,state.change?"Enter replacement wording.":"Enter a term.");
+  const payload={id:item.id,choice:"Edit"};
+  if(state.change) wording.oninput=()=>sentence(preview,item,wording.value,true);
+  let definition, validDefinition, target;
+  if(!state.change) {
+    definition=input(form,"Proposal definition",item.definition,"textarea");
+    validDefinition=requiredText(definition,"Enter a definition.");
+    liveNote(form,wording,item.lang);
+    const search=input(form,"Search existing concepts","");
+    target=input(form,"Add to","","select");
+    function filter(){
+      const selected=target.value;
+      const matches=owners(item.lang,wording.value);
+      target.replaceChildren(new Option(matches.length===1?"Join "+matches[0].name:"New concept",""));
+      for(const c of state.concepts) {
+        const title=[...new Set([c.name,...Object.values(c.preferred),c.status])].join(" · ");
+        if(title.toLocaleLowerCase().includes(search.value.toLocaleLowerCase())) target.add(new Option(title,c.id));
+      }
+      if(Array.from(target.options).some(o=>o.value===selected)) target.value=selected;
+    }
+    const targetNote=node("small",null,"name-note");form.append(targetNote);
+    function describeTarget(){
+      const c=state.concepts.find(c=>c.id===target.value);
+      targetNote.textContent=c?"Its approved definition stays: "+c.definition:"";
+    }
+    filter(); target.onchange=describeTarget;
+    search.oninput=wording.oninput=()=>{filter();describeTarget();};
+    if(isNew){search.parentElement.hidden=true;target.parentElement.hidden=true;}
+  }
+  const submit=node("button","Save wording"); submit.type="submit"; form.append(submit);
+  form.onsubmit=e=>{
+    e.preventDefault();
+    let valid=validWording(true);
+    if(validDefinition && !validDefinition(valid)) valid=false;
+    if(!valid) return;
+    payload.text=wording.value;
+    if(definition) {payload.definition=definition.value; payload.concept=target.value || null;}
+    save("decision",payload);
+  };
+  const choose=choice=>save("decision",{id:item.id,choice});
+  const left=button(state.change?(item.names?"A, "+item.names[0]:"A, keep"):(isNew?"A · Approve":"A, add as a new term"),()=>choose("A"),"a");
+  const near=item.nearest;
+  const right=button(state.change?(item.names?"B, "+item.names[1]:"B, change"):
+    "B · Add as another name for "+(near?.preferred[item.lang]||near?.name||"an existing concept"),()=>choose("B"),"b");
+  right.disabled=!(state.change?item.replacement:item.nearest);
+  actions.append(left); if(!isNew) actions.append(right);
+  if(item.names) actions.append(button("Keep",()=>choose("Keep")));
+  if(!state.change) actions.append(button("Reject",()=>choose("Reject"),"r"));
+  actions.append(button("Write my own",()=>{form.hidden=false; wording.focus();},"e"));
+  article.append(actions,form); return article;
+}
+function showReviewer(){
+  const canChoose=state.items.length || state.automatic_rows?.some(i=>i.action==="rename");
+  byId("ask-name").hidden=Boolean(state.reviewer || !canChoose);
+  byId("reviewer").hidden=!state.reviewer;
+  byId("reviewer").textContent=state.reviewer?"Reviewed by "+state.reviewer:"";
+}
+function compareLinks(){
+  const preview=byId("withhold").checked;
+  document.querySelector("main").classList.toggle("comparing",preview);
+  byId("comparison").hidden=!preview;
+  byId("link-control").hidden=!state.change;
+  if(!state.change) return;
+  byId("withhold").disabled=!state.translation_comparison;
+  if(!state.translation_comparison) byId("link-note").textContent="Rescan the documents and open a new review to compare the two plans.";
+  const linked={rename:0,keep:0,review:0,chosen:0}, local={...linked};
+  for(const item of [...state.items,...(state.automatic_rows||[])]){
+    linked[verdictGroup(item,false)]++;
+    local[verdictGroup(item,true)]++;
+  }
+  byId("verdict-totals").textContent=Object.keys(linked).filter(k=>k!=="chosen"||linked[k]).map(k=>
+    verdictNames[k]+" "+linked[k]+(preview?" → "+local[k]:"")).join(" · ");
+  if(preview) renderAutomatic(true);
+}
+byId("withhold").onchange=compareLinks;
+function render(){
+  showReviewer();
+  const scope=state.scope;
+  byId("scope").hidden=!scope;
+  if(scope){
+    const langs=Object.entries(scope.languages).map(([l,n])=>languageName(l)+" "+n);
+    const skips=Object.entries(scope.skipped), count=skips.reduce((n,[,v])=>n+v,0);
+    byId("scope").textContent="Read "+scope.documents+(scope.documents===1?" document":" documents")+
+      (langs.length?": "+langs.join(", "):"")+". Skipped "+count+(count===1?" file":" files")+
+      (skips.length?": "+skips.map(([reason,n])=>n+" "+reason).join(", "):"")+".";
+  }
+  const overrides=(state.automatic_rows||[]).filter(i=>state.saved[i.id] && !i.rule.startsWith("human/")).length;
+  const n=state.items.length+overrides, done=state.items.filter(i=>state.saved[i.id]).length+overrides;
+  const page=pageText[state.mode]||pageText[state.change?"documents":"terms"];
+  byId("title").textContent=page[0];
+  byId("workflow").textContent=page[1];
+  byId("path-scope").hidden=!state.limit;
+  byId("path-scope").textContent=state.limit?"Document updates: "+state.limit+(state.change?"":" · Glossary decisions are shared by the project."):"";
+  showStage(state.change?1:0);
+  byId("finish").textContent=state.change?"Finish document review":"Finish term choices";
+  byId("keys").textContent="Keyboard · Focus a card and press its choice letter · ↓ for the next card";
+  byId("counter").textContent=done+" / "+n+" decided";
+  const bar=document.querySelector("progress"); bar.max=n||1; bar.value=done;
+  renderAutomatic();
+  compareLinks();
+  byId("cards").replaceChildren();
+  const hasNew=state.items.some(i=>i.kind==="new");
+  for(const [i,item] of state.items.entries()){
+    const article=card(item,i);
+    if(!state.saved[item.id]){
+      if(later.has(item.id)) article.append(node("small","Left for later"));
+      article.append(button("Decide later",()=>{
+        later.add(item.id);render();
+        const pending=j=>!state.saved[state.items[j].id] && !later.has(state.items[j].id);
+        const next=state.items.findIndex((_,j)=>j>i && pending(j));
+        const target=next<0?state.items.findIndex((_,j)=>pending(j)):next;
+        if(target<0) byId("finish").focus(); else focusCard(target);
+      }));
+    }
+    byId("cards").append(article);
+  }
+  byId("approve-new").hidden=!hasNew;
+  byId("approve-new").disabled=!state.items.some(i=>i.kind==="new" && !state.saved[i.id]);
+  byId("accept").hidden=Object.keys(state.suggestions).length===0;
+  if(!state.items.length) byId("cards").append(node("p","No items need a decision."));
+  byId("accept").disabled=done===n;
+}
+document.addEventListener("keydown",e=>{
+  if(finished || saving || !state || e.altKey || e.ctrlKey || e.metaKey ||
+     ["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName)) return;
+  if(e.key==="ArrowDown"){e.preventDefault();focusCard(active+1);return;}
+  const key=e.key.toLowerCase();
+  if(["a","b","r","e"].includes(key)){
+    const article=e.target.closest("#cards article");
+    if(!article) return;
+    const b=article.querySelector('[data-key="'+key+'"]');
+    if(b && !b.disabled){e.preventDefault();b.click();}
+  }
+});
+byId("approve-new").onclick=()=>save("approve-new",{later:[...later]});
+byId("ask-name").onsubmit=e=>{e.preventDefault();save("reviewer",{});};
+byId("accept").onclick=()=>save("accept-all",{later:[...later]});
+byId("finish").onclick=()=>save("finish",{});
+request("state").then(s=>{state=s;casefold=s.casefold||{};render();}).catch(err=>notify(err.message));
+</script>
+</html>

@@ -1,6 +1,6 @@
 # Devpost description
 
-[For judges: run the demo and check the claims](../../JUDGES.md)
+**Try it in your browser, nothing to install:** [junjunjunbong.github.io/termline](https://junjunjunbong.github.io/termline/). A short tour, a live Relate rerun, and the review page where you make the decisions and approve the diff. [2-minute video](https://youtu.be/WW3Wr5znwfw) · [Claims and how to check them](../CLAIMS.md)
 
 ## Name and tagline
 

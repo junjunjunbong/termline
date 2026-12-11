@@ -63,9 +63,38 @@ async function check(address) {
     w.location.hash = doc.querySelector(".story-inspector .inspect-link").hash;
     await changed;
     assert.equal(doc.querySelector(".passage-card:last-child mark")?.textContent, "evaluation batch");
-    console.log("PASS: served styles, modules, compressed data, switch and evidence under", base.pathname);
+    w.location.hash = "story";
+    await new Promise(resolve => w.addEventListener("hashchange", resolve, {once: true}));
+    await review(new URL(doc.querySelector(".outcome-review").getAttribute("href"), doc.baseURI), read);
+    console.log("PASS: served styles, modules, compressed data, switch, evidence and the browser review under", base.pathname);
   } finally {
     dom.window.close();
+  }
+}
+
+// The review page loads its script and recording from the same directory and opens on the two cards.
+async function review(url, read) {
+  const html = await (await read(url)).text();
+  const tag = /<script src="([^"]+)"><\/script>/.exec(html);
+  assert.ok(tag, "The review page has no script to answer its requests.");
+  const script = await (await read(new URL(tag[1], url))).text();
+  // The script runs where its tag is, before the page's own script asks for the first state.
+  const page = new JSDOM(html.replace(tag[0], () => "<script>" + script + "</script>"), {url: url.href,
+    runScripts: "dangerously", pretendToBeVisual: true, beforeParse(w) {
+      Object.assign(w, {DecompressionStream, Response, Blob, TextDecoder});
+      w.fetch = path => read(new URL(path, w.document.baseURI));
+    }});
+  try {
+    const doc = page.window.document;
+    const deadline = Date.now() + 10000;
+    while (doc.querySelectorAll("#cards article").length !== 2) {
+      assert.ok(!doc.getElementById("notice").textContent, doc.getElementById("notice").textContent);
+      assert.ok(Date.now() < deadline, "Timed out waiting for the review cards");
+      await new Promise(resolve => setTimeout(resolve, 20));
+    }
+    assert.equal(doc.getElementById("counter").textContent, "0 / 2 decided");
+  } finally {
+    page.window.close();
   }
 }
 check(process.argv[2]).catch(error => { console.error(error); process.exitCode = 1; });

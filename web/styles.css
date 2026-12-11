@@ -70,6 +70,7 @@ code, pre, .mono, .path, .lang-tag { font-family: var(--mono); }
 .tour-start { padding: 6px 14px; border: 1px solid var(--accent); color: var(--accent); font-weight: 600; font-size: .93rem; }
 .tour-start:hover:not(:disabled) { background: var(--tint); border-color: var(--accent); }
 .theme-button { border-radius: 50%; width: 34px; height: 34px; padding: 0; font-size: 1.2rem; }
+.video-link { font-weight: 600; font-size: .93rem; color: var(--accent); white-space: nowrap; }
 main { padding: 40px 0 48px; min-height: calc(100vh - 150px); }
 main > * + * { margin-top: 20px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-bottom: 24px; }
@@ -237,6 +238,9 @@ mark { color: var(--spot-ink); background: var(--spot); border-radius: 3px; padd
 .outcome-legend b { font: 600 .86rem var(--mono); font-variant-numeric: tabular-nums; }
 .swatch { width: 10px; height: 10px; border-radius: 3px; padding: 0; }
 .outcome-link { margin-top: 6px; font-weight: 600; font-size: .9rem; }
+.outcome-review { margin-top: 2px; padding: 8px 12px; border-radius: 8px; background: var(--accent); color: var(--accent-ink);
+  font-weight: 600; font-size: .9rem; text-align: center; text-decoration: none; }
+.outcome-review:hover { text-decoration: none; filter: brightness(1.08); }
 main > .story-reasons { margin-top: 44px; }
 .reason-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .reason-list a { display: grid; grid-template-columns: minmax(0, 1.4fr) 9.5rem minmax(120px, 1fr) 3.5rem; align-items: center;
@@ -379,14 +383,16 @@ main > .story-example + .link-control { margin-top: 18px; }
 }
 @media (max-width: 700px) {
   .bar, main, footer { width: calc(100% - 28px); }
-  /* Two steady rows: the name and theme, then the dataset and the tour. */
-  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "brand theme" "data tour";
+  /* Two steady rows: the name, the video and the theme, then the dataset and the tour. */
+  .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand video theme" "data data tour";
     gap: 8px 10px; padding: 10px 0; }
   .brand { grid-area: brand; }
   .theme-button { grid-area: theme; justify-self: end; }
   .store-id { grid-area: data; margin-left: 0; }
   .store-id select { flex: 1; min-width: 0; }
   .tour-start { grid-area: tour; }
+  .video-link { grid-area: video; justify-self: end; font-size: .85rem; white-space: normal; text-align: right; line-height: 1.2; }
+  .video-verb { display: none; }
   .store-id { font-size: .75rem; }
   main { padding-top: 24px; }
   .page-heading { flex-direction: column; align-items: stretch; gap: 13px; }
@@ -409,4 +415,7 @@ main > .story-example + .link-control { margin-top: 18px; }
   .subnav { gap: 2px; }
   .subnav a { padding-inline: 6px; }
   footer { flex-wrap: wrap; }
+}
+@media (max-width: 359px) {
+  .video-link { font-size: .74rem; }
 }

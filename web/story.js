@@ -138,7 +138,8 @@ const list = items => items.length > 1 ? items.slice(0, -1).join(", ") + " and "
 
 // The whole rename at a glance: how many mentions termline renames, keeps or sends to a person.
 function outcome(ctx) {
-  const {plan, linkedPlan, selectedChange} = ctx;
+  const {plan, linkedPlan, selectedChange, review} = ctx;
+  const people = total(linkedPlan, "review");
   const all = plan.mentions.length;
   const shown = actions.filter(action => total(linkedPlan, action) || total(plan, action));
   return h("aside", {class: "story-outcome", "aria-label": "Every mention", "aria-live": "polite",
@@ -151,7 +152,10 @@ function outcome(ctx) {
     h("ul", {class: "outcome-legend"}, shown.map(action => h("li", {"data-action": action},
       h("span", {class: "swatch " + action, "aria-hidden": "true"}), h("span", {}, verdict[action]),
       h("b", {}, shift(total(linkedPlan, action), total(plan, action)))))),
-    h("a", {class: "outcome-link", href: url("plan", {change: selectedChange})}, "See all " + number(all) + " →"));
+    h("a", {class: "outcome-link", href: url("plan", {change: selectedChange})}, "See all " + number(all) + " →"),
+    // The recorded review keeps every link, so it offers the linked plan's sentences.
+    review && people > 0 && h("a", {class: "outcome-review", href: review},
+      "Decide the " + number(people) + (people === 1 ? " that needs" : " that need") + " a person →"));
 }
 
 // Why the mentions that are not renamed stay: one row per verdict and reason, largest first.

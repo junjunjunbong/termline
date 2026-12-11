@@ -66,6 +66,8 @@ document.querySelector(".skip").onclick = event => { event.preventDefault(); mai
 const file = new URLSearchParams(location.search).get("data") || "quickstart.json.gz";
 // Each shipped dataset has its own tour.
 const tour = {"quickstart.json.gz": "quickstart", "k8s-current.json.gz": "k8s"}[file];
+// The Quickstart review also runs in the browser, from a recording of the review server (review.html).
+const review = file === "quickstart.json.gz" ? "./review.html" : null;
 if (tour) chooseTour(tour);
 document.querySelector(".brand").href = url(home);
 const selector = document.querySelector("#dataset");
@@ -134,7 +136,7 @@ function render() {
     (withheld ? withoutLinks(linkedPlan, data.evidence) : linkedPlan);
   const featured = exampleMention(linkedPlan, data.evidence);
   const example = plan?.mentions.find(row => row.id === featured?.id);
-  const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run,
+  const ctx = {data, params, replace, selectedChange, plan, linkedPlan, example, withheld, run, review,
     rerun, redraw: render, toggleLinks(all) { return rerun({all}); },
     back: fromList ? last.plan || url("plan", {change: selectedChange}) : last.story || url("story"),
     backLabel: fromList ? "← Back to all mentions" : "← Back to overview"};
