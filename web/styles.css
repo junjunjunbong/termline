@@ -71,6 +71,8 @@ code, pre, .mono, .path, .lang-tag { font-family: var(--mono); }
 .tour-start:hover:not(:disabled) { background: var(--tint); border-color: var(--accent); }
 .theme-button { border-radius: 50%; width: 34px; height: 34px; padding: 0; font-size: 1.2rem; }
 .video-link { font-weight: 600; font-size: .93rem; color: var(--accent); white-space: nowrap; }
+.repo-link { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: .93rem; color: var(--accent); white-space: nowrap; }
+.repo-link svg { flex: none; }
 main { padding: 40px 0 48px; min-height: calc(100vh - 150px); }
 main > * + * { margin-top: 20px; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin-bottom: 24px; }
@@ -381,10 +383,15 @@ main > .story-example + .link-control { margin-top: 18px; }
 @media (max-width: 760px) {
   .verdict-pair { grid-template-columns: 1fr; }
 }
+@media (max-width: 840px) {
+  /* Between phone and desktop widths the header keeps one row: shorter video label, icon-only GitHub link. */
+  .bar { gap: 14px; }
+  .video-verb, .repo-label { display: none; }
+}
 @media (max-width: 700px) {
   .bar, main, footer { width: calc(100% - 28px); }
-  /* Two steady rows: the name, the video and the theme, then the dataset and the tour. */
-  .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "brand video theme" "data data tour";
+  /* Two steady rows: the name, the video, the repository and the theme, then the dataset and the tour. */
+  .bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; grid-template-areas: "brand video repo theme" "data data tour tour";
     gap: 8px 10px; padding: 10px 0; }
   .brand { grid-area: brand; }
   .theme-button { grid-area: theme; justify-self: end; }
@@ -393,6 +400,8 @@ main > .story-example + .link-control { margin-top: 18px; }
   .tour-start { grid-area: tour; }
   .video-link { grid-area: video; justify-self: end; font-size: .85rem; white-space: normal; text-align: right; line-height: 1.2; }
   .video-verb { display: none; }
+  .repo-link { grid-area: repo; justify-self: end; width: 34px; height: 34px; justify-content: center; }
+  .repo-label { display: none; }
   .store-id { font-size: .75rem; }
   main { padding-top: 24px; }
   .page-heading { flex-direction: column; align-items: stretch; gap: 13px; }

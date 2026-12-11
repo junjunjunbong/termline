@@ -115,6 +115,8 @@ async function check() {
   assert.equal(find(".outcome-review").getAttribute("href"), "./review.html");
   assert.equal(find(".outcome-review").textContent, "Decide the 2 that need a person →");
   assert.equal(find(".video-link").getAttribute("href"), "https://youtu.be/WW3Wr5znwfw");
+  assert.equal(find(".repo-link").getAttribute("href"), "https://github.com/junjunjunbong/termline");
+  assert.equal(find(".repo-link").getAttribute("aria-label"), "Source code on GitHub");
   const reasonRows = () => [...document.querySelectorAll(".reason-list a")].map(a =>
     [find(".reason-text", a).textContent, find(".status", a).textContent, find("b", a).textContent]);
   assert.deepEqual(reasonRows(), [
