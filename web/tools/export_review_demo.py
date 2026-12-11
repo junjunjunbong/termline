@@ -28,7 +28,11 @@ SOURCE = REPO / "examples" / "quickstart"
 OUT = REPO / "web" / "data" / "review-demo.json.gz"
 PAGE = REPO / "web" / "review.html"
 TITLE = "<title>termline · Review decisions</title>\n"
-SHIM = '<script src="./review_demo.js"></script>\n'
+# The site's tab icons, then the script that answers the page's requests in the browser.
+SHIM = ('<link rel="icon" href="./favicon.png" sizes="32x32" type="image/png">\n'
+        '<link rel="icon" href="./favicon.svg" type="image/svg+xml">\n'
+        '<link rel="apple-touch-icon" href="./apple-touch-icon.png">\n'
+        '<script src="./review_demo.js"></script>\n')
 
 
 def page():
