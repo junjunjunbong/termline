@@ -4,7 +4,7 @@
 
 ## Name and tagline
 
-**termline**: Research agents write the team's precise domain terms in every language, and every document follows when a term changes.
+**termline**: AI agents and people write the team's precise domain terms in every language, and every document follows when a term changes.
 
 ## Inspiration
 
