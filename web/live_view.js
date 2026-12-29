@@ -1,3 +1,4 @@
+import {engine, engineVersion} from "./live.js";
 import {decisionLabel, gloss, h, language, localDecision, number, ruleReason, shellArg} from "./ui.js";
 
 const verdictFields = ["action", "rule", "concept", "replacement"];
@@ -31,14 +32,16 @@ export function computedPlans(data, result, mode) {
 const count = (n, noun) => number(n) + " " + noun + (n === 1 ? "" : "s");
 
 function traceDisclosure(trace) {
-  const details = h("details", {class: "live-trace"}, h("summary", {}, "Cypher and returned rows"));
+  const details = h("details", {class: "live-trace"}, h("summary", {}, "Resolution steps and returned rows"));
   details.addEventListener("toggle", () => {
     if (!details.open || details.childElementCount > 1) return;
-    for (const {statement, params, rows, stats} of trace) {
+    for (const {title, logic, params, rows, stats} of trace) {
       const writes = [];
-      if (stats.relationships_deleted) writes.push(count(stats.relationships_deleted, "relationship") + " removed");
-      if (stats.relationships_created) writes.push(count(stats.relationships_created, "relationship") + " created");
-      details.append(h("pre", {}, h("code", {}, statement.trim())));
+      if (stats.links_removed) writes.push(count(stats.links_removed, "translation link") + " removed");
+      if (stats.decisions_updated) writes.push(count(stats.decisions_updated, "decision") + " updated");
+      if (stats.suggestions_removed) writes.push(count(stats.suggestions_removed, "suggestion") + " removed");
+      if (stats.suggestions_added) writes.push(count(stats.suggestions_added, "suggestion") + " added");
+      details.append(h("p", {class: "trace-step"}, h("strong", {}, title)), h("pre", {}, h("code", {}, logic)));
       if (params) details.append(h("pre", {}, JSON.stringify(params)));
       details.append(h("p", {}, [count(rows.length, "row") + " returned", ...writes].join(" · ")));
       if (rows.length) details.append(h("pre", {tabindex: "0"}, rows.map(row => JSON.stringify(row)).join("\n")));
@@ -75,7 +78,7 @@ export function liveReport(ctx) {
   const summary = changes.length ? new Intl.ListFormat("en").format(changes) + " automatic renames" :
     count([...after.values()].reduce((sum, n) => sum + n, 0), "automatic rename");
   block.append(h("p", {class: "live-status", role: "status"},
-    "Computed in your browser by Relate " + data.translation_run.relate_version + " · " + setting + " · " + summary + " · " +
+    "Computed in your browser by termline JS engine · " + setting + " · " + summary + " · " +
     (differences.length ? number(differences.length) + (differences.length === 1 ? " mention differs" : " mentions differ") +
       " from " + reference : "matches " + reference)));
   if (differences.length) {
@@ -104,7 +107,7 @@ export function linkTrial(ctx, passage, source, comparisonTarget) {
   const removed = sameLink(ctx.run?.mode.link, link);
   const active = sameLink(ctx.run?.mode.trial, link);
   const section = h("section", {class: "link-trial", "aria-label": "Try this translation link"},
-    h("button", {class: "trial-button", disabled: ctx.run?.busy, onclick: () =>
+    h("button", {class: "trial-button", onclick: () =>
       ctx.rerun({trial: link, link: removed ? undefined : link})},
     removed ? "Restore the link" : "Remove this link and rerun"));
   if (!active || !ctx.run.result || comparisonTarget === false) return section;
@@ -141,19 +144,19 @@ export function linkTrial(ctx, passage, source, comparisonTarget) {
   }
   const comparison = h("div", {class: "trial-comparison"},
     column("Saved plan · with the link", id => saved.get(id)),
-    column("Computed now by Relate · " + (removed ? "without the link" : "with the link"), id => computed.get(id)));
+    column("Computed now · " + (removed ? "without the link" : "with the link"), id => computed.get(id)));
   if (comparisonTarget) comparisonTarget.replaceChildren(comparison);
   else section.append(comparison);
   return section;
 }
 
-export function provenance({meta, translation_run}, change) {
+export function provenance({meta}, change) {
   return h("details", {class: "panel provenance"}, h("summary", {}, "Source store and terminal command"),
     h("dl", {}, h("dt", {}, "Store"), h("dd", {}, h("code", {}, meta.store)),
       h("dt", {}, "SHA-256"), h("dd", {}, h("code", {}, meta.store_sha256)),
-      h("dt", {}, "Relate version"), h("dd", {}, translation_run.relate_version)),
+      h("dt", {}, "Engine version"), h("dd", {}, engine + " " + engineVersion)),
     h("p", {}, "Repeat the plan with translation links withheld from the repository root."),
-    meta.store === "examples/quickstart/quickstart.rl" &&
+    /^examples\/quickstart\/quickstart\.\w+$/.test(meta.store) &&
       h("p", {}, "On a fresh checkout, first run ", h("code", {}, "uv run termline build --project examples/quickstart"), "."),
     h("pre", {}, h("code", {}, "uv run termline plan --store " + shellArg(meta.store) +
       " --change " + shellArg(change) + " --without translation-links")));

@@ -3,6 +3,7 @@ import {changePlan, withoutLinks} from "./plan.js";
 import {vocabulary} from "./vocabulary.js";
 import {evidence} from "./evidence.js";
 import {story} from "./story.js";
+import {runTranslation} from "./live.js";
 import {computedPlans, liveReport, provenance} from "./live_view.js";
 import {decodedBytes} from "./compression.js";
 import {chooseTour, refreshTour, startTour, tourSeen} from "./tour.js";
@@ -14,26 +15,18 @@ const home = "story";
 const last = {};
 let data;
 let selectedChange;
-let run = {mode: {}, busy: false};
+let run = {mode: {}};
 let shownPlan;
 let currentView;
 let origin;
 let tourPending = false;
 
-async function rerun(mode) {
-  if (run.busy) return;
+function rerun(mode) {
   // Remember each verdict on screen, so the story can light up what the rerun changes.
   const before = new Map((shownPlan?.mentions || []).map(m => [m.id, m.action]));
-  run = {mode, busy: true, message: "Loading Relate in your browser…"};
-  render();
   try {
     if (!data.translation_run) throw Error("This export has no replay graph");
-    const {browserRuntime, runTranslation} = await import("./live.js");
-    const result = await runTranslation(await browserRuntime(), data.translation_run, mode, message => {
-      run.message = message;
-      const status = main.querySelector(".live-status");
-      if (status) status.textContent = message;
-    });
+    const result = runTranslation(data.translation_run, mode);
     run = {mode, result, plans: computedPlans(data, result, mode), before, fresh: true};
   } catch (error) {
     const reason = (error.message || String(error)).replace(/[.\s]+$/, "");

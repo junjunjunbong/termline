@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const {pathToFileURL} = require("node:url");
-const {gunzipSync} = require("node:zlib");
+const {gunzipSync, gzipSync} = require("node:zlib");
 const {JSDOM} = require("jsdom");
 
 const web = path.join(__dirname, "..");
@@ -37,10 +37,6 @@ async function boot(suffix = "", response = fixture, status = 200, options = {})
   const requests = [];
   global.fetch = async file => {
     requests.push(file);
-    if (String(file).endsWith("/relate_bg.wasm.gz")) {
-      if (options.offline) throw Error("The browser is offline");
-      return new Response(fs.readFileSync(path.join(web, "vendor/relate-1.4.0/relate_bg.wasm.gz")));
-    }
     return new Response(response, {status});
   };
   await import(entry + "?run=" + ++boots);
@@ -69,15 +65,10 @@ async function go(fn) {
 }
 const openHash = hash => go(() => { location.hash = hash; });
 
-async function compute(selector) {
+function compute(selector) {
   find(selector).click();
-  const deadline = Date.now() + 20000;
-  while (document.querySelector(".live-status") && !document.querySelector(".live-trace")) {
-    assert.ok(!find(".live-status").textContent.startsWith("Showing the saved"), find(".live-status").textContent);
-    assert.ok(Date.now() < deadline, "Timed out waiting for Relate");
-    await new Promise(resolve => setTimeout(resolve, 10));
-  }
-  assert.match(find(".live-status").textContent, /Computed in your browser/);
+  assert.match(find(".live-status").textContent, /^Computed in your browser/);
+  find(".live-trace");
 }
 
 function checkFlag(passage, marked = true) {
@@ -88,18 +79,27 @@ function checkFlag(passage, marked = true) {
 }
 
 async function check() {
-  const offline = await boot("#plan", quick, 200, {offline: true, legacyGzip: true});
-  assert.deepEqual(offline.requests, ["./data/quickstart.json.gz"]);
-  find("#withhold").click();
-  const deadline = Date.now() + 20000;
-  while (find("#withhold").disabled) {
-    assert.ok(Date.now() < deadline, "Timed out waiting for the saved result");
-    await new Promise(resolve => setTimeout(resolve, 10));
+  // The replay needs nothing beyond the snapshot, in the current export format and the older one.
+  const replayed = JSON.parse(gunzipSync(quick));
+  const {unplanned, nodes: replayNodes, edges: replayEdges} = replayed.translation_run;
+  for (const versions of [{engine: "termline-js", engine_version: "1"}, {relate_version: "1.4.0", statements: []}]) {
+    replayed.translation_run = {...versions, unplanned, nodes: replayNodes, edges: replayEdges};
+    const page = await boot("#plan", JSON.stringify(replayed));
+    compute("#withhold");
+    assert.match(find(".live-status").textContent, /matches the saved run without links$/);
+    assert.match(find(".provenance").textContent, /Engine versiontermline-js 1/);
+    assert.deepEqual(page.requests, ["./data/quickstart.json.gz"]);
+    page.dom.window.close();
   }
-  assert.equal(find(".live-status").textContent, "Showing the saved result. The live run could not start: The browser is offline.");
+  // An export from a newer engine falls back to the saved plans.
+  replayed.translation_run = {engine: "termline-js", engine_version: "2", unplanned, nodes: replayNodes, edges: replayEdges};
+  const newer = await boot("#plan", gzipSync(JSON.stringify(replayed)), 200, {legacyGzip: true});
+  find("#withhold").click();
+  assert.equal(find(".live-status").textContent,
+    "Showing the saved result. The live run could not start: This export needs a different version of the termline JS engine.");
   assert.match(find(".numbers").textContent, /1 → 0/);
   assert.equal(document.querySelector(".trial-comparison"), null);
-  offline.dom.window.close();
+  newer.dom.window.close();
 
   const demo = await boot("", quick, 200, {tour: true});
   assert.deepEqual(demo.requests, ["./data/quickstart.json.gz"]);
@@ -135,7 +135,7 @@ async function check() {
     ["In English: test batch", "In English: evaluation batch"]);
   assert.equal(find(".card-reason", opening).textContent, "The source passage uses the preferred term in prose.");
   assert.equal(find(".link-trial p", opening).textContent,
-    "Try it: remove the link to the English sentence. Relate recomputes the verdicts in this page without it.");
+    "Try it: remove the link to the English sentence. termline recomputes the verdicts in this page without it.");
   assert.equal(find(".trial-button", opening).textContent, "Remove this link and rerun");
   assert.deepEqual([...document.querySelectorAll(".term-chips li")].map(li => li.textContent),
     ["ENtest batch → evaluation batch", "JAテストバッチ → 評価バッチ", "KO시험 묶음 → 평가 묶음"]);
@@ -178,7 +178,7 @@ async function check() {
   // The panel and the link row are lit together.
   for (const lit of [find(".story-inspector"), node("linked"), node("source"), find(".edge-label")]) assert.ok(lit.classList.contains("tour-target"));
   // Step 3 asks for the link button, which still works and updates the step.
-  await compute(".trial-button");
+  compute(".trial-button");
   assert.equal(find(".tour .tour-count").textContent, "Step 3 of 5");
   assert.match(find(".tour p").textContent, /^The lit parts changed\. Without the link there is no evidence/);
   // What the rerun changed glows once: the Korean card, its link label and the verdict in the panel.
@@ -197,7 +197,7 @@ async function check() {
   assert.equal(localStorage.getItem("termline.tour"), "done");
   const trial = () => find(".trial-comparison").textContent;
   const status = () => find(".live-status").textContent;
-  const prefix = "Computed in your browser by Relate 1.4.0 · ";
+  const prefix = "Computed in your browser by termline JS engine · ";
   assert.equal(status(), prefix + "with one translation link removed · Korean 1 → 0 automatic renames · matches the saved verdicts for this link setting");
   assert.equal(document.querySelector(".live-differences, .trial-comparison"), null);
   const inspector = () => find(".story-inspector");
@@ -216,8 +216,10 @@ async function check() {
   assert.equal(find(".status", node("linked")).textContent, "Needs a person");
   find(".live-trace summary").click();
   await new Promise(resolve => setTimeout(resolve, 20));
-  assert.match(find(".live-trace").textContent, /DELETE e.*rows returned/s);
-  await compute(".trial-button");
+  const steps = find(".live-trace").textContent;
+  assert.match(steps, /Withhold one translation link.*1 translation link removed.*Rule 1 ·.*Rule 2 ·.*Rule 3 ·.*1 decision updated/s);
+  assert.match(steps, /Rule 4 ·.*1 suggestion added.*Read back the verdicts.*21 rows returned/s);
+  compute(".trial-button");
   assert.equal(find(".status", inspector()).textContent, "Renamed automatically");
   assert.equal(find(".story-node-verdict", node("linked")).textContent, "Renamed automatically → 평가 묶음");
   assert.equal(status(), prefix + "with translation links · 3 automatic renames · matches the saved run with links");
@@ -225,7 +227,7 @@ async function check() {
   // Withholding every link is a switch on All mentions; the overview shows the result.
   await openHash("plan");
   assert.equal(find(".back-link").textContent, "← Back to overview");
-  await compute("#withhold");
+  compute("#withhold");
   assert.equal(status(), prefix + "without translation links · Japanese 1 → 0 and Korean 1 → 0 automatic renames · matches the saved run without links");
   assert.deepEqual([...find(".numbers tbody").rows].map(row => [...row.cells].map(c => c.textContent)),
     [["English","1","2","1"],["Japanese","1 → 0","2","0 → 1"],["Korean","1 → 0","1","1 → 2"]]);
@@ -257,7 +259,7 @@ async function check() {
     await openHash("story");
   }
   await openHash("plan");
-  await compute("#withhold");
+  compute("#withhold");
   const quickData = JSON.parse(gunzipSync(quick));
   const flag = Object.values(quickData.plans)[0].mentions.find(m => m.lang === "ko" && m.surface === "test-batch");
   await openHash("mention=" + flag.id);
@@ -371,7 +373,7 @@ async function check() {
     await openHash("plan");
   }
   await capitalPreview();
-  await compute("#withhold");
+  compute("#withhold");
   assert.deepEqual(screenCounts(), withheldCounts);
   assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved run without links/);
   console.log("Viewer with links withheld", JSON.stringify(screenCounts()));
@@ -384,7 +386,7 @@ async function check() {
   assert.match(find(".verdict-pair").textContent, /Renamed automatically.*Needs a person/);
   assert.match(find(".decision-rule").textContent, /human sense/);
   await openHash("plan");
-  await compute("#withhold");
+  compute("#withhold");
   for (const row of rows.filter(r => ["rename", "review"].includes(r.action))) assert.ok(graphs[row.id]);
   const firstPage = find(".mention-cell").textContent;
   find(".pager button:last-child").click();
@@ -405,11 +407,11 @@ async function check() {
   assert.equal(find(".passage-card:last-child mark").textContent, "control plane");
   assert.equal(find(".passage-card:last-child .upstream").href, blob + "content/en/docs/concepts/storage/persistent-volumes.md#L95");
   assert.ok(find(".alignment").textContent.includes("ClaimRef"));
-  await compute(".trial-button");
-  assert.match(trial(), /Saved plan · with the link.*Renamed automatically.*Computed now by Relate · without the link.*Needs a person/);
+  compute(".trial-button");
+  assert.match(trial(), /Saved plan · with the link.*Renamed automatically.*Computed now · without the link.*Needs a person/);
   assert.match(status(), /Korean 10 → 9 automatic renames · matches the saved verdicts for this link setting/);
-  await compute(".trial-button");
-  assert.match(trial(), /Computed now by Relate · with the link.*Renamed automatically/);
+  compute(".trial-button");
+  assert.match(trial(), /Computed now · with the link.*Renamed automatically/);
   const outgoing = [...document.querySelectorAll(".wire-label")].map(n => n.textContent);
   for (const rel of ["IN", "TRANSLATION_OF", "DECIDED_BY", "SUGGESTS", "TRANSLATES", "FROM"]) assert.ok(outgoing.includes(rel));
   find('.graph-node[title="Source · glossary"]').click();
@@ -452,7 +454,7 @@ async function check() {
   assert.deepEqual(koreanEdit.edit, {surface: "마스터와", replacement: "컨트롤 플레인과"});
   {
     const preview = {data, plan: {...plan, mentions: [koreanEdit]}, linkedPlan: plan, selectedChange: change,
-      example: koreanEdit, params: {id: koreanEdit.id}, replace() {}, run: {busy: false, mode: {}}, back: "#plan"};
+      example: koreanEdit, params: {id: koreanEdit.id}, replace() {}, run: {mode: {}}, back: "#plan"};
     const list = document.createElement("main");
     list.append(...changePlan(preview));
     assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, "마스터와");
@@ -477,7 +479,7 @@ async function check() {
   ]) {
     const row = {...capital, action, edit};
     const preview = {data, plan: {...plan, mentions: [row]}, selectedChange: change, example: row,
-      params: {id: row.id}, replace() {}, run: {busy: false}, back: "#plan"};
+      params: {id: row.id}, replace() {}, run: {mode: {}}, back: "#plan"};
     const list = document.createElement("main");
     list.append(...changePlan(preview));
     assert.equal(find(".mention-table tbody tr .mention-name", list).textContent, expectedSurface);
@@ -561,11 +563,11 @@ async function check() {
   wrongPlan.counts.en.rename--;
   wrongPlan.counts.en.keep++;
   const mismatch = await boot("#story", JSON.stringify(inconsistent));
-  await compute(".trial-button");
+  compute(".trial-button");
   assert.match(status(), /1 mention differs from the saved verdicts for this link setting/);
   assert.equal(find(".live-differences a").hash, "#mention=" + wrong.id);
   await openHash("plan");
-  await compute("#withhold");
+  compute("#withhold");
   assert.match(status(), /1 mention differs from the saved run without links/);
   assert.ok(find(".live-differences").textContent.includes(wrong.path));
   field("Language", "en");

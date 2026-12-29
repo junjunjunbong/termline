@@ -29,7 +29,7 @@ const quickstartSteps = [
       ? "The lit parts changed. Without the link there is no evidence, so termline no longer renames the sentence. " +
         "Needs a person means it waits in the review page for someone to decide. Press Restore the link to undo, or Next."
       : "termline renamed this Korean sentence only because of its link to the English source. Check it: press " +
-        "Remove this link and rerun. Relate, running in this page, recomputes the verdicts without that link."},
+        "Remove this link and rerun. termline recomputes the verdicts in this page without that link."},
   {targets: [['.story-node[data-role="literal"]', '.story-node[data-role="review"]']], title: "Not every match changes",
     text: () => "The command-line flag --test-batch keeps its fixed spelling. The pilot sentence goes to its owner, " +
       "who must confirm the scope."},

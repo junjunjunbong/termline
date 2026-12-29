@@ -59,7 +59,7 @@ function inspector(ctx, original) {
     trial.prepend(h("p", {}, removed
       ? "The link is removed. Without the " + other + " sentence as evidence, termline no longer renames this sentence; " +
         "a person decides it in review. Restore the link to rename it again."
-      : "Try it: remove the link to the " + other + " sentence. Relate recomputes the verdicts in this page without it."));
+      : "Try it: remove the link to the " + other + " sentence. termline recomputes the verdicts in this page without it."));
   }
   return h("aside", {class: "story-inspector", "aria-label": "Selected sentence", "aria-live": "polite"}, card, trial);
 }
@@ -218,7 +218,7 @@ export function story(ctx) {
         h("p", {class: "lede"}, change.decided_by || "The team", " renamed ", from ? h("i", {}, from.text) : "a term", " to ",
           h("i", {}, change.to_term), " in the " + list(Object.keys(plan.counts).map(language)) + " docs. termline read every " +
           "sentence that uses the old name and decided whether to rename it, keep it, or ask a person. Each decision " +
-          "follows relationships in a Relate graph.")),
+          "follows links between the docs and the team's vocabulary.")),
       outcome(ctx),
       h("section", {class: "story-decision", "aria-label": "The change"},
         chips.length && h("ul", {class: "term-chips"}, chips),
