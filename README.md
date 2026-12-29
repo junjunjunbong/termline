@@ -2,7 +2,7 @@
   <a href="https://junjunjunbong.github.io/termline/">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.png">
-      <img src="docs/img/banner.png" width="840" alt="termline. Precise domain terms in every language. AI agents and people write the team's exact terms, and every document follows when a term changes. Relate graph change plan (handbook.rl): test batch becomes evaluation batch. English source uses evaluation batch; Korean renames 시험 묶음 to 평가 묶음; Japanese renames テストバッチ to 評価バッチ; command flag --test-batch is kept.">
+      <img src="docs/img/banner.png" width="840" alt="termline. Terminology guardrails for AI agents. Keep agents on your team's exact terms via MCP and edit hooks, and review every rename before it touches a doc. SQLite store plan (handbook.db): test batch becomes evaluation batch; MCP lookup returns evaluation batch; Korean renames 시험 묶음 to 평가 묶음; Japanese renames テストバッチ to 評価バッチ; edit hook keeps command flag --test-batch.">
     </picture>
   </a>
 </p>
@@ -37,15 +37,17 @@
 
 ## Why termline
 
-Teams define precise terms. In our field trial, *disease recall* is counted per photo, *field disease recall* per field. Without the glossary, three agents called them “photo hit rate” and “field hit rate”, in English and Korean. A reader then has to check the denominators to know what was measured. [Field trial](examples/agents/runs/field-trial/report.md)
+AI coding and writing agents drift from team vocabulary. In our field trial, *disease recall* is counted per photo and *field disease recall* per field. Without guardrails, three agents called them “photo hit rate” and “field hit rate”, in English and Korean—forcing readers to check denominators just to know what was measured. [Field trial](examples/agents/runs/field-trial/report.md)
 
-When the team renames a term, the rename has to reach every language, but not every occurrence. A command flag such as `--test-batch`, a URL or a quoted old name must stay. On the Kubernetes rename of *master* to *control plane*, find-and-replace changed 51 of the 58 occurrences contributors kept.
+Pasting a big glossary into the prompt degrades too: when we diluted an English–German glossary to 8,919 entries, pasting lost 6.3 points of term success, while injecting only termline's matched terms kept term success 7.0 points higher at 1% of the input tokens. [Results](#why-not-just-paste-the-glossary)
 
-termline keeps one vocabulary in a normalized SQLite graph store (zero required external dependencies) and gives it to people and agents:
+And when the team renames a term, edits have to reach every language without breaking literals. A command flag such as `--test-batch`, a URL or a quoted old name must stay. On the Kubernetes rename of *master* to *control plane*, find-and-replace changed 51 of the 58 occurrences contributors kept; termline changed **0 of 58**.
 
-- **Agents use the team's terms.** They look terms up before writing, propose missing ones instead of inventing them, and are checked after every edit.
-- **A rename becomes a plan.** Each passage is renamed, kept or sent to a person, and the graph path that decided it stays inspectable.
-- **A person decides.** The review page shows each passage, its source sentence and why. Nothing is written until the person approves the exact diff.
+termline keeps one vocabulary in a zero-dependency SQLite store (`.db`) and puts it in the loop for both agents and people:
+
+- **Guardrails while agents write.** Via MCP (`termline_lookup`, `termline_propose`, `termline_check`) and automatic edit hooks, agents look up agreed terms before writing, get checked after every edit, and propose missing terms instead of inventing them.
+- **Safe, inspectable rename plans.** Every affected passage is classified as renamed, kept or needing a person, with its translation-link evidence saved in SQLite and replayable in pure JavaScript (`web/live.js`).
+- **A person approves the exact diff.** The review page shows each passage, its source sentence and why. Nothing touches a document until a person approves the exact diff.
 
 termline's search for missing local spellings found three of the four occurrences of 제어 플레인 or 콘트롤 플레인 that an open Kubernetes pull request corrects to 컨트롤 플레인, the Korean glossary term for *control plane*. [Kubernetes pull request](https://github.com/kubernetes/website/pull/60099)
 
@@ -54,7 +56,7 @@ termline's search for missing local spellings found three of the four occurrence
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/how-it-works-dark.png">
-    <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. termline_lookup and termline_check read one SQLite store (.db) of concepts, terms in each language, passages, translation links and each decision with who made it. When the team renames a term: the rename, a translation-link plan over the store, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written. The rename, the review page and the exact diff are a person's decisions.">
+    <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit by hooks; an old or invented name loops back for a fix, and a missing term goes to termline_propose to wait for a person. termline_lookup and termline_check read one SQLite store in a single .db file with zero required dependencies and pure JS replay (no WASM). When a term changes: rename, SQLite plan with translation-link resolution, each passage renamed, kept or sent to a person, review page, and exact diff approved and then written.">
   </picture>
 </p>
 

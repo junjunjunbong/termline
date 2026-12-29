@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "termline"
 version = "0.1.0"
-description = "Choose project terms, share them with agents, and review document updates"
+description = "Terminology guardrails for AI agents: MCP lookup, edit hooks, and reviewed multilingual updates"
 requires-python = ">=3.10"
 dependencies = []
 
