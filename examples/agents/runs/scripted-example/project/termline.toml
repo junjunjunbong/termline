@@ -1,4 +1,4 @@
-store = "termline.rl"
+store = "termline.db"
 vocab = "vocab"
 
 [[corpus]]

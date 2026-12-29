@@ -109,7 +109,7 @@ def test_only_prose_glosses_supply_a_successor(tmp_path):
     from eval.mdn import CHANGE
     from eval.predict import product_vocab
 
-    project = Project(PACK, store=tmp_path / "terms.rl")
+    project = Project(PACK, store=tmp_path / "terms.db")
     project.root = tmp_path
     project.vocab = product_vocab(runner.FIXTURE / "vocab", tmp_path)
     corpus = project.config["corpus"][0]

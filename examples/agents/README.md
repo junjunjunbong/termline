@@ -13,10 +13,10 @@ export HF_HOME="$PWD/.hf" UV_CACHE_DIR="$PWD/.uv-cache" XDG_CACHE_HOME="$PWD/.ca
 uv run python examples/agents/run.py --replay scripted-example
 ```
 
-Replay builds a temporary Relate store from the run's project snapshot, extracts the final text from each role's last response, and runs the scorer again. It re-files recorded proposals in the temporary store and verifies their IDs and outcomes. A mismatch with saved metrics exits with an error. The run folder also contains an inspectable store with the original tool decisions.
+Replay builds a temporary SQLite store from the run's project snapshot, extracts the final text from each role's last response, and runs the scorer again. It re-files recorded proposals in the temporary store and verifies their IDs and outcomes. A mismatch with saved metrics exits with an error. The run folder also contains an inspectable store with the original tool decisions. The `scripted-example` and `field-trial` recordings predate the SQLite store. Their `team.db` files are converted copies, and their transcripts, scores and manifests are unchanged, so the manifests still name the earlier engine as `relate_db`.
 
 ```sh
-STORE=examples/agents/runs/scripted-example/team.rl
+STORE=examples/agents/runs/scripted-example/team.db
 uv run termline stats --store "$STORE" --format json
 uv run termline lookup --store "$STORE" --lang ko 'field hit rate' --format json
 ```
@@ -52,7 +52,7 @@ A tool-enabled writer must submit the exact final paragraph to `termline_check`.
 uv run --directory examples/agents python -c 'from run import Budget, Settings; b = Budget(Settings()); print(b.dollars(b.context, b.settings.max_tokens))'
 ```
 
-The live run folder holds `manifest.json` (revision, source hashes, settings, status and prices), `project/` (the vocabulary snapshot), `team.rl`, and a JSON transcript per condition and role. Each transcript includes the full SDK request arguments, response blocks, tool IDs, inputs and results. The reviewer can retain the complete live folder with the code revision that produced it. [Example transcript](runs/scripted-example/termline/methods.json)
+The live run folder holds `manifest.json` (revision, source hashes, settings, status and prices), `project/` (the vocabulary snapshot), `team.db`, and a JSON transcript per condition and role. Each transcript includes the full SDK request arguments, response blocks, tool IDs, inputs and results. The reviewer can retain the complete live folder with the code revision that produced it. [Example transcript](runs/scripted-example/termline/methods.json)
 
 ## Reading the scores
 

@@ -19,7 +19,7 @@ def main(argv=None):
     try:
         with TemporaryDirectory(prefix="termline-review-") as temporary:
             root = shutil.copytree(source, Path(temporary) / "handbook", ignore=shutil.ignore_patterns(
-                "*.rl", "*.termline-server.json", ".cache", "__pycache__", ".env", ".env.*"))
+                "*.db", "*.db-wal", "*.db-shm", "*.rl", "*.termline-server.json", ".cache", "__pycache__", ".env", ".env.*"))
             project = Project(root.resolve())
             build(project, scan_corpus=True)
             session = prepare(project, batch.ALL)["session"]

@@ -1,2 +1,4 @@
 runs/rehearsal*/
-project/*.rl*
+project/*.db*
+runs/**/*.db-wal
+runs/**/*.db-shm

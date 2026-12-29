@@ -1,2 +1,5 @@
+quickstart.db
 quickstart.rl
+*.db-wal
+*.db-shm
 *.termline-server.json

@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 from collections import Counter
@@ -204,7 +205,7 @@ def record(folder, client, settings, source):
         "state": "incomplete",
         "revision": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=HERE, text=True).strip(),
         "source_sha256": {name: hashlib.sha256((HERE / name).read_bytes()).hexdigest() for name in scripts},
-        "relate_db": version("relate-db"),
+        "sqlite_version": sqlite3.sqlite_version,
         "anthropic_sdk": version("anthropic") if source == "live" else None,
         "settings": settings.request_settings(),
         "temperature_requested": settings.temperature,
@@ -216,7 +217,7 @@ def record(folder, client, settings, source):
     }
     write_json(folder / "manifest.json", manifest)
     try:
-        store = folder / "team.rl"
+        store = folder / "team.db"
         build_store(project, store)
         for condition in CONDITIONS:
             dest = folder / condition

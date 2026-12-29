@@ -4,6 +4,7 @@ import argparse
 import json
 import platform
 import shutil
+import sqlite3
 from collections import Counter, defaultdict
 from dataclasses import asdict
 from datetime import datetime, timezone
@@ -202,7 +203,7 @@ def run(fixture=False):
                 uncommitted_method=bool(git("status", "--porcelain", "--", *METHOD_PATHS)),
                 started=datetime.now(timezone.utc).isoformat(), predictions_sha256={}, timings={},
                 versions=dict(python=platform.python_version(), termline=version("termline"),
-                              relate=version("relate-db"), git=git("--version")), **inputs)
+                              sqlite=sqlite3.sqlite_version, git=git("--version")), **inputs)
     write_json(out / "run.json", meta)
 
     def stage(name, **kwargs):

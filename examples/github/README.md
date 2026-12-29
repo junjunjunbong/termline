@@ -32,9 +32,9 @@ uv sync --extra agent
 From the project that owns the store, install the shared vocabulary tools and usage guide for Claude Code in one command.
 
 ```sh
-termline install-agent --client claude-code --store termline.rl --write
+termline install-agent --client claude-code --store termline.db --write
 ```
 
 Reopen the project in Claude Code and enable the project server when prompted. The installer merges a `termline` entry into `.mcp.json` and places the [usage guide](../../skills/termline/SKILL.md) at `.claude/skills/termline/SKILL.md`. Omit `--write` to preview the JSON.
 
-For Codex, run `termline install-agent --client codex --store termline.rl` and copy the printed table into the trusted project's `.codex/config.toml`. Open the client at the project root so relative store paths resolve there. For another stdio client, `--client print` prints the launch command.
+For Codex, run `termline install-agent --client codex --store termline.db` and copy the printed table into the trusted project's `.codex/config.toml`. Open the client at the project root so relative store paths resolve there. For another stdio client, `--client print` prints the launch command.

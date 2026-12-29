@@ -9,13 +9,13 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 from collections import defaultdict
 from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
-from importlib.metadata import version
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
@@ -124,7 +124,7 @@ def config(project, repo, rev, paths, vocab, *, observed):
     includes = [re.sub(r"[?*\[]", lambda m: "[" + m[0] + "]", p) for p in paths]
     languages = sorted({p.split("/")[1] for p in paths})
     sources = ["naming", "issue", "kep"] if observed else ["naming", "kep"]
-    lines = ['store = "termline.rl"', 'vocab = ' + relative(vocab),
+    lines = ['store = "termline.db"', 'vocab = ' + relative(vocab),
              '[change_sources]', '"master=control plane" = ' + json.dumps(sources),
              '[[corpus]]', 'root = ' + relative(repo), 'include = ' + json.dumps(includes),
              'mentions = "changes"', 'english_plurals = true', 'source_id = "website"']
@@ -136,10 +136,10 @@ def config(project, repo, rev, paths, vocab, *, observed):
 
 
 def method_digest(*vocabs):
-    digest = hashlib.sha256(version("relate-db").encode())
+    digest = hashlib.sha256(sqlite3.sqlite_version.encode())
     paths = [*sorted((ROOT / "eval").glob("*.py")),
              *(p for folder in vocabs or (VOCAB, OBSERVED) for p in sorted(folder.glob("*.csv"))),
-             *sorted((ROOT / "termline").rglob("*.py"))]
+             *sorted(p for p in (ROOT / "termline").rglob("*") if p.suffix in {".py", ".sql"})]
     for path in paths:
         digest.update(str(path.relative_to(ROOT)).encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()
@@ -178,7 +178,7 @@ def snapshot(repo, rev, paths, cache, vocab=VOCAB, *, fresh=False):
     vocab = vocab.resolve()
     project = cache / vocab.name / rev
     project.mkdir(parents=True, exist_ok=True)
-    store = project / "termline.rl"
+    store = project / "termline.db"
     observed = vocab == OBSERVED
     settings = config(project, repo, rev, paths, vocab, observed=observed)
     key = hashlib.sha256((settings + method_digest(vocab)).encode())
@@ -199,6 +199,9 @@ def snapshot(repo, rev, paths, cache, vocab=VOCAB, *, fresh=False):
             cli("build", "--project", stage)
             cli("scan", "--project", stage)
             signature.unlink(missing_ok=True)
+            # SQLite would replay a leftover log from the old store into the new one.
+            for suffix in ("-wal", "-shm"):
+                store.with_name(store.name + suffix).unlink(missing_ok=True)
             os.replace(stage / store.name, store)
             settings_file.write_text(config(project, repo, rev, paths, compiled, observed=observed), encoding="utf8")
             os.replace(settings_file, project / "termline.toml")
@@ -228,7 +231,7 @@ def predict(inputs, repo, cache, vocab=VOCAB):
         paths = corpus_paths(targets)
         texts = {p: b.decode() for p, b in blobs(repo, rev, paths).items()}
         with snapshot(repo, rev, paths, cache, vocab) as project:
-            store = project / "termline.rl"
+            store = project / "termline.db"
             plan = api.plan(store, CHANGE)
             expected_rev = "working-tree" if rev == "fixture" else rev
             if plan["rev"] != expected_rev:

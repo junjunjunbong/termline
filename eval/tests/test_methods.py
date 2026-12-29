@@ -130,7 +130,7 @@ def test_fixture_with_real_store_and_applied_patches(tmp_path):
     repo = run.EVAL / "fixtures"
     batches = list(predict.predict(inputs, repo, tmp_path))
     report = score(tables, batches)
-    assert len(list(tmp_path.rglob("*.rl"))) == 1
+    assert len(list(tmp_path.rglob("*.db"))) == 1
     by_lang = report["test1"]["methods"][FULL]["per_language"]
     assert by_lang["ko"]["rate"] == 1
     assert by_lang["es"] == {"hits": 0, "rows": 2, "rate": 0}
@@ -138,7 +138,7 @@ def test_fixture_with_real_store_and_applied_patches(tmp_path):
     assert result[FULL]["applied_spelling"]["micro"] == {"hits": 2, "rows": 2, "rate": 1}
     assert result[BLIND]["damage"] == 2
     assert result[SKIP]["damage"] == 0
-    store = tmp_path / "vocab/fixture/termline.rl"
+    store = tmp_path / "vocab/fixture/termline.db"
     original = store.stat().st_mtime_ns
     assert list(predict.predict(inputs, repo, tmp_path)) == batches
     assert store.stat().st_mtime_ns == original
@@ -196,7 +196,7 @@ def test_dual_report_and_independent_stores_on_synthetic_tables(tmp_path, monkey
     assert ABLATION in first and ABLATION not in last
     assert predict.OBSERVED_NOTE in last and predict.OBSERVED_NOTE not in first
     for name, (vocab, note) in predict.ANALYSES.items():
-        assert (cache / vocab.name / "fixture/termline.rl").is_file()
+        assert (cache / vocab.name / "fixture/termline.db").is_file()
         assert report[name]["label"] == note
         spanish = report[name]["test1"]["methods"][FULL]["per_language"]["es"]
         assert spanish["rows"] == 126

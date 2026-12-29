@@ -1,4 +1,4 @@
-store = "../../stores/k8s-current.rl"
+store = "../../stores/k8s-current.db"
 vocab = "vocab"
 
 [change_sources]
