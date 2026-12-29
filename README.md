@@ -23,14 +23,14 @@
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link recomputes the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path. The review page where a person keeps or changes each passage.">
+  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link makes pure JavaScript recompute the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path from SQLite. The review page where a person keeps or changes each passage.">
 </p>
 
 <p align="center">
   <a href="#results">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/img/results-dark.png">
-      <img src="docs/img/results.png" width="840" alt="What the measurements show. 0 of 58: occurrences Kubernetes contributors kept were changed by termline; find-and-replace changed 51. Registered, scored once. 0 findings: in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted. One live sample per condition. 21 of 21: benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points. Registered. +7.0 points: term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens. Exploratory, one model.">
+      <img src="docs/img/results.png" width="840" alt="What the measurements show. 0 findings: in agents' final drafts with termline, against 12 without a glossary and 5 with it pasted. One live sample per condition. +7.0 points: term success with termline's terms in the prompt instead of a pasted 8,919-entry glossary, at 1% of its input tokens. Exploratory, one model. 21 of 21: benchmark comparisons where termline raised term success over no glossary, by 8 to 42 points. Registered. 0 of 58: occurrences Kubernetes contributors kept were changed by termline; find-and-replace changed 51. Registered, scored once.">
     </picture>
   </a>
 </p>
