@@ -124,30 +124,23 @@ def kept_text(body, lo, hi):
     return body[lo:end]
 
 
-def _kept_forms(db, ids):
-    """Fetch the lookup API's protection evidence once for selected concepts."""
-    result = defaultdict(set)
-    if not ids:
-        return result
-    for row in db.execute(
-        "MATCH (r:Rule)-[:APPLIES_TO]->(c:Concept) "
-        "WHERE c.id IN $ids AND r.action='keep' "
-        "RETURN c.id AS id, r.pattern AS pattern", {"ids": ids},
-    ):
-        if re.fullmatch(r"[\w /-]+", row["pattern"] or ""):
-            result[row["id"]].add(row["pattern"])
+def kept_forms(db, cid):
+    """The spellings of a concept that rules protect, with examples from the scanned documents."""
+    forms = {row["pattern"] for row in db.execute(
+        "SELECT pattern FROM rules WHERE concept_id = ? AND action = 'keep'", (cid,))
+        if re.fullmatch(r"[\w /-]+", row["pattern"] or "")}
     observed = defaultdict(set)
-    for row in db.execute(
-        "MATCH (t:Term)-[:NAMES]->(c:Concept) "
-        "MATCH (m:Mention)-[:HAS_FORM]->(t) MATCH (m)-[:DECIDED_BY]->(r:Rule) "
-        "WHERE c.id IN $ids AND r.action='keep' AND r.id <> 'builtin/registered' "
-        "MATCH (m)-[:IN]->(p:Passage) RETURN c.id AS id, m.start AS lo, "
-        "m.end AS hi, p.text AS text, r.id AS rule", {"ids": ids},
-    ):
-        observed[row["id"], row["rule"]].add(kept_text(row["text"], row["lo"], row["hi"]))
-    for (cid, _), values in observed.items():
-        result[cid].update(sorted(values, key=lambda s: (len(s), s))[:5])
-    return result
+    for row in db.execute("""
+        SELECT m.start AS lo, m."end" AS hi, p.text, r.id AS rule
+        FROM terms t
+        JOIN mentions m ON m.form_term_id = t.id
+        JOIN rules r ON r.id = m.rule_id
+        JOIN passages p ON p.id = m.passage_id
+        WHERE t.concept_id = ? AND r.action = 'keep' AND r.id <> 'builtin/registered'""", (cid,)):
+        observed[row["rule"]].add(kept_text(row["text"], row["lo"], row["hi"]))
+    for values in observed.values():
+        forms.update(sorted(values, key=lambda s: (len(s), s))[:5])
+    return forms
 
 
 def task_context(store, text="", lang=None, limit=None, max_chars=None, detail="full"):
@@ -194,9 +187,7 @@ def task_context(store, text="", lang=None, limit=None, max_chars=None, detail="
 
     with connect(store) as db:
         catalog = Catalog(db)
-        pending = db.execute(
-            "MATCH (p:Proposal) WHERE p.status='pending' RETURN count(p) AS count"
-        ).fetchone()["count"]
+        pending = db.execute("SELECT count(*) FROM proposals WHERE status = 'pending'").fetchone()[0]
         matches = _registered(db, catalog, text) if text.strip() else {}
         if matches:
             ranked = [(cid, 1.0) for cid in sorted(matches, key=lambda cid: (matches[cid]["at"], cid))]
@@ -205,7 +196,6 @@ def task_context(store, text="", lang=None, limit=None, max_chars=None, detail="
                       if score >= COINED_THRESHOLD]
         limited |= len(ranked) > count
         selected = ranked[:count]
-        keep = _kept_forms(db, [cid for cid, _ in selected])
         records = []
         for cid, score in selected:
             concept = catalog.concepts[cid]
@@ -218,7 +208,7 @@ def task_context(store, text="", lang=None, limit=None, max_chars=None, detail="
                 "concept": concept["name"],
                 "definition": concept["definition"],
                 "use": use,
-                "keep_forms": sorted(keep[cid]),
+                "keep_forms": sorted(kept_forms(db, cid)),
                 "relevance": {
                     "kind": "registered" if matched else "candidate",
                     "score": score,

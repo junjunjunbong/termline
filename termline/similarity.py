@@ -5,7 +5,9 @@ import math
 import re
 import unicodedata
 from collections import Counter, defaultdict
-from functools import lru_cache
+from functools import cached_property, lru_cache
+
+from .graph import nodes, unpack_vector
 
 DIMENSIONS = 256
 COINED_THRESHOLD = 0.56
@@ -121,7 +123,7 @@ class Catalog:
         self.concepts = {
             r["id"]: dict(r)
             for r in db.execute(
-                "MATCH (c:Concept) RETURN c.id AS id, c.name AS name, c.definition AS definition, c.status AS status"
+                "SELECT id, name, definition, status FROM concepts ORDER BY id"
             )
         }
         self.active_ids = {cid for cid, c in self.concepts.items() if c["status"] == "active"}
@@ -130,19 +132,28 @@ class Catalog:
         self.preferred = defaultdict(dict)
         self.neighbors = defaultdict(dict)
         self.translations = defaultdict(set)
-        for row in db.execute("MATCH (t:Term)-[:NAMES]->(c:Concept) RETURN properties(t) AS t, c.id AS id"):
-            t, cid = row["t"], row["id"]
+        for t in nodes(db, "Term", "ORDER BY lang, text, rowid"):
+            cid = t["concept_id"]
             self.terms[cid].append(t)
             self.exact[normalize(t["text"])].append((cid, t))
             self.neighbors[cid][t["text"]] = grams(t["text"])
             if t["status"] == "preferred":
                 self.preferred[cid][t["lang"]] = t["text"]
         for row in db.execute(
-            "MATCH (c:Concept)<-[:NAMES]-(t:Term)-[:TRANSLATES]-(s:Term) "
-            "RETURN DISTINCT c.id AS id, s.text AS text"
+            "SELECT t.concept_id AS id, s.text FROM term_translates e "
+            "JOIN terms t ON t.id = e.src_term_id JOIN terms s ON s.id = e.dst_term_id "
+            "UNION SELECT s.concept_id, t.text FROM term_translates e "
+            "JOIN terms t ON t.id = e.src_term_id JOIN terms s ON s.id = e.dst_term_id"
         ):
             self.neighbors[row["id"]].setdefault(row["text"], grams(row["text"]))
             self.translations[row["id"]].add(row["text"])
+
+    @cached_property
+    def vectors(self):
+        rows = self.db.execute("SELECT id, vector FROM concepts WHERE vector IS NOT NULL ORDER BY id")
+        vectors = ((row["id"], unpack_vector(row["vector"])) for row in rows)
+        # A vector without any letters or digits behind it has no direction to compare.
+        return {cid: vector for cid, vector in vectors if cid in self.concepts and any(vector)}
 
     def _definition_challenger(self, named, definition, active):
         """Find stronger definition evidence for a different active concept."""
@@ -200,20 +211,16 @@ class Catalog:
             return []
         query = grams(text)
         definition_grams = grams(definition)
-        rows = self.db.execute(
-            "MATCH (c:Concept) SEARCH c IN (VECTOR INDEX concept_vector FOR $vec LIMIT $n) "
-            "SCORE AS score RETURN c.id AS id, score",
-            {"vec": embedding(text + " " + definition), "n": len(self.concepts)},
-        )
+        # Both vectors have unit length, so their dot product is the cosine. A phrase fills few of the dimensions.
+        weights = [(i, x) for i, x in enumerate(embedding(text + " " + definition)) if x]
         ranked = []
-        for row in rows:
-            cid = row["id"]
+        for cid, vector in self.vectors.items() if weights else ():
             if self.concepts[cid]["status"] != "active" or not self.terms[cid]:
                 continue
             scores = {s: lexical(query, g) for s, g in self.neighbors[cid].items()}
             neighbor = max(scores.values(), default=0.0)
             translated = max((scores[s] for s in self.translations[cid]), default=0.0)
-            cosine = max(0.0, 2 * row["score"] - 1)
+            cosine = max(0.0, sum(x * vector[i] for i, x in weights))
             score = max(0.68 * neighbor + 0.32 * cosine, 0.88 * neighbor, 0.82 * cosine)
             score += 0.035 * translated * (1 - score)
             if any(normalize(s) == normalize(text) for s in self.neighbors[cid]):

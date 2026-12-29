@@ -81,9 +81,7 @@ def agent_lookup(store, text, lang=None, include_forms=False, *, scope="term", l
         context = task_context(db, text, lang, limit, max_chars)
         matches = context["concepts"]
         if include_forms:
-            matches = [{**match, "forms": list(db.execute(
-                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$cid}) "
-                "RETURN t.lang AS lang, t.text AS text, t.status AS status ORDER BY lang, status, text",
-                {"cid": match["concept_id"]},
-            ))} for match in matches]
+            matches = [{**match, "forms": [dict(r) for r in db.execute(
+                "SELECT lang, text, status FROM terms WHERE concept_id = ? ORDER BY lang, status, text",
+                (match["concept_id"],))]} for match in matches]
     return _bounded({"matches": matches, "truncated": context["truncated"]}, limit, max_chars)

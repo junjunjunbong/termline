@@ -1,4 +1,4 @@
-"""Read a project, import term tables, and compile the vocabulary into Relate."""
+"""Read a project, import term tables, and compile the vocabulary into the store."""
 
 import csv
 import io
@@ -14,7 +14,7 @@ except ImportError:  # Python 3.10
     from ._vendor import tomli as tomllib
 
 from .integrity import read_rows
-from .graph import Graph, connect, uid, writer
+from .graph import Graph, UnreadableStore, connect, uid, writer
 from . import proposals
 from .atomic import atomic_open
 from .similarity import concept_vector, normalize
@@ -108,9 +108,9 @@ class Project:
         self.root = Path(root)
         with (self.root / "termline.toml").open("rb") as f:
             self.config = tomllib.load(f)
-        self.store = Path(store) if store else self.root / self.config.get("store", "termline.rl")
+        self.store = Path(store) if store else self.root / self.config.get("store", "termline.db")
         self.vocab = self.root / self.config.get("vocab", "vocab")
-        self.owns_store = self.store.resolve() == (self.root / self.config.get("store", "termline.rl")).resolve()
+        self.owns_store = self.store.resolve() == (self.root / self.config.get("store", "termline.db")).resolve()
 
     def read(self, name):
         if name in ("proposals", "passages", "findings") and not (self.vocab / f"{name}.csv").exists():
@@ -136,7 +136,7 @@ def init(root, store=None, *, corpus_root="docs", language="en"):
     root.mkdir(parents=True, exist_ok=True)
     path = root / "termline.toml"
     if not path.exists():
-        store_name = os.path.relpath(store, root) if store else "termline.rl"
+        store_name = os.path.relpath(store, root) if store else "termline.db"
         includes = ["**/*.md", "**/*.markdown"] if language == "auto" else ["**/*.md"]
         pairing = ('\n[corpus.pairing]\nsource_lang = "en"\nrule = "same-path-after-lang-prefix"\n'
                    if language == "auto" else "")
@@ -149,7 +149,7 @@ def init(root, store=None, *, corpus_root="docs", language="en"):
     project = Project(root)
     project.vocab.mkdir(parents=True, exist_ok=True)
     if project.store.is_file() and not (project.vocab / "proposals.csv").exists():
-        with writer(project.store, timeout=1), connect(project.store) as db:
+        with writer(project.store, timeout=1), previous_store(project) as db:
             proposals.migrate_legacy(project, db)
     for name in HEADERS:
         if not (project.vocab / f"{name}.csv").exists():
@@ -450,10 +450,21 @@ def explicit_changes(project, cid, terms, changes):
     return expanded
 
 
+def previous_store(project):
+    """Open a store whose decisions may be missing from the vocabulary files."""
+    try:
+        return connect(project.store)
+    except UnreadableStore as exc:
+        raise ValueError(f"{project.store} may hold decisions that the vocabulary files lack, and this version of termline "
+                         "cannot read it. Convert it with scripts/migrate_rl_to_sqlite.py from the termline repository, "
+                         "or move it away to build without them.") from exc
+
+
 def build(project, *, scan_corpus=False):
     with writer(project.store, timeout=1):
-        if project.owns_store and project.store.is_file():
-            with connect(project.store) as db:
+        # With proposals.csv the vocabulary files hold every decision, so any version's store can be replaced.
+        if project.owns_store and project.store.is_file() and not (project.vocab / "proposals.csv").exists():
+            with previous_store(project) as db:
                 proposals.migrate_legacy(project, db)
         return build_locked(project, scan_corpus=scan_corpus)
 
@@ -464,7 +475,7 @@ def build_locked(project, *, scan_corpus=False):
 
     graph = compile_vocab(project)
     if not project.owns_store and project.store.is_file():
-        with connect(project.store) as db:
+        with previous_store(project) as db:
             proposals.restore_detached(db, graph)
     corpora = project.config.get("corpus", [])
     scan_now = bool(corpora and (scan_corpus or graph.nodes["PassageDecision"] or all(

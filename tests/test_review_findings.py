@@ -155,7 +155,7 @@ def test_session_paths(project, capsys):
 
 
 def test_detached_store_owns_its_decisions(project, tmp_path):
-    detached = Project(project.root, tmp_path / "run" / "team.rl")
+    detached = Project(project.root, tmp_path / "run" / "team.db")
     before = vocab(project)
     build(detached)
     pid = api.propose(detached.store, "night shift", "The night shift.", "en", "author")["proposal_id"]
@@ -170,7 +170,7 @@ def test_detached_store_owns_its_decisions(project, tmp_path):
 
 def test_walkthrough_proposal_is_byte_stable(tmp_path, monkeypatch):
     root = tmp_path / "quickstart"
-    shutil.copytree("examples/quickstart", root, ignore=shutil.ignore_patterns("*.rl"))
+    shutil.copytree("examples/quickstart", root, ignore=shutil.ignore_patterns("*.db", "*.rl"))
     project = Project(root)
     path = project.vocab / "proposals.csv"
     before = path.read_bytes(), path.stat().st_mtime_ns

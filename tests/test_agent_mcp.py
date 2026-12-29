@@ -58,9 +58,9 @@ def test_stdio_with_guide_examples(tmp_path):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    store = tmp_path / "team graph.rl"
+    store = tmp_path / "team graph.db"
     store.touch()
-    (tmp_path / "termline.toml").write_text('store = "team graph.rl"\n', encoding="utf-8")
+    (tmp_path / "termline.toml").write_text('store = "team graph.db"\n', encoding="utf-8")
     # Install the fake only in the child process, then enter the real stdio CLI.
     bootstrap = """
 import runpy, sys
@@ -217,7 +217,7 @@ def test_text_lookup_keeps_ambiguous_definitions_and_bounds_enriched_records(pro
 
 
 def test_store_option_and_missing_store(tmp_path, monkeypatch):
-    store = tmp_path / "terms.rl"
+    store = tmp_path / "terms.db"
     store.touch()
     calls = []
 
@@ -233,7 +233,7 @@ def test_store_option_and_missing_store(tmp_path, monkeypatch):
     assert mcp_server.main(["--store", str(store)]) == 0
     assert calls == ["stdio"]
     with pytest.raises(SystemExit) as error:
-        mcp_server.main(["--store", str(tmp_path / "absent.rl")])
+        mcp_server.main(["--store", str(tmp_path / "absent.db")])
     assert error.value.code == 2
 
 

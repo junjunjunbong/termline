@@ -1,11 +1,10 @@
 import json
 from collections import Counter
-from contextlib import closing
 
 import pytest
-import relate
 
 from termline.cli import main
+from termline.graph import connect
 from termline.project import Project
 from termline.query import evidence
 
@@ -46,10 +45,10 @@ def test_pinned_plan_and_evidence(capsys):
     differences = [(a["id"], a["action"], b["action"])
                    for a, b in zip(filtered["mentions"], local) if a["action"] != b["action"]]
     assert differences == [("m-6d2369ba901337a3118c", "rename", "review")]
-    with closing(relate.connect(str(STORE), read_only=True)) as db:
-        assert len(rows) == db.execute("MATCH (m:Mention) RETURN count(m) AS n").fetchone()["n"]
-        for r in db.execute("MATCH (m:Mention)-[:IN]->(p:Passage) RETURN p.text AS text, "
-                            "m.start AS lo, m.end AS hi, m.surface AS surface"):
+    with connect(STORE) as db:
+        assert len(rows) == db.execute("SELECT count(*) AS n FROM mentions").fetchone()["n"]
+        for r in db.execute('SELECT p.text, m.start AS lo, m."end" AS hi, m.surface FROM mentions m '
+                            "JOIN passages p ON p.id = m.passage_id"):
             assert r["text"][r["lo"]:r["hi"]] == r["surface"]
         example = next(r for r in filtered["mentions"] if r["rule"] == "translated")
         why = evidence(db, example["id"])
@@ -80,7 +79,7 @@ def test_documented_queries_match_shipped_stores(capsys):
 def test_resolve_shipped_passages(tmp_path):
     """Rescore the published current passages without requiring a website checkout."""
     from termline import api
-    from termline.graph import Graph, LABELS, connect
+    from termline.graph import Graph, LABELS
     from termline.ingest import Scanner, add_scan_rules, resolve_translation_links
     from termline.markdown import Block
     from termline.passages import Sentences
@@ -109,7 +108,7 @@ def test_resolve_shipped_passages(tmp_path):
     for allow_positional in (False, True):
         for link in graph.edges["Passage", "TRANSLATION_OF", "Passage"].values():
             link["consistent"] = allow_positional or link["method"] == "shared anchor"
-        store = tmp_path / "rechecked.rl"
+        store = tmp_path / "rechecked.db"
         graph.publish(store, after_write=resolve_translation_links)
         result = {r["id"]: r for r in api.plan(store, CHANGE)["mentions"]}
         assert result.keys() == baseline.keys()

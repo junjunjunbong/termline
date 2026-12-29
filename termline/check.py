@@ -6,12 +6,12 @@ from bisect import bisect_right
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from .graph import nodes
 from .ingest import configured_languages, document_language, eligible
 from .markdown import blocks, markdown_options, occurrence_contexts
-from .resolve import FLAG, FLAGS, KEY, URL, Policy, spelling, stored_history_names
+from .resolve import ASCII_LOWER, FLAG, FLAGS, KEY, URL, Policy, spelling, stored_history_names
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
-ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 CAPS = re.compile(r"(?<![A-Za-z0-9_])[A-Z]{2,6}(?![A-Za-z0-9_])")
 CANDIDATES = (
     re.compile(r"\x60([^\x60\n]{2,80})\x60"),
@@ -108,7 +108,7 @@ class DraftPolicy:
 
     def __init__(self, db, catalog):
         self.db = db
-        self.rules = [r["p"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS p")]
+        self.rules = list(nodes(db, "Rule"))
         self.markup = markdown_options(self.rules)
         self.history_names = stored_history_names(db)
         self.policies = {}
@@ -278,8 +278,8 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
     if known_path and not include_kept:
         from .guard import canonical_path
         keep_path = canonical_path(db, path, lang)
-        keeps = {r["scope"] for r in db.execute("MATCH (d:PassageDecision {path:$path, lang:$lang, action:'keep'}) "
-                                               "RETURN d.scope AS scope", {"path": keep_path, "lang": lang})}
+        keeps = {r["scope"] for r in db.execute("SELECT scope FROM passage_decisions "
+                                               "WHERE path = ? AND lang = ? AND action = 'keep'", (keep_path, lang))}
     else:
         keep_path, keeps = path, set()
     if keeps:

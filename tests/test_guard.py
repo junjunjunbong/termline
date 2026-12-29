@@ -87,7 +87,7 @@ def test_saved_translation_decisions(project):
 def test_markdown_context_without_a_scanned_document():
     from pathlib import Path
 
-    store = Path("stores/k8s-current.rl")
+    store = Path("stores/k8s-current.db")
     title = "[Automated HA master deployment - design doc](docs/v1)"
     example = "Use `<master-ip>:<master-port>`."
     text = title + "\n\n" + example

@@ -1,10 +1,10 @@
 import pytest
 
 from termline import api
-from termline.graph import connect
+from termline.graph import connect, unpack_vector
 from termline.ingest import scan
 from termline.project import build
-from termline.similarity import DIMENSIONS
+from termline.similarity import DIMENSIONS, Catalog, concept_vector
 
 
 def test_lookup_exact_unknown_and_index(project):
@@ -16,16 +16,13 @@ def test_lookup_exact_unknown_and_index(project):
     assert matches[0]["concept_id"] == "guide" and matches[0]["query_status"] == "unknown"
     assert matches == api.lookup(dbpath, "Scoring Guidebook", "en")["matches"]
     with connect(dbpath) as db:
-        vec = db.execute("MATCH (c:Concept {id:'guide'}) RETURN c.vector AS v").fetchone()["v"]
-        assert len(vec) == DIMENSIONS
-        assert (
-            db.execute(
-                "MATCH (c:Concept) SEARCH c IN (VECTOR INDEX concept_vector FOR $v LIMIT 1) "
-                "SCORE AS s RETURN c.id AS id, s",
-                {"v": vec},
-            ).fetchone()["id"]
-            == "guide"
-        )
+        blob = db.execute("SELECT vector FROM concepts WHERE id = 'guide'").fetchone()["vector"]
+        assert len(blob) == 4 * DIMENSIONS and len(unpack_vector(blob)) == DIMENSIONS
+        concept = next(c for c in project.read("concepts") if c["id"] == "guide")
+        terms = [t["text"] for t in project.read("terms") if t["concept_id"] == "guide"]
+        assert unpack_vector(blob) == pytest.approx(concept_vector(concept, terms), abs=1e-7)
+        assert Catalog(db).rank("scoring guidebook")[0][0] == "guide"
+        assert Catalog(db).rank("---") == []  # Punctuation has no letters to compare.
     assert api.lookup(dbpath, "채점 지침서", "ko")["matches"][0]["concept_id"] == "guide"
 
 
@@ -98,7 +95,7 @@ def test_translation_edges_contribute_to_unknown_phrase_score(project):
 
     before = score()
     with connect(project.store, False) as db:
-        db.execute("MATCH ()-[e:TRANSLATES]->() DELETE e")
+        db.execute("DELETE FROM term_translates")
     assert score() < before
 
 
@@ -147,7 +144,7 @@ def test_unique_preferred_name_accepts_paraphrase_on_propose_rebuild_and_approva
     assert proposal["status"] == "existing" and proposal["similar"][0]["concept_id"] == "guide"
     build(project)
     with connect(project.store) as db:
-        assert db.execute("MATCH (p:Proposal) RETURN p.status AS status").fetchone()["status"] == "existing"
+        assert db.execute("SELECT status FROM proposals").fetchone()["status"] == "existing"
     assert api.propose(project.store, *args) == proposal
     assert api.approve(project.store, proposal["proposal_id"])["concept_id"] == "guide"
 
@@ -185,8 +182,8 @@ def test_only_active_owners_count_after_vocab_changes(project):
 
 def test_legacy_proposal_id_survives_normalized_replay(project):
     with connect(project.store, False) as db:
-        db.execute("CREATE (:Proposal {id:'prior', text:'Pause  interval', lang:'en', "
-                   "definition:'Original meaning', proposed_by:'alice', status:'pending'})")
+        db.execute("INSERT INTO proposals (id, text, lang, definition, proposed_by, status) "
+                   "VALUES ('prior', 'Pause  interval', 'en', 'Original meaning', 'alice', 'pending')")
     result = api.propose(project.store, "ＰＡＵＳＥ interval", "Original meaning", " EN ", "bob")
     assert result["proposal_id"] == "prior" and result["status"] == "pending"
     other = api.propose(project.store, "pause interval", "Another definition", "en", "bob")

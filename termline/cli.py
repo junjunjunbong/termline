@@ -8,14 +8,13 @@ import json
 import os
 import re
 import shutil
+import sqlite3
 import subprocess
 import sys
 from collections import Counter
 from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
-
-import relate
 
 from . import api
 from .decisions import using_project
@@ -36,12 +35,9 @@ def lookup_forms(store, text, lang=None):
             named = normalize(text) in (normalize(match["concept"]), normalize(match["concept_id"]))
             if match["query_status"] == "unknown" and not named and match["score"] < COINED_THRESHOLD:
                 continue
-            forms = db.execute(
-                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$cid}) "
-                "RETURN t.lang AS lang, t.text AS text, t.status AS status ORDER BY lang, status, text",
-                {"cid": match["concept_id"]},
-            )
-            matches.append({**match, "forms": list(forms)})
+            forms = db.execute("SELECT lang, text, status FROM terms WHERE concept_id = ? ORDER BY lang, status, text",
+                               (match["concept_id"],))
+            matches.append({**match, "forms": [dict(form) for form in forms]})
         return {**result, "matches": matches}
 
 
@@ -119,7 +115,7 @@ def json_text(value):
 def add_plan_reasons(db, mentions):
     from .review import human_reason
 
-    reasons = {r["id"]: r["reason"] for r in db.execute("MATCH (r:Rule) RETURN r.id AS id, r.rationale AS reason")}
+    reasons = {r["id"]: r["reason"] for r in db.execute("SELECT id, rationale AS reason FROM rules")}
     for mention in mentions:
         rule = mention["rule"]
         mention["reason"] = (human_reason(mention["action"], mention["replacement"])
@@ -250,33 +246,33 @@ def export_drafts(project):
         yield path.as_posix(), entry["lang"], file.read_bytes().decode()
 
 
-def query_value(value):
-    if isinstance(value, relate.Vector):
-        return list(value.values)
-    if hasattr(value, "to_dict"):
-        return value.to_dict()
-    if hasattr(value, "isoformat"):
-        return value.isoformat()
-    if isinstance(value, bytes):
-        return value.hex()
-    return str(value)
+READ_ONLY = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 
 
-def print_query(store, cypher, fmt):
+def print_query(store, sql, fmt):
     with connect(store, read_only=True) as db:
-        cursor = db.execute(cypher)
-        rows = [row.to_dict() for row in cursor]
+        # The connection already refuses writes. This also refuses ATTACH, PRAGMA and transaction statements.
+        db.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in READ_ONLY else sqlite3.SQLITE_DENY)
+        try:
+            cursor = db.execute(sql)
+            rows = cursor.fetchall()
+        except sqlite3.Warning as exc:  # Python 3.11 and earlier report a second statement this way.
+            raise ValueError(str(exc)) from exc
+        except sqlite3.DatabaseError as exc:
+            if "not authorized" not in str(exc):
+                raise
+            raise ValueError("Queries are read-only. Use a single SELECT statement.") from exc
         columns = [field[0] for field in cursor.description or []]
     if fmt == "json":
-        print(json.dumps(rows, ensure_ascii=False, indent=2, default=query_value))
+        print(json.dumps([dict(row) for row in rows], ensure_ascii=False, indent=2, default=bytes.hex))
         return
     def cell(value):
-        text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=query_value)
+        text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False, default=bytes.hex)
         return text.replace("|", r"\|").replace("\n", "<br>")
     print("| " + " | ".join(map(cell, columns)) + " |")
     print("| " + " | ".join("---" for _ in columns) + " |")
     for row in rows:
-        print("| " + " | ".join(cell(row[k]) for k in columns) + " |")
+        print("| " + " | ".join(map(cell, row)) + " |")
 
 
 def render(result, fmt, cmd):
@@ -420,7 +416,8 @@ def main(argv=None):
         help="use stable document IDs as path references in a shareable report",
     )
     parsers["why"].add_argument("mention_id")
-    parsers["query"].add_argument("cypher")
+    parsers["query"].add_argument("sql", help="one read-only SQLite SELECT statement. List the tables with "
+                                              "\"SELECT sql FROM sqlite_master\"")
     parsers["plan"].add_argument("--without", choices=["translation-links"])
     parsers["apply"].add_argument("--root", type=Path)
     parsers["apply"].add_argument("--write", action="store_true")
@@ -451,7 +448,7 @@ def main(argv=None):
     parsers["check"].add_argument("--lang", help="draft language (inferred for a project file with --before)")
     parsers["export"].add_argument("--out", type=Path)
     parsers["export"].add_argument("--live", action="store_true",
-                                   help="Include the graph and Cypher for running the plan in a browser.")
+                                   help="Include the graph for running the plan in a browser.")
     args = parser.parse_args(argv)
     use_project = args.project is not None or args.store is None
     args.project = args.project or Path(".")
@@ -493,7 +490,7 @@ def main(argv=None):
                     if args.document_ids:
                         ids = {
                             r["path"]: r["id"]
-                            for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.id AS id")
+                            for r in db.execute("SELECT path, id FROM documents")
                         }
                         result["path_format"] = "document-id"
                         for m in result["mentions"]:
@@ -559,7 +556,7 @@ def main(argv=None):
                 drafts = export_drafts(Project(args.project)) if use_project else ()
                 result = api.export(store, path, drafts=drafts, live=args.live)
             elif cmd == "query":
-                print_query(store, args.cypher, args.format)
+                print_query(store, args.sql, args.format)
                 return 0
             else:
                 with connect(store) as db:
@@ -569,6 +566,6 @@ def main(argv=None):
         if args.format == "json":
             parser.exit(2, json_text({"error": "Document changed since scan", "stale": exc.stale}) + "\n")
         parser.exit(2, f"termline: {plain_error(exc)}\n")
-    except (ValueError, OSError, subprocess.CalledProcessError, re.error, relate.Error) as exc:
+    except (ValueError, OSError, subprocess.CalledProcessError, re.error, sqlite3.Error) as exc:
         parser.exit(2, f"termline: {plain_error(exc)}\n")
     return 0

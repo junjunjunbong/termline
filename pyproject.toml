@@ -7,7 +7,7 @@ name = "termline"
 version = "0.1.0"
 description = "Choose project terms, share them with agents, and review document updates"
 requires-python = ">=3.10"
-dependencies = ["relate-db==1.4.0"]
+dependencies = []
 
 [project.optional-dependencies]
 agent = ["mcp>=1.23,<2", "tomli>=2; python_version < '3.11'"]

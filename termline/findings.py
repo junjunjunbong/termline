@@ -37,7 +37,7 @@ def form(value):
 
 def documents(project, db, *, existing_only=False):
     result = {}
-    for row in db.execute("MATCH (d:Document) RETURN d.project_path AS path, d.lang AS lang ORDER BY path"):
+    for row in db.execute("SELECT project_path AS path, lang FROM documents ORDER BY project_path"):
         path = row["path"]
         if path and Path(path).suffix.lower() in (".md", ".markdown"):
             try:

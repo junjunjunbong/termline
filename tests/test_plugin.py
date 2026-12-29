@@ -303,7 +303,7 @@ def test_workflow_start_lookup_review(installed, dependencies, project, tmp_path
     assert result["decided"] == 3 and "Nothing in the documents changed." in result["message"]
     build(project)
     with connect(project.store) as db:
-        statuses = {r["id"]: r["status"] for r in db.execute("MATCH (p:Proposal) RETURN p.id AS id,p.status AS status")}
+        statuses = {r["id"]: r["status"] for r in db.execute("SELECT id, status FROM proposals")}
     assert [statuses[ids[t]] for t in ("pause interval", "writing panel", "ink pulse")] == ["approved", "approved", "rejected"]
     assert [i["text"] for i in run("review", "prepare")["items"]] == ["night editor"]
     assert run("propose", "ink pulse", "--definition", "A brief flash of ink.", "--lang", "en",
@@ -467,7 +467,7 @@ def test_start_auto_language_keeps_hook_and_translation_links(installed, depende
     assert "notes/ko/release.md" in result["markdown"]
     from termline.project import Project
     with connect(Project(root).store) as db:
-        assert db.execute("MATCH (:Passage)-[e:TRANSLATION_OF]->(:Passage) RETURN count(e) AS n").fetchone()["n"] > 0
+        assert db.execute("SELECT count(*) AS n FROM translation_links").fetchone()["n"] > 0
     target = root/"notes/ko/extra.markdown"
     feedback = edit(installed, dependencies, root, target, "XYZ 결과를 확인한다.")
     assert "notes/ko/extra.markdown" in feedback and "XYZ" in feedback
@@ -488,8 +488,8 @@ def test_auto_hook_uses_scanned_language(installed, dependencies, project, langu
                      '\n[[corpus]]\nroot = "glossary"\nlang = "fr"\n')
     scan(Project(root))
     with connect(project.store) as db:
-        document = db.execute("MATCH (d:Document {project_path:$path}) RETURN d.lang AS lang",
-                              {"path": target.relative_to(root).as_posix()}).fetchone()
+        document = db.execute("SELECT lang FROM documents WHERE project_path = ?",
+                              (target.relative_to(root).as_posix(),)).fetchone()
     assert document["lang"] == "fr"
     feedback = edit(installed, dependencies, root, target, target.read_text() + "\nXYZ again.\n")
     assert "notes/drafts/fr/guide.md" in feedback and "XYZ" in feedback
@@ -509,7 +509,7 @@ def test_start_adds_git_settings_once(installed, dependencies, tmp_path):
     assert ignore.read_text() == "scratch/\n*.termline-server.json\n"
     match = subprocess.check_output(["git", "check-attr", "merge", "--", "vocab/terms.csv"], cwd=root, text=True)
     assert match.strip().endswith("merge: union")
-    subprocess.run(["git", "check-ignore", "termline.rl.termline-server.json"], cwd=root, check=True)
+    subprocess.run(["git", "check-ignore", "termline.db.termline-server.json"], cwd=root, check=True)
 
 
 def test_plugin_start_review_rename_end_to_end(installed, dependencies, tmp_path):

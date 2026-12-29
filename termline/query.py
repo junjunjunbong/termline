@@ -1,10 +1,10 @@
-"""Read the plan, evidence subgraph and validation denominators from Relate."""
-from collections import deque
+"""Read the plan, evidence subgraph and validation denominators from the store."""
+from collections import Counter, deque
 from functools import lru_cache
 import hashlib
 import re
 
-from .graph import LABELS
+from .graph import EDGES, LABELS, TABLES, edge_tables, edges, nodes
 from .agreement import capital, fit
 from .resolve import FLAGS, spelling
 
@@ -14,44 +14,42 @@ HEAD = 128
 
 
 def plan(db, change, lang=None, *, translation_links=True):
-    decision = db.execute("MATCH (c:Change {id:$id}) RETURN c.rev AS rev, "
-                          "c.translation_links AS links", {"id": change}).fetchall()
+    decision = db.execute("SELECT rev, translation_links AS links FROM changes WHERE id = ?", (change,)).fetchone()
     if not decision:
         raise ValueError(f"No such change in the store: {change}")
-    if not translation_links and decision[0]["rev"] and not decision[0]["links"]:
+    if not translation_links and decision["rev"] and not decision["links"]:
         raise ValueError("Scan this store again to compare translation-link decisions.")
-    languages = sorted(row["lang"] for row in db.execute("MATCH (d:Document) RETURN DISTINCT d.lang AS lang"))
-    if lang and lang not in languages and not db.execute(
-        "MATCH (t:Term {lang:$lang}) RETURN t.id AS id LIMIT 1", {"lang": lang}
-    ).fetchone():
+    languages = [row["lang"] for row in db.execute("SELECT DISTINCT lang FROM documents ORDER BY lang")]
+    if lang and lang not in languages and not db.execute("SELECT 1 FROM terms WHERE lang = ? LIMIT 1", (lang,)).fetchone():
         raise ValueError(f"Language absent from the store: {lang}")
     counts = {l: dict.fromkeys(ACTIONS, 0) for l in ([lang] if lang else languages)}
-    predicate = "WHERE d.lang = $lang " if lang else ""
-    params = {"change": change}
-    if lang:
-        params["lang"] = lang
-    rows = db.execute(
-        "MATCH (m:Mention)-[change_edge:FOR_CHANGE]->(:Change {id:$change}) "
-        "MATCH (m)-[:IN]->(p:Passage)-[:IN]->(d:Document) " + predicate +
-        "MATCH (m)-[decision:DECIDED_BY]->(r:Rule) MATCH (m)-[:REFERS_TO]->(c:Concept) "
-        "OPTIONAL MATCH (m)-[:SUGGESTS]->(t:Term) "
-        "RETURN m.id AS id, d.lang AS lang, d.path AS path, m.line AS line, m.col AS col, "
-        "m.surface AS surface, m.scope AS scope, p.digest AS passage_hash, "
-        "substring(p.text,m.end,12) AS tail, m.start <= $head AS whole, "
-        "substring(p.text,CASE WHEN m.start > $head THEN m.start-$head ELSE 0 END,"
-        "CASE WHEN m.start > $head THEN $head ELSE m.start END) AS head, "
-        "CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text, "
-        "CASE WHEN $local THEN coalesce(decision.local_action,r.action) ELSE r.action END AS action, "
-        "CASE WHEN $local THEN coalesce(decision.local_concept,c.name) ELSE c.name END AS concept, "
-        "CASE WHEN $local THEN coalesce(decision.local_rule,r.id) ELSE r.id END AS rule, "
-        "CASE WHEN $local AND decision.local_rule IS NOT NULL THEN decision.local_replacement "
-        "WHEN r.action='rename' THEN coalesce(change_edge.replacement, t.text) ELSE t.text END AS replacement ORDER BY lang, path, line, col, id",
-        {**params, "local": not translation_links, "head": HEAD}).fetchall()
-    choices = {r["p"]["scope"]: r["p"] for r in db.execute(
-        "MATCH (p:PassageDecision {change_id:$change}) WHERE coalesce(p.applied, '') = '' RETURN properties(p) AS p",
-        {"change": change})}
-    kept = {r["p"]["scope"]: r["p"] for r in db.execute(
-        "MATCH (p:PassageDecision {action:'keep'}) RETURN properties(p) AS p")}
+    # Without translation links, a decision made from a source passage gives way to the local one it replaced.
+    rows = [dict(row) for row in db.execute(f"""
+        SELECT m.id, d.lang, d.path, m.line, m.col, m.surface, m.scope, p.digest AS passage_hash,
+               substr(p.text, m."end" + 1, 12) AS tail, m.start <= :head AS whole,
+               substr(p.text, max(m.start - :head, 0) + 1, min(m.start, :head)) AS head,
+               CASE WHEN p.digest IS NULL THEN p.text END AS legacy_text,
+               CASE WHEN :local THEN coalesce(m.decision_local_action, r.action) ELSE r.action END AS action,
+               CASE WHEN :local THEN coalesce(m.decision_local_concept, c.name) ELSE c.name END AS concept,
+               CASE WHEN :local THEN coalesce(m.decision_local_rule, r.id) ELSE r.id END AS rule,
+               CASE WHEN :local AND m.decision_local_rule IS NOT NULL THEN m.decision_local_replacement
+                    WHEN r.action = 'rename' THEN coalesce(link.replacement, t.text)
+                    ELSE t.text END AS replacement
+        FROM mention_changes link
+        JOIN mentions m ON m.id = link.mention_id
+        JOIN passages p ON p.id = m.passage_id
+        JOIN documents d ON d.id = p.document_id
+        JOIN rules r ON r.id = m.rule_id
+        JOIN concepts c ON c.id = m.concept_id
+        LEFT JOIN terms t ON t.id = m.suggested_term_id
+        WHERE link.change_id = :change {"AND d.lang = :lang" if lang else ""}
+        ORDER BY d.lang, d.path, m.line, m.col, m.id""",
+        {"change": change, "lang": lang, "local": not translation_links, "head": HEAD})]
+    choices = {r["scope"]: r for r in db.execute(
+        "SELECT scope, action, replacement FROM passage_decisions "
+        "WHERE change_id = ? AND coalesce(applied, '') = '' ORDER BY id", (change,))}
+    kept = {r["scope"]: r for r in db.execute(
+        "SELECT scope, action, replacement FROM passage_decisions WHERE action = 'keep' ORDER BY id")}
     for row in rows:
         scope = row.pop("scope")
         choice = choices.get(scope) or kept.get(scope)
@@ -68,7 +66,7 @@ def plan(db, change, lang=None, *, translation_links=True):
         if legacy is not None:
             row["passage_hash"] = hashlib.sha256(legacy.encode()).hexdigest()
         counts[row["lang"]][row["action"]] += 1
-    return {"change": change, "rev": decision[0]["rev"], "counts": counts, "mentions": rows}
+    return {"change": change, "rev": decision["rev"], "counts": counts, "mentions": rows}
 
 
 class Evidence:
@@ -77,15 +75,13 @@ class Evidence:
         def fetch(label, key):
             if label not in LABELS:
                 raise ValueError("Unexpected evidence label")
-            params = {"id": key}
-            row = db.execute(f"MATCH (n:{label} {{id:$id}}) RETURN properties(n) AS props", params).fetchone()
-            if not row:
+            props = next(nodes(db, label, "WHERE id = ?", (key,)), None)
+            if props is None:
                 raise ValueError(f"No such {label.lower()}: {key}")
-            props = dict(row["props"])
             props.pop("vector", None)
-            links = list(db.execute(f"MATCH (n:{label} {{id:$id}})-[e]->(b) RETURN labels(b)[0] AS label, "
-                                    "b.id AS id, type(e) AS rel, properties(e) AS props ORDER BY rel, id", params))
-            return {"label": label, **props}, links
+            links = [{"label": edge[2], "id": target, "rel": edge[1], "props": values}
+                     for edge in EDGES if edge[0] == label for _, target, values in edges(db, edge, key)]
+            return {"label": label, **props}, sorted(links, key=lambda link: (link["rel"], link["id"]))
         self.fetch = fetch
 
     def why(self, mention_id):
@@ -126,12 +122,12 @@ def source_highlights(graph, change):
 
 
 def stats(db):
-    nodes = {r["label"]: r["n"] for r in db.execute(
-        "MATCH (n) RETURN labels(n)[0] AS label, count(n) AS n ORDER BY label")}
-    edges = {r["rel"]: r["n"] for r in db.execute(
-        "MATCH ()-[e]->() RETURN type(e) AS rel, count(e) AS n ORDER BY rel")}
-    alignment = {}
-    for r in db.execute("MATCH (d:Document) RETURN d.lang AS lang, count(d) AS documents, "
-                        "sum(d.blocks) AS blocks, sum(d.aligned) AS aligned"):
-        alignment[r["lang"]] = {k: v for k, v in r.items() if k != "lang"}
-    return {"labels": nodes, "relationships": edges, "alignment": alignment}
+    labels = {label: db.execute(f"SELECT count(*) FROM {TABLES[label]}").fetchone()[0] for label in sorted(LABELS)}
+    relationships = Counter()
+    for edge in sorted(EDGES, key=lambda edge: edge[1]):
+        relationships[edge[1]] += db.execute(f"SELECT count(*) FROM {edge_tables(edge)[2]}").fetchone()[0]
+    alignment = {r["lang"]: {k: r[k] for k in ("documents", "blocks", "aligned")} for r in db.execute(
+        "SELECT lang, count(*) AS documents, coalesce(sum(blocks), 0) AS blocks, coalesce(sum(aligned), 0) AS aligned "
+        "FROM documents GROUP BY lang ORDER BY lang")}
+    return {"labels": {k: n for k, n in labels.items() if n},
+            "relationships": {k: n for k, n in relationships.items() if n}, "alignment": alignment}

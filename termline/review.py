@@ -16,7 +16,7 @@ from uuid import uuid4
 from . import api, proposals, findings, batch
 from .decisions import using_project, vocabulary_edit
 from .gaps import find, link_label, marked, patterns, remaining_message
-from .graph import connect, writer
+from .graph import connect, nodes, writer
 from .agreement import capital, capitalize
 from .korean import particle_forms
 from .passages import Sentences, save_choice
@@ -26,9 +26,10 @@ from .similarity import normalize
 from .review_undo import Undo, dump, read
 
 
+# The start command's own submissions stay in the queue when a similar name exists.
 QUEUED_PROPOSALS = (
-    "MATCH (p:Proposal) WHERE p.status='pending' OR "
-    f"(p.status='existing' AND '{findings.AUTHOR}' IN split(p.proposed_by, '; ')) "
+    "(status = 'pending' OR (status = 'existing' "
+    f"AND instr('; ' || proposed_by || '; ', '; {findings.AUTHOR}; ') > 0))"
 )
 
 
@@ -38,8 +39,7 @@ def fingerprint(value):
 
 def pending(db):
     items = []
-    for row in db.execute(QUEUED_PROPOSALS + "RETURN properties(p) AS p ORDER BY p.id").fetchall():
-        p = row["p"]
+    for p in list(nodes(db, "Proposal", f"WHERE {QUEUED_PROPOSALS} ORDER BY id")):
         if p.get("spelling_kind"):
             ids = json.loads(p["evidence_ids"])
             evidence = proposals.cited_gaps(db, p["concept_id"], p["lang"], ids, p["text"])
@@ -53,18 +53,19 @@ def pending(db):
                     cited[start - offset, location["sentence"]].append((offset, offset + end - start))
                 passage["source_sentences"] = [marked(sentence, spans) for (_, sentence), spans in cited.items()]
                 passage["link_label"] = link_label(passage)
-            places = db.execute("MATCH (p:Passage {lang:$lang}) WHERE p.text =~ $word RETURN count(p) AS n",
-                                {"lang": p["lang"], "word": patterns(p["text"], p["lang"], verbatim=True)[1]}).fetchone()["n"]
+            exact = patterns(p["text"], p["lang"], verbatim=True)[1]
+            places = sum(bool(exact.search(r["text"])) for r in db.execute(
+                "SELECT text FROM passages WHERE lang = ?", (p["lang"],)))
             items.append({k: p[k] for k in ("id", "text", "lang", "definition", "proposed_by",
                                                "spelling_kind", "concept_id")} |
                          dict(kind="spelling", evidence=evidence, missing_evidence=len(ids)-len(evidence),
                               places=places, similar=[], number=len(items)+1))
             continue
-        similar = db.execute("MATCH (:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept) "
-                             "RETURN c.id AS concept_id, c.name AS concept, s.score AS score "
-                             "ORDER BY score DESC, concept_id", {"id": p["id"]})
+        similar = [dict(r) for r in db.execute(
+            "SELECT c.id AS concept_id, c.name AS concept, s.score FROM proposal_similar s "
+            "JOIN concepts c ON c.id = s.concept_id WHERE s.proposal_id = ? ORDER BY s.score DESC, c.id", (p["id"],))]
         items.append({k: p[k] for k in ("id", "text", "lang", "definition", "proposed_by")} |
-                     {"similar": list(similar), "number": len(items) + 1})
+                     {"similar": similar, "number": len(items) + 1})
     return items
 
 
@@ -85,9 +86,8 @@ def configured_reviewer(project):
 
 def review_concepts(db):
     concepts = {r["id"]: {**r, "preferred": {}, "forms": []} for r in db.execute(
-        "MATCH (c:Concept) RETURN c.id AS id, c.name AS name, c.definition AS definition, c.status AS status ORDER BY id")}
-    for r in db.execute("MATCH (t:Term)-[:NAMES]->(c:Concept) RETURN c.id AS id, t.lang AS lang, "
-                        "t.text AS text, t.status AS status ORDER BY id, lang, text"):
+        "SELECT id, name, definition, status FROM concepts ORDER BY id")}
+    for r in db.execute("SELECT concept_id AS id, lang, text, status FROM terms ORDER BY concept_id, lang, text"):
         concept = concepts[r["id"]]
         concept["forms"].append({"lang": r["lang"], "text": r["text"]})
         if r["status"] == "preferred":
@@ -133,8 +133,9 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
             english = parts[0 if len(parts) == 1 else index]
         else:
             from .resolve import FLAGS, spelling
-            forms = db.execute("MATCH (:Mention {id:$m})-[:HAS_FORM]->(:Term)-[:NAMES]->(:Concept)"
-                               "<-[:NAMES]-(t:Term {lang:'en'}) RETURN t.text AS text", {"m": m["id"]})
+            forms = db.execute("SELECT t.text FROM mentions m JOIN terms form ON form.id = m.form_term_id "
+                               "JOIN terms t ON t.concept_id = form.concept_id AND t.lang = 'en' AND t.id <> form.id "
+                               "WHERE m.id = ?", (m["id"],))
             patterns = [re.compile(spelling(row["text"], "en"), FLAGS) for row in forms]
             hits = [sentence for sentence in parts if any(p.search(sentence) for p in patterns)]
             if len(hits) == 1:
@@ -143,15 +144,15 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
                 english_passage = source["text"]
     replacement = mention.get("replacement")
     if not replacement and mention["action"] == "review":
-        replacements = db.execute(
-            "MATCH (:Change {id:$change})-[r:RETIRES]->(t:Term)<-[:HAS_FORM]-(:Mention {id:$mention}) "
-            "WHERE t.lang=$lang RETURN r.replacement AS replacement",
-            {"change": change, "mention": m["id"], "lang": mention["lang"]}).fetchone()
-        replacement = (replacements or {}).get("replacement")
+        retired = db.execute(
+            "SELECT r.replacement FROM mentions m JOIN terms t ON t.id = m.form_term_id "
+            "JOIN change_retires r ON r.term_id = t.id WHERE m.id = ? AND r.change_id = ? AND t.lang = ?",
+            (m["id"], change, mention["lang"])).fetchone()
+        replacement = retired["replacement"] if retired else None
     if not replacement and mention["action"] == "review":
-        replacement = db.execute("MATCH (:Mention {id:$id})-[:HAS_FORM]->(:Term)-[:NAMES]->(c:Concept) "
-                                 "MATCH (t:Term {lang:$lang,status:'preferred'})-[:NAMES]->(c) "
-                                 "RETURN t.text AS text", {"id": m["id"], "lang": mention["lang"]}).fetchone()
+        replacement = db.execute("SELECT t.text FROM mentions m JOIN terms form ON form.id = m.form_term_id "
+                                 "JOIN terms t ON t.concept_id = form.concept_id AND t.status = 'preferred' "
+                                 "WHERE m.id = ? AND t.lang = ?", (m["id"], mention["lang"])).fetchone()
         replacement = replacement["text"] if replacement else None
     end = offset + len(m["surface"])
     particle = particle_forms(mention["lang"], sentences.text[end:end + 3])
@@ -187,8 +188,8 @@ def rename_card(project, db, mention, change, evidence, load_document=None):
         if decision.get("local_rule") and not (mention["rule"].startswith("human/") or mention.get("deferred")):
             local_action = decision["local_action"]
             local_replacement = decision.get("local_replacement")
-            local_reason = db.execute("MATCH (r:Rule {id:$id}) RETURN r.rationale AS reason",
-                                      {"id": decision["local_rule"]}).fetchone()["reason"]
+            local_reason = db.execute("SELECT rationale FROM rules WHERE id = ?",
+                                      (decision["local_rule"],)).fetchone()["rationale"]
         comparison = {"local_action": local_action, "local_reason": local_reason, "local_replacement": local_replacement,
                       "source": {"text": source["text"], "lang": source["lang"],
                                  "spans": source_highlights(evidence, change).get(source["id"], [])}}
@@ -213,7 +214,7 @@ def prepare(project, change=None, *, limit=None, submitted=None):
         if change:
             plan = batch.review_plan(project, db, change, limit)
             comparison_available = all(row["ready"] or not row["rev"] for row in db.execute(
-                "MATCH (c:Change) RETURN c.id AS id, c.rev AS rev, c.translation_links AS ready")
+                "SELECT id, rev, translation_links AS ready FROM changes")
                 if change == batch.ALL or row["id"] == change)
             evidence = Evidence(db)
             load_document = lru_cache(maxsize=8)(partial(document_sentences, project))
@@ -446,8 +447,7 @@ class Review:
             # A Keep saved on this page adds a REVIEWED_BY edge after preparation.
             if not self.receipt.exists():
                 with connect(self.project.store) as db:
-                    same = db.execute("MATCH (m:Mention {id:$id}) RETURN m.scope AS scope",
-                                      {"id": mention["id"]}).fetchone()
+                    same = db.execute("SELECT scope FROM mentions WHERE id = ?", (mention["id"],)).fetchone()
                     if same and same["scope"] == item["scope"]:
                         raw = Evidence(db).why(mention["id"])
             return evidence_text(raw)
@@ -666,7 +666,7 @@ class Review:
             root = review_root(self.project)
             with connect(self.project.store) as db:
                 documents = {r["path"]: r for r in db.execute(
-                    "MATCH (d:Document) RETURN d.path AS path, d.project_path AS project_path, d.digest AS digest")}
+                    "SELECT path, project_path, digest FROM documents")}
             rows, texts = [], {}
             for m in plan["mentions"]:
                 doc = documents[m["path"]]
