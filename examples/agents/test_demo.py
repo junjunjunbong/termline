@@ -85,7 +85,7 @@ def test_full_comparison(recording):
 def test_real_store_and_keep_forms(recording, tmp_path):
     import gzip
 
-    store = recording / "team.rl"
+    store = recording / "team.db"
     hit = api.lookup(store, "field hit rate", "ko")["matches"][0]
     assert hit["use"]["ko"] == "포장 단위 질병 재현율"
     assert set(hit["keep_forms"]) == {"field_hit", "field-hit-rate.csv"}
@@ -107,7 +107,8 @@ def test_real_store_and_keep_forms(recording, tmp_path):
 
 def test_replay_uses_raw_turns(recording, tmp_path, monkeypatch, capsys):
     folder = tmp_path / "copy"
-    shutil.copytree(recording, folder, ignore=shutil.ignore_patterns("metrics.json", "report.md", "*.rl"))
+    shutil.copytree(recording, folder, ignore=shutil.ignore_patterns(
+        "metrics.json", "report.md", "*.db", "*.db-wal", "*.db-shm", "*.rl"))
     monkeypatch.setattr(run, "RUNS", tmp_path)
     monkeypatch.setitem(sys.modules, "anthropic", None)
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
@@ -150,7 +151,7 @@ def test_unchecked_return_then_revision(recording, tmp_path):
     run.deliver(
         SimpleNamespace(messages=SimpleNamespace(create=create)),
         run.Budget(run.Settings()),
-        recording / "team.rl",
+        recording / "team.db",
         "termline",
         "methods",
         BASE,
@@ -161,7 +162,7 @@ def test_unchecked_return_then_revision(recording, tmp_path):
     assert len(turns) == len(texts)
     assert all("last checked paragraph" in turns[i]["request"]["messages"][-1]["content"] for i in (1, 3))
     with pytest.raises(ValueError):
-        execute(recording / "team.rl", "summary", "termline_check", {"text": "ok", "lang": "en"})
+        execute(recording / "team.db", "summary", "termline_check", {"text": "ok", "lang": "en"})
 
 
 def test_cap_protects_first_and_later_requests(tmp_path):

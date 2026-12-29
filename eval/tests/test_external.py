@@ -55,7 +55,7 @@ def test_each_cli_parse_reads_text_usage_and_tools():
 
 def test_grok_denies_the_users_other_mcp_servers_in_every_condition():
     for cond in ct.CONDITIONS:
-        cmd = ct.command("grok", "grok-4.7", "medium", cond, "/s.rl", "hi", "/w")
+        cmd = ct.command("grok", "grok-4.7", "medium", cond, "/s.db", "hi", "/w")
         assert all(f"MCPTool({s}__*)" in cmd for s in ct.GROK_OTHER_MCP)
         removed = cmd[cmd.index("--disallowed-tools") + 1]
         assert ("use_tool" in removed) == (cond not in ct.MCP_CONDITIONS)
@@ -173,7 +173,7 @@ def test_meta_client_retries_rate_limits_and_refuses_tools_it_does_not_offer(tmp
         return None
     monkeypatch.setattr(httpx.AsyncClient, "post", post)
     monkeypatch.setattr(asyncio, "sleep", no_wait)
-    raw, err, code = ct.meta_call("muse-ember-1.1", "medium", "none", "/s.rl", "hi", 10)
+    raw, err, code = ct.meta_call("muse-ember-1.1", "medium", "none", "/s.db", "hi", 10)
     assert code == 0 and err == "" and not queue
     assert sent[0][1] == {"Authorization": "Bearer LLM_test"} and "LLM_test" not in raw
     assert "tools" not in sent[0][0] and sent[0][0]["reasoning_effort"] == "medium"

@@ -118,7 +118,7 @@ def run_dev(out, vocab, name):
     paths = corpus_paths({p.eval_path for p in inputs})
     start = perf_counter()
     with snapshot(CURRENT, PIN, paths, out / "current-stores", vocab, fresh=True) as project:
-        store_bytes = (project / "termline.rl").stat().st_size
+        store_bytes = (project / "termline.db").stat().st_size
     built = perf_counter()
     raw = out / name / "development.jsonl.gz"
     write_raw(raw, predict(inputs, CURRENT, out / "current-stores", vocab))
@@ -148,7 +148,7 @@ def timing_revision():
 def timed_build(repo, rev, cache, vocab):
     start = perf_counter()
     with snapshot(repo, rev, TIMING_PATHS, cache, vocab, fresh=True) as project:
-        size = (project / "termline.rl").stat().st_size
+        size = (project / "termline.db").stat().st_size
     elapsed = perf_counter() - start
     return {"rev": rev, "seconds": round(elapsed, 3), "requested_files": len(TIMING_PATHS),
             "store_bytes": size}

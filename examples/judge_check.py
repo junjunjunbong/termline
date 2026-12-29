@@ -70,7 +70,7 @@ def show_path(db, mention_id, change_id, expected_term):
 
 def check():
     change = "master=control plane"
-    with connect(ROOT / "stores/k8s-current.rl", read_only=True) as db:
+    with connect(ROOT / "stores/k8s-current.db", read_only=True) as db:
         with step("Kubernetes with translation links"):
             check_counts(db, change, KUBERNETES)
         with step("Kubernetes with translation links withheld"):

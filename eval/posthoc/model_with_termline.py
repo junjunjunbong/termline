@@ -236,7 +236,7 @@ def main():
         project = Project(ROOT / "packs/kubernetes")
         with connect(project.store) as db:
             policy = DraftPolicy(db, Catalog(db))
-            languages = [r["lang"] for r in db.execute("MATCH (t:Term) RETURN DISTINCT t.lang AS lang")]
+            languages = [r["lang"] for r in db.execute("SELECT DISTINCT lang FROM terms")]
             result = label_free(args.answers, read_raw(REGISTERED), policy, languages)
     print(json.dumps(result, indent=2, ensure_ascii=False))
 

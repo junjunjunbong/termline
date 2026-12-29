@@ -1,4 +1,4 @@
-store = "../../.cache/mdn-pack.rl"
+store = "../../.cache/mdn-pack.db"
 vocab = "../../eval/mdn/vocab"
 
 [history]

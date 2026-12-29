@@ -1,4 +1,4 @@
-store = "quickstart.rl"
+store = "quickstart.db"
 vocab = "vocab"
 
 [[checks]]

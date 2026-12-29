@@ -59,7 +59,7 @@ def test_label_free_lists_occurrences_and_spans(archive, monkeypatch):
         pytest.fail("Label-free mode tried to read scoring tables")
     monkeypatch.setattr(inputs, "tables_for", forbidden)
     monkeypatch.setattr(inputs, "TEMPLATE", archive / "no-external-template")
-    with connect("stores/k8s-current.rl") as db:
+    with connect("stores/k8s-current.db") as db:
         result = comparison.label_free(archive, batches, DraftPolicy(db, Catalog(db)), ["en", "ko"])
     changed = result["changed_positions"]
     assert [(m["lang"], m["line"], m["action"]) for m in changed] == [

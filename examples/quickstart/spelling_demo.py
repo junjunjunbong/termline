@@ -59,7 +59,8 @@ def main():
     args = parser.parse_args()
     with TemporaryDirectory(prefix="termline-spelling-") as folder:
         root = shutil.copytree(Path(__file__).resolve().parent, Path(folder) / "handbook",
-                               ignore=shutil.ignore_patterns("*.rl", ".env", ".env.*", ".cache", "__pycache__"))
+                               ignore=shutil.ignore_patterns("*.db", "*.db-wal", "*.db-shm", "*.rl",
+                                                             ".env", ".env.*", ".cache", "__pycache__"))
         demonstrate(Project(root), args.review)
     print("Temporary handbook removed.")
 

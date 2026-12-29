@@ -183,7 +183,7 @@ def measure_run(folder):
         raise ValueError("This recording is incomplete. Inspect its manifest and turns.")
     project = folder / "project"
     with TemporaryDirectory() as tmp:
-        store = Path(tmp) / "replay.rl"
+        store = Path(tmp) / "replay.db"
         build_store(project, store)
         names = Names(project, store)
         concepts = rows(project, "concepts")

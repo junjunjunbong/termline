@@ -5,7 +5,7 @@ from pathlib import Path
 
 from termline.similarity import normalize
 
-TERMLINE_TOML = 'store = "termline.rl"\nvocab = "vocab"\n'
+TERMLINE_TOML = 'store = "termline.db"\nvocab = "vocab"\n'
 
 
 def group(pairs):

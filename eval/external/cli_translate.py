@@ -485,7 +485,7 @@ def main(argv=None):
         by_id = {s["id"]: s for s in segments}
         segments = [by_id[i] for i in wanted]
     segments = segments[:args.limit] if args.limit else segments
-    store = (args.pair / "termline/termline.rl").resolve()
+    store = (args.pair / "termline/termline.db").resolve()
     out = args.out
     (out / "raw").mkdir(parents=True, exist_ok=True)
     work = (out / "work").resolve()

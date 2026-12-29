@@ -5,6 +5,7 @@ import hashlib
 import json
 import platform
 import re
+import sqlite3
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -144,7 +145,7 @@ def run(fixture=False, out=None, *, after_the_fact=None, amendment=None):
     meta = dict(mode=mode, code_revision=git("rev-parse", "HEAD"),
                 uncommitted_method=bool(git("status", "--porcelain", "--", *METHOD_PATHS)) if fixture else False,
                 started=started.isoformat(), versions={"python": platform.python_version(),
-                "termline": version("termline"), "relate-db": version("relate-db"), "git": git("--version")},
+                "termline": version("termline"), "sqlite": sqlite3.sqlite_version, "git": git("--version")},
                 **inputs)
     if after_the_fact is not None:
         meta.update(name=after_the_fact, amendment=amendment)

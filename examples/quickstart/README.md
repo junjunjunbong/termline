@@ -4,7 +4,7 @@ The team renamed *test batch* to *evaluation batch*. The first Japanese and Kore
 
 Open the viewer to compare both verdicts, or run `uv run python examples/quickstart/review_demo.py` to try the document review page on a temporary handbook. [Viewer and judge check](../../web/README.md)
 
-Run the build, draft checks, plan, patch and viewer commands from the repository root. The walkthrough applies changes to a temporary copy. Build and scan create the working store `quickstart.rl`. The shipped `snapshot.rl` and viewer export contain a pending *pause interval* proposal. [Five-minute walkthrough](../../README.md#five-minutes-from-a-clone) · [Pasteable queries](../../docs/QUERIES.md)
+Run the build, draft checks, plan, patch and viewer commands from the repository root. The walkthrough applies changes to a temporary copy. Build and scan create the working store `quickstart.db`. The shipped `snapshot.db` and viewer export contain a pending *pause interval* proposal. [Five-minute walkthrough](../../README.md#five-minutes-from-a-clone) · [Pasteable queries](../../docs/QUERIES.md)
 
 To compare the same plan without source evidence, register another spelling, or accept the pending proposal, run these commands from the repository root. Approval updates the store.
 

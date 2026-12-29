@@ -74,7 +74,7 @@ def main():
         folder, entries = build(name, base, extra)
         lines = "\n".join(f"- {e['source']} → {e['preferred']}" for e in entries)
         print(f"{name}: {len(entries)} entries ({len(base)} WMT25 + {len(extra)} added), "
-              f"glossary list {len(lines):,} characters, store {folder / 'termline/termline.rl'}")
+              f"glossary list {len(lines):,} characters, store {folder / 'termline/termline.db'}")
 
 
 if __name__ == "__main__":

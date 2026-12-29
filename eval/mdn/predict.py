@@ -186,7 +186,7 @@ def predict(pages, repos, vocab, cache, *, fixture=False, timings=None, audit=No
         started = perf_counter()
         with TemporaryDirectory(dir=cache) as tmp:
             stage = Path(tmp)
-            project = Project(PACK, store=stage / "termline.rl")
+            project = Project(PACK, store=stage / "termline.db")
             project.root = stage
             project.vocab = product_vocab(vocab, stage)
             if prepare_vocab:

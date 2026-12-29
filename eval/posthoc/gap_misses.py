@@ -56,7 +56,7 @@ def search(repo, targets, languages, cache):
             searches = {}
             for lang in sorted(langs):
                 begin = perf_counter()
-                result = gaps(project / "termline.rl", change_id=CHANGE, lang=lang, limit=None)
+                result = gaps(project / "termline.db", change_id=CHANGE, lang=lang, limit=None)
                 searches[lang] = perf_counter() - begin
                 for group in result["groups"]:
                     if (group["concept_id"], group["lang"]) != (CONCEPT, lang):

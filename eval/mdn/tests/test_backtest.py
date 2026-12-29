@@ -104,7 +104,7 @@ def test_history_and_comments_in_mdn_fixture(tmp_path):
 
 
 def test_pack_can_extend_history_in_its_own_language(tmp_path):
-    project = Project(PACK, store=tmp_path / "history.rl")
+    project = Project(PACK, store=tmp_path / "history.db")
     project.root, project.vocab = tmp_path, FIXTURE / "vocab"
     project.config["history"] = {"cues": {"en": ["gave way to"]}}
     project.config["corpus"][0].update(root="docs", include=["**/index.md"], langs={"en/": "en", "ja/": "ja"})
@@ -155,7 +155,7 @@ def test_other_openers_remain_quotations(line):
 
 
 def test_callout_source_evidence_gap_and_draft_guard(tmp_path):
-    project = Project(PACK, store=tmp_path / "review.rl")
+    project = Project(PACK, store=tmp_path / "review.db")
     project.root, project.vocab = tmp_path, FIXTURE / "vocab"
     corpus = project.config["corpus"][0]
     corpus.update(root="docs", include=["**/index.md"], langs={"en/": "en", "ja/": "ja"})
