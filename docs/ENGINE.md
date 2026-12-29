@@ -1,6 +1,6 @@
 # The terminology engine
 
-A project keeps its reviewed vocabulary in CSV files. `build` compiles the files into a Relate store. `scan` adds documents, passages, resolved mentions and translation links. Agents and reviewers can then use the store without either the CSV files or the corpus checkout. Applying a patch also needs the target files. [Project and API contract](CONTRACT.md)
+A project keeps its reviewed vocabulary in CSV files. `build` compiles the files into a normalized SQLite store ([`termline/schema.sql`](../termline/schema.sql)). `scan` adds documents, passages, resolved mentions and translation links. Agents and reviewers can then use the store without either the CSV files or the corpus checkout. Applying a patch also needs the target files. [Project and API contract](CONTRACT.md)
 
 ## Try a decision
 
@@ -79,20 +79,15 @@ Regional Chinese, Japanese and Korean codes select the matching rules for their 
 
 Python records local context, the aligned passage pairs and the terms used by each source passage. An adopted form in prose produces a `USES` edge. URLs, flags, code, quotes and source passages that still use the former term cannot supply that evidence. The scanner also records historical uses of deprecated forms.
 
-Before publishing the scan, Relate matches this path for candidates left in review. The mention must belong to the change that adopted the observed term.
+Before publishing the scan, `resolve_translation_links` joins `mentions`, `translation_links`, `mention_changes`, `change_adopts`, and `passage_uses` for candidates left in review. The mention must belong to the change that adopted the observed term.
 
-```cypher
-MATCH (m:Mention)-[:IN]->(p:Passage)-[:TRANSLATION_OF]->(s:Passage)
-MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
-```
+The update replaces the local decision with the applicable translation rule and adds the suggested preferred term in the document language. The stored `decision_source_passage` and `decision_translated_passage` columns record the aligned passage IDs alongside the local decision columns. A separate history match takes precedence when the source describes the old name historically. Local protections remain in force. [Resolution](../termline/resolve.py) · [Scan implementation](../termline/ingest.py) · [Query a stored decision](QUERIES.md)
 
-The Cypher update replaces the local decision with the applicable translation rule and adds the suggested preferred term in the document language. The new `DECIDED_BY` edge names the source and translated passage IDs. A separate history match takes precedence when the source describes the old name historically. Local protections remain in force. The actual writes are in `resolve_translation_links`. [Scan implementation](../termline/ingest.py) · [Query a stored decision](QUERIES.md)
-
-`plan --without translation-links` reads the local action, rule, referent and suggestion saved before the graph step. It leaves the store available for a normal plan immediately afterward. A test removes the physical alignment edges before the Cypher update and compares the resulting full plan with the ablation. Run `uv run --with pytest pytest -q tests/test_quickstart.py::test_without_links_equals_scan_without_graph_step`.
+`plan --without translation-links` reads the local action, rule, referent and suggestion saved before the translation-link step. It leaves the store available for a normal plan immediately afterward. A test removes the physical alignment edges before `resolve_translation_links` and compares the resulting full plan with the ablation. Run `uv run --with pytest pytest -q tests/test_quickstart.py::test_without_links_equals_scan_without_graph_step`.
 
 ### Missing local spellings
 
-Run `termline gaps --project DIR` to see aligned translations with no registered local spelling for a concept named in the source. Add `--change ID` or `--lang LANG` to narrow the list. Relate follows `TRANSLATION_OF` and compares both passage texts with the forms linked by `NAMES`, including allowed, deprecated and forbidden forms. This also works with a sparse scan that retained the text but omitted some mentions. The resolver checks each occurrence in its original context on both sides. Only a prose occurrence naming the concept supplies source evidence or fills the local gap. Each result marks the qualifying source spelling and shows how the blocks were paired.
+Run `termline gaps --project DIR` to see aligned translations with no registered local spelling for a concept named in the source. Add `--change ID` or `--lang LANG` to narrow the list. The query follows `translation_links` and compares both passage texts against the concept's `terms` (including allowed, deprecated and forbidden forms) using Python regular expressions. This also works with a sparse scan that retained the text but omitted some mentions. The resolver checks each occurrence in its original context on both sides. Only a prose occurrence naming the concept supplies source evidence or fills the local gap. Each result marks the qualifying source spelling and shows how the blocks were paired.
 
 A missing local name can weaken the concept match used to check paragraph order. A contradicted pair stays in the gap list with the reason. Older links can have no recorded check. The agent reads several pairs before proposing an attested spelling. A person approves, edits or rejects it on the review page.
 
@@ -105,15 +100,15 @@ Approval records the spelling and reviewer in the vocabulary and rescans the cor
 - `lookup` resolves a form, name or concept ID to preferred forms by language and known protected spellings. Unknown text returns ranked candidates.
 - `propose` groups submissions by normalized term, language and definition. Authors who submit the same meaning share a row. A different definition gets its own proposal and decision. Replays retain the original ID, including IDs from older stores. Approving creates a concept or attaches an alias to a human-selected concept.
 - A name shared by active concepts stays pending. For a unique active owner, an empty definition or a compatible paraphrase can resolve to the existing term. An unrelated definition, a different stated denominator, or stronger definition evidence for another concept sends the proposal to review with the owner first. Approval and vocabulary rebuilds use the same matching rule.
-- For non-exact names, Relate searches a signed character n-gram vector of each concept's name, definition and terms. Ranking also uses spelling overlap and translation neighbors. A supplied definition contributes to the proposal score. The top candidate needs a high score and a clear margin over the runner-up.
-- Run `uv run python -c 'from termline.similarity import DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD; print(DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD)'` to inspect the settings. The vector has 256 dimensions. The coined-name threshold is 0.56. A non-exact proposal needs a score of 0.92 and a lead of 0.12. To challenge a unique exact name with a similar definition, the other definition needs at least 0.75 agreement and the same 0.12 lead. [Relate vector search](https://relatedb.ai/docs/guides/cypher/vector-search/)
+- For non-exact names, termline computes exact cosine similarity in Python over a signed character n-gram vector stored as a BLOB on each concept (name, definition and terms). Ranking also uses spelling overlap and translation neighbors. A supplied definition contributes to the proposal score. The top candidate needs a high score and a clear margin over the runner-up.
+- Run `uv run python -c 'from termline.similarity import DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD; print(DIMENSIONS, COINED_THRESHOLD, EXISTING_THRESHOLD, EXISTING_MARGIN, DEFINITION_THRESHOLD)'` to inspect the settings. The vector has 256 dimensions. The coined-name threshold is 0.56. A non-exact proposal needs a score of 0.92 and a lead of 0.12. To challenge a unique exact name with a similar definition, the other definition needs at least 0.75 agreement and the same 0.12 lead.
 - `check` accepts a file, stdin or a Git diff. It checks complete text for context and can filter findings to changed lines. Findings are advisory and include character offsets, rule and suggestion.
 - `plan` records the SHA-256 digest of each mention’s exact UTF-8 passage. `apply` validates file digests, passage hashes and occurrence spans before publishing any edit. A missing or modified rename file refuses the batch and reports the affected IDs by path. `--format json` writes that list to stderr. `--write` stages edited files and restores already-published files on replacement failure. The default previews the same diffs.
 - `export --project` writes the plans, evidence, proposal candidates and live checks of the configured draft files. Store-only export needs no corpus checkout. The evidence limit for keeps is exercised by `uv run --with pytest pytest -q tests/test_quickstart.py::test_export_evidence_limit`.
 
 ### Shared access
 
-A writable Relate single-file store excludes even read-only opens from another process. The HTTP MCP server keeps one thread-affine writable connection. Every client calls the same tools on that server. Proposal lookup, decision and insertion share one transaction. Stdio opens and closes on each call, briefly retrying lock failures. The read-only query command uses Relate's own read-only connection mode. [Relate lock behavior](https://relatedb.ai/docs/guides/operate/two-processes-one-store/) · [Python connection modes](https://relatedb.ai/docs/reference/api/python/) · [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
+The SQLite store uses transactions, `busy_timeout`, and advisory file locks (`writer()` in [`termline/graph.py`](../termline/graph.py)) to serialize writes and atomic `publish()` replacements (`PRAGMA journal_mode=DELETE` on publish so no stale `-wal`/`-shm` sidecars remain across replaced inodes). An optional HTTP MCP server serves multiple clients against one store endpoint. Proposal lookup, decision and insertion share one transaction. Stdio opens and closes per call. The read-only query command opens the store with `?mode=ro`, `PRAGMA query_only=ON`, and a strict SQLite authorizer allowing only read-only `SELECT` queries. [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk)
 
 Run `uv sync --extra agent` followed by `uv run --with pytest pytest -q tests/test_shared_store.py`. The HTTP test initializes two independent SDK clients, releases them to propose the same normalized term with different authors and definitions, checks both responses and counts proposal nodes after shutdown. The stdio test holds a competing writer, observes the busy message and releases the lock during the next call.
 
@@ -159,9 +154,10 @@ The comparison reads decisions already in the shipped store. To rerun the engine
 One Korean verdict changes. On the persistent-volumes page the source passage uses *control plane* and shares the literal `ClaimRef` with the translation. With the edge, the rule recommends *컨트롤 플레인*. Without it, that mention needs review. Nine other Korean renames already have local prose evidence. A historical source changes one review's rule to `tense` while preserving its action. Inspect both graph-derived decisions directly.
 
 ```sh
-uv run termline query --store stores/k8s-current.rl "MATCH (m:Mention)-[v:DECIDED_BY]->(r:Rule)
-WHERE v.source_passage IS NOT NULL
-RETURN v.local_action AS local, r.action AS linked, r.id AS rule, count(m) AS mentions ORDER BY rule"
+uv run termline query --store stores/k8s-current.db "SELECT m.decision_local_action AS local, r.action AS linked, r.id AS rule, count(*) AS mentions FROM mentions m
+JOIN rules r ON r.id = m.rule_id
+WHERE m.decision_source_passage IS NOT NULL
+GROUP BY m.decision_local_action, r.action, r.id ORDER BY rule"
 ```
 
 Agreement with the pinned plan measures a regression. The independent human-edit evaluation has its own protocol and results. [Evaluation protocol](../eval/PROTOCOL.md)

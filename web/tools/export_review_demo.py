@@ -57,7 +57,7 @@ def git(root, *args):
 
 def prepared(temporary):
     root = shutil.copytree(SOURCE, Path(temporary) / "handbook", ignore=shutil.ignore_patterns(
-        "*.rl", "*.termline-server.json", ".cache", "__pycache__", ".env", ".env.*"))
+        "*.db", "*.db-wal", "*.db-shm", "*.rl", "*.termline-server.json", ".cache", "__pycache__", ".env", ".env.*"))
     git(root, "init", "-q")
     git(root, "config", "user.name", PLACEHOLDER)
     git(root, "config", "user.email", "reviewer@example.invalid")

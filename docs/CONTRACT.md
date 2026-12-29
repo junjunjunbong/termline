@@ -20,7 +20,7 @@ Kubernetes, Microsoft and WMT specifics live only in `packs/<name>/` and `eval/`
 A project is a folder with `termline.toml`:
 
 ```toml
-store = "termline.rl"                 # Relate single-file store, relative to this file
+store = "termline.db"                 # SQLite single-file store, relative to this file
 vocab = "vocab"                       # folder with the CSV files below
 [[corpus]]                            # zero or more document sets to scan
 root = "docs"                         # folder, or a Git checkout with `rev`
@@ -58,9 +58,11 @@ Every node has a string `id`. A reviewed mention links to its saved passage choi
 
 A source `Passage` links to an observed `Term` with `USES`. A graph-derived `DECIDED_BY` edge records the `translated_passage` and `source_passage` IDs of the `TRANSLATION_OF` edge it used, plus the local decision for comparison. Passage `digest` is the SHA-256 of its UTF-8 text.
 
+Physical storage uses normalized SQLite tables defined in [`termline/schema.sql`](../termline/schema.sql) (11 node tables plus 10 edge/join tables), with vectors packed as 256 float32 values in `concepts.vector`. The in-memory `Graph` and `why()` APIs expose the logical node/edge view above.
+
 ## Python API (`termline/api.py`)
 
-All functions return JSON-serializable dicts. `store` is a path; functions open and close Relate themselves.
+All functions return JSON-serializable dicts. `store` is a path (or an open `sqlite3.Connection`); functions open and close SQLite themselves.
 
 ```python
 lookup(store, text, lang=None) -> {"query", "matches": [{"concept_id", "concept", "definition",
@@ -82,7 +84,7 @@ export(store, out, *, drafts=()) -> {"path", "bytes"}   # optional (relative pat
 
 ## Command line
 
-`termline query --store PATH "CYPHER"` runs on a read-only connection and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
+`termline query --store PATH "SQL"` runs one read-only SQLite `SELECT` (enforced via `mode=ro`, `PRAGMA query_only=ON`, and an authorizer) and returns a table or a JSON array of records. `plan --without translation-links` selects the local decisions. `apply` refuses the batch if any rename is stale. Its JSON error on stderr lists the refused mention IDs by path under `stale`.
 
 The CLI includes the people's commands `start`, `review` and `rename`, and `init`, `import`, `build`, `scan`, `gaps`, `plan`, `why`, `apply`, `check`, `lookup`, `context`, `propose`, `approve`, `reject`, `record-rename`, `export`, `stats`, `query`, `mcp` and `install-agent`. Store queries accept `--project DIR` or `--store PATH`. Decisions on the store configured in a project update its vocabulary CSV files. A detached store owns its proposals, approvals and rejections, including across a rebuild of that store. `check` reads a file, `-` for stdin, or `--diff BASE` for changed lines in Git. With `--before OLD_FILE`, or `before` in the API and `termline_check`, it also compares the previous text: a `kept_spelling` finding gives the protected spelling to restore, and a `needs_review` finding gives the reason a person decides. Both point to the span in the revised text.
 
@@ -141,7 +143,7 @@ SessionStart tells the agent once that the termline hooks are active. It does no
  "changes": [], "plans": {"<change_id>": <plan>}, "evidence": {"<mention_id>": <why>},
  "proposals": [], "documents": [{"id", "lang", "path"}], "stats": {},
  "checks": [{"path", "lang", "findings": []}],
- "translation_run": {"relate_version", "statements": [], "nodes": {}, "edges": {}, "unplanned": {}}}
+ "translation_run": {"engine": "termline-js", "engine_version": "1", "nodes": {}, "edges": {}, "unplanned": {}}}
 ```
 
 `evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule.
@@ -152,11 +154,11 @@ An aligned plan row may include `source_highlights`, keyed by source passage ID.
 
 Each check holds the findings from `check` for that draft. Store-only exports with no draft inputs use an empty list. Viewers may treat a missing list in an older export as empty.
 
-`export --live` (Python: `export(..., live=True)`) includes the optional `translation_run` section and `meta.store_sha256`, which identifies the bytes of the store read for this export. The default writes the saved-only format. `translation_run.statements` contains the ordered, unmodified Cypher updates from the translation resolver. Nodes are grouped by label and carry their store properties except similarity vectors. Edges are grouped by relationship type. Each entry contains the source and destination IDs in `src` and `dst` and the relationship properties in `props`.
+`export --live` (Python: `export(..., live=True)`) includes the optional `translation_run` section and `meta.store_sha256`, which identifies the bytes of the store read for this export. The default writes the saved-only format. `translation_run.engine` and `translation_run.engine_version` identify the pure JavaScript replay engine (`web/live.js`). Nodes are grouped by label and carry their store properties except similarity vectors. Edges are grouped by relationship type. Each entry contains the source and destination IDs in `src` and `dst` and the relationship properties in `props`.
 
 The replay includes all plan mentions, all mentions in aligned translations and the source passages used by those translations. It restores each upgraded mention’s local rule, referent and suggestion before exporting. Older stores treated every saved alignment as eligible. Their missing `consistent` flag becomes true in the replay graph. Explicit false flags and historical `USES` properties are preserved. Recorded human choices still take precedence in the plan.
 
-`unplanned` contains the saved verdicts for other vocabulary mentions in those translations so a passage trial can also show the terms that stay put. Each live run starts from a fresh in-memory graph, optionally deletes links, executes the updates and reads back the verdicts. The saved plans remain available when the browser cannot run Relate.
+`unplanned` contains the saved verdicts for other vocabulary mentions in those translations so a passage trial can also show the terms that stay put. Each live run starts from a fresh in-memory graph, optionally deletes links, applies the four resolution rules in JavaScript, and reads back the verdicts. The saved plans remain available if replay is unsupported for an export version.
 
 ## Repository hygiene
 

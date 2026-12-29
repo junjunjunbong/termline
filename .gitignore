@@ -16,5 +16,9 @@ __pycache__/
 # OS
 .DS_Store
 
+# SQLite sidecar files
+*.db-wal
+*.db-shm
+
 # Local preview config with absolute paths
 .claude/launch.json

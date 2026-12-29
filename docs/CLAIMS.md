@@ -2,29 +2,21 @@
 
 Each claim termline makes, with the test, file or command that checks it. The limits are in the [README](../README.md#limits). For the automated checks together, see the [CI workflow](../.github/workflows/ci.yml). It uses both shipped stores and replays the recordings without credentials.
 
-## Check the Relate graph
+## Check the SQLite store
 
-**One file, one writer.** `build` compiles the vocabulary CSVs and `scan` adds documents and mentions to a persistent `.rl` file. Open the [Kubernetes store](../stores/k8s-current.rl) or the [field-trial store](../examples/agents/runs/field-trial/team.rl) directly. When agents work together, one HTTP MCP process owns the store and handles their requests. [Store schema](../docs/CONTRACT.md#store-schema) · [Shared access](../docs/ENGINE.md#shared-access)
+**One file, zero required dependencies.** `build` compiles the vocabulary CSVs and `scan` adds documents and mentions to a persistent `.db` SQLite file ([`termline/schema.sql`](../termline/schema.sql)). Open the [Kubernetes store](../stores/k8s-current.db) or the [field-trial store](../examples/agents/runs/field-trial/team.db) directly. When agents work together, file locking and transactions serialize writes, and one optional HTTP MCP process can serve shared requests. [Store schema](../docs/CONTRACT.md#store-schema) · [Shared access](../docs/ENGINE.md#shared-access)
 
-A Term `NAMES` a Concept. A Mention sits in a Passage of a Document, `REFERS_TO` the Concept and is `DECIDED_BY` a Rule. A Change adopts a Term, a Source records provenance and a Proposal can be `SIMILAR_TO` a Concept. These clauses from the Cypher rule identify eligible mentions and check the source.
+A Term names a Concept (`terms.concept_id`). A Mention sits in a Passage of a Document, refers to a Concept and is decided by a Rule. A Change adopts a Term (`change_adopts`), a Source records provenance and a Proposal can link to similar Concepts (`proposal_similar`). `resolve_translation_links` checks `translation_links` and `passage_uses` for eligible mentions and records both the source link and the previous local verdict.
 
-```cypher
-MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
-MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
-MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
-MATCH (rule:Rule {id:m.translation_rule})
-WHERE decision.source_passage IS NULL AND link.consistent=true
-```
+For an eligible mention, a consistent link and the adopted term in the source can turn review into rename. The decision keeps the link and the previous local verdict. The engine runs `resolve_translation_links` after scanning, and the viewer replays the same four rules in pure JavaScript against a fresh in-memory copy on each rerun. [Resolution](../termline/resolve.py) · [Engine execution](../termline/ingest.py) · [Export contract](../docs/CONTRACT.md#viewer-file) · [Browser execution](../web/live.js)
 
-For an eligible mention, a consistent link and the adopted term in the source can turn review into rename. The decision keeps the link and the previous local verdict. The engine runs `TRANSLATION_STATEMENTS` after scanning. The export carries those statements verbatim, and Relate WebAssembly executes them against a fresh in-memory graph on each rerun. [Cypher](../termline/resolve.py) · [Engine execution](../termline/ingest.py) · [Export contract](../docs/CONTRACT.md#viewer-file) · [Browser execution](../web/live.js)
-
-These read-only commands use the shipped Kubernetes store. They explain the Korean example, query the graph directly, show the plan with the links withheld and list translations with no registered spelling. [Queries with expected answers](../docs/QUERIES.md)
+These read-only commands use the shipped Kubernetes store. They explain the Korean example, query the store directly with SQL, show the plan with the links withheld and list translations with no registered spelling. [Queries with expected answers](../docs/QUERIES.md)
 
 ```sh
 uv run termline why --project packs/kubernetes m-6d2369ba901337a3118c
-uv run termline query --store stores/k8s-current.rl "MATCH (d:Document) RETURN d.lang AS language, count(d) AS documents ORDER BY language"
+uv run termline query --store stores/k8s-current.db "SELECT lang AS language, count(*) AS documents FROM documents GROUP BY lang ORDER BY lang"
 uv run termline plan --project packs/kubernetes --change 'master=control plane' --lang ko --without translation-links
-uv run termline gaps --project packs/kubernetes --store stores/k8s-current.rl --change 'master=control plane' --lang ko
+uv run termline gaps --project packs/kubernetes --store stores/k8s-current.db --change 'master=control plane' --lang ko
 ```
 
 The last command lists 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인, 콘트롤 플레인) and 13 leave the term out.
@@ -34,7 +26,7 @@ The last command lists 15 Korean passages: two use spellings the Korean glossary
 
 | Claim | Check |
 |---|---|
-| The engine and browser run identical Cypher, and the browser reaches the engine's verdict for all 2,572 Kubernetes mentions and the Quickstart's 10, with translation links on and off. | Run `node web/tools/check_live.mjs`; it compares action, rule, concept and replacement for every mention in both datasets and both switch positions. Look for **rename → review → rename** on removing and restoring each Korean example's link. The [export test](../tests/test_viewer.py) compares statement text and order. |
+| The engine and browser implement identical translation-link resolution rules, and the browser reaches the engine's verdict for all 2,572 Kubernetes mentions and the Quickstart's 10, with translation links on and off. | Run `node web/tools/check_live.mjs`; it compares action, rule, concept and replacement for every mention in both datasets and both switch positions. Look for **rename → review → rename** on removing and restoring each Korean example's link. The [export test](../tests/test_viewer.py) checks the exported `translation_run` payload. |
 | Paragraph position alone can be misleading. A contradictory link stays visible and cannot authorize a rename. | The [alignment tests](../tests/test_alignment.py) exercise reordered paragraphs. The [engine](../docs/ENGINE.md#language-and-paragraph-checks) lists the content cues. |
 | Agents can look up agreed forms, definitions and protected spellings. | In the [CLI walkthrough](../README.md#five-minutes-from-a-clone), look up *score guide*. Compare the returned forms with the [agent instructions](../skills/termline/SKILL.md). |
 | Agents can propose terms. Repeated submissions are idempotent, different definitions remain distinct and a person approves. | The [proposal tests](../tests/test_api.py) vary the denominator under the same name and rebuild the vocabulary. [Review decisions](../plugin/commands/review.md) |
@@ -46,7 +38,7 @@ The last command lists 15 Korean passages: two use spellings the Korean glossary
 | The agents' terminology changed with the vocabulary they received. | Run `uv run python examples/agents/run.py --replay field-trial`. Read the names in the Methods, Results and Korean summary alongside the [finding and request counts](../examples/agents/runs/field-trial/metrics.json). |
 | On the historical Kubernetes rename, termline preserved every kept spelling. Withholding links reduced automatic translation renames. | [Registered scores](../eval/results/scores.md) cover both simple baselines and the links-withheld run. [Protocol and amendments](../eval/PROTOCOL.md) · [Review breakdown](../eval/posthoc/breakdown.json) |
 | The registered model alone found more renames and damaged some kept occurrences. | In the [comparison](../eval/alone/run/comparison.md), read the English **Damage** and **Rename recall** columns and the translation **Micro** column. The [method](../eval/alone/README.md#rescore-committed-answers-without-a-model) reproduces the table from archived answers without a model call. |
-| The graph finds translations that name a concept with no registered spelling, ignoring URLs and code. Agents only propose the word; a person approves it. | Run `uv run python examples/quickstart/spelling_demo.py`, or the gap command in [Check the Relate graph](#check-the-relate-graph). [Gap tests](../tests/test_gaps.py) cover URL-only, code-only and link-target-only sources. [Spelling tests](../tests/test_spelling.py) cover proposal, approval, rejection and the plan afterwards. |
+| The store finds translations that name a concept with no registered spelling, ignoring URLs and code. Agents only propose the word; a person approves it. | Run `uv run python examples/quickstart/spelling_demo.py`, or the gap command in [Check the SQLite store](#check-the-sqlite-store). [Gap tests](../tests/test_gaps.py) cover URL-only, code-only and link-target-only sources. [Spelling tests](../tests/test_spelling.py) cover proposal, approval, rejection and the plan afterwards. |
 | An agent's own edit that respells a protected occurrence gets a warning, and one that changes wording left to a person gets the reason. | [Guard tests](../tests/test_guard.py) cover a command flag, ordinary prose, the pilot sentence and deleted text. From the command line: `termline check FILE --before OLD_FILE`. |
 | After the fact, termline's keep decisions guarding the model's edits keep all 110 English renames and cut kept occurrences changed from 4 to 2. | [Post-hoc comparison](../eval/posthoc/model_with_termline.md) · [Amendment 4](../eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc). Reproduce with `TERMLINE_SCORED_RUN=1 uv run python -m eval.posthoc.model_with_termline scored --answers eval/alone/run`. |
 | After the fact, the gap search showed a person 6 of the 34 missed translations. One approved spelling then raised translation recall from 69 to 74 of 202 without changing an English verdict. | [Spelling finder on the misses](../eval/posthoc/gap_misses.md) · [Amendment 5](../eval/PROTOCOL.md#amendment-5-2026-12-06-exploratory-post-hoc). The rules were committed before the single run. |

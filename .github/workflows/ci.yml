@@ -42,7 +42,7 @@ jobs:
         run: |
           uv run python examples/agents/run.py --replay scripted-example
           uv run python examples/agents/run.py --replay field-trial
-      - name: Check the stores and live Relate verdicts
+      - name: Check the stores and live translation verdicts
         shell: bash
         run: |
           uv run python examples/judge_check.py

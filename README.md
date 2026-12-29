@@ -11,7 +11,6 @@
   <a href="https://junjunjunbong.github.io/termline/"><img src="docs/img/nav-try.svg" height="34" alt="Try it in your browser"></a>&nbsp;
   <a href="https://youtu.be/WW3Wr5znwfw"><img src="docs/img/nav-demo.svg" height="34" alt="Watch the 2-minute demo video"></a>&nbsp;
   <a href="#get-started"><img src="docs/img/nav-get-started.svg" height="34" alt="Get started"></a>&nbsp;
-  <a href="#how-it-uses-relate"><img src="docs/img/nav-relate.svg" height="34" alt="How it uses Relate"></a>&nbsp;
   <a href="#results"><img src="docs/img/nav-results.svg" height="34" alt="Results"></a>
 </p>
 
@@ -19,12 +18,12 @@
   <a href="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/junjunjunbong/termline/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a38"></a>
   <a href="pyproject.toml"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-3a3a38"></a>
-  <a href="https://relatedb.ai"><img alt="Relate 1.4.0" src="https://img.shields.io/badge/Relate-1.4.0-3a3a38"></a>
+  <a href="#how-it-stores-the-graph"><img alt="SQLite (stdlib)" src="https://img.shields.io/badge/storage-SQLite%20(stdlib)-3a3a38"></a>
   <a href="#connect-an-agent"><img alt="MCP: three tools" src="https://img.shields.io/badge/MCP-3%20tools-3a3a38"></a>
 </p>
 
 <p align="center">
-  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link makes Relate recompute the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path. The review page where a person keeps or changes each passage.">
+  <img src="docs/img/demo.gif" width="840" alt="The termline viewer in six steps. The overview: termline renames 3 of the 10 places that use the old name. A Korean sentence is renamed because the English sentence it translates uses the new term. Removing that translation link recomputes the verdicts in the browser, and the sentence goes to a person. The Kubernetes overview: 67 of 2,572 places renamed. The saved evidence path. The review page where a person keeps or changes each passage.">
 </p>
 
 <p align="center">
@@ -42,7 +41,7 @@ Teams define precise terms. In our field trial, *disease recall* is counted per 
 
 When the team renames a term, the rename has to reach every language, but not every occurrence. A command flag such as `--test-batch`, a URL or a quoted old name must stay. On the Kubernetes rename of *master* to *control plane*, find-and-replace changed 51 of the 58 occurrences contributors kept.
 
-termline keeps one vocabulary in a [Relate](https://relatedb.ai) graph and gives it to people and agents:
+termline keeps one vocabulary in a normalized SQLite graph store (zero required external dependencies) and gives it to people and agents:
 
 - **Agents use the team's terms.** They look terms up before writing, propose missing ones instead of inventing them, and are checked after every edit.
 - **A rename becomes a plan.** Each passage is renamed, kept or sent to a person, and the graph path that decided it stays inspectable.
@@ -55,7 +54,7 @@ termline's search for missing local spellings found three of the four occurrence
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/img/how-it-works-dark.png">
-    <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. termline_lookup and termline_check read one Relate graph, a single .rl file of concepts, terms in each language, passages, translation links and each decision with who made it. When the team renames a term: the rename, a Cypher plan over the graph, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written. The rename, the review page and the exact diff are a person's decisions.">
+    <img src="docs/img/how-it-works.png" width="840" alt="While an agent writes: a task goes to termline_lookup for the team's terms, the agent writes, and termline_check runs after every edit; an old or invented name goes back for a fix, and a missing term goes to termline_propose to wait for a person. termline_lookup and termline_check read one SQLite store (.db) of concepts, terms in each language, passages, translation links and each decision with who made it. When the team renames a term: the rename, a translation-link plan over the store, each passage renamed, kept or sent to a person, the review page, and the exact diff, approved and then written. The rename, the review page and the exact diff are a person's decisions.">
   </picture>
 </p>
 
@@ -82,26 +81,27 @@ Merging, splitting, editing a definition and writing your own wording are choice
 </p>
 <p align="center"><sub>The review page. A person keeps, changes or rewrites each passage, or decides later. Every automatic change shows its evidence and can be overruled.</sub></p>
 
-## How it uses Relate
+## How it stores the graph
 
-- **Mode: single file.** Each project builds one persistent `.rl` file from its vocabulary CSVs and documents. The viewer rebuilds an exported copy in Relate WebAssembly, in memory, to rerun a plan without a link.
-- **Why this mode:** the file ships with the repository and opens directly, so every agent shares the same definitions and a reviewer can reopen the exact graph behind a decision. A single-file store has one writer, so when several agents work together one MCP server owns the store and answers their requests. [Shared access](docs/ENGINE.md#shared-access)
-- **What the graph models:** concepts and their terms in each language; documents, passages and the mentions in them; translation links between passages; renames, proposed terms, and the rule that decided each mention.
+- **Mode: single SQLite file (Python stdlib `sqlite3`).** Each project builds one persistent `.db` file from its vocabulary CSVs and documents using [termline/schema.sql](termline/schema.sql) (11 node tables and 10 join tables). Core `termline` has **zero required external dependencies**. The viewer replays an exported copy directly in JavaScript (`web/live.js`) with no WASM download.
+- **Why this mode:** the file ships with the repository and opens directly, so every agent shares the same definitions and a reviewer can reopen the exact store behind a decision. WAL/file locking and transactions serialize updates safely, and an optional HTTP MCP server can serve several agents through one endpoint. [Shared access](docs/ENGINE.md#shared-access)
+- **What the schema models:** concepts (with 256-dim signed character n-gram vectors stored as BLOBs) and their terms in each language; documents, passages and the mentions in them; translation links between passages; renames, proposed terms, and the rule that decided each mention.
 
 <p align="center">
   <img src="docs/img/evidence-path.png" width="840" alt="The saved evidence path for the Korean mention 마스터: the mention is in a Korean passage at line 66, which is a translation of an English passage at line 95, which uses the term control plane. The mention was decided by the translated rule and suggests the Korean term 컨트롤 플레인.">
 </p>
 <p align="center"><sub>Why one Korean Kubernetes sentence was renamed: the mention, its passage, the English source passage and the term that source uses.</sub></p>
 
-A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, the Cypher rule follows `TRANSLATION_OF` to the source passage and checks whether it `USES` the term the change `ADOPTS`.
+A mention **refers to a concept** and belongs to a passage. For an eligible translated mention, `resolve_translation_links` follows `translation_links` to the source passage and checks whether `passage_uses` records the term the change adopts.
 
-Every decision can be asked again in Cypher. This query reads the evidence above from the shipped store:
+Every decision can be queried again in read-only SQL. This query reads the evidence above from the shipped store:
 
 ```sh
-uv run termline query --store stores/k8s-current.rl "MATCH (m:Mention {id:'m-6d2369ba901337a3118c'})-[d:DECIDED_BY]->(r:Rule)
-MATCH (m)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)-[:USES]->(t:Term)
-WHERE d.source_passage=s.id AND d.translated_passage=p.id
-RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS term"
+uv run termline query --store stores/k8s-current.db "SELECT m.rule_id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS term FROM mentions m
+JOIN translation_links link ON link.passage_id = m.passage_id AND link.source_passage_id = m.decision_source_passage
+JOIN passages s ON s.id = link.source_passage_id
+JOIN passage_uses u ON u.passage_id = s.id JOIN terms t ON t.id = u.term_id
+WHERE m.id = 'm-6d2369ba901337a3118c'"
 ```
 
 | rule | alignment | source_line | term |
@@ -109,7 +109,7 @@ RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS t
 | translated | literal:ClaimRef | 95 | control plane |
 
 - **Links are checked, not trusted.** Paragraph-position links are checked against concepts across languages, numbers, inline code, link targets and length. A contradictory link remains visible and sends the case to review. [Schema](docs/CONTRACT.md#store-schema) · [Resolution and alignment](docs/ENGINE.md#resolution-and-alignment)
-- **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the engine's Cypher in Relate 1.4.0 WebAssembly: **Withhold translation links** recomputes the verdicts without the links in memory, and **Cypher and returned rows** shows the statements. From the CLI, `termline why` explains a verdict, `termline query` runs read-only Cypher, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
+- **The decision records its alternative.** It stores the link and the local verdict without it. The viewer runs the same four resolution rules in pure JavaScript ([`web/live.js`](web/live.js)): **Withhold translation links** recomputes the verdicts without the links in memory, and **Resolution steps and returned rows** shows each step. From the CLI, `termline why` explains a verdict, `termline query` runs read-only SQL, and `termline plan --without translation-links` shows the alternative. [Five queries with answers](docs/QUERIES.md)
 - **The graph finds what the glossary is missing.** `termline gaps` returns translated passages whose source names a concept in prose while the translation names it with no registered spelling. Positions the plan keeps, such as URLs and code, do not count. On the shipped Kubernetes store it returns 15 Korean passages: two use spellings the Korean glossary lacks (제어 플레인 and 콘트롤 플레인), and 13 leave the term out. `uv run python examples/quickstart/spelling_demo.py` shows the whole path without a model. [Missing local spellings](docs/ENGINE.md#missing-local-spellings)
 - **The same rules guard agents' edits.** After a Markdown edit, the check compares the previous text and warns when the agent respelled a protected occurrence or changed one the plan leaves to a person. [Draft checks](docs/ENGINE.md#draft-checks)
 
@@ -117,9 +117,9 @@ RETURN r.id AS rule, link.basis AS alignment, s.line AS source_line, t.text AS t
 
 | Path | What it holds |
 |---|---|
-| [`stores/k8s-current.rl`](stores/k8s-current.rl) | The Kubernetes snapshot: 2,572 decisions, 8,895 nodes and 21,523 relationships |
-| [`examples/quickstart/snapshot.rl`](examples/quickstart/snapshot.rl) | The Quickstart handbook, with a pending *pause interval* proposal. [Queries](docs/QUERIES.md) run on it |
-| [`examples/agents/runs/field-trial/team.rl`](examples/agents/runs/field-trial/team.rl) | The recorded agent field trial |
+| [`stores/k8s-current.db`](stores/k8s-current.db) | The Kubernetes snapshot: 2,572 decisions, 8,895 nodes and 21,523 relationships (5.2 MB SQLite) |
+| [`examples/quickstart/snapshot.db`](examples/quickstart/snapshot.db) | The Quickstart handbook, with a pending *pause interval* proposal. [Queries](docs/QUERIES.md) run on it |
+| [`examples/agents/runs/field-trial/team.db`](examples/agents/runs/field-trial/team.db) | The recorded agent field trial |
 | [`packs/kubernetes/vocab/`](packs/kubernetes/vocab), [`examples/quickstart/vocab/`](examples/quickstart/vocab) | The vocabulary CSVs the stores are built from |
 | [`web/data/`](web/data) | The viewer's exports of both plans, and the recorded review for the browser review page |
 
@@ -144,7 +144,7 @@ Exploratory: one model, one language pair, added entries from another domain. [A
 
 ### In the browser
 
-Open the [hosted viewer](https://junjunjunbong.github.io/termline/). Nothing to install. It runs the same Relate WebAssembly engine as the local viewer. A tour opens on the first visit. **Decide the 2 that need a person** opens the review page: keep, change or write your own wording, then approve the diff and read the `git diff` of exactly those lines. In the browser that page answers from a recording of the real review server.
+Open the [hosted viewer](https://junjunjunbong.github.io/termline/). Nothing to install. It runs the same pure JavaScript resolution engine as the local viewer. A tour opens on the first visit. **Decide the 2 that need a person** opens the review page: keep, change or write your own wording, then approve the diff and read the `git diff` of exactly those lines. In the browser that page answers from a recording of the real review server.
 
 ### On your machine, in one minute
 
@@ -320,7 +320,7 @@ Where to be cautious, and what the evidence covers. [Every claim and how to chec
 | Where to be cautious | What the evidence covers |
 |---|---|
 | Human review is a real cost. | Of 110 English lines contributors renamed, 32 were automatic and 78 needed a person. The registered score counts review as a miss. [Protocol](eval/PROTOCOL.md) · [Breakdown](eval/posthoc/breakdown.json) |
-| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. The gap search was built for these misses after scoring. Measured once afterwards, it showed a person 6 of the 34. Approving the one spelling they share, マスター, made all 22 Japanese misses visible (5 renamed, 17 to a person). The other 10 stay missed. [Spelling finder on the misses](eval/posthoc/gap_misses.md) · [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) · [Example](docs/submission/DEVPOST.md#validation) |
+| A team glossary can omit local spellings. | Of 202 translated passages, 69 were renamed, 98 referred, one kept and 34 missed. Missing old forms include Japanese マスター. Withholding links reduced automatic renames to 25. The gap search was built for these misses after scoring. Measured once afterwards, it showed a person 6 of the 34. Approving the one spelling they share, マスター, made all 22 Japanese misses visible (5 renamed, 17 to a person). The other 10 stay missed. [Spelling finder on the misses](eval/posthoc/gap_misses.md) · [Scores](eval/results/scores.md) · [Breakdown](eval/posthoc/breakdown.json) |
 | The historical comparisons cover two renames, and the second has few translations. | For Kubernetes *master* → *control plane*, the model alone renamed 110/110 English lines and 170/202 translated passages, and changed 4/58 kept occurrences. termline changed 0/58. [Registered comparison](eval/alone/run/comparison.md) For MDN *Feature Policy* → *Permissions Policy*, only 7 translated lines changed, and neither team glossary had the new name. termline renamed none of them. [MDN protocol](eval/mdn/PROTOCOL.md) · [Registered MDN scores](eval/mdn/results/scores.md) |
 | The model-with-termline combinations are post hoc. | They were defined after the model-alone results were seen and reuse the archived answers. They are not registered measures. [Amendment 4](eval/PROTOCOL.md#amendment-4-2026-12-05-post-hoc) |
 | The agent field trial has one live sample per condition. | We wrote the task and vocabulary. The three agents made no proposals in this sample. These drafts show behavior on that task. [Recording and report](examples/agents/runs/field-trial/report.md) |
@@ -341,7 +341,7 @@ Where to be cautious, and what the evidence covers. [Every claim and how to chec
 <details>
 <summary>Share one graph with several agents</summary>
 
-A Relate store has one writer. Start its MCP server from the repository root. Run the second command in the client project.
+A single SQLite store serializes writers cleanly via file locking and transactions. To share one endpoint across multiple agents, start the HTTP MCP server from the repository root and run the second command in the client project.
 
 ```sh
 uv run --extra agent termline mcp --project examples/quickstart --http 127.0.0.1:8765
@@ -353,7 +353,7 @@ claude mcp add --scope project --transport http termline-team http://127.0.0.1:8
 
 Approve `termline-team` and disable `plugin:termline:termline` in `/mcp`. Agents send lookups, proposals and checks to this endpoint. Automatic edit checks find it too. Each request opens and closes the store, so human approval and graph rebuilds can run while clients stay connected. The next request reads the published vocabulary.
 
-For Codex, `uv run termline install-agent --client codex --url http://127.0.0.1:8765/mcp` prints the configuration. Other MCP clients use the same URL. For standalone stdio use `--store examples/quickstart/quickstart.rl` with the installer and put `termline` on the client's PATH with the `agent` extra installed. [Agent guide](skills/termline/SKILL.md) · [Store locking](https://relatedb.ai/docs/guides/operate/two-processes-one-store/)
+For Codex, `uv run termline install-agent --client codex --url http://127.0.0.1:8765/mcp` prints the configuration. Other MCP clients use the same URL. For standalone stdio use `--store examples/quickstart/quickstart.db` with the installer and put `termline` on the client's PATH with the `agent` extra installed. [Agent guide](skills/termline/SKILL.md)
 
 </details>
 
@@ -380,7 +380,7 @@ termline plan --project "$Q" --change name-the-batch
 termline why --project "$Q" m-df3a3c59c732cb4acbc1
 termline apply --project "$Q" --change name-the-batch --root "$Q/docs" --write
 termline export --live --project "$Q" --out "$Q/quickstart.json.gz"
-termline query --store stores/k8s-current.rl "MATCH (d:Document) RETURN d.lang AS lang, count(d) AS documents ORDER BY lang"
+termline query --store stores/k8s-current.db "SELECT lang, count(*) AS documents FROM documents GROUP BY lang ORDER BY lang"
 ```
 
 The lookup accepts *score guide* and returns *scoring guide*, *採点ガイド* and *채점 지침*. Repeating the proposal returns the [same pending ID](examples/quickstart/vocab/proposals.csv). The clean draft passes. The drifting draft flags *score guide*, *test batch*, *QZX* and *Scoring Guidebook*.
@@ -399,7 +399,7 @@ Lookup, proposals, checks, plans, exports, the viewer, the review page and the M
 
 ## Prior work and AI use
 
-termline was started for the Relate by Neo4j hackathon; the first commit is `7fcbccc` on 2026-12-04, and no code comes from earlier projects. It was built with AI assistance: OpenAI Codex and Claude Code wrote code from written briefs, and Claude Code also wrote the briefs, reviewed every change, ran the tests and made the commits.
+termline began from the `v0.1.6` (`baseline-relate` tag) snapshot built on 2026-12-04 and has since migrated off Relate to a zero-dependency SQLite store and pure JavaScript browser engine. The baseline evaluations in `eval/` and `examples/agents/runs/` remain archived as measured on that baseline.
 
 ## License
 
