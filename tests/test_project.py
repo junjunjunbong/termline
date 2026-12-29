@@ -54,7 +54,7 @@ def test_importers_merge_tables_by_headers_and_language(tmp_path):
     match = api.lookup(project.store, "기준, 기본", "ko")["matches"][0]
     assert match["query_status"] == "allowed" and match["use"] == {"en": "base", "ko": "기준"}
     with connect(project.store) as db:
-        assert db.execute("MATCH (:Term)-[e:TRANSLATES]->(:Term) RETURN count(e) AS n").fetchone()["n"] == 3
+        assert db.execute("SELECT count(*) AS n FROM term_translates").fetchone()["n"] == 3
     table.write_text("Wrong | Header\n---|---\nA|B")
     with pytest.raises(SystemExit):
         main(args)

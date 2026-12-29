@@ -91,13 +91,13 @@ def scan(project, limit=50, *, path=None):
             docs = {name: value for name, value in docs.items() if Path(name).is_relative_to(selected)}
             scope.update(documents=len(docs), languages=dict(sorted(Counter(lang for lang, _ in docs.values()).items())),
                          path=selected)
-        queued = db.execute(QUEUED_PROPOSALS + "RETURN count(p) AS n").fetchone()["n"]
+        queued = db.execute(f"SELECT count(*) FROM proposals WHERE {QUEUED_PROPOSALS}").fetchone()[0]
         plan = batch.plan(project, db, selected)
         ids = None
         if selected:
             ids = [r["id"] for r in db.execute(
-                "MATCH (p:Passage)-[:IN]->(d:Document) WHERE d.project_path IN $paths RETURN p.id AS id",
-                {"paths": list(docs)})]
+                "SELECT p.id, d.project_path FROM passages p JOIN documents d ON d.id = p.document_id")
+                if r["project_path"] in docs]
         gaps = find(db, ids=ids, limit=limit)
     places = {lang: {"rename": c["rename"], "review": c["review"]} for lang, c in plan["counts"].items()
               if c["rename"] or c["review"]}

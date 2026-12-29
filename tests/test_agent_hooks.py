@@ -290,7 +290,7 @@ def test_session_restart_preserves_original_text_and_repair_budget(project, sour
 def test_explicit_project_does_not_follow_marketplace_selection(project):
     child = project.root / "child"
     child.mkdir()
-    (child / "termline.toml").write_text('store = "not-built.rl"\n', encoding="utf-8")
+    (child / "termline.toml").write_text('store = "not-built.db"\n', encoding="utf-8")
     marker = project.root / ".cache/termline-review/active-project"
     marker.parent.mkdir(parents=True, exist_ok=True)
     marker.write_text("child", encoding="utf-8")

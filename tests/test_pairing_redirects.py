@@ -22,7 +22,7 @@ def redirect(old, new):
     (redirect("Before", "After") + redirect("Before", "Other"), True, "review"),
 ])
 def test_scan_through_moves(tmp_path, moves, option, expected):
-    project = Project(Path(__file__).resolve().parents[1] / "examples/quickstart", store=tmp_path / "test.rl")
+    project = Project(Path(__file__).resolve().parents[1] / "examples/quickstart", store=tmp_path / "test.db")
     project.root = tmp_path
     corpus = project.config["corpus"][0]
     corpus.update(root=".", include=["**/index.md"], langs={"en-us/": "en", "ja/": "ja"})
@@ -42,7 +42,7 @@ def test_scan_through_moves(tmp_path, moves, option, expected):
     assert {m["path"]: m["action"] for m in mentions} == {
         "ja/before/index.md": expected, "ja/after/index.md": "rename"}
     with connect(project.store) as db:
-        assert {r["p"] for r in db.execute("MATCH (d:Document) RETURN d.path AS p")} == {
+        assert {r["path"] for r in db.execute("SELECT path FROM documents")} == {
             "ja/before/index.md", "ja/after/index.md", "en-us/after/index.md"}
 
 

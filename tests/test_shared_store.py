@@ -92,7 +92,7 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
         # A live service no longer monopolizes the store between requests.
         # External human review can publish while both MCP sessions stay open.
         with connect(project.store, False) as db:
-            assert db.execute("MATCH (c:Concept) RETURN count(c) AS n").fetchone()["n"] == 4
+            assert db.execute("SELECT count(*) AS n FROM concepts").fetchone()["n"] == 4
         assert live_endpoint(project.store) == url
         assert hook() == local
         submitted = asyncio.run(asyncio.wait_for(exercise(), timeout=20))
@@ -101,7 +101,7 @@ def test_two_clients_share_http_writer(project, tmp_path, same_definition):
         assert live_endpoint(project.store) == url
     assert not announcement_file(project.store).exists()
     with connect(project.store) as db:
-        rows = db.execute("MATCH (p:Proposal) RETURN p.id AS id, p.definition AS definition")
+        rows = db.execute("SELECT id, definition FROM proposals")
         assert sorted((r["id"], r["definition"]) for r in rows) == sorted(submitted.items())
 
 
@@ -116,7 +116,9 @@ def test_stdio_retries_a_busy_store_and_releases_between_calls(project):
         ])
         async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
             await session.initialize()
-            with connect(project.store, False):
+            with connect(project.store, False) as db:
+                # What a writer holds while its commit replaces pages.
+                db.execute("BEGIN EXCLUSIVE")
                 busy = await session.call_tool("termline_lookup", {"text": "batch"})
                 assert busy.isError and "Store is busy" in busy.content[0].text
                 assert "HTTP" in busy.content[0].text
@@ -126,7 +128,7 @@ def test_stdio_retries_a_busy_store_and_releases_between_calls(project):
             assert not result.isError and result.structuredContent["matches"][0]["concept_id"] == "batch"
             # A different writer can open the store while the stdio server is still alive.
             with connect(project.store, False) as db:
-                assert db.execute("MATCH (c:Concept) RETURN count(c) AS n").fetchone()["n"] == 4
+                assert db.execute("SELECT count(*) AS n FROM concepts").fetchone()["n"] == 4
 
     asyncio.run(asyncio.wait_for(exercise(), timeout=20))
 

@@ -35,8 +35,8 @@ def preserve_pending(project, db, plan):
     scopes = {}
     if plan["change"] != ALL:
         scopes = {r["id"]: r["scope"] for r in db.execute(
-            "MATCH (m:Mention)-[:FOR_CHANGE]->(:Change {id:$id}) RETURN m.id AS id,m.scope AS scope",
-            {"id": plan["change"]})}
+            "SELECT m.id, m.scope FROM mention_changes c JOIN mentions m ON m.id = c.mention_id WHERE c.change_id = ?",
+            (plan["change"],))}
     for row in plan["mentions"]:
         key = row.get("change_id", plan["change"]), row.get("scope") or scopes.get(row["id"])
         if key in pending and row["action"] == "rename" and not row["rule"].startswith("human/"):
@@ -69,7 +69,7 @@ def plan(project, db, limit=None):
     rows = defaultdict(list)
     # Resolve chains to the current preferred spelling in a single document edit.
     standards = {(t["cid"], t["lang"]): t["text"] for t in db.execute(
-        "MATCH (t:Term {status:'preferred'}) RETURN t.concept_id AS cid, t.lang AS lang, t.text AS text")}
+        "SELECT concept_id AS cid, lang, text FROM terms WHERE status = 'preferred'")}
     changes = {c["id"]: c["from_concept"] for c in project.read("changes")}
     for change, cid in changes.items():
         for m in query.plan(db, change)["mentions"]:
@@ -101,7 +101,7 @@ def plan(project, db, limit=None):
                 splits.append((r, names, meanings, re.compile("|".join(patterns), FLAGS)))
     mentions, counts, digests = [], {}, {}
     markup = stored_markdown_options(db)
-    for doc in db.execute("MATCH (d:Document) RETURN d.path AS path, d.project_path AS file, d.lang AS lang, d.digest AS digest ORDER BY path"):
+    for doc in db.execute("SELECT path, project_path AS file, lang, digest FROM documents ORDER BY path"):
         path, lang = doc["path"], doc["lang"]
         file = Path(doc["file"])
         if limit and not file.is_relative_to(limit):
@@ -196,14 +196,18 @@ def card(project, db, row, evidence, load_document=None):
         mid = row["mention_id"]
         extra = rename_card(project, db, {**row, "id": mid}, row["change_id"], evidence.why(mid), load_document)
     elif row["lang"] != "en":
-        alignment = db.execute(
-            "MATCH (p:Passage)-[:IN]->(:Document {path:$path}), "
-            "(p)-[link:TRANSLATION_OF]->(s:Passage {lang:'en'})-[:IN]->(d:Document) "
-            "WHERE p.digest=$digest AND p.line <= $line "
-            "RETURN p.line AS line,p.text AS local,s.text AS source,link.method AS method,link.basis AS basis, "
-            "d.project_path AS file,s.line AS source_line ORDER BY line DESC LIMIT 1",
-            {"path": row["path"], "digest": row["passage_hash"], "line": row["line"]}).fetchone()
+        alignment = db.execute("""
+            SELECT p.line, p.text AS local, s.text AS source, link.method, link.basis, d.project_path AS file,
+                   s.line AS source_line
+            FROM documents own
+            JOIN passages p ON p.document_id = own.id
+            JOIN translation_links link ON link.passage_id = p.id
+            JOIN passages s ON s.id = link.source_passage_id AND s.lang = 'en'
+            JOIN documents d ON d.id = s.document_id
+            WHERE own.path = ? AND p.digest = ? AND p.line <= ? ORDER BY p.line DESC LIMIT 1""",
+            (row["path"], row["passage_hash"], row["line"])).fetchone()
         if alignment:
+            alignment = dict(alignment)
             local, english = Sentences(alignment["local"]), Sentences(alignment["source"]).sentences
             offset = local.lines[row["line"]-alignment["line"]] + row["col"]-1
             index = bisect_right(local.starts, offset)-1
@@ -220,9 +224,8 @@ def card(project, db, row, evidence, load_document=None):
         raw["check"] = finding
         if finding.get("concept_id"):
             raw["concept"], _ = evidence.fetch("Concept", finding["concept_id"])
-            raw["names"] = list(db.execute(
-                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$id}) RETURN t.text AS text,t.lang AS lang,t.status AS status "
-                "ORDER BY lang,text", {"id": finding["concept_id"]}))
+            raw["names"] = [dict(r) for r in db.execute(
+                "SELECT text, lang, status FROM terms WHERE concept_id = ? ORDER BY lang, text", (finding["concept_id"],))]
         if finding["kind"] in ("deprecated", "forbidden", "synonym_drift"):
             extra["group"] = "Preferred glossary spelling"
             extra["reason"] = f'The glossary uses “{finding["suggest"]}” as the standard name in this language.'

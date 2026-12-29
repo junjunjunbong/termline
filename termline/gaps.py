@@ -4,69 +4,88 @@ import json
 import re
 from functools import lru_cache
 
-from .graph import connect
-from .korean import HANGUL, PARTICLES, RIGHT_BOUNDARY, base_language
+from .graph import connect, nodes
+from .korean import base_language
 from .markdown import Block, occurrences
 from .spellings import candidate_spans, glosses
-from .resolve import FLAGS, Policy, spelling, stored_history_names
+from .resolve import ASCII_LOWER, FLAGS, Policy, spelling, stored_history_names
 
 
 # Sparse stores retain the passage text but omit mentions of preferred and
-# allowed forms. Test both sides in Relate against the same NAMES vocabulary.
-# USES is narrower: it records evidence eligible for a rename.
-CANDIDATES = """
-MATCH (t:Term)-[:NAMES]->(c:Concept)
-WHERE $concepts IS NULL OR c.id IN $concepts
-WITH c, collect({id:t.id, lang:t.lang, pattern:$patterns[t.id], plural:$plurals[t.id]}) AS forms
-MATCH (p:Passage)-[link:TRANSLATION_OF]->(s:Passage)-[:IN]->(sd:Document), (p)-[:IN]->(d:Document)
-WHERE ($lang IS NULL OR d.lang=$lang) AND ($ids IS NULL OR p.id IN $ids)
-  AND ($word IS NULL OR p.text =~ $word)
-  AND ($path IS NULL OR d.project_path=$path OR d.project_path STARTS WITH $path + '/')
-WITH c, forms, p, s, d, sd, link, coalesce(d.english_plurals, true) AS plurals
-WITH c, forms, p, s, d, sd, link, plurals, [f IN forms WHERE coalesce(s.content, s.text) =~
-    CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS source_terms
-WHERE size(source_terms)>0
-RETURN c.id AS concept_id, c.name AS concept, d.lang AS lang, d.path AS path,
-       p.id AS id, p.line AS line, p.kind AS kind, p.text AS text, s.id AS source_id,
-       p.literal_spans AS literals, s.literal_spans AS source_literals, p.content AS content, s.content AS source_content,
-       sd.path AS source_path, sd.lang AS source_lang, s.line AS source_line, s.kind AS source_kind, s.text AS source_text,
-       source_terms, plurals, [f IN forms WHERE f.lang=d.lang AND coalesce(p.content, p.text) =~
-           CASE WHEN plurals THEN f.plural ELSE f.pattern END | f.id] AS local_terms,
-       link.method AS method, link.basis AS basis, link.consistent AS consistent, link.check AS check
-ORDER BY concept_id, lang, path, line, id
+# allowed forms, so both sides are searched for the same registered vocabulary.
+# passage_uses is narrower: it records evidence eligible for a rename.
+PAIRS = """
+SELECT d.lang, d.path, p.id, p.line, p.kind, p.text, s.id AS source_id,
+       p.literal_spans AS literals, s.literal_spans AS source_literals, p.content, s.content AS source_content,
+       sd.path AS source_path, sd.lang AS source_lang, s.line AS source_line, s.kind AS source_kind,
+       s.text AS source_text, coalesce(d.english_plurals, 1) AS plurals,
+       link.method, link.basis, link.consistent, link.check_detail AS "check"
+FROM translation_links link
+JOIN passages p ON p.id = link.passage_id
+JOIN documents d ON d.id = p.document_id
+JOIN passages s ON s.id = link.source_passage_id
+JOIN documents sd ON sd.id = s.document_id
+WHERE (:lang IS NULL OR d.lang = :lang)
+  AND (:path IS NULL OR d.project_path = :path
+       OR substr(d.project_path, 1, length(:path) + 1) = :path || '/')
+ORDER BY d.lang, d.path, p.line, p.id, s.id
 """
 
 
 @lru_cache(maxsize=4096)
 def patterns(text, lang, plural=False, *, verbatim=False):
-    """Render scanner boundaries as consuming boundaries for Relate's regex engine."""
+    """The scanner's spelling, and the test for a passage. A verbatim test needs the exact text at that spelling."""
     original = spelling(text, lang, plural=plural and base_language(lang) == "en", compounds=True)
-    unicode_words = original.startswith("(?u:")
-    inner = original[4:-1] if unicode_words else original
-    word = r"\p{L}\p{N}_" if unicode_words else "a-zA-Z0-9_"
-    left = right = ""
-    if inner.startswith(r"(?<!\w)"):
-        inner = inner.removeprefix(r"(?<!\w)")
-        left = f"(?:^|[^{word}])"
-    if inner.endswith(r"(?!\w)"):
-        inner = inner.removesuffix(r"(?!\w)")
-        right = f"(?:$|[^{word}])"
-    # A single Hangul syllable keeps its particle boundary, even in compound mode.
-    if inner.startswith(f"(?<!{HANGUL})"):
-        inner = inner.removeprefix(f"(?<!{HANGUL})").removesuffix(RIGHT_BOUNDARY)
-        other = "[^" + HANGUL[1:]
-        left, right = f"(?:^|{other})", f"(?:{PARTICLES})(?:$|{other})"
-    flags = "i" if unicode_words else "i-u"
-    body = re.escape(text) if verbatim else f"(?{flags}:{inner})"
-    return re.compile(original, FLAGS), f"(?s).*{left}{body}{right}.*"
+    matcher = re.compile(original, FLAGS)
+    return matcher, re.compile(f"(?=(?-i:{re.escape(text)})){original}", FLAGS) if verbatim else matcher
 
 
 def vocabulary(db, concepts):
-    terms = {r["id"]: (r["text"], r["lang"]) for r in db.execute(
-        "MATCH (t:Term)-[:NAMES]->(c:Concept) WHERE $concepts IS NULL OR c.id IN $concepts "
-        "RETURN t.id AS id, t.text AS text, t.lang AS lang", {"concepts": concepts})}
-    return terms, {"concepts": concepts, "patterns": {k: patterns(*v)[1] for k, v in terms.items()},
-                   "plurals": {k: patterns(*v, True)[1] for k, v in terms.items()}}
+    """Registered spellings by term ID, and the term IDs and name of each requested concept."""
+    terms, names = {}, {}
+    wanted = None if concepts is None else set(concepts)
+    for r in db.execute("SELECT t.id, t.text, t.lang, c.id AS cid, c.name FROM terms t "
+                        "JOIN concepts c ON c.id = t.concept_id ORDER BY c.id, t.lang, t.text"):
+        if wanted is None or r["cid"] in wanted:
+            terms[r["id"]] = (r["text"], r["lang"])
+            names.setdefault(r["cid"], (r["name"], []))[1].append(r["id"])
+    return terms, names
+
+
+def literal_word(text, lang):
+    """A word that every match contains, to skip most regular expressions. Unicode case folding rules it out."""
+    return "" if spelling(text, lang).startswith("(?u:") else max(text.split(), key=len).translate(ASCII_LOWER)
+
+
+def candidates(db, terms, names, *, lang, ids, word, path):
+    """Pair each concept with the aligned passages whose source uses one of its names."""
+    literals = {tid: literal_word(*term) for tid, term in terms.items()}
+    exact = patterns(word, lang, verbatim=True)[1] if word else None
+    wanted = None if ids is None else set(ids)
+
+    def present(text, plurals):
+        lower = text.translate(ASCII_LOWER)
+        return {tid for tid, literal in literals.items()
+                if literal in lower and patterns(*terms[tid], plurals)[1].search(text)}
+
+    found = {cid: [] for cid in names}
+    for pair in db.execute(PAIRS, {"lang": lang, "path": path}) if names else ():
+        if (wanted is not None and pair["id"] not in wanted) or (exact and not exact.search(pair["text"])):
+            continue
+        plurals = bool(pair["plurals"])
+        source = present(pair["source_text"] if pair["source_content"] is None else pair["source_content"], plurals)
+        local = present(pair["text"] if pair["content"] is None else pair["content"], plurals) if source else ()
+        for cid, (_, forms) in names.items():
+            if source_terms := [tid for tid in forms if tid in source]:
+                local_terms = [tid for tid in forms if tid in local and terms[tid][1] == pair["lang"]]
+                found[cid].append((pair, source_terms, local_terms))
+    for cid, pairs in found.items():
+        for pair, source_terms, local_terms in pairs:
+            row = dict(pair)
+            row.update(plurals=bool(row["plurals"]),
+                       consistent=None if row["consistent"] is None else bool(row["consistent"]))
+            yield {"concept_id": cid, "concept": names[cid][0], **row,
+                   "source_terms": source_terms, "local_terms": local_terms}
 
 
 def prose_spans(policy, path, block, term_ids, terms, plurals, lang, successors):
@@ -80,12 +99,11 @@ def prose_spans(policy, path, block, term_ids, terms, plurals, lang, successors)
 
 
 def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None, suggest=False):
-    terms, params = vocabulary(db, concepts)
+    terms, names = vocabulary(db, concepts)
     successors = stored_history_names(db)
-    params.update(lang=lang, ids=ids, path=path, word=patterns(word, lang, verbatim=True)[1] if word else None)
-    rules = [r["rule"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS rule")]
+    rules = list(nodes(db, "Rule"))
     policies = {}
-    for row in db.execute(CANDIDATES, params):
+    for row in candidates(db, terms, names, lang=lang, ids=ids, word=word, path=path):
         cid = row["concept_id"]
         if cid not in policies:
             policies[cid] = Policy(rules, cid)
@@ -115,8 +133,8 @@ def gap_rows(db, concepts, *, lang=None, ids=None, word=None, path=None, suggest
 
 
 def remaining_message(db, change=None, path=None):
-    changes = db.execute("MATCH (c:Change) WHERE $id IS NULL OR c.id=$id "
-                         "RETURN DISTINCT c.from_concept AS cid", {"id": change})
+    changes = db.execute("SELECT DISTINCT from_concept AS cid FROM changes WHERE :id IS NULL OR id = :id",
+                         {"id": change})
     rows = gap_rows(db, [r["cid"] for r in changes], path=path if path != "." else None)
     n = len({row["id"] for row in rows})
     if n:
@@ -143,31 +161,27 @@ def find(db, *, concepts=None, lang=None, ids=None, word=None, limit=None, sugge
 
 
 def successor_suggestions(db, change, lang):
-    names = list(db.execute("MATCH (c:Change {id:$change})-[:ADOPTS]->(t:Term) "
-                       "WHERE t.text=c.to_term RETURN DISTINCT t.text AS word, t.lang AS lang, "
-                       "c.from_concept AS cid", {"change": change}))
-    rules = [r["rule"] for r in db.execute("MATCH (r:Rule) RETURN properties(r) AS rule")]
+    names = db.execute("SELECT DISTINCT t.text AS word, t.lang, c.from_concept AS cid FROM changes c "
+                       "JOIN change_adopts a ON a.change_id = c.id JOIN terms t ON t.id = a.term_id "
+                       "WHERE c.id = ? AND t.text = c.to_term ORDER BY t.lang", (change,)).fetchall()
+    rules = list(nodes(db, "Rule"))
     suggestions = []
     for name in names:
-        known = db.execute("MATCH (t:Term {concept_id:$cid,lang:$lang}) RETURN t.text AS text, t.status AS status",
-                           {"cid": name["cid"], "lang": lang})
-        known = list(known)
+        known = db.execute("SELECT text, status FROM terms WHERE concept_id = ? AND lang = ?",
+                           (name["cid"], lang)).fetchall()
         if any(r["status"] == "preferred" for r in known):
             continue
         policy = Policy(rules, name["cid"])
-        for row in db.execute("MATCH (p:Passage)-[:IN]->(d:Document {lang:$lang}) "
-                              "RETURN d.path AS path, properties(p) AS passage ORDER BY d.path, p.line",
-                              {"lang": lang}):
-            p = row["passage"]
-            block = Block(p["line"], p["kind"], p["text"], json.loads(p.get("literal_spans") or "[]"),
-                          p.get("content"))
+        for p in db.execute("SELECT d.path, p.id, p.line, p.kind, p.text, p.literal_spans, p.content FROM passages p "
+                            "JOIN documents d ON d.id = p.document_id WHERE d.lang = ? ORDER BY d.path, p.line", (lang,)):
+            block = Block(p["line"], p["kind"], p["text"], json.loads(p["literal_spans"] or "[]"), p["content"])
             for word, i, line, span in glosses(block, name["word"], name["lang"]):
                 if any(r["text"].casefold() == word.casefold() for r in known):
                     continue
-                decision = policy.decide(row["path"], block, line, span, i, lang=lang)
+                decision = policy.decide(p["path"], block, line, span, i, lang=lang)
                 if decision["action"] not in {"keep", "unrelated"}:
                     suggestions.append(dict(spelling=word, concept_id=name["cid"], lang=lang,
-                                            path=row["path"], line=p["line"] + i, passage=p["id"], text=line))
+                                            path=p["path"], line=p["line"] + i, passage=p["id"], text=line))
     return suggestions
 
 
@@ -177,8 +191,7 @@ def gaps(store, change_id=None, lang=None, limit=None, *, suggest=False):
     with connect(store) as db:
         cid = None
         if change_id is not None:
-            change = db.execute("MATCH (c:Change {id:$id}) RETURN c.from_concept AS cid",
-                                {"id": change_id}).fetchone()
+            change = db.execute("SELECT from_concept AS cid FROM changes WHERE id = ?", (change_id,)).fetchone()
             if not change:
                 raise ValueError(f"No such change: {change_id}")
             cid = change["cid"]

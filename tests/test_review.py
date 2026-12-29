@@ -171,10 +171,12 @@ def test_scoped_spelling_with_sentence_punctuation():
     assert scopes[0]["scope"] != scopes[1]["scope"]
 
 
-def test_busy_review_reports_one_line(project):
+def test_busy_review_reports_one_line(project, monkeypatch):
+    monkeypatch.setattr("termline.graph.WAIT", 0.2)
     review = review_for(project)
     page = ReviewPage(review, "127.0.0.1:1234", "local-token")
-    with connect(project.store, False):
+    with connect(project.store, False) as db:
+        db.execute("BEGIN EXCLUSIVE")
         status, response = page.dispatch("GET", page.prefix+"state", page.address, None)
         assert status == 400 and "Store is busy" in response["error"]
         assert len(response["error"].splitlines()) == 1

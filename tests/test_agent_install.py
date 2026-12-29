@@ -17,7 +17,7 @@ from termline import install, install_state
 @pytest.mark.parametrize("write", [False, True])
 def test_print_leaves_project_untouched(tmp_path, monkeypatch, capsys, write):
     monkeypatch.chdir(tmp_path)
-    store = 'stores/team "A" 한글.rl'
+    store = 'stores/team "A" 한글.db'
     options = ["--store", store] + (["--write"] if write else [])
     assert install.main(["--client", "print", *options]) == 0
     assert shlex.split(capsys.readouterr().out) == ["termline", "mcp", "--store", store]
@@ -26,7 +26,7 @@ def test_print_leaves_project_untouched(tmp_path, monkeypatch, capsys, write):
 
 def test_codex_preview_leaves_project_untouched(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    store = 'stores/team "A" 한글.rl'
+    store = 'stores/team "A" 한글.db'
     assert install.main(["--client", "codex", "--store", store]) == 0
     snippet = capsys.readouterr().out
     assert ".codex/config.toml" in snippet
@@ -37,7 +37,7 @@ def test_codex_preview_leaves_project_untouched(tmp_path, monkeypatch, capsys):
 
 def test_project_install_merges_and_can_be_repeated(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    args = ["--client", "claude-code", "--store", "local terms.rl"]
+    args = ["--client", "claude-code", "--store", "local terms.db"]
     assert install.main(args) == 0
     preview = json.loads(capsys.readouterr().out)
     assert not list(tmp_path.iterdir())
@@ -48,9 +48,9 @@ def test_project_install_merges_and_can_be_repeated(tmp_path, monkeypatch, capsy
     assert install.main([*args, "--write"]) == 0
     result = json.loads(config.read_text())
     expected = {"type": "stdio", "command": "termline",
-                "args": ["mcp", "--store", str(tmp_path / "local terms.rl")]}
+                "args": ["mcp", "--store", str(tmp_path / "local terms.db")]}
     assert result == {"mcpServers": {"other": other, "termline": expected}, "project": "demo"}
-    assert preview["mcpServers"]["termline"]["args"] == ["mcp", "--store", "local terms.rl"]
+    assert preview["mcpServers"]["termline"]["args"] == ["mcp", "--store", "local terms.db"]
     skill = install.CLAUDE_SKILL
     guide = Path(__file__).resolve().parents[1] / "skills/termline/SKILL.md"
     assert skill.read_bytes() == guide.read_bytes()
@@ -68,7 +68,7 @@ def test_malformed_config_is_preserved(tmp_path, monkeypatch, invalid):
     config = Path(".mcp.json")
     config.write_text(invalid)
     with pytest.raises(SystemExit):
-        install.main(["--client", "claude-code", "--store", "team.rl", "--write"])
+        install.main(["--client", "claude-code", "--store", "team.db", "--write"])
     assert config.read_text() == invalid and not Path(".claude").exists()
 
 
@@ -82,7 +82,7 @@ def test_write_stays_in_project(tmp_path, monkeypatch, symlink):
     external = tmp_path / "external"
     link.symlink_to(external)
     with pytest.raises(SystemExit):
-        install.main(["--client", "claude-code", "--store", "team.rl", "--write"])
+        install.main(["--client", "claude-code", "--store", "team.db", "--write"])
     assert not external.exists() and link.is_symlink()
 
 
@@ -90,7 +90,7 @@ def test_home_is_not_a_project(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
-        install.main(["--client", "claude-code", "--store", "terms.rl", "--write"])
+        install.main(["--client", "claude-code", "--store", "terms.db", "--write"])
     assert not list(tmp_path.iterdir())
 
 
@@ -110,14 +110,14 @@ def test_codex_write_preserves_comments_and_remove_restores_bytes(tmp_path, monk
     install.CODEX_CONFIG.parent.mkdir()
     original = '# Keep this comment\nmodel = "chosen-model"\n[mcp_servers.other]\ncommand = "other-tool"'
     install.CODEX_CONFIG.write_text(original)
-    args = ["--client", "codex", "--store", "team.rl", "--write"]
+    args = ["--client", "codex", "--store", "team.db", "--write"]
     assert install.main(args) == 0
     written = install.CODEX_CONFIG.read_text()
     assert written.startswith(original)
     parsed = tomllib.loads(written)
     assert parsed["model"] == "chosen-model"
     assert parsed["mcp_servers"]["other"] == {"command": "other-tool"}
-    assert parsed["mcp_servers"]["termline"]["args"][-1] == str(tmp_path / "team.rl")
+    assert parsed["mcp_servers"]["termline"]["args"][-1] == str(tmp_path / "team.db")
     assert install.CODEX_SKILL.is_file()
     assert install.main(args) == 0
     assert install.CODEX_CONFIG.read_text() == written
@@ -129,7 +129,7 @@ def test_reinstall_removes_an_earlier_session_start_notice(tmp_path, monkeypatch
     """Earlier versions added a second SessionStart hook that counted waiting review items."""
     root = tmp_path / "project"
     root.mkdir()
-    (root / "termline.toml").write_text('store = "terms.rl"\n')
+    (root / "termline.toml").write_text('store = "terms.db"\n')
     current = install.hook_configuration
 
     def earlier(client, project):
@@ -159,7 +159,7 @@ def test_reinstall_removes_an_earlier_session_start_notice(tmp_path, monkeypatch
 def test_both_project_install_is_usable_from_another_directory(tmp_path, capsys):
     root = tmp_path / 'project "A" 한글'
     root.mkdir()
-    (root / "termline.toml").write_text('store = "terms.rl"\n')
+    (root / "termline.toml").write_text('store = "terms.db"\n')
     original_hook = {"matcher": "Bash", "hooks": [{"type": "command", "command": "existing-check"}]}
     settings = root / install.CLAUDE_HOOKS
     settings.parent.mkdir()
@@ -253,7 +253,7 @@ def test_update_to_no_hooks_removes_only_owned_hook_groups(tmp_path):
 
 def test_edited_owned_entry_is_not_overwritten_on_reinstall(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    args = ["--client", "claude-code", "--store", "terms.rl", "--write"]
+    args = ["--client", "claude-code", "--store", "terms.db", "--write"]
     assert install.main(args) == 0
     data = json.loads(install.CLAUDE_CONFIG.read_text())
     data["mcpServers"]["termline"]["command"] = "my-termline"
@@ -275,7 +275,7 @@ def test_partial_write_failure_restores_previous_files(tmp_path, monkeypatch):
     monkeypatch.setattr(install_state, "restore_file", fail_skill)
     monkeypatch.chdir(tmp_path)
     with pytest.raises(SystemExit):
-        install.main(["--client", "claude-code", "--store", "terms.rl", "--write"])
+        install.main(["--client", "claude-code", "--store", "terms.db", "--write"])
     assert install.CLAUDE_CONFIG.read_text() == original
     assert not install.CLAUDE_SKILL.exists()
     assert not install_state.STATE.exists()
@@ -320,7 +320,7 @@ def test_install_journal_is_ignored_before_any_hook_runs(tmp_path, monkeypatch, 
     if existing_ignore is not None:
         install_state.IGNORE.parent.mkdir(parents=True)
         install_state.IGNORE.write_text(existing_ignore)
-    assert install.main(["--client", "claude-code", "--store", "team.rl", "--write"]) == 0
+    assert install.main(["--client", "claude-code", "--store", "team.db", "--write"]) == 0
     assert "private-example" in install_state.STATE.read_text()
     ignored = install_state.IGNORE.read_text()
     assert ignored.endswith("*\n")

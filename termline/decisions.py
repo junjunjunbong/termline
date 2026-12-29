@@ -3,10 +3,9 @@
 from contextlib import contextmanager
 from contextvars import ContextVar
 from pathlib import Path
+import sqlite3
 
-import relate
-
-from .graph import connect, writer
+from .graph import connect, transact, writer
 from .atomic import restore_file
 
 active_project = ContextVar("termline_project", default=None)
@@ -25,9 +24,9 @@ def using_project(project):
 def project_for(store):
     from .project import Project
     project = active_project.get()
-    if project and project.owns_store and (isinstance(store, relate.Connection) or project.store.resolve() == Path(store).resolve()):
+    if project and project.owns_store and (isinstance(store, sqlite3.Connection) or project.store.resolve() == Path(store).resolve()):
         return project
-    if not isinstance(store, relate.Connection):
+    if not isinstance(store, sqlite3.Connection):
         path = Path(store).resolve()
         cwd = Path.cwd()
         for root in dict.fromkeys((*path.parents, cwd, *cwd.parents)):
@@ -49,22 +48,18 @@ def edit(store):
             if file not in previous:
                 previous[file] = file.read_bytes() if file.exists() else None
             project.save(name, rows)
-        db.autocommit = False
         try:
-            from .proposals import migrate_legacy
-            if project is not None:
-                migrate_legacy(project, db, save)
-            yield project, db, save
-            if record_edit.get() and previous:
-                record_edit.get()(previous)
-            db.commit()
+            with transact(db, store):
+                from .proposals import migrate_legacy
+                if project is not None:
+                    migrate_legacy(project, db, save)
+                yield project, db, save
+                if record_edit.get() and previous:
+                    record_edit.get()(previous)
         except BaseException:
-            db.rollback()
             for file, original in previous.items():
                 restore_file(file, original)
             raise
-        finally:
-            db.autocommit = True
 
 
 @contextmanager

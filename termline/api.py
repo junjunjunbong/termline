@@ -21,11 +21,11 @@ from . import proposals, query
 from .atomic import atomic_open, restore_file
 from .check import check_draft
 from .decisions import project_for
-from .graph import connect, writer
+from .graph import connect, nodes, writer
 from .gaps import gaps
 from .markdown import blocks, stored_markdown_options
 from .similarity import Catalog, normalize
-from .task_context import kept_text
+from .task_context import kept_forms
 from .viewer_export import translation_graph
 
 __all__ = ["lookup", "gaps", "propose", "approve", "check", "check_document", "plan", "why", "apply", "export"]
@@ -49,24 +49,7 @@ def lookup(store, text, lang=None):
             local = [t for t in forms if t["lang"] == lang]
             status = (local or forms)[0]["status"] if forms else "unknown"
             keep_forms = set()
-            for row in db.execute(
-                "MATCH (r:Rule)-[:APPLIES_TO]->(:Concept {id:$id}) "
-                "WHERE r.action='keep' RETURN r.pattern AS p",
-                {"id": cid},
-            ):
-                if re.fullmatch(r"[\w /-]+", row["p"]):
-                    keep_forms.add(row["p"])
-            observed = defaultdict(set)
-            for row in db.execute(
-                "MATCH (t:Term)-[:NAMES]->(:Concept {id:$id}) "
-                "MATCH (m:Mention)-[:HAS_FORM]->(t) MATCH (m)-[:DECIDED_BY]->(r:Rule) "
-                "WHERE r.action='keep' AND r.id <> 'builtin/registered' MATCH (m)-[:IN]->(p:Passage) "
-                "RETURN m.start AS lo, m.end AS hi, p.text AS text, r.id AS rule",
-                {"id": cid},
-            ):
-                observed[row["rule"]].add(kept_text(row["text"], row["lo"], row["hi"]))
-            for values in observed.values():
-                keep_forms.update(sorted(values, key=lambda s: (len(s), s))[:5])
+            keep_forms = kept_forms(db, cid)
             matches.append(
                 dict(
                     concept_id=cid,
@@ -233,7 +216,7 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
                 review.append(m["id"])
         digests = {
             r["path"]: r["digest"]
-            for r in db.execute("MATCH (d:Document) RETURN d.path AS path, d.digest AS digest")
+            for r in db.execute("SELECT path, digest FROM documents")
         }
     patches, updates, stale, offsets = [], {}, {}, {}
     for path, mentions in groups.items():
@@ -350,30 +333,20 @@ def export(store, out, *, drafts=(), live=False):
             ("Change", "changes"),
             ("Proposal", "proposals"),
         ):
-            rows = [
-                r["p"] for r in db.execute(f"MATCH (n:{label}) RETURN properties(n) AS p ORDER BY n.id")
-            ]
+            rows = list(nodes(db, label, "ORDER BY id"))
             for row in rows:
                 row.pop("vector", None)
             data[key] = rows
-        data["documents"] = list(
-            db.execute(
-                "MATCH (d:Document) RETURN d.id AS id, d.lang AS lang, d.path AS path ORDER BY lang, path"
-            )
-        )
+        data["documents"] = [dict(r) for r in db.execute("SELECT id, lang, path FROM documents ORDER BY lang, path")]
         for p in data["proposals"]:
-            p["similar"] = list(
-                db.execute(
-                    "MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->(c:Concept) RETURN "
-                    "c.id AS concept_id, c.name AS concept, e.score AS score, e.method AS method "
-                    "ORDER BY score DESC, concept_id",
-                    {"id": p["id"]},
-                )
-            )
+            p["similar"] = [dict(r) for r in db.execute(
+                "SELECT c.id AS concept_id, c.name AS concept, e.score, e.method FROM proposal_similar e "
+                "JOIN concepts c ON c.id = e.concept_id WHERE e.proposal_id = ? ORDER BY e.score DESC, c.id",
+                (p["id"],))]
         data["plans"], data["evidence"] = {}, {}
         evidence = query.Evidence(db)
         aligned = {row["id"] for row in db.execute(
-            "MATCH (m:Mention)-[:IN]->(:Passage)-[:TRANSLATION_OF]->(:Passage) RETURN DISTINCT m.id AS id"
+            "SELECT DISTINCT m.id FROM mentions m JOIN translation_links l ON l.passage_id = m.passage_id"
         )}
         keeps = Counter()
         for change in data["changes"]:
@@ -390,7 +363,7 @@ def export(store, out, *, drafts=(), live=False):
                 if m["id"] in aligned:
                     m["source_highlights"] = query.source_highlights(data["evidence"][m["id"]], change["id"])
         revisions = [
-            r["rev"] for r in db.execute("MATCH (d:Document) RETURN DISTINCT d.rev AS rev ORDER BY rev")
+            r["rev"] for r in db.execute("SELECT DISTINCT rev FROM documents ORDER BY rev")
         ]
         store_path = source.relative_to(Path.cwd()) if source.is_relative_to(Path.cwd()) else source.name
         data["meta"] = dict(

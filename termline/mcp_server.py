@@ -200,7 +200,7 @@ def project_store(project: Path) -> Path:
         import tomli as tomllib
 
     with (project / "termline.toml").open("rb") as config:
-        return project / tomllib.load(config).get("store", "termline.rl")
+        return project / tomllib.load(config).get("store", "termline.db")
 
 
 def main(argv=None):

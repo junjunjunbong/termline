@@ -1,32 +1,33 @@
 """The local decisions and graph inputs needed to replay translation resolution."""
 
-from importlib.metadata import version
+from collections import defaultdict
 
-from .graph import Graph
-from .resolve import TRANSLATION_STATEMENTS
+from .graph import Graph, edges, nodes as stored
+
+# web/live.js replays the export with the engine of this name and version.
+ENGINE, ENGINE_VERSION = "termline-js", "1"
 
 
 def translation_graph(db):
     # Include every plan mention so totals can be read back from the database.
     # Only translated passages containing mentions and their sources need text.
     graph = Graph.read(db, {"Mention", "Rule", "Term", "Concept", "Change", "PassageDecision"})
-    for row in db.execute("""
-        MATCH (m:Mention)-[i:IN]->(p:Passage)-[e:TRANSLATION_OF]->(s:Passage)
-        RETURN m.id AS mid, properties(i) AS location, properties(p) AS passage,
-               properties(e) AS link, properties(s) AS source
-    """):
-        pid = graph.node("Passage", **row["passage"])
-        sid = graph.node("Passage", **row["source"])
-        graph.edge("Mention", "IN", "Passage", row["mid"], pid, **row["location"])
-        link = row["link"]
-        # Before consistency checks were recorded, all saved pairs were eligible.
-        link.setdefault("consistent", True)
-        graph.edge("Passage", "TRANSLATION_OF", "Passage", pid, sid, **link)
-    for row in db.execute("""
-        MATCH (:Mention)-[:IN]->(:Passage)-[:TRANSLATION_OF]->(s:Passage)-[u:USES]->(t:Term)
-        RETURN DISTINCT s.id AS src, t.id AS dst, properties(u) AS props
-    """):
-        graph.edge("Passage", "USES", "Term", row["src"], row["dst"], **row["props"])
+    links = defaultdict(list)
+    for pid, sid, link in edges(db, ("Passage", "TRANSLATION_OF", "Passage")):
+        links[pid].append((sid, link))
+    for mid, pid, _ in edges(db, ("Mention", "IN", "Passage")):
+        for sid, link in links[pid]:
+            graph.edge("Mention", "IN", "Passage", mid, pid)
+            # Before consistency checks were recorded, all saved pairs were eligible.
+            graph.edge("Passage", "TRANSLATION_OF", "Passage", pid, sid, **{"consistent": True, **link})
+    pairs = graph.edges["Passage", "TRANSLATION_OF", "Passage"]
+    sources, wanted = {sid for _, sid in pairs}, {pid for pair in pairs for pid in pair}
+    for passage in stored(db, "Passage", "ORDER BY id"):
+        if passage["id"] in wanted:
+            graph.node("Passage", **passage)
+    for sid, tid, use in edges(db, ("Passage", "USES", "Term")):
+        if sid in sources:
+            graph.edge("Passage", "USES", "Term", sid, tid, **use)
     nodes = graph.nodes
     planned = {mid for mid, _ in graph.edges["Mention", "FOR_CHANGE", "Change"]}
     aligned = {mid for mid, _ in graph.edges["Mention", "IN", "Passage"]}
@@ -67,18 +68,18 @@ def translation_graph(db):
 
     relations = {"IN", "TRANSLATION_OF", "USES", "DECIDED_BY", "REFERS_TO", "HAS_FORM",
                  "SUGGESTS", "FOR_CHANGE", "ADOPTS", "NAMES", "REVIEWED_BY"}
-    edges = {}
+    exported = {}
     for (src, rel, dst), pairs in graph.edges.items():
         if rel not in relations:
             continue
         rows = [{"src": a, "dst": b, "props": props} for (a, b), props in sorted(pairs.items())
                 if a in nodes[src] and b in nodes[dst]]
         if rows:
-            edges[rel] = rows
+            exported[rel] = rows
     return {
-        "relate_version": version("relate-db"),
-        "statements": TRANSLATION_STATEMENTS,
+        "engine": ENGINE,
+        "engine_version": ENGINE_VERSION,
         "unplanned": unplanned,
         "nodes": {label: [rows[k] for k in sorted(rows)] for label, rows in nodes.items() if rows},
-        "edges": edges,
+        "edges": exported,
     }

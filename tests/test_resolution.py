@@ -49,7 +49,7 @@ def test_context_and_alignment_rules():
 
 
 def test_graph_alignment_rules(tmp_path):
-    project = Project("packs/kubernetes", tmp_path / "example.rl")
+    project = Project("packs/kubernetes", tmp_path / "example.db")
     cfg = project.config["corpus"][0]
     cfg.update(root=str(tmp_path), rev="")
     sources = ["The control plane handles this.", "Read [the page](/docs/control-plane).",
@@ -186,7 +186,7 @@ def test_configured_directory_language_wins_over_text(project):
     ])
     scan(project)
     with connect(project.store) as db:
-        assert db.execute("MATCH (d:Document {path:'notes/fr/guide.md'}) RETURN d.lang AS lang").fetchone()["lang"] == "fr"
+        assert db.execute("SELECT lang FROM documents WHERE path = 'notes/fr/guide.md'").fetchone()["lang"] == "fr"
 
 
 def test_regional_korean_apply_keeps_language_and_agrees_particle(project):

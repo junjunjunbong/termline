@@ -8,39 +8,46 @@ from os import PathLike
 
 from .decisions import edit, project_for, vocabulary_edit
 from .gaps import find
-from .graph import Graph, connect, uid
+from .graph import Graph, connect, nodes, pack_vector, save_nodes, uid
 from .similarity import Catalog, concept_vector, normalize
 
 
+def stored_proposal(db, pid):
+    return next(nodes(db, "Proposal", "WHERE id = ?", (pid,)), None)
+
+
+def adopted_term(db, pid):
+    """The term and concept that an approved proposal became."""
+    return db.execute("SELECT t.id AS term_id, t.concept_id FROM proposals p JOIN terms t ON t.id = p.became_term_id "
+                      "WHERE p.id = ?", (pid,)).fetchone()
+
+
 def saved_candidates(db, pid):
-    return [(r["id"], r["score"]) for r in db.execute(
-        "MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->(c:Concept) "
-        "RETURN c.id AS id, e.score AS score ORDER BY score DESC, id", {"id": pid}
-    )]
+    return [(r["concept_id"], r["score"]) for r in db.execute(
+        "SELECT concept_id, score FROM proposal_similar WHERE proposal_id = ? ORDER BY score DESC, concept_id", (pid,))]
 
 
 def assess(db, catalog, proposal):
     pid = proposal["id"]
     status, ranked = catalog.proposal_match(proposal["text"], proposal["definition"])
     if status != proposal["status"]:
-        db.execute("MATCH (p:Proposal {id:$id}) SET p.status=$status", {"id": pid, "status": status})
+        db.execute("UPDATE proposals SET status = ? WHERE id = ?", (status, pid))
     if dict(ranked) != dict(saved_candidates(db, pid)):
-        db.execute("MATCH (:Proposal {id:$id})-[e:SIMILAR_TO]->() DELETE e", {"id": pid})
-        db.execute(
-            "UNWIND $rows AS row MATCH (p:Proposal {id:$id}), (c:Concept {id:row.id}) "
-            "CREATE (p)-[:SIMILAR_TO {score:row.score, method:'vector, term neighbors and definition'}]->(c)",
-            {"id": pid, "rows": [{"id": cid, "score": score} for cid, score in ranked]},
+        db.execute("DELETE FROM proposal_similar WHERE proposal_id = ?", (pid,))
+        db.executemany(
+            "INSERT INTO proposal_similar (proposal_id, concept_id, score, method) "
+            "VALUES (?, ?, ?, 'vector, term neighbors and definition')",
+            [(pid, cid, score) for cid, score in ranked],
         )
     return status, ranked
 
 
 def refresh_proposals(db):
     changed = {}
-    rows = db.execute("MATCH (p:Proposal) WHERE p.status IN ['pending', 'existing'] RETURN properties(p) AS p").fetchall()
+    rows = list(nodes(db, "Proposal", "WHERE status IN ('pending', 'existing') ORDER BY id"))
     if rows:
         catalog = Catalog(db)
-        for row in rows:
-            p = row["p"]
+        for p in rows:
             if p.get("spelling_kind"):
                 continue
             status, _ = assess(db, catalog, p)
@@ -58,9 +65,9 @@ def cited_gaps(db, concept_id, lang, ids, word=None):
 
 
 def validate_spelling(db, text, lang, concept_id, ids):
-    if not db.execute("MATCH (c:Concept {id:$id}) RETURN c.id", {"id": concept_id}).fetchone():
+    if not db.execute("SELECT 1 FROM concepts WHERE id = ?", (concept_id,)).fetchone():
         raise ValueError("Choose an existing concept for this spelling.")
-    existing = db.execute("MATCH (t:Term {lang:$lang}) RETURN t.text AS text", {"lang": lang})
+    existing = db.execute("SELECT text FROM terms WHERE lang = ?", (lang,))
     if any(normalize(row["text"]) == normalize(text) for row in existing):
         raise ValueError("This spelling already belongs to the vocabulary in this language.")
     passages = cited_gaps(db, concept_id, lang, ids, text)
@@ -75,29 +82,29 @@ def propose_spelling(store, text, lang, author, kind, concept_id, ids):
     if not isinstance(ids, (list, tuple)) or not ids or not all(isinstance(i, str) and i for i in ids):
         raise ValueError("Cite the translated passage IDs that show the spelling.")
     with edit(store) as (project, db, save):
-        language = db.execute("MATCH (d:Document) WHERE toLower(d.lang)=$lang RETURN d.lang AS lang LIMIT 1",
-                              {"lang": lang.lower()}).fetchone()
+        language = db.execute("SELECT lang FROM documents WHERE lower(lang) = ? ORDER BY lang LIMIT 1",
+                              (lang.lower(),)).fetchone()
         if not language:
             raise ValueError("Choose a language in the scanned corpus.")
         lang = language["lang"]
         pid = uid("spelling", concept_id, lang, kind, normalize(text))
-        row = db.execute("MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": pid}).fetchone()
-        p = row["p"] if row else {}
+        p = stored_proposal(db, pid) or {}
         if p.get("status") == "rejected":
             return {"proposal_id": pid, "status": "rejected", "similar": [], "message": "Rejected by a reviewer."}
         if p.get("status") == "approved":
-            target = db.execute("MATCH (:Proposal {id:$id})-[:BECAME]->(:Term)-[:NAMES]->(c:Concept) "
-                                "OPTIONAL MATCH (t:Term {lang:$lang,status:'preferred'})-[:NAMES]->(c) "
-                                "RETURN c.id AS concept_id, c.name AS concept, t.text AS preferred, 1.0 AS score",
-                                {"id": pid, "lang": lang}).fetchone()
-            return {"proposal_id": pid, "status": "existing", "similar": [target],
+            target = db.execute("SELECT c.id AS concept_id, c.name AS concept, t.text AS preferred, 1.0 AS score "
+                                "FROM proposals p JOIN terms adopted ON adopted.id = p.became_term_id "
+                                "JOIN concepts c ON c.id = adopted.concept_id "
+                                "LEFT JOIN terms t ON t.concept_id = c.id AND t.lang = ? AND t.status = 'preferred' "
+                                "WHERE p.id = ?", (lang, pid)).fetchone()
+            return {"proposal_id": pid, "status": "existing", "similar": [dict(target)],
                     "message": "Already approved by a reviewer."}
         validate_spelling(db, p.get("text", text), lang, concept_id, ids)
         evidence = sorted(set(ids) | set(json.loads(p.get("evidence_ids") or "[]")))
         authors = dict.fromkeys([*filter(None, p.get("proposed_by", "").split("; ")), author])
         props = dict(id=pid, text=p.get("text", text), lang=lang, definition="", proposed_by="; ".join(authors),
                      concept_id=concept_id, spelling_kind=kind, status="pending", evidence_ids=json.dumps(evidence))
-        db.execute("MERGE (p:Proposal {id:$id}) SET p += $props", {"id": pid, "props": props})
+        save_nodes(db, "Proposal", [props])
         persist(project, db, save, pid)
     return {"proposal_id": pid, "status": "pending", "similar": [], "message": "Queued for spelling review."}
 
@@ -122,16 +129,19 @@ def approve_spelling(store, pid, *, text, person, pending_only):
         with connect(project.store) as db:
             evidence = validate_spelling(db, word, lang, cid, json.loads(p["evidence_ids"]))
             ids = [row[key] for row in evidence for key in ("id", "source_id")]
-            for doc in db.execute("MATCH (p:Passage)-[:IN]->(d:Document) WHERE p.id IN $ids "
-                                  "AND d.rev='working-tree' RETURN DISTINCT d.project_path AS path, d.digest AS digest",
-                                  {"ids": ids}):
+            cited = {}
+            for passage in ids:
+                for doc in db.execute("SELECT d.project_path AS path, d.digest FROM passages p JOIN documents d "
+                                      "ON d.id = p.document_id WHERE p.id = ? AND d.rev = 'working-tree'", (passage,)):
+                    cited[doc["path"]] = doc
+            for doc in cited.values():
                 if doc["path"] and hashlib.sha256((project.root / doc["path"]).read_bytes()).hexdigest() != doc["digest"]:
                     raise ValueError("A cited document changed. Scan the project and review the evidence again.")
-            changes = db.execute("MATCH (c:Change)-[:ADOPTS]->(t:Term) WHERE c.from_concept=$cid "
-                                 "WITH c, collect(t.status) AS statuses WHERE all(s IN statuses WHERE s='preferred') "
-                                 "RETURN c.id AS id ORDER BY id", {"cid": cid})
-            preferred = db.execute("MATCH (t:Term {concept_id:$cid,lang:$lang,status:'preferred'}) "
-                                   "RETURN t.text AS text", {"cid": cid, "lang": lang}).fetchone()
+            changes = db.execute("SELECT c.id FROM changes c JOIN change_adopts a ON a.change_id = c.id "
+                                 "JOIN terms t ON t.id = a.term_id WHERE c.from_concept = ? "
+                                 "GROUP BY c.id HAVING min(t.status = 'preferred') ORDER BY c.id", (cid,)).fetchall()
+            preferred = db.execute("SELECT text FROM terms WHERE concept_id = ? AND lang = ? AND status = 'preferred'",
+                                   (cid, lang)).fetchone()
             targets = {r["id"]: preferred["text"] if preferred else "" for r in changes}
         today = date.today().isoformat()
         status = SPELLING_STATUSES[p["spelling_kind"]]
@@ -159,12 +169,11 @@ def propose(store, text, definition, lang, proposed_by, *, kind=None, concept_id
     key = uid("proposal", form, lang)
     with edit(store) as (project, db, save):
         catalog = Catalog(db)
-        rows = db.execute("MATCH (p:Proposal) WHERE p.key=$key OR p.key IS NULL "
-                          "RETURN properties(p) AS p ORDER BY p.id", {"key": key})
-        siblings = [r["p"] for r in rows if not r["p"].get("spelling_kind") and normalize(r["p"]["lang"]) == lang
-                    and normalize(r["p"]["text"]) == form]
+        rows = nodes(db, "Proposal", "WHERE key = ? OR key IS NULL ORDER BY id", (key,))
+        siblings = [p for p in rows if not p.get("spelling_kind") and normalize(p["lang"]) == lang
+                    and normalize(p["text"]) == form]
         meaning = normalize(definition or "")
-        proposal = next((p for p in siblings if normalize(p["definition"] or "") == meaning), None)
+        proposal = next((p for p in siblings if normalize(p.get("definition") or "") == meaning), None)
         # A name-only inquiry can retrieve a unique, already reviewed decision.
         if not meaning and proposal is None and len(siblings) == 1 and siblings[0]["status"] in {"approved", "rejected"}:
             proposal = siblings[0]
@@ -172,25 +181,21 @@ def propose(store, text, definition, lang, proposed_by, *, kind=None, concept_id
             # Public IDs reproduce the first submission in saved transcripts.
             proposal = dict(id=submission_id, text=text.strip(), definition=definition or "",
                             proposed_by=proposed_by.strip(), lang=lang, status="pending", key=key)
-            db.execute("CREATE (p:Proposal) SET p += $props", {"props": proposal})
+            save_nodes(db, "Proposal", [proposal])
         else:
-            authors = (proposal["proposed_by"] or "").split("; ")
+            authors = (proposal.get("proposed_by") or "").split("; ")
             additions = [author for author in proposed_by.strip().split("; ") if author not in authors]
-            if additions and normalize(proposal["definition"] or "") == meaning:
+            if additions and normalize(proposal.get("definition") or "") == meaning:
                 proposal["proposed_by"] = "; ".join(filter(None, [*authors, *additions]))
-                db.execute("MATCH (p:Proposal {id:$id}) SET p.proposed_by=$authors",
-                           {"id": proposal["id"], "authors": proposal["proposed_by"]})
+                db.execute("UPDATE proposals SET proposed_by = ? WHERE id = ?", (proposal["proposed_by"], proposal["id"]))
         pid = proposal["id"]
         waiting = any(p["id"] != pid and p["status"] == "pending" for p in siblings)
         if proposal["status"] == "rejected":
             persist(project, db, save, pid)
             return {"proposal_id": pid, "status": "rejected", "similar": [], "message": "Rejected by a reviewer."}
         if proposal["status"] == "approved":
-            row = db.execute(
-                "MATCH (:Proposal {id:$id})-[:BECAME]->(:Term)-[:NAMES]->(c:Concept) RETURN c.id AS id",
-                {"id": pid},
-            ).fetchone()
-            ranked = [(row["id"], 1.0), *(pair for pair in saved_candidates(db, pid) if pair[0] != row["id"])]
+            owner = adopted_term(db, pid)["concept_id"]
+            ranked = [(owner, 1.0), *(pair for pair in saved_candidates(db, pid) if pair[0] != owner)]
             status = "existing"
         else:
             # Compare the original submission against today's vocabulary. A new
@@ -221,28 +226,21 @@ def propose(store, text, definition, lang, proposed_by, *, kind=None, concept_id
 def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, force_new=False, pending_only=False,
             decided_by=""):
     with connect(store) as db:
-        kind = db.execute("MATCH (p:Proposal {id:$id}) RETURN p.spelling_kind AS kind, p.concept_id AS cid",
-                          {"id": proposal_id}).fetchone()
+        kind = db.execute("SELECT spelling_kind AS kind, concept_id AS cid FROM proposals WHERE id = ?",
+                          (proposal_id,)).fetchone()
     if kind and kind["kind"]:
         if force_new or definition is not None or concept_id not in (None, kind["cid"]):
             raise ValueError("A spelling approval adds only the wording to its proposed concept.")
         return approve_spelling(store, proposal_id, text=text, person=decided_by, pending_only=pending_only)
     with edit(store) as (project, db, save):
-        p = db.execute(
-            "MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": proposal_id}
-        ).fetchone()
+        p = stored_proposal(db, proposal_id)
         if not p:
             raise ValueError(f"No such proposal: {proposal_id}")
-        p = p["p"]
         if pending_only and p["status"] not in ("pending", "existing"):
             raise ValueError("This proposal is no longer pending.")
         if p["status"] == "rejected":
             raise ValueError("Proposal was rejected.")
-        done = db.execute(
-            "MATCH (:Proposal {id:$id})-[:BECAME]->(t:Term)-[:NAMES]->(c:Concept) "
-            "RETURN t.id AS term_id, c.id AS concept_id",
-            {"id": proposal_id},
-        ).fetchone()
+        done = adopted_term(db, proposal_id)
         if done:
             if concept_id and done["concept_id"] != concept_id:
                 raise ValueError("Proposal already approved for a different concept")
@@ -277,7 +275,7 @@ def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, 
             concept = dict(
                 id=cid, name=p["text"], definition=p["definition"], status="active", proposal_id=p["id"]
             )
-            db.execute("CREATE (c:Concept) SET c += $props", {"props": concept})
+            save_nodes(db, "Concept", [concept])
         else:
             concept = catalog.concepts[cid]
         if force_new and cid in catalog.concepts:
@@ -295,29 +293,18 @@ def approve(store, proposal_id, concept_id=None, *, text=None, definition=None, 
                 source_id="",
                 concept_id=cid,
             )
-            db.execute(
-                "MATCH (c:Concept {id:$id}) CREATE (t:Term)-[:NAMES]->(c) SET t += $props",
-                {"id": cid, "props": props},
-            )
+            save_nodes(db, "Term", [props])
             from .project import translation_pairs
             pairs = translation_pairs([*catalog.terms[cid], props])
-            db.execute("MATCH (:Concept {id:$id})<-[:NAMES]-(:Term)-[e:TRANSLATES]->(:Term) DELETE e", {"id": cid})
-            db.execute("UNWIND $rows AS row MATCH (a:Term {id:row.a}), (b:Term {id:row.b}) "
-                       "CREATE (a)-[:TRANSLATES]->(b)", {"rows": [{"a": a, "b": b} for a, b in pairs]})
+            db.execute("DELETE FROM term_translates WHERE src_term_id IN (SELECT id FROM terms WHERE concept_id = ?)", (cid,))
+            db.executemany("INSERT INTO term_translates (src_term_id, dst_term_id) VALUES (?, ?)", pairs)
             words.append(p["text"])
-        db.execute(
-            "MATCH (c:Concept {id:$id}) SET c.vector=$vec",
-            {"id": cid, "vec": concept_vector(concept, words)},
-        )
-        db.execute(
-            "MATCH (p:Proposal {id:$p}), (t:Term {id:$t}) CREATE (p)-[:BECAME]->(t) SET p.status='approved'",
-            {"p": proposal_id, "t": tid},
-        )
+        db.execute("UPDATE concepts SET vector = ? WHERE id = ?", (pack_vector(concept_vector(concept, words)), cid))
         decision = ("edit-" if edited else "") + ("merge" if concept_id else "add")
-        db.execute("MATCH (p:Proposal {id:$id}) SET p.decision=$decision, p.decided_on=$day, "
-                   "p.edited_text=$text, p.edited_definition=$definition, p.decided_by=$person", {
-                       "id": proposal_id, "decision": decision, "day": date.today().isoformat(), "person": decided_by,
-                       "text": text if edited else "", "definition": definition if edited else ""})
+        db.execute("UPDATE proposals SET became_term_id = ?, status = 'approved', decision = ?, decided_on = ?, "
+                   "edited_text = ?, edited_definition = ?, decided_by = ? WHERE id = ?",
+                   (tid, decision, date.today().isoformat(), text if edited else "", definition if edited else "",
+                    decided_by, proposal_id))
         persist(project, db, save, proposal_id)
         changed = refresh_proposals(db)
         if changed and project is not None:
@@ -333,14 +320,14 @@ def persist(project, db, save, pid, *, migration=None):
     if project is None:
         return
     from .project import HEADERS
-    p = db.execute("MATCH (p:Proposal {id:$id}) RETURN properties(p) AS p", {"id": pid}).fetchone()["p"]
+    p = stored_proposal(db, pid)
     row = {key: p.get(key) or "" for key in HEADERS["proposals"].split(",")}
     rows = migration if migration is not None else {r["id"]: r for r in project.read("proposals")}
     row["date"] = row["date"] or rows.get(pid, {}).get("date") or date.today().isoformat()
     if row["status"] == "approved":
-        adopted = db.execute("MATCH (:Proposal {id:$id})-[:BECAME]->(t:Term)-[:NAMES]->(c:Concept) "
-                             "RETURN properties(t) AS t, properties(c) AS c", {"id": pid}).fetchone()
-        t, c = adopted["t"], adopted["c"]
+        adopted = adopted_term(db, pid)
+        t, = nodes(db, "Term", "WHERE id = ?", (adopted["term_id"],))
+        c, = nodes(db, "Concept", "WHERE id = ?", (adopted["concept_id"],))
         row.update(term_id=t["id"], concept_id=c["id"])
         row["decision"] = row["decision"] or ("add" if c.get("proposal_id") == pid else "merge")
         concepts, terms = project.read("concepts"), project.read("terms")
@@ -359,7 +346,7 @@ def migrate_legacy(project, db, save=None):
     if not (project.vocab / "proposals.csv").exists():
         publish = save or project.save
         rows = {}
-        for row in db.execute("MATCH (p:Proposal) RETURN p.id AS id ORDER BY id").fetchall():
+        for row in db.execute("SELECT id FROM proposals ORDER BY id").fetchall():
             persist(project, db, publish, row["id"], migration=rows)
         # The ledger marks migration complete. Publish it after all adopted terms are on disk.
         if rows:
@@ -368,22 +355,21 @@ def migrate_legacy(project, db, save=None):
 
 def reject(store, proposal_id, *, from_review=False, decided_by=""):
     with edit(store) as (project, db, save):
-        row = db.execute("MATCH (p:Proposal {id:$id}) RETURN p.status AS status", {"id": proposal_id}).fetchone()
+        row = db.execute("SELECT status FROM proposals WHERE id = ?", (proposal_id,)).fetchone()
         reviewable = ("pending", "existing", "rejected") if from_review else ("pending", "rejected")
         if not row or row["status"] not in reviewable:
             raise ValueError("Expected a pending proposal.")
         if row["status"] == "rejected":
             return {"proposal_id": proposal_id, "status": "rejected"}
-        db.execute("MATCH (p:Proposal {id:$id}) SET p.status='rejected', p.decision='reject', "
-                   "p.decided_on=$day, p.decided_by=$person",
-                   {"id": proposal_id, "day": date.today().isoformat(), "person": decided_by})
+        db.execute("UPDATE proposals SET status = 'rejected', decision = 'reject', decided_on = ?, decided_by = ? "
+                   "WHERE id = ?", (date.today().isoformat(), decided_by, proposal_id))
         persist(project, db, save, proposal_id)
     return {"proposal_id": proposal_id, "status": "rejected"}
 
 
 def restore_detached(db, graph):
     """Preserve store-only decisions when rebuilding a detached copy."""
-    if not db.execute("MATCH (p:Proposal) RETURN p.id AS id LIMIT 1").fetchone():
+    if not db.execute("SELECT 1 FROM proposals LIMIT 1").fetchone():
         return
     previous = Graph.read(db, {"Proposal", "Term", "Concept"})
     graph.nodes["Proposal"].update(previous.nodes["Proposal"])

@@ -15,10 +15,11 @@ from .pairing import moved_source, parse_redirects, redirect_files
 from .passages import Sentences
 from .paths import matches_glob
 from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
-from .resolve import FLAGS, Policy, history_names, prose_successor, spelling
+from .resolve import FLAGS, Policy, history_names, prose_successor, resolve_translation_links, spelling
 
 MEDIA = set(
-    ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx .rl".split()
+    ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx "
+    ".db .db-journal .db-wal .db-shm .rl".split()
 )
 
 
@@ -434,16 +435,6 @@ class Scanner:
                             check=check,
                         )
         return rev
-
-
-def resolve_translation_links(db):
-    # Source history has precedence over prose. Each decision records both ends
-    # of the exact alignment and the local decision used for the ablation.
-    # The viewer replays the same statements in Relate WebAssembly.
-    from .resolve import TRANSLATION_STATEMENTS
-
-    for statement in TRANSLATION_STATEMENTS:
-        db.execute(statement)
 
 
 def scan(project):

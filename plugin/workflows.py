@@ -8,12 +8,11 @@ import argparse
 import asyncio
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 from contextlib import AsyncExitStack
 from pathlib import Path
-
-import relate
 
 import drafts
 from termline import api, workflow as steps
@@ -118,7 +117,7 @@ def main():
         result = workflow(args, root)
         if result is not None:
             print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (KeyError, TypeError, ValueError, OSError, relate.Error, subprocess.CalledProcessError) as exc:
+    except (KeyError, TypeError, ValueError, OSError, sqlite3.Error, subprocess.CalledProcessError) as exc:
         parser.exit(1, f"termline: {plain_error(exc)}\n")
 
 

@@ -8,7 +8,7 @@ from difflib import SequenceMatcher
 from itertools import accumulate
 
 from .check import DraftPolicy
-from .graph import connect, uid
+from .graph import connect, nodes, uid
 from .korean import PARTICLES, base_language, particle_forms
 from .markdown import blocks
 from .passages import Sentences
@@ -42,8 +42,8 @@ def canonical_path(db, path, lang):
         return None
     norm = posixpath.normpath(str(path).replace("\\", "/"))
     doc = db.execute(
-        "MATCH (d:Document {lang:$lang}) WHERE d.project_path=$path OR d.path=$path "
-        "RETURN d.project_path AS project_path LIMIT 1",
+        "SELECT project_path FROM documents WHERE lang = :lang AND (project_path = :path OR path = :path) "
+        "ORDER BY project_path = :path DESC, id LIMIT 1",
         dict(lang=lang, path=norm),
     ).fetchone()
     return doc["project_path"] if doc and doc["project_path"] else norm
@@ -73,15 +73,8 @@ def chosen_spans(db, path, lang, text):
     resolved = canonical_path(db, path, lang)
     if not resolved:
         return (lambda lo, hi, *, live=False: []), []
-    rows = list(db.execute(
-        "MATCH (d:PassageDecision {path:$path, lang:$lang}) "
-        "RETURN d.scope AS scope, d.action AS action, d.replacement AS replacement, "
-        "d.applied AS applied, d.previous_scopes AS previous_scopes, "
-        "d.sentence AS sentence, d.occurrence AS occurrence, d.occurrences AS occurrences, "
-        "d.start AS start, d.surface AS surface "
-        "ORDER BY coalesce(d.date, '') DESC, d.id",
-        dict(path=resolved, lang=lang),
-    ))
+    rows = list(nodes(db, "PassageDecision", "WHERE path = ? AND lang = ? ORDER BY coalesce(date, '') DESC, id",
+                      (resolved, lang)))
     if not rows:
         return (lambda lo, hi, *, live=False: []), []
     sentences = Sentences(text)
@@ -91,9 +84,9 @@ def chosen_spans(db, path, lang, text):
     for row in rows:
         if row["action"] == "keep":
             active[row["scope"]].append(row)
-            for prev in (row["previous_scopes"] or "").split():
+            for prev in (row.get("previous_scopes") or "").split():
                 historical[prev].append(row)
-        elif not row["applied"]:
+        elif not row.get("applied"):
             active[row["scope"]].append(row)
         elif _applied_eligible(row, sent_counts):
             historical[row["scope"]].append(row)
@@ -114,7 +107,7 @@ def chosen_spans(db, path, lang, text):
             if text[abs_lo:abs_hi] == row["surface"] and (abs_lo, abs_hi) not in seen_keep:
                 seen_keep.add((abs_lo, abs_hi))
                 keep_spans.append((abs_lo, abs_hi, True, row))
-        prev_scopes = set((row["previous_scopes"] or "").split())
+        prev_scopes = set((row.get("previous_scopes") or "").split())
         if prev_scopes:
             for m in re.finditer(re.escape(row["surface"]), text):
                 if (m.start(), m.end()) in seen_keep:
@@ -159,22 +152,26 @@ def decisions(policy, path, block, lang, affected, chosen=lambda lo, hi, *, live
     recorded = set()
     live_block = False
     if path:
-        rows = list(policy.db.execute(
-            "MATCH (d:Document {lang:$lang})<-[:IN]-(p:Passage {line:$line}) "
-            "WHERE (d.project_path=$path OR d.path=$path) AND p.text=$text "
-            "MATCH (p)<-[:IN]-(m:Mention)-[:DECIDED_BY]->(r:Rule) "
-            "MATCH (m)-[:HAS_FORM]->(t:Term) "
-            "OPTIONAL MATCH (m)-[:REVIEWED_BY]->(choice:PassageDecision) "
-            "RETURN m.start AS lo, m.end AS hi, t.concept_id AS cid, properties(r) AS rule, "
-            "choice.action AS action, choice.replacement AS replacement",
-            dict(lang=lang, path=path, line=block.line, text=block.text)))
+        rows = policy.db.execute("""
+            SELECT m.start AS lo, m."end" AS hi, t.concept_id AS cid, m.rule_id, choice.action, choice.replacement
+            FROM documents d
+            JOIN passages p ON p.document_id = d.id
+            JOIN mentions m ON m.passage_id = p.id
+            JOIN rules r ON r.id = m.rule_id
+            JOIN terms t ON t.id = m.form_term_id
+            LEFT JOIN mention_reviews review ON review.mention_id = m.id
+            LEFT JOIN passage_decisions choice ON choice.id = review.decision_id
+            WHERE d.lang = :lang AND (d.project_path = :path OR d.path = :path) AND p.line = :line AND p.text = :text
+            ORDER BY m.start, m.id, choice.id""",
+            dict(lang=lang, path=path, line=block.line, text=block.text)).fetchall()
+        rules = {rule["id"]: rule for rule in policy.rules}
         if rows:
             live_block = True
         for row in rows:
             lo, hi = row["lo"], row["hi"]
             if not affected(lo, hi):
                 continue
-            rule = row["rule"]
+            rule = rules[row["rule_id"]]
             choices = chosen(lo, hi, live=True) or ([row] if row["action"] else [])
             if choices:
                 rule = human_rule(choices)

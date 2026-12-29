@@ -6,6 +6,7 @@ import json
 import os
 import secrets
 import selectors
+import sqlite3
 import subprocess
 import sys
 import threading
@@ -15,8 +16,6 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from functools import lru_cache
 from importlib.resources import files
 from pathlib import Path
-
-import relate
 
 from . import batch, findings
 from .errors import plain_error
@@ -78,7 +77,7 @@ class ReviewPage:
                 return 404, {"error": "Unknown review action."}
             self.active = time.monotonic()
             return 200, result
-        except (ValueError, TypeError, KeyError, OSError, relate.Error) as exc:
+        except (ValueError, TypeError, KeyError, OSError, sqlite3.Error) as exc:
             return 400, {"error": plain_error(exc)}
 
 
@@ -233,7 +232,7 @@ def main(argv=None):
             else:
                 result = review.summary(getattr(args, "token", None))
         print(json.dumps(result, ensure_ascii=False, indent=2))
-    except (OSError, ValueError, relate.Error, KeyError, TypeError) as exc:
+    except (OSError, ValueError, sqlite3.Error, KeyError, TypeError) as exc:
         parser.exit(1, f"termline: {plain_error(exc)}\n")
     return 0
 

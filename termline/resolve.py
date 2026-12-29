@@ -9,6 +9,8 @@ from .korean import HANGUL, RIGHT_BOUNDARY, base_language
 from .paths import matches_glob
 
 FLAGS = re.IGNORECASE | re.ASCII
+# These flags fold the case of ASCII letters only.
+ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrstuvwxyz")
 URL = re.compile(
     r"""(?:https?|ftp)://[^\s()<>"'\]]+|(?:\]\(|(?:href|src)=["']|^\s*\[[^\]]+\]:\s*)[^\s)<>"']+|(?:^|[\s\x60"(=\[])(?:\.\.?/|/)[\w./#%?-]+""",
     FLAGS,
@@ -215,12 +217,17 @@ def history_names(rows):
 
 def stored_history_names(db):
     rows = db.execute("""
-        MATCH (old:Term)<-[r:RETIRES]-(:Change)-[:ADOPTS]->(new:Term)
-        MATCH (old)-[:NAMES]->(:Concept)<-[:NAMES]-(p:Term {status:'preferred'})
-        RETURN properties(old) AS old, r.replacement AS replacement, properties(new) AS adopted,
-               collect(properties(p)) AS localized
+        SELECT old.id, old.lang, r.replacement, new.text AS adopted_text, new.lang AS adopted_lang,
+               p.text AS local_text, p.lang AS local_lang
+        FROM change_retires r
+        JOIN change_adopts a ON a.change_id = r.change_id
+        JOIN terms old ON old.id = r.term_id
+        JOIN terms new ON new.id = a.term_id
+        JOIN terms p ON p.concept_id = old.concept_id AND p.status = 'preferred' AND p.id <> old.id
     """)
-    return history_names((r["old"], r["replacement"], r["adopted"], r["localized"]) for r in rows)
+    return history_names(({"id": r["id"], "lang": r["lang"]}, r["replacement"],
+                          {"text": r["adopted_text"], "lang": r["adopted_lang"]},
+                          [{"text": r["local_text"], "lang": r["local_lang"]}]) for r in rows)
 
 
 class Policy:
@@ -388,46 +395,57 @@ def prose_successor(block, old, new, *, frontmatter_prose=False):
     )
 
 
-# Source history takes precedence over an adopted term in prose.
-_TRANSLATION_BASE = """
-        MATCH (m:Mention)-[:IN]->(p:Passage)-[link:TRANSLATION_OF]->(s:Passage)
-        MATCH (m)-[decision:DECIDED_BY]->(local:Rule)
-        MATCH (m)-[ref:REFERS_TO]->(original:Concept)
-        MATCH (m)-[:HAS_FORM]->(form:Term)
-    """
+def resolve_translation_links(db):
+    """Let the aligned source passage decide the translated mentions that the local text leaves open.
 
-_TRANSLATION_RECORD = """
-        MATCH (concept:Concept {id: CASE WHEN rule.referent_id IS NULL OR rule.referent_id=''
-                                    THEN form.concept_id ELSE rule.referent_id END})
-        OPTIONAL MATCH (m)-[suggestion:SUGGESTS]->(prev:Term)
-        CREATE (m)-[:DECIDED_BY {translated_passage:p.id, source_passage:s.id,
-                local_rule:local.id, local_action:local.action, local_concept:original.name,
-                local_replacement:prev.text}]->(rule)
-        CREATE (m)-[:REFERS_TO]->(concept)
-        DELETE decision, ref, suggestion
+    A pair whose content disagrees asks a person. Otherwise the source's own history of the name takes precedence
+    over an adopted term in its prose. Each decision records both ends of the alignment and the local decision that
+    it replaces, for plan(translation_links=False). The viewer applies the same steps in web/live.js.
     """
+    rules = {r["id"]: r for r in db.execute("SELECT id, action, referent_id FROM rules")}
+    history = defaultdict(set)
+    for r in db.execute("SELECT u.passage_id, u.history_rule, t.concept_id FROM passage_uses u "
+                        "JOIN terms t ON t.id = u.term_id WHERE u.history_rule IS NOT NULL"):
+        history[r["passage_id"], r["concept_id"]].add(r["history_rule"])
+    adopted = {tuple(r) for r in db.execute("""
+        SELECT DISTINCT m.id, u.passage_id
+        FROM mentions m
+        JOIN translation_links l ON l.passage_id = m.passage_id
+        JOIN mention_changes c ON c.mention_id = m.id
+        JOIN change_adopts a ON a.change_id = c.change_id
+        JOIN passage_uses u ON u.passage_id = l.source_passage_id AND u.term_id = a.term_id
+        WHERE m.translation_rule IS NOT NULL""")}
 
-TRANSLATION_STATEMENTS = (
-    _TRANSLATION_BASE + """
-        MATCH (rule:Rule {id:'builtin/reordered'})
-        WHERE link.consistent=false AND m.translation_rule IS NOT NULL
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + _TRANSLATION_RECORD,
-    _TRANSLATION_BASE + """
-        MATCH (s)-[use:USES]->(:Term)-[:NAMES]->(:Concept {id:form.concept_id})
-        MATCH (rule:Rule {id:use.history_rule}) WHERE rule.id IN m.history_candidates AND link.consistent=true
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + _TRANSLATION_RECORD,
-    _TRANSLATION_BASE + """
-        MATCH (m)-[:FOR_CHANGE]->(:Change)-[:ADOPTS]->(term:Term)<-[:USES]-(s)
-        MATCH (rule:Rule {id:m.translation_rule})
-        WHERE decision.source_passage IS NULL AND link.consistent=true
-        WITH DISTINCT m, p, s, decision, local, ref, original, form, rule
-    """ + _TRANSLATION_RECORD,
-    """
-        MATCH (m:Mention)-[decision:DECIDED_BY]->(rule:Rule {action:'rename'})
-        WHERE decision.source_passage IS NOT NULL
-        MATCH (t:Term {id:m.target_term})
-        CREATE (m)-[:SUGGESTS]->(t)
-    """,
-)
+    def deciding_rule(row):
+        if not row["consistent"]:
+            return "builtin/reordered" if row["translation_rule"] else None
+        told = history[row["source"], row["form_concept"]]
+        for rule in json.loads(row["history_candidates"] or "[]"):
+            if rule in told:
+                return rule
+        return row["translation_rule"] if (row["id"], row["source"]) in adopted else None
+
+    decided = {}
+    for row in db.execute("""
+        SELECT m.id, m.translation_rule, m.history_candidates, m.passage_id, l.source_passage_id AS source,
+               l.consistent, form.concept_id AS form_concept, target.id AS target, m.rule_id AS local_rule,
+               local.action AS local_action, original.name AS local_concept, suggested.text AS local_replacement
+        FROM mentions m
+        JOIN translation_links l ON l.passage_id = m.passage_id
+        JOIN rules local ON local.id = m.rule_id
+        JOIN concepts original ON original.id = m.concept_id
+        JOIN terms form ON form.id = m.form_term_id
+        LEFT JOIN terms suggested ON suggested.id = m.suggested_term_id
+        LEFT JOIN terms target ON target.id = m.target_term
+        WHERE l.consistent IS NOT NULL AND m.decision_source_passage IS NULL
+        ORDER BY m.id, l.consistent, l.source_passage_id"""):
+        rule = rules.get(deciding_rule(row))
+        if rule and row["id"] not in decided:
+            decided[row["id"]] = (
+                rule["id"], rule["referent_id"] or row["form_concept"],
+                row["target"] if rule["action"] == "rename" else None, row["source"], row["passage_id"],
+                row["local_rule"], row["local_action"], row["local_concept"], row["local_replacement"], row["id"])
+    db.executemany("""
+        UPDATE mentions SET rule_id = ?, concept_id = ?, suggested_term_id = ?, decision_source_passage = ?,
+               decision_translated_passage = ?, decision_local_rule = ?, decision_local_action = ?,
+               decision_local_concept = ?, decision_local_replacement = ? WHERE id = ?""", decided.values())

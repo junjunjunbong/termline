@@ -6,7 +6,7 @@ from collections import Counter
 from datetime import date
 
 from .decisions import edit
-from .graph import uid
+from .graph import save_nodes, uid
 
 
 class Sentences:
@@ -57,16 +57,17 @@ def save_choice(project, change, mention, location, action, replacement, *, expe
         raise ValueError("Expected keep or a nonempty replacement.")
     with edit(project.store) as (_, db, save):
         current = next((m for m in review_plan(project, db, change)["mentions"] if m["id"] == mention), None)
-        row = db.execute("MATCH (m:Mention {id:$id}) RETURN m.scope AS scope", {"id": mention}).fetchone()
+        row = db.execute("SELECT scope FROM mentions WHERE id = ?", (mention,)).fetchone()
         if (not current or not row or row["scope"] != location["scope"] or current["action"] != expected
                 or current["rule"].startswith("human/") or (expected == "rename" and action != "keep")):
             raise ValueError("This passage changed or was already decided. Prepare a new review.")
         decision = {**location, "id": uid("review", change, location["scope"]), "change_id": change,
                     "action": action, "replacement": replacement if action == "rename" else "",
                     "date": date.today().isoformat(), "decided_by": decided_by}
-        db.execute("MATCH (p:PassageDecision {id:$id}) DETACH DELETE p", {"id": decision["id"]})
-        db.execute("MATCH (m:Mention {id:$mention}) CREATE (m)-[:REVIEWED_BY]->(p:PassageDecision) SET p += $props",
-                   {"mention": mention, "props": decision})
+        # Deleting the earlier choice also removes its links to mentions.
+        db.execute("DELETE FROM passage_decisions WHERE id = ?", (decision["id"],))
+        save_nodes(db, "PassageDecision", [decision])
+        db.execute("INSERT INTO mention_reviews (mention_id, decision_id) VALUES (?, ?)", (mention, decision["id"]))
         existing = [r for r in project.read("passages") if r["id"] != decision["id"]]
         save("passages", [*existing, decision])
     return decision

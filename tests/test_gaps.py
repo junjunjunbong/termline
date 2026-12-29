@@ -32,8 +32,8 @@ def test_gap_question_and_legacy_link(project, capsys):
     assert len(full) == 1 and full[0]["concept_id"] == "batch"
     assert limited[0]["count"] == full[0]["count"] and len(limited[0]["passages"]) == 1
     with connect(project.store, False) as db:
-        db.execute("MATCH (:Passage {id:$id})-[e:TRANSLATION_OF]->() REMOVE e.consistent, e.check",
-                   {"id": example["id"]})
+        db.execute("UPDATE translation_links SET consistent = NULL, check_detail = NULL WHERE passage_id = ?",
+                   (example["id"],))
     args = ["gaps", "--project", str(project.root), "--change", "name-the-batch", "--lang", "ja"]
     assert main(args) == 0
     out = capsys.readouterr().out

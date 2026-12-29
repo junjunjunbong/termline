@@ -9,7 +9,7 @@ import pytest
 
 from termline import api, batch, findings
 from termline.cli import record_rename
-from termline.graph import connect
+from termline.graph import connect, nodes, save_nodes
 from termline.project import build
 from termline.review import Review, prepare
 from termline.review_server import ReviewPage, main
@@ -347,10 +347,10 @@ def test_same_name_proposal_cards(project):
     pid = api.propose(project.store, "score rubric", "A scoring guide for evaluating answers.", "en", "author")["proposal_id"]
     # Seed the other pending submission independently of the engine's matching policy.
     with connect(project.store, False) as db:
-        db.execute("MATCH (p:Proposal {id:$id}) CREATE (q:Proposal) SET q += properties(p), "
-                   "q.id='other-proposal', q.definition='A guide to scoring a performance.'", {"id": pid})
-        db.execute("MATCH (p:Proposal {id:$id})-[s:SIMILAR_TO]->(c:Concept), "
-                   "(q:Proposal {id:'other-proposal'}) CREATE (q)-[:SIMILAR_TO {score:s.score}]->(c)", {"id": pid})
+        proposal, = nodes(db, "Proposal", "WHERE id = ?", (pid,))
+        save_nodes(db, "Proposal", [{**proposal, "id": "other-proposal", "definition": "A guide to scoring a performance."}])
+        db.execute("INSERT INTO proposal_similar (proposal_id, concept_id, score) "
+                   "SELECT 'other-proposal', concept_id, score FROM proposal_similar WHERE proposal_id = ?", (pid,))
     review = Review(project, prepare(project)["session"])
     for item in review.items.values():
         other, = item["other_definitions"]

@@ -57,8 +57,7 @@ def markdown_options(rules):
 
 
 def stored_markdown_options(db):
-    rows = db.execute("MATCH (r:Rule {id:'builtin/markup'}) RETURN properties(r) AS rule")
-    return markdown_options(row["rule"] for row in rows)
+    return markdown_options(db.execute("SELECT id, options FROM rules WHERE id = 'builtin/markup'"))
 
 
 def metadata_literals(block, allowed):

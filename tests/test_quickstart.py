@@ -13,7 +13,7 @@ from termline.ingest import scan
 
 def test_quickstart_commands(tmp_path, capsys, monkeypatch):
     root = tmp_path / "manual"
-    shutil.copytree("examples/quickstart", root, ignore=shutil.ignore_patterns("*.rl"))
+    shutil.copytree("examples/quickstart", root, ignore=shutil.ignore_patterns("*.db", "*.rl"))
 
     def run(cmd, *args):
         assert main([cmd, "--project", str(root), "--format", "json", *args]) == 0
@@ -139,12 +139,12 @@ def test_export_evidence_limit(project, tmp_path):
 @pytest.mark.parametrize(("cmd", "name"), [("mcp", "mcp_server"), ("install-agent", "install")])
 def test_lazy_agent_dispatch(cmd, name, monkeypatch, capsys):
     monkeypatch.setitem(sys.modules, "termline." + name, None)
-    assert main([cmd, "--store", "vocab.rl"]) == 2
+    assert main([cmd, "--store", "vocab.db"]) == 2
     assert "missing" in capsys.readouterr().err
     calls = []
     monkeypatch.setitem(sys.modules, "termline." + name, SimpleNamespace(main=calls.append))
-    assert main([cmd, "--store", "vocab.rl"]) is None
-    assert calls == [["--store", "vocab.rl"]]
+    assert main([cmd, "--store", "vocab.db"]) is None
+    assert calls == [["--store", "vocab.db"]]
 
 
 def test_apply_rolls_back_publish_failure(project, monkeypatch):
@@ -171,7 +171,7 @@ def test_passage_hashes_and_all_stale_mentions(project, capsys):
     rows = api.plan(project.store, "name-the-batch")["mentions"]
     with connect(project.store) as db:
         hashes = {r["id"]: hashlib.sha256(r["body"].encode()).hexdigest() for r in db.execute(
-            "MATCH (m:Mention)-[:IN]->(p:Passage) RETURN m.id AS id, p.text AS body"
+            "SELECT m.id, p.text AS body FROM mentions m JOIN passages p ON p.id = m.passage_id"
         )}
     assert all(m["passage_hash"] == hashes[m["id"]] for m in rows)
     stale = {}
@@ -200,7 +200,7 @@ def test_without_links_equals_scan_without_graph_step(project, monkeypatch):
     post_scan = ingest.resolve_translation_links
 
     def remove_alignment(db):
-        db.execute("MATCH ()-[e:TRANSLATION_OF]->() DELETE e")
+        db.execute("DELETE FROM translation_links")
         post_scan(db)
 
     monkeypatch.setattr(ingest, "resolve_translation_links", remove_alignment)
@@ -213,7 +213,8 @@ def test_apply_checks_passage_hash_even_when_file_digest_matches(project):
 
     mention = "m-df3a3c59c732cb4acbc1"
     with connect(project.store, False) as db:
-        db.execute("MATCH (:Mention {id:$id})-[:IN]->(p:Passage) SET p.digest='stale'", {"id": mention})
+        db.execute("UPDATE passages SET digest = 'stale' WHERE id = (SELECT passage_id FROM mentions WHERE id = ?)",
+                   (mention,))
     root = project.root / "docs"
     before = {p: p.read_bytes() for p in root.rglob("*.md")}
     with pytest.raises(api.StalePlan) as error:
@@ -224,18 +225,43 @@ def test_apply_checks_passage_hash_even_when_file_digest_matches(project):
 
 def test_read_only_query_cli(project, capsys):
     args = ["query", "--store", str(project.store)]
-    cypher = "MATCH (c:Concept) RETURN count(c) AS concepts"
-    main([*args, "--format", "table", cypher])
+    sql = "SELECT count(*) AS concepts FROM concepts"
+    main([*args, "--format", "table", sql])
     assert capsys.readouterr().out.splitlines() == ["| concepts |", "| --- |", "| 4 |"]
-    main([*args, "--format", "json", cypher])
+    main([*args, "--format", "json", sql])
     assert json.loads(capsys.readouterr().out) == [{"concepts": 4}]
-    main([*args, "--format", "json", "MATCH (t:Term)-[e:NAMES]->() RETURN t,e LIMIT 1"])
-    assert set(json.loads(capsys.readouterr().out)[0]) == {"t", "e"}
+    main([*args, "--format", "json", "SELECT t.text, c.name, c.vector FROM terms t JOIN concepts c ON c.id = t.concept_id "
+                                     "WHERE t.text = 'test batch'"])
+    row, = json.loads(capsys.readouterr().out)
+    assert row["name"] == "evaluation batch" and len(bytes.fromhex(row["vector"])) == 1024
+    main([*args, "WITH RECURSIVE n(i) AS (VALUES (1) UNION ALL SELECT i + 1 FROM n WHERE i < 3) SELECT max(i) AS a, NULL AS a FROM n"])
+    assert capsys.readouterr().out.splitlines() == ["| a | a |", "| --- | --- |", "| 3 | null |"]
+
+
+@pytest.mark.parametrize("sql", [
+    "DELETE FROM concepts", "INSERT INTO sources (id) VALUES ('x')", "UPDATE concepts SET name = 'changed'",
+    "DROP TABLE concepts", "CREATE TABLE extra (id)", "CREATE TEMP TABLE extra (id)", "ATTACH DATABASE '{other}' AS other",
+    "DETACH DATABASE main", "PRAGMA journal_mode = WAL", "PRAGMA query_only = OFF", "PRAGMA user_version",
+    "SELECT * FROM pragma_table_info('terms')", "BEGIN IMMEDIATE", "COMMIT", "VACUUM INTO '{other}'", "REINDEX", "ANALYZE",
+    "WITH old AS (SELECT id FROM concepts) DELETE FROM concepts WHERE id IN (SELECT id FROM old)",
+    "SELECT 1; DELETE FROM concepts",
+])
+def test_query_refuses_everything_but_select(project, tmp_path, capsys, sql):
+    other = tmp_path / "other.db"
     before = project.store.read_bytes()
     with pytest.raises(SystemExit) as error:
-        main([*args, "MATCH (c:Concept) SET c.name='changed'"])
-    assert error.value.code == 2 and "read-only" in capsys.readouterr().err.lower()
-    assert project.store.read_bytes() == before
+        main(["query", "--store", str(project.store), sql.format(other=other)])
+    message = capsys.readouterr().err
+    assert error.value.code == 2 and message.startswith("termline: ") and message.count("\n") == 1
+    assert any(reason in message for reason in ("read-only", "one statement", "cannot VACUUM"))
+    assert project.store.read_bytes() == before and not other.exists()
+    assert not list(project.store.parent.glob(project.store.name + "-*"))
+
+
+def test_query_explains_a_mistake(project, capsys):
+    with pytest.raises(SystemExit):
+        main(["query", "--store", str(project.store), "SELECT nme FROM concepts"])
+    assert "no such column: nme" in capsys.readouterr().err
 
 
 def test_apply_detects_edit_while_another_file_is_published(project, monkeypatch):
