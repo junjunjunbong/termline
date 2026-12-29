@@ -12,12 +12,12 @@ export function withoutLinks(plan, graphs) {
   return {...plan, counts, mentions};
 }
 
-export function linkControl({plan, withheld, toggleLinks, run}) {
+export function linkControl({plan, withheld, toggleLinks}) {
   const available = plan.translation_comparison;
   return h("div", {class: "link-control"},
     h("label", {}, h("input", {id: "withhold", type: "checkbox", role: "switch", checked: withheld,
-      disabled: !available || run.busy, onchange: event => toggleLinks(event.target.checked)}), " Withhold translation links"),
-    h("small", {}, available ? "Relate recomputes the verdicts without any translation link. Nothing is recorded or changed on disk."
+      disabled: !available, onchange: event => toggleLinks(event.target.checked)}), " Withhold translation links"),
+    h("small", {}, available ? "termline recomputes the verdicts in this page without any translation link. Nothing is recorded or changed on disk."
       : "Export this project again to compare the two plans."));
 }
 
