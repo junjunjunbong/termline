@@ -2,7 +2,6 @@
 
 import difflib
 from copy import copy
-import gzip
 import hashlib
 import io
 import json
@@ -14,7 +13,6 @@ from collections import Counter, defaultdict
 from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from . import proposals, query
@@ -48,7 +46,6 @@ def lookup(store, text, lang=None):
             forms = [t for cc, t in exact if cc == cid]
             local = [t for t in forms if t["lang"] == lang]
             status = (local or forms)[0]["status"] if forms else "unknown"
-            keep_forms = set()
             keep_forms = kept_forms(db, cid)
             matches.append(
                 dict(
@@ -201,6 +198,8 @@ def refresh_after_apply(project, change_id, updates, offsets, deferred=()):
 
 
 def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None, planner=None, deferred=()):
+    from tempfile import NamedTemporaryFile
+
     root = Path(root).resolve()
     groups = defaultdict(list)
     review = []
@@ -314,6 +313,8 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
 
 
 def export(store, out, *, drafts=(), live=False):
+    import gzip
+
     path = Path(out)
     source = Path(store).resolve()
     if path.resolve() == source:

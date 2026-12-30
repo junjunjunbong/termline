@@ -8,9 +8,7 @@ import stat
 import struct
 import time
 from contextlib import closing, contextmanager, nullcontext
-from importlib.resources import files
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from urllib.parse import quote
 
 SCHEMA_VERSION = 1
@@ -117,17 +115,15 @@ def decoded_properties(columns, row):
             for name, column in columns if row[column] is not None}
 
 
-def properties(label, row):
-    """The properties of a node from a row holding all columns of its table."""
-    names = {column: name for name, column in RENAMED.items()}
-    return decoded_properties(sorted((names.get(column, column), column) for column in row.keys()
-                                     if column not in HIDDEN.get(label, ())), row)
-
-
 def nodes(db, label, where="", params=()):
     """Read nodes as property dictionaries. `where` holds the rest of the SQL statement."""
+    names = {column: name for name, column in RENAMED.items()}
+    columns = None
     for row in db.execute(f"SELECT * FROM {TABLES[label]} {where}", params):
-        yield properties(label, row)
+        if columns is None:
+            columns = sorted((names.get(column, column), column) for column in row.keys()
+                             if column not in HIDDEN.get(label, ()))
+        yield decoded_properties(columns, row)
 
 
 def edge_tables(edge):
@@ -171,6 +167,8 @@ def save_nodes(db, label, records):
 
 def create_schema(db):
     """Create the tables in an empty database. Call this outside a transaction."""
+    from importlib.resources import files
+
     db.executescript("BEGIN;\n" + files("termline").joinpath("schema.sql").read_text(encoding="utf-8") + "\nCOMMIT;")
 
 
@@ -380,6 +378,8 @@ class Graph:
             db.executemany(f"INSERT INTO {table} ({', '.join(columns)}) VALUES ({', '.join('?' * len(columns))})", rows)
 
     def publish(self, store, after_write=None):
+        from tempfile import TemporaryDirectory
+
         store = Path(store)
         with TemporaryDirectory(dir=store.parent) as scratch:
             target = Path(scratch) / "graph.db"

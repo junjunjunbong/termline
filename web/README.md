@@ -42,7 +42,7 @@ Record the browser review again whenever the Quickstart documents, its vocabular
 uv run python web/tools/export_review_demo.py
 ```
 
-[`live.js`](live.js) holds the translation rules, in the order of `TRANSLATION_STATEMENTS` in [`termline/resolve.py`](../termline/resolve.py). Change the two together. The disk check runs `live.js` on both snapshots and compares each verdict against the saved plan in both switch positions. It also removes and restores the two Korean example links, and covers contradicted links and reviewer choices with a small graph of its own.
+[`live.js`](live.js) holds the translation rules, in the order of `resolve_translation_links` in [`termline/resolve.py`](../termline/resolve.py). Change the two together. The disk check runs `live.js` on both snapshots and compares each verdict against the saved plan in both switch positions. It also removes and restores the two Korean example links, and covers contradicted links and reviewer choices with a small graph of its own.
 
 ```sh
 node web/tools/check_live.mjs
