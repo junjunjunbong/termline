@@ -134,7 +134,9 @@ def serve(review, browser):
 
 
 def launch(project, session, browser):
-    args = [sys.executable, "-EsB", "-m", "termline.review_server", "--project", str(project.root.resolve()),
+    # The plugin keeps bytecode outside its own folder. Pass that on, or write none.
+    bytecode = ["-X", f"pycache_prefix={sys.pycache_prefix}"] if sys.pycache_prefix else ["-B"]
+    args = [sys.executable, "-Es", *bytecode, "-m", "termline.review_server", "--project", str(project.root.resolve()),
             "serve", session]
     if not browser:
         args.append("--no-browser")

@@ -25,10 +25,12 @@ fi
 cd "$CLAUDE_PLUGIN_ROOT"
 export UV_PROJECT_ENVIRONMENT="$CLAUDE_PLUGIN_DATA/venv"
 python="$UV_PROJECT_ENVIRONMENT/bin/python"
+# Compiled modules stay beside the environment. The plugin folder may be read-only and is left as installed.
+bytecode="pycache_prefix=$CLAUDE_PLUGIN_DATA/pycache"
 if [ "$mode" = hook ]; then
     # Only startup provisions dependencies. A lifecycle hook must never run an installer.
     if [ -x "$python" ]; then
-        exec "$python" -EsB hook.py
+        exec "$python" -Es -X "$bytecode" hook.py
     fi
     exit 0
 fi
@@ -36,8 +38,8 @@ fi
 unset VIRTUAL_ENV
 uv sync --quiet --frozen --no-dev --extra agent --no-install-project
 if [ "$mode" = mcp ]; then
-    exec "$python" -EsB -m termline.mcp_server
+    exec "$python" -Es -X "$bytecode" -m termline.mcp_server
 elif [ "$mode" = workflow ]; then
-    exec "$python" -EsB workflows.py "$@"
+    exec "$python" -Es -X "$bytecode" workflows.py "$@"
 fi
 # prepare only provisions the dependencies above; it prints nothing.

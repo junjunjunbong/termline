@@ -343,6 +343,22 @@ def test_review_decide_attributes_passage(project, combined, monkeypatch, capsys
     assert not project.read("passages")
 
 
+@pytest.mark.parametrize("prefix", [None, "byte code"])
+def test_page_server_keeps_the_bytecode_choice(project, tmp_path, monkeypatch, prefix):
+    """The plugin's folder is left as installed, and its cache folder also serves the page's own process."""
+    from termline.review_server import launch
+
+    session = prepare(project)["session"]
+    started = []
+    monkeypatch.setattr(sys, "pycache_prefix", prefix and str(tmp_path / prefix))
+    monkeypatch.setattr("termline.review_server.subprocess.Popen",
+                        lambda args, **options: started.append(args) or (_ for _ in ()).throw(OSError("not started")))
+    with pytest.raises(OSError, match="not started"):
+        launch(project, session, False)
+    flags = started[0][1:started[0].index("-m")]
+    assert flags == (["-Es", "-X", f"pycache_prefix={tmp_path / prefix}"] if prefix else ["-Es", "-B"])
+
+
 def test_no_browser_demo_stops_on_interrupt(tmp_path):
     import os
     import selectors
