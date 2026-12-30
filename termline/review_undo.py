@@ -48,7 +48,10 @@ class Undo:
         identity = json.dumps([change, item_id]).encode()
         self.path = self.directory / (sha256(identity).hexdigest() + ".json")
 
-    def record(self, previous):
+    def record(self, previous, saved=None):
+        """Remember the rows that one decision changed, from each file's bytes before it and after it.
+
+        The files hold the bytes after it, unless `saved` gives them."""
         self.directory.mkdir(mode=0o700, exist_ok=True)
         changes = {}
         for path, raw in previous.items():
@@ -57,7 +60,7 @@ class Undo:
             baseline = self.directory / ("original-" + table + ".json")
             if not baseline.exists():
                 dump(baseline, original)
-            after = path.read_bytes()
+            after = saved[path] if saved else path.read_bytes()
             old = {key(table, r): r for r in rows(table, original)}
             new = {key(table, r): r for r in rows(table, after.decode())}
             entry = {"after_digest": sha256(after).hexdigest(),

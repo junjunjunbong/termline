@@ -136,9 +136,19 @@ class DraftPolicy:
         return self.policies[cid].decide(path, *context, lang=lang, successor=self.history_names.get(term["id"]))
 
 
-def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False, nonstandard=False):
-    catalog = Catalog(db)
-    policy = DraftPolicy(db, catalog)
+class Vocabulary:
+    """What check_draft reads from the store alone, to share between documents checked against one open store."""
+
+    def __init__(self, db):
+        self.catalog = Catalog(db)
+        self.policy = DraftPolicy(db, self.catalog)
+        self.similar = {}
+
+
+def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False, nonstandard=False,
+                vocabulary=None):
+    vocabulary = vocabulary or Vocabulary(db)
+    catalog, policy, similar = vocabulary.catalog, vocabulary.policy, vocabulary.similar
 
     def finding(start, end, kind, rule, message, cid=None, suggest=None):
         return dict(
@@ -217,7 +227,6 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
                     f"Define {m[0]} at first use or register it.",
                 )
             )
-    cache = {}
     used = set()
     for regex in CANDIDATES:
         for m in regex.finditer(text):
@@ -232,9 +241,9 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
             ):
                 continue
             used.add((lo, hi))
-            if normalize(phrase) not in cache:
-                cache[normalize(phrase)] = catalog.rank(phrase, limit=1)
-            ranked = cache[normalize(phrase)]
+            if normalize(phrase) not in similar:
+                similar[normalize(phrase)] = catalog.rank(phrase, limit=1)
+            ranked = similar[normalize(phrase)]
             if ranked and ranked[0][1] >= COINED_THRESHOLD:
                 cid = ranked[0][0]
                 preferred = catalog.preferred[cid].get(lang, catalog.concepts[cid]["name"])

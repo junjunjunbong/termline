@@ -7,7 +7,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from . import query
-from .check import check_draft
+from .check import Vocabulary, check_draft
 from .graph import uid
 from .agreement import capital, fit
 from .korean import particle_forms
@@ -63,7 +63,11 @@ def limit_path(project, path):
     return target.relative_to(project.root.resolve()).as_posix()
 
 
-def plan(project, db, limit=None):
+def plan(project, db, limit=None, *, only=None):
+    """Plan every document inside limit, or just those whose project paths are in `only`.
+
+    Each document inside limit must still match its scan, also when `only` leaves it out of the plan.
+    """
     from .review import review_root
     root = review_root(project)
     rows = defaultdict(list)
@@ -101,6 +105,7 @@ def plan(project, db, limit=None):
                 splits.append((r, names, meanings, re.compile("|".join(patterns), FLAGS)))
     mentions, counts, digests = [], {}, {}
     markup = stored_markdown_options(db)
+    vocabulary = Vocabulary(db)
     for doc in db.execute("SELECT path, project_path AS file, lang, digest FROM documents ORDER BY path"):
         path, lang = doc["path"], doc["lang"]
         file = Path(doc["file"])
@@ -113,6 +118,8 @@ def plan(project, db, limit=None):
         if hashlib.sha256(raw).hexdigest() != doc["digest"]:
             raise DocumentsChanged("Document changed since scan. Prepare a new apply preview: " + str(file))
         digests[path] = doc["digest"]
+        if only is not None and file.as_posix() not in only:
+            continue
         body = raw.decode()
         sentences = Sentences(body)
         hashes, block_starts = {}, {}
@@ -170,7 +177,7 @@ def plan(project, db, limit=None):
                     continue
                 add(hit.start(), hit[0], "review", "split", "Choose the meaning used in this sentence.",
                     names[1], split["id"], names=names, meanings=meanings)
-        for f in check_draft(db, body, lang, str(file), include_kept=True)["findings"]:
+        for f in check_draft(db, body, lang, str(file), include_kept=True, vocabulary=vocabulary)["findings"]:
             action = "rename" if f["suggest"] and f["kind"] in ("synonym_drift", "deprecated", "forbidden") else "review"
             add(f["start"], f["surface"], action, f["rule"], f["message"], f["suggest"], "check/"+f["rule"], finding=f)
         # A protected occurrence takes precedence, then a split, graph evidence, and finally a draft finding.
