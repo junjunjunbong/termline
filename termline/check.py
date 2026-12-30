@@ -1,5 +1,6 @@
 """Check a draft using registered forms and bounded local naming heuristics."""
 
+import json
 import os
 import re
 from bisect import bisect_right
@@ -274,3 +275,26 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
         findings.extend(edit_findings(before, text, lang, policy, path if known_path else None))
     findings.sort(key=lambda f: (f["start"], -f["end"], f["kind"]))
     return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}
+
+
+def group_findings(result):
+    """State each repeated finding of a check once, with the span (and line) of every place it occurs.
+
+    Only findings that agree in everything but their place share a group. Sorting the groups' places as
+    check_draft sorts findings, then by group, gives back the original list.
+    """
+    groups, current = [], {}
+    previous, last = None, 0
+    for finding in result["findings"]:
+        shared = {k: v for k, v in finding.items() if k not in ("start", "end", "line")}
+        key = json.dumps([shared, "line" in finding])
+        place = finding["start"], finding["end"], finding["kind"]
+        # Findings at one place keep their order: a group listed before the previous finding's is not reopened.
+        if key not in current or (place == previous and current[key] < last):
+            current[key] = len(groups)
+            groups.append({**shared, "spans": [], **({"lines": []} if "line" in finding else {})})
+        previous, last = place, current[key]
+        groups[last]["spans"].append([finding["start"], finding["end"]])
+        if "line" in finding:
+            groups[last]["lines"].append(finding["line"])
+    return {**{k: v for k, v in result.items() if k != "findings"}, "groups": groups}

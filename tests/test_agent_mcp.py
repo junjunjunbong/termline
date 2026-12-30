@@ -94,6 +94,11 @@ raise SystemExit(main(sys.argv[3:]))
                 # Without text, termline_check reads the saved document.
                 operation = "check_document" if name == "termline_check" and "text" not in arguments else name[9:]
                 assert result.structuredContent == getattr(model, operation)(store, **arguments)
+                # A client that reads only the text gets the same JSON, without indentation.
+                block, = result.content
+                assert json.loads(block.text) == result.structuredContent
+                assert block.text == json.dumps(result.structuredContent, ensure_ascii=False, separators=(",", ":"))
+                assert tool.outputSchema["type"] == "object"
             lookup = await session.call_tool("termline_lookup", {"text": "control plane"})
             assert lookup.structuredContent["matches"][0] == MATCH
             existing = await session.call_tool("termline_propose", {
@@ -235,6 +240,119 @@ def test_store_option_and_missing_store(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as error:
         mcp_server.main(["--store", str(tmp_path / "absent.db")])
     assert error.value.code == 2
+
+
+def ungrouped(result):
+    """The findings of a grouped check in their original order, from the documented sort."""
+    places = []
+    for number, group in enumerate(result["groups"]):
+        shared = {k: v for k, v in group.items() if k not in ("spans", "lines")}
+        lines = [{"line": line} for line in group["lines"]] if "lines" in group else [{}] * len(group["spans"])
+        for (start, end), line in zip(group["spans"], lines, strict=True):
+            places.append(((start, -end, group["kind"], number), {"start": start, "end": end, **shared, **line}))
+    findings = [finding for _, finding in sorted(places, key=lambda place: place[0])]
+    return {**{k: v for k, v in result.items() if k != "groups"}, "findings": findings}
+
+
+def test_grouped_findings_keep_every_difference_and_the_order():
+    from termline.check import group_findings
+
+    def finding(start, end, **fields):
+        return {"start": start, "end": end, "surface": "x", "kind": "deprecated", "concept_id": "a", "suggest": "y",
+                "rule": "term-status", "message": "Use y.", **fields}
+
+    alone = finding(0, 1)
+    variants = [alone, *({**alone, key: value} for key, value in {
+        "surface": "X", "kind": "forbidden", "concept_id": None, "suggest": None, "rule": "one-term",
+        "message": "Use Y.", "action": "review", "line": 1}.items())]
+    result = {"findings": sorted(variants, key=lambda f: f["kind"]), "counts": {"deprecated": 8, "forbidden": 1}}
+    assert len(group_findings(result)["groups"]) == len(variants)  # One place, nine different findings.
+    assert json.dumps(ungrouped(group_findings(result))["findings"]) == json.dumps(result["findings"])
+    # Two concepts share a span twice, in opposite order. The list still comes back as it was.
+    a, b = {"concept_id": "a"}, {"concept_id": "b"}
+    findings = [finding(0, 1, **a), finding(0, 1, **b), finding(5, 6, **b), finding(5, 6, **a), finding(9, 10, **a)]
+    groups = group_findings({"findings": findings, "counts": {}})["groups"]
+    assert ungrouped({"groups": groups})["findings"] == findings
+    assert [(g["concept_id"], g["spans"]) for g in groups] == [
+        ("a", [[0, 1]]), ("b", [[0, 1], [5, 6]]), ("a", [[5, 6], [9, 10]])]
+    assert group_findings({"findings": [alone], "counts": {"deprecated": 1}}) == {"counts": {"deprecated": 1}, "groups": [
+        {**{k: v for k, v in alone.items() if k not in ("start", "end")}, "spans": [[0, 1]]}]}
+    # A place without a line is never listed among places that have one.
+    mixed = [finding(0, 1), finding(5, 6, line=2), finding(9, 10)]
+    groups = group_findings({"findings": mixed, "counts": {}})["groups"]
+    assert [(g["spans"], g.get("lines")) for g in groups] == [([[0, 1], [9, 10]], None), ([[5, 6]], [2])]
+    assert ungrouped({"groups": groups})["findings"] == mixed
+    assert group_findings({"findings": [], "counts": {}}) == {"counts": {}, "groups": []}
+
+
+def test_grouped_check_is_optional_and_lossless_over_stdio(project, tmp_path):
+    pytest.importorskip("mcp", reason="install the agent extra for the SDK round trip")
+    from jsonschema import Draft202012Validator
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+    from termline import api
+
+    text = ("Test batch first. The test batch follows the score guide, and a test batch\nuses the QZX.\n\n"
+            "Another score guide for a test batch.\n") * 5
+    saved = project.root / "docs/en/long.md"
+    saved.write_text(text, encoding="utf-8")
+    release = project.root / "docs/en/release.md"
+    original = release.read_text(encoding="utf-8")
+    release.write_text(original.replace("--test-batch", "--evaluation-batch") + "\nA test batch and a test batch.\n",
+                       encoding="utf-8")
+    params = StdioServerParameters(command=sys.executable, args=["-m", "termline.mcp_server", "--project",
+                                                                 str(project.root)], cwd=tmp_path)
+
+    async def exercise():
+        async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+            await session.initialize()
+            tool = next(t for t in (await session.list_tools()).tools if t.name == "termline_check")
+            assert tool.inputSchema["properties"]["grouped"]["default"] is False
+            assert "grouped" not in tool.inputSchema.get("required", [])
+            Draft202012Validator.check_schema(tool.outputSchema)
+
+            async def check(**arguments):
+                result = await session.call_tool("termline_check", arguments)
+                assert not result.isError, result.content
+                Draft202012Validator(tool.outputSchema).validate(result.structuredContent)
+                assert json.loads(result.content[0].text) == result.structuredContent
+                return result.structuredContent
+
+            async def both(**arguments):
+                flat, grouped = await check(**arguments), await check(**arguments, grouped=True)
+                assert flat == await check(**arguments, grouped=False)
+                assert "groups" not in flat and "findings" not in grouped
+                assert ungrouped(grouped) == flat
+                return flat, grouped
+
+            flat, grouped = await both(text=text, lang="en")
+            assert flat == api.check(project.store, text, "en")
+            assert len(flat["findings"]) == sum(len(g["spans"]) for g in grouped["groups"]) > 4 * len(grouped["groups"])
+            assert len(json.dumps(grouped)) < len(json.dumps(flat)) / 2
+            assert {"Test batch", "test batch"} <= {g["surface"] for g in grouped["groups"]}
+            assert [text[slice(*span)] for g in grouped["groups"] for span in g["spans"]] == [
+                g["surface"] for g in grouped["groups"] for _ in g["spans"]]
+            # A saved document keeps its path, language, digest and the line of every place.
+            flat, grouped = await both(path="docs/en/long.md")
+            assert flat == api.check_document(project.store, "docs/en/long.md")
+            assert {f["line"] for f in flat["findings"]} == {line for g in grouped["groups"] for line in g["lines"]}
+            # An edit's findings stand beside ordinary ones and never merge with them.
+            flat, grouped = await both(path="docs/en/release.md", before=original)
+            kinds = {g["kind"] for g in grouped["groups"]}
+            assert "kept_spelling" in kinds and len(kinds) > 1
+            assert (await both(text="", lang="en"))[1] == {"counts": {}, "groups": []}
+            missing = await session.call_tool("termline_check", {"grouped": True})
+            assert missing.isError and "Supply the draft as text" in missing.content[0].text
+
+    asyncio.run(asyncio.wait_for(exercise(), timeout=120))
+
+
+def test_grouped_check_without_a_project_reports_the_same_error(tmp_path):
+    pytest.importorskip("mcp", reason="install the agent extra for the SDK")
+    server = mcp_server.create_server(project_root=tmp_path)
+    flat, grouped = (asyncio.run(server.call_tool("termline_check", {"text": "Text.", "lang": "en", "grouped": value}))
+                     for value in (False, True))
+    assert flat == grouped and grouped.isError and "No termline project here." in grouped.content[0].text
 
 
 def test_check_reads_a_saved_document_only_without_text(project, tmp_path):

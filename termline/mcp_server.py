@@ -94,9 +94,21 @@ def serve_http(app, store, host, port):
 
 def create_server(store=None, *, project_root=None, follow_setup=False, **settings):
     from mcp.server.fastmcp import FastMCP
-    from mcp.types import ToolAnnotations
+    from mcp.types import TextContent, ToolAnnotations
 
-    app = FastMCP("termline", instructions=(
+    class Server(FastMCP):
+        async def call_tool(self, name, arguments):
+            """Send the text copy of a structured result as compact JSON; the SDK would indent it.
+
+            Clients without structured results read this copy, and a Codex script can print both."""
+            result = await super().call_tool(name, arguments)
+            if not isinstance(result, tuple):
+                return result
+            _, structured = result
+            text = json.dumps(structured, ensure_ascii=False, separators=(",", ":"))
+            return [TextContent(type="text", text=text)], structured
+
+    app = Server("termline", instructions=(
         "People keep this project's terminology with three commands: start chooses the first standard terms, "
         "review checks the documents and settles terminology questions, and rename renames a term across "
         "the documents. Your part is to look up, check and propose. Use termline_lookup for one concept, "
@@ -170,7 +182,7 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
 
     @app.tool(title="Check terminology in a draft or a saved document", annotations=read)
     def termline_check(text: str | None = None, lang: str | None = None, path: str | None = None,
-                       before: str | None = None) -> dict[str, Any]:
+                       before: str | None = None, grouped: bool = False) -> dict[str, Any]:
         """Check terminology in a complete draft, or in a saved project document.
 
         With text (an empty string included), the text is checked and path only says
@@ -178,17 +190,23 @@ def create_server(store=None, *, project_root=None, follow_setup=False, **settin
         that termline.toml manages, which is read from disk; lang defaults to its
         configured language and findings carry line numbers. Provide confirmed previous
         text in before to detect edits to protected or undecided names. Reports findings
-        without editing text. This checks terminology, not factual correctness.
+        without editing text. For a long document pass grouped=true: groups replaces
+        findings and states each repeated finding once, with the [start, end] spans, and
+        lines of a saved document, of every place it occurs. This checks terminology,
+        not factual correctness.
         The human review workflow checks stored translation coverage."""
         if text is not None:
             if lang is None:
                 raise ValueError("lang is required when text is supplied.")
-            if before is not None:
-                return call("check", text, lang, path, before=before)
-            return call("check", text, lang, path)
-        if path is None:
+            result = call("check", text, lang, path, **({} if before is None else {"before": before}))
+        elif path is None:
             raise ValueError("Supply the draft as text, or omit text and give the path of a saved project document.")
-        return call("check_document", path, lang, before=before)
+        else:
+            result = call("check_document", path, lang, before=before)
+        if grouped and isinstance(result, dict):  # Without a project, call answers with an error result.
+            from .check import group_findings
+            return group_findings(result)
+        return result
 
     return app
 
