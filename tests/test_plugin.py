@@ -131,6 +131,10 @@ def documents(root):
     return {p: p.read_bytes() for p in root.rglob("*") if p.is_file() and ".cache" not in p.relative_to(root).parts}
 
 
+def bytecode(folder):
+    return {p.relative_to(folder) for p in folder.rglob("*.pyc")}
+
+
 def edit(installed, data, root, path, content, cwd=None, session="plugin-session"):
     """One agent turn that writes `content` to `path`; returns what the hook tells the agent."""
     lifecycle(installed, data, root, "UserPromptSubmit", prompt=f"Update {path.name}.", session=session)
@@ -195,6 +199,42 @@ def test_hook_is_silent_outside_a_termline_project(installed, tmp_path):
     assert not data.exists()
 
 
+def test_bytecode_stays_in_the_plugin_data_folder(installed, dependencies, project, tmp_path):
+    root = project.root
+    # Installed plugins can be read-only, and an environment provisioned earlier has no cache yet.
+    data = tmp_path / "plugin data"
+    data.mkdir()
+    (data / "venv").symlink_to(dependencies / "venv")
+    before = bytecode(installed), bytecode(root)
+
+    def checked(session):
+        feedback = edit(installed, data, root, root / "docs/en/draft.md", "Start the test batch.\n", session=session)
+        (root / "docs/en/draft.md").unlink()
+        return feedback
+
+    first = checked("cold")
+    assert "Use evaluation batch" in first and checked("warm") == first
+    assert flow(installed, data, root, "lookup", "score guide")["matches"][0]["use"]["en"] == "scoring guide"
+    assert (bytecode(installed), bytecode(root)) == before
+    cached = data / "pycache" / installed.resolve().relative_to("/") / "termline"
+    assert {"agent_hooks", "workflow"} <= {p.name.split(".")[0] for p in cached.glob("*.pyc")}
+    # An older or damaged cache never decides what runs.
+    for file in cached.glob("*.pyc"):
+        file.write_bytes(b"damaged")
+    assert checked("damaged") == first
+
+
+def test_hook_without_a_plugin_data_folder(installed, project):
+    env = environment(installed, project.root, "")
+    command = plugin_command(installed, hook_entry(installed, "Stop"))
+    for env in (env, {k: v for k, v in env.items() if k != "CLAUDE_PLUGIN_DATA"}):
+        before = bytecode(installed), bytecode(project.root)
+        result = subprocess.run(command, cwd=installed, env=env, input="{}", capture_output=True, text=True, timeout=12)
+        # No environment was provisioned there, so no Python starts.
+        assert result.stdout == "" and (bytecode(installed), bytecode(project.root)) == before
+        assert (result.returncode == 0) == ("CLAUDE_PLUGIN_DATA" in env)
+
+
 def test_project_in_a_folder_of_the_open_project(installed, dependencies, project):
     open_folder = project.root.parent / "workspace"
     open_folder.mkdir()
@@ -232,7 +272,10 @@ def test_installed_server(installed, project, tmp_path):
             outside = await session.call_tool("termline_check", {"path": "README.md"})
             assert outside.isError and "not a document that termline.toml manages" in outside.content[0].text
 
+    before = bytecode(installed)
     asyncio.run(asyncio.wait_for(exercise(), timeout=120))
+    assert bytecode(installed) == before
+    assert bytecode(tmp_path / "cold start/pycache")
 
 
 def flow(installed, data, root, *args, success=True):

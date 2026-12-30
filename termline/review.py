@@ -20,7 +20,7 @@ from .graph import connect, nodes, writer
 from .agreement import capital, capitalize
 from .korean import particle_forms
 from .passages import Sentences, save_choice
-from .project import REVIEW_DIR, apply_generation, local_review_dir
+from .project import REVIEW_DIR, apply_generation, csv_text, local_review_dir
 from .query import Evidence, source_highlights
 from .similarity import normalize
 from .review_undo import Undo, dump, read
@@ -453,6 +453,10 @@ class Review:
             return evidence_text(raw)
         return json.dumps(raw, ensure_ascii=False, indent=2)
 
+    def check_open(self):
+        if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
+            raise ValueError("This review has already been applied.")
+
     def decide(self, item_id, choice, *, text=None, definition=None, concept=None, values=None):
         item = self.items.get(item_id) or self.rows.get(item_id)
         if not item:
@@ -463,8 +467,7 @@ class Review:
         with writer(self.directory / "items.json", timeout=1), self.continuation_guard(), undo.capturing(
             self.project, self.change, self.snapshot.get("generation")
         ):
-            if self.receipt.exists() or self.snapshot.get("generation") != apply_generation(self.project.root, self.change):
-                raise ValueError("This review has already been applied.")
+            self.check_open()
             person = self.reviewer()
             if not person:
                 raise ValueError("Enter your name to record this decision.")
@@ -474,32 +477,76 @@ class Review:
                 return self.batch_choice(item, choice, text)
             return self._decide(item, choice, text=text, definition=definition, concept=concept, person=person)
 
-    def batch_choice(self, item, choice, text):
+    def decide_each(self, decisions):
+        """Save (item id, choice, fields) in order, with the result of calling decide for each."""
+        # The first document passage rebuilds the store from the current files. None of the others changes
+        # what a later one is checked against, so they share that check and one more rebuild.
+        together = decisions[1:] if self.change == batch.ALL else []
+        for item_id, choice, fields in decisions[:len(decisions) - len(together)]:
+            self.decide(item_id, choice, **fields)
+        if together:
+            self.decide_passages(together)
+
+    def decide_passages(self, decisions):
+        failed = None
+        with writer(self.directory / "items.json", timeout=1), self.continuation_guard():
+            self.check_open()
+            with vocabulary_edit(self.project) as save:
+                self.check_open()
+                items = [self.items[item_id] for item_id, _, _ in decisions]
+                with connect(self.project.store) as db:
+                    current = batch.plan(self.project, db, self.snapshot["limit"],
+                                         only={item["location"]["path"] for item in items})
+                file = self.project.vocab / "passages.csv"
+                rows, before = self.project.read("passages"), file.read_bytes()
+                for item, (item_id, choice, fields) in zip(items, decisions):
+                    try:
+                        replacement = self.batch_replacement(item, choice, fields.get("text"))
+                        decision = self.batch_decision(item, replacement, current)
+                    except ValueError as exc:
+                        failed = exc  # The decisions before this one are saved.
+                        break
+                    rows = [*(r for r in rows if r["id"] != decision["id"]), decision]
+                    after = csv_text("passages", rows).encode()
+                    Undo(self.directory, self.change, item_id).record({file: before}, {file: after})
+                    before = after
+                if file.read_bytes() != before:
+                    save("passages", rows)
+        if failed:
+            raise failed
+
+    def batch_replacement(self, item, choice, text):
+        """The chosen wording, or None to keep the passage."""
         if item.get("names"):
             options = dict(zip(("A", "B"), item["names"]))
             options["Keep"] = None
         else:
             options = {"A": None, "B": item["replacement"]}
         if choice == "Edit":
-            replacement = findings.word(text)
-        elif choice in options and (choice != "B" or options["B"]):
-            replacement = options[choice]
-        else:
-            raise ValueError("Choose an available passage decision.")
+            return findings.word(text)
+        if choice in options and (choice != "B" or options["B"]):
+            return options[choice]
+        raise ValueError("Choose an available passage decision.")
+
+    def batch_decision(self, item, replacement, current):
+        """The row to save, once the current plan still holds the card as the person saw it."""
+        if not any(r["id"] == item["id"] and r["action"] == item.get("action", "review")
+                   and not r["rule"].startswith("human/") and
+                   (r.get("names") or r["replacement"]) == (item.get("names") or item["replacement"])
+                   for r in current["mentions"]):
+            raise ValueError("The passage changed or was already decided. Prepare a new review.")
         applied = capitalize(replacement) if replacement and item.get("capital") else replacement
         keep = replacement is None or applied == item["surface"]
+        return dict(item["location"], id=uid("review", item["change_id"], item["scope"]), change_id=item["change_id"],
+                    action="keep" if keep else "rename", replacement="" if keep else replacement,
+                    date=date.today().isoformat(), decided_by=self.reviewer())
+
+    def batch_choice(self, item, choice, text):
+        replacement = self.batch_replacement(item, choice, text)
         with vocabulary_edit(self.project) as save:
             with connect(self.project.store) as db:
-                current = batch.plan(self.project, db, self.snapshot["limit"])
-            if not any(r["id"] == item["id"] and r["action"] == item.get("action", "review")
-                       and not r["rule"].startswith("human/") and
-                       (r.get("names") or r["replacement"]) == (item.get("names") or item["replacement"])
-                       for r in current["mentions"]):
-                raise ValueError("The passage changed or was already decided. Prepare a new review.")
-            location = item["location"]
-            decision = dict(location, id=uid("review", item["change_id"], item["scope"]), change_id=item["change_id"],
-                            action="keep" if keep else "rename", replacement="" if keep else replacement,
-                            date=date.today().isoformat(), decided_by=self.reviewer())
+                current = batch.plan(self.project, db, self.snapshot["limit"], only={item["location"]["path"]})
+            decision = self.batch_decision(item, replacement, current)
             existing = [r for r in self.project.read("passages") if r["id"] != decision["id"]]
             save("passages", [*existing, decision])
         return decision
@@ -563,9 +610,9 @@ class Review:
 
     def accept_all(self, later=()):
         state = self.state()
-        for key, suggestion in state["suggestions"].items():
-            if key not in state["saved"] and key not in later:
-                self.decide(key, suggestion["choice"], values=suggestion.get("values"))
+        self.decide_each([(key, suggestion["choice"], {"values": suggestion.get("values")})
+                          for key, suggestion in state["suggestions"].items()
+                          if key not in state["saved"] and key not in later])
         return self.state()
 
     def chat(self, line):
@@ -620,8 +667,7 @@ class Review:
                     raise ValueError("Supply the edited wording.")
             if self.change and choice == "B" and not self.items[item_id]["replacement"]:
                 raise ValueError("Supply the replacement wording.")
-        for item_id, choice, fields in decisions:
-            self.decide(item_id, choice, **fields)
+        self.decide_each(decisions)
         return self.state()
 
     def summary(self, apply_token=None):

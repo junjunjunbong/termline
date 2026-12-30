@@ -2,9 +2,7 @@
 
 import difflib
 from copy import copy
-import gzip
 import hashlib
-import io
 import json
 import os
 import posixpath
@@ -14,7 +12,6 @@ from collections import Counter, defaultdict
 from contextlib import ExitStack
 from datetime import datetime, timezone
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from uuid import uuid4
 
 from . import proposals, query
@@ -48,7 +45,6 @@ def lookup(store, text, lang=None):
             forms = [t for cc, t in exact if cc == cid]
             local = [t for t in forms if t["lang"] == lang]
             status = (local or forms)[0]["status"] if forms else "unknown"
-            keep_forms = set()
             keep_forms = kept_forms(db, cid)
             matches.append(
                 dict(
@@ -201,6 +197,8 @@ def refresh_after_apply(project, change_id, updates, offsets, deferred=()):
 
 
 def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None, planner=None, deferred=()):
+    from tempfile import NamedTemporaryFile
+
     root = Path(root).resolve()
     groups = defaultdict(list)
     review = []
@@ -314,6 +312,8 @@ def apply(store, change_id, root, lang=None, write=False, *, expected_plan=None,
 
 
 def export(store, out, *, drafts=(), live=False):
+    import gzip
+
     path = Path(out)
     source = Path(store).resolve()
     if path.resolve() == source:
@@ -382,8 +382,16 @@ def export(store, out, *, drafts=(), live=False):
             data["meta"]["store_sha256"] = digest.hexdigest()
             data["translation_run"] = translation_graph(db)
         data["stats"] = query.stats(db)
+    encoded = json.JSONEncoder(ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode
+
+    def members(pairs):
+        return "{" + ",".join(encoded(key) + ":" + text for key, text in pairs) + "}"
+
+    # Keys are sorted, except that evidence stays in the order of the plans. Neighbors in a document
+    # share passages and sources, which gzip finds only when they are close together.
+    evidence = members((mention, encoded(graph)) for mention, graph in data["evidence"].items())
+    text = members((key, evidence if key == "evidence" else encoded(value)) for key, value in sorted(data.items()))
     path.parent.mkdir(parents=True, exist_ok=True)
     with atomic_open(path) as raw, gzip.GzipFile(filename="", fileobj=raw, mode="wb", mtime=0) as gz:
-        with io.TextIOWrapper(gz, encoding="utf-8") as f:
-            json.dump(data, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        gz.write(text.encode())
     return {"path": str(path), "bytes": path.stat().st_size}

@@ -27,6 +27,38 @@ def test_live_export_names_its_engine_and_store(project, tmp_path):
     assert all(type(e["props"]["consistent"]) is bool for e in run["edges"]["TRANSLATION_OF"])
 
 
+def ordered(path):
+    """The export, after checking that evidence follows the plans and every other object has sorted keys."""
+    objects = []
+
+    def pairs(items):
+        objects.append([key for key, _ in items])
+        return dict(items)
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        data = json.load(stream, object_pairs_hook=pairs)
+    planned = dict.fromkeys(m["id"] for plan in data["plans"].values() for m in plan["mentions"])
+    evidence = [mention for mention in planned if mention in data["evidence"]]
+    assert list(data["evidence"]) == evidence
+    assert all(keys == sorted(keys) for keys in objects if keys != evidence)
+    return data
+
+
+def test_export_is_reproducible_with_evidence_in_plan_order(project, tmp_path):
+    first, second = tmp_path / "live.json.gz", tmp_path / "again" / "live.json.gz"
+    for path in (first, second):
+        api.export(project.store, path, live=True, drafts=[("drafts/drift.md", "en", "Read the score guide.\n")])
+    assert first.read_bytes() == second.read_bytes()
+    data = ordered(first)
+    with connect(project.store) as db:
+        evidence = query.Evidence(db)
+        assert data["evidence"] == {mention: json.loads(json.dumps(evidence.why(mention))) for mention in data["evidence"]}
+
+
+@pytest.mark.parametrize("name", ["k8s-current", "quickstart"])
+def test_shipped_exports_keep_evidence_in_plan_order(name):
+    assert ordered(f"web/data/{name}.json.gz")["evidence"]
+
+
 def test_live_engine_matches_shipped_plans():
     node = shutil.which("node")
     if not node:

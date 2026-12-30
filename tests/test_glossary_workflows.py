@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
+import termline.project
 from termline import api, batch, findings
 from termline.cli import record_rename
 from termline.graph import connect, nodes, save_nodes
-from termline.project import build
+from termline.project import Project, build
 from termline.review import Review, prepare
 from termline.review_server import ReviewPage, main
 
@@ -338,6 +339,111 @@ def test_split_does_not_rematch_the_standard_names(project, evidence):
     assert any(r["rule"] == "human/keep" and r["surface"] == "window" for r in later["mentions"])
     keeps = [r for r in project.read("passages") if r["action"] == "keep"]
     assert keeps and all(r["decided_by"] == "Test Reviewer" for r in keeps)
+
+def test_plan_of_one_document_is_its_part_of_the_whole(project, evidence):
+    review = start(project, evidence[1:2])
+    review.decide(next(iter(review.items)), "Split", values={"names": ["scoring window", "alert window"]})
+    shutil.copyfile(project.root/"drafts/drift.md", project.root/"docs/en/draft.md")
+    build(project)
+    with connect(project.store) as db:
+        paths = {r["path"]: r["project_path"] for r in db.execute("SELECT path, project_path FROM documents")}
+        whole = batch.plan(project, db)
+        assert {"names" in m for m in whole["mentions"]} == {"mention_id" in m for m in whole["mentions"]} == {True, False}
+        for limit in (None, "docs/en"):
+            planned = batch.plan(project, db, limit)
+            for path, file in paths.items():
+                one = batch.plan(project, db, limit, only={file})
+                assert one["mentions"] == [m for m in planned["mentions"] if m["path"] == path]
+                assert one["digests"] == planned["digests"]
+        # Each document is checked as it would be alone, whatever was checked before it.
+        for path, file in paths.items():
+            alone = api.check_draft(db, (project.root/file).read_text(), path[:2], file, include_kept=True)["findings"]
+            together = [m["finding"] for m in whole["mentions"] if m["path"] == path and "finding" in m]
+            assert all(finding in alone for finding in together)
+
+
+def test_decision_stops_when_any_reviewed_document_changed(project):
+    review = Review(project, prepare(project, batch.ALL)["session"])
+    item = next(i for i in (review.items | review.rows).values()
+                if i["path"] == "docs/en/evaluation.md" and i["action"] in ("rename", "review"))
+    other = project.root/"docs/ko/evaluation.md"
+    original = other.read_bytes()
+    before = files(project.vocab, "*.csv")
+    other.write_bytes(original + b"\nAnother editor added this.\n")
+    with pytest.raises(batch.DocumentsChanged, match="docs/ko/evaluation.md"):
+        review.decide(item["id"], "A")
+    assert files(project.vocab, "*.csv") == before
+    other.write_bytes(original)
+    assert review.decide(item["id"], "A")["action"] == "keep"
+    # The same place cannot be decided again from a page that was already open.
+    with pytest.raises(ValueError, match="already decided"):
+        review.decide(item["id"], "A")
+
+
+def passage_reviews(project, tmp_path, count=2):
+    """The same document review, opened in identical copies of one project."""
+    shutil.copyfile(project.root/"drafts/drift.md", project.root/"docs/en/draft.md")
+    (project.root/"docs/en/more.md").write_text("Test batch opens a line. A test batch and a test batch.\n\nThe QZX.\n")
+    (project.root/"docs/ko/more.md").write_text("시험 묶음을 연다.\n")
+    build(project)
+    prepare(project, batch.ALL)
+    for n in range(count):
+        shutil.copytree(project.root, tmp_path/f"copy {n}")
+        copied = Project(tmp_path/f"copy {n}")
+        session, = [p.parent.name for p in (copied.root/".cache/termline-review").glob("*/items.json")]
+        yield copied, Review(copied, session)
+
+
+def recorded(project, review):
+    """Everything a decision writes: the table, the store and each card's undo record."""
+    return (files(project.vocab, "*.csv"), project.store.read_bytes(),
+            files(project.root/".cache/termline-review/undo", "*.json"), review.state())
+
+
+def test_accepting_all_matches_deciding_each_card(project, tmp_path, monkeypatch):
+    builds = []
+    rebuild = termline.project.build_locked
+    monkeypatch.setattr(termline.project, "build_locked", lambda *args, **kw: builds.append(1) or rebuild(*args, **kw))
+    (one, each), (other, together) = passage_reviews(project, tmp_path)
+    ids = list(each.items)
+    assert len(ids) >= 4
+    for review in (each, together):
+        review.suggestions([{"id": key, "choice": "B" if n % 2 and review.items[key]["replacement"] else "A",
+                             "reason": "Agrees with the glossary."} for n, key in enumerate(ids)])
+    builds.clear()
+    for key in ids[:-1]:
+        each.decide(key, each.state()["suggestions"][key]["choice"])
+    assert len(builds) == len(ids) - 1
+    builds.clear()
+    together.accept_all(later=[ids[-1]])
+    assert len(builds) == 2  # The first card's own rebuild, then one for all the others.
+    assert recorded(one, each) == recorded(other, together)
+    # Each card can still be reopened by itself, in any order.
+    for key in (ids[1], ids[0], ids[2]):
+        each.undo(key)
+        together.undo(key)
+        assert recorded(one, each) == recorded(other, together)
+
+
+def test_accepting_all_stops_at_a_card_that_changed(project, tmp_path):
+    (one, each), (other, together) = passage_reviews(project, tmp_path)
+    ids = list(each.items)
+    line = ", ".join(f"{n} change to wording {n}" for n in range(1, len(ids) + 1))
+    for copied, review in ((one, each), (other, together)):
+        # Another page decides the third card after this page read what is saved.
+        Review(copied, review.directory.name).decide(ids[2], "A")
+        monkey = review.saved_decisions
+        review.saved_decisions = dict
+        with pytest.raises(ValueError, match="already decided"):
+            if review is each:
+                for n, key in enumerate(ids, start=1):
+                    review.decide(key, "Edit", text=f"wording {n}")
+            else:
+                review.chat(line)
+        review.saved_decisions = monkey
+    assert recorded(one, each) == recorded(other, together)
+    assert [r["replacement"] for r in other.read("passages")] == ["", "wording 1", "wording 2"]
+
 
 def test_apply_form_disclosures_and_defer(project):
     exercise_forms(Review(project, prepare(project, batch.ALL)["session"]), "apply")

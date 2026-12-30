@@ -9,7 +9,6 @@ Each rendering runs the same steps from termline/commands/*.md.
 import json
 import shlex
 import sys
-from importlib.resources import files
 from pathlib import Path
 
 NAMES = ("start", "review", "rename")
@@ -34,6 +33,8 @@ def command_names(client, plugin=False):
 
 
 def body(name, prefix, client, plugin=False):
+    from importlib.resources import files
+
     text = files("termline").joinpath("commands", name + ".md").read_text(encoding="utf-8")
     # Every entry point uses the same human decisions and exact-diff approval steps.
     for section in ("terms", "documents"):

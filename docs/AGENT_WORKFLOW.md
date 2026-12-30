@@ -216,7 +216,8 @@ empty one, it checks that text, and `path` only says where the text belongs. Wit
 file or a configured draft, which termline reads from disk (up to 4 MiB) in its
 configured language unless `lang` says otherwise; findings then carry line numbers.
 Other paths, symbolic links and unreadable files are refused with the reason, as is a
-call with neither. The review workflow also supplies aligned translations whose source
+call with neither. For a long document, `grouped=true` states each repeated finding once
+with the span, and in a saved document the line, of every place it occurs. The review workflow also supplies aligned translations whose source
 names a concept but whose translation has no registered local form. The passage may
 omit the concept or use an unregistered spelling; read the paired text before proposing
 a term. `termline gaps` remains available as a CLI diagnostic during a requested review.

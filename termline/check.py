@@ -1,5 +1,6 @@
 """Check a draft using registered forms and bounded local naming heuristics."""
 
+import json
 import os
 import re
 from bisect import bisect_right
@@ -9,7 +10,7 @@ from pathlib import Path
 from .graph import nodes
 from .ingest import configured_languages, document_language, eligible
 from .markdown import blocks, markdown_options, occurrence_contexts
-from .resolve import ASCII_LOWER, FLAG, FLAGS, KEY, URL, Policy, spelling, stored_history_names
+from .resolve import FLAG, KEY, URL, FormMatcher, Policy, first_word, spelling, stored_history_names
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
 CAPS = re.compile(r"(?<![A-Za-z0-9_])[A-Z]{2,6}(?![A-Za-z0-9_])")
@@ -118,36 +119,10 @@ class DraftPolicy:
                 patterns[spelling(t["text"], t["lang"])].append((cid, t))
         ordered = sorted(patterns, key=lambda p: (-len(p), p))
         self.choices = [patterns[p] for p in ordered]
-        # Search literal prefixes first so a large vocabulary does not run the
-        # whole regex alternation at every character of a document.
-        self.patterns = ordered
-        self.prefixes = [patterns[p][0][1]["text"].split()[0].translate(ASCII_LOWER) for p in ordered]
-
-    def matches(self, text):
-        lower = text.lower() if text.isascii() else text.translate(ASCII_LOWER)
-        candidates = {}
-        for i, prefix in enumerate(self.prefixes):
-            pattern = self.patterns[i]
-            if pattern.startswith("(?u:"):
-                # Unicode case folding can match a different literal prefix.
-                for m in re.finditer("(?=" + pattern + ")", text, FLAGS):
-                    candidates.setdefault(m.start(), []).append(i)
-                continue
-            at = lower.find(prefix)
-            while at >= 0:
-                candidates.setdefault(at, []).append(i)
-                at = lower.find(prefix, at + 1)
-        end = 0
-        for at in sorted(candidates):
-            if at >= end:
-                for i in candidates[at]:
-                    if m := re.compile(self.patterns[i], FLAGS).match(text, at):
-                        yield m, i
-                        end = m.end()
-                        break
+        self.matcher = FormMatcher((p, first_word(patterns[p][0][1]["text"])) for p in ordered)
 
     def occurrences(self, block, lang, *, affected=None):
-        matches = self.matches(block.scan_text)
+        matches = self.matcher.matches(block.scan_text)
         if affected:
             matches = ((m, i) for m, i in matches if affected(m.start(), m.end()))
         for (m, group), index, line, span in occurrence_contexts(block, matches):
@@ -162,9 +137,19 @@ class DraftPolicy:
         return self.policies[cid].decide(path, *context, lang=lang, successor=self.history_names.get(term["id"]))
 
 
-def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False, nonstandard=False):
-    catalog = Catalog(db)
-    policy = DraftPolicy(db, catalog)
+class Vocabulary:
+    """What check_draft reads from the store alone, to share between documents checked against one open store."""
+
+    def __init__(self, db):
+        self.catalog = Catalog(db)
+        self.policy = DraftPolicy(db, self.catalog)
+        self.similar = {}
+
+
+def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, annotate=False, nonstandard=False,
+                vocabulary=None):
+    vocabulary = vocabulary or Vocabulary(db)
+    catalog, policy, similar = vocabulary.catalog, vocabulary.policy, vocabulary.similar
 
     def finding(start, end, kind, rule, message, cid=None, suggest=None):
         return dict(
@@ -243,7 +228,6 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
                     f"Define {m[0]} at first use or register it.",
                 )
             )
-    cache = {}
     used = set()
     for regex in CANDIDATES:
         for m in regex.finditer(text):
@@ -258,9 +242,9 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
             ):
                 continue
             used.add((lo, hi))
-            if normalize(phrase) not in cache:
-                cache[normalize(phrase)] = catalog.rank(phrase, limit=1)
-            ranked = cache[normalize(phrase)]
+            if normalize(phrase) not in similar:
+                similar[normalize(phrase)] = catalog.rank(phrase, limit=1)
+            ranked = similar[normalize(phrase)]
             if ranked and ranked[0][1] >= COINED_THRESHOLD:
                 cid = ranked[0][0]
                 preferred = catalog.preferred[cid].get(lang, catalog.concepts[cid]["name"])
@@ -291,3 +275,26 @@ def check_draft(db, text, lang, path=None, *, include_kept=False, before=None, a
         findings.extend(edit_findings(before, text, lang, policy, path if known_path else None))
     findings.sort(key=lambda f: (f["start"], -f["end"], f["kind"]))
     return {"findings": findings, "counts": dict(Counter(f["kind"] for f in findings))}
+
+
+def group_findings(result):
+    """State each repeated finding of a check once, with the span (and line) of every place it occurs.
+
+    Only findings that agree in everything but their place share a group. Sorting the groups' places as
+    check_draft sorts findings, then by group, gives back the original list.
+    """
+    groups, current = [], {}
+    previous, last = None, 0
+    for finding in result["findings"]:
+        shared = {k: v for k, v in finding.items() if k not in ("start", "end", "line")}
+        key = json.dumps([shared, "line" in finding])
+        place = finding["start"], finding["end"], finding["kind"]
+        # Findings at one place keep their order: a group listed before the previous finding's is not reopened.
+        if key not in current or (place == previous and current[key] < last):
+            current[key] = len(groups)
+            groups.append({**shared, "spans": [], **({"lines": []} if "line" in finding else {})})
+        previous, last = place, current[key]
+        groups[last]["spans"].append([finding["start"], finding["end"]])
+        if "line" in finding:
+            groups[last]["lines"].append(finding["line"])
+    return {**{k: v for k, v in result.items() if k != "findings"}, "groups": groups}

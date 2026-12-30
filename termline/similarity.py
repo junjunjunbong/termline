@@ -6,6 +6,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 from functools import cached_property, lru_cache
+from operator import mul
 
 from .graph import nodes, unpack_vector
 
@@ -130,13 +131,13 @@ class Catalog:
         self.terms = defaultdict(list)
         self.exact = defaultdict(list)
         self.preferred = defaultdict(dict)
-        self.neighbors = defaultdict(dict)
+        self.neighbors = defaultdict(set)
         self.translations = defaultdict(set)
         for t in nodes(db, "Term", "ORDER BY lang, text, rowid"):
             cid = t["concept_id"]
             self.terms[cid].append(t)
             self.exact[normalize(t["text"])].append((cid, t))
-            self.neighbors[cid][t["text"]] = grams(t["text"])
+            self.neighbors[cid].add(t["text"])
             if t["status"] == "preferred":
                 self.preferred[cid][t["lang"]] = t["text"]
         for row in db.execute(
@@ -145,7 +146,7 @@ class Catalog:
             "UNION SELECT s.concept_id, t.text FROM term_translates e "
             "JOIN terms t ON t.id = e.src_term_id JOIN terms s ON s.id = e.dst_term_id"
         ):
-            self.neighbors[row["id"]].setdefault(row["text"], grams(row["text"]))
+            self.neighbors[row["id"]].add(row["text"])
             self.translations[row["id"]].add(row["text"])
 
     @cached_property
@@ -206,24 +207,55 @@ class Catalog:
         status = "existing" if len(required) == 1 and not differs else "pending"
         return status, ranked + others[:max(0, 5 - len(ranked))]
 
+    @cached_property
+    def _spelling_index(self):
+        """Neighbor spellings by gram. The vocabulary stays as it was read when the catalog was made."""
+        entries, postings, names = [], defaultdict(list), defaultdict(set)
+        for cid, spellings in self.neighbors.items():
+            for text in spellings:
+                counts = grams(text)
+                for gram, count in counts.items():
+                    postings[gram].append((len(entries), count))
+                entries.append((cid, sum(counts.values()), text in self.translations[cid]))
+                names[normalize(text)].add(cid)
+        return entries, postings, names
+
     def rank(self, text, definition="", limit=5):
-        if not self.concepts or not normalize(text):
+        form = normalize(text)
+        if not self.concepts or not form:
             return []
         query = grams(text)
         definition_grams = grams(definition)
         # Both vectors have unit length, so their dot product is the cosine. A phrase fills few of the dimensions.
         weights = [(i, x) for i, x in enumerate(embedding(text + " " + definition)) if x]
+        if not weights:
+            return []
+        entries, postings, names = self._spelling_index
+        # Spellings that share no gram with the phrase score zero, so only the others are compared.
+        overlaps = defaultdict(int)
+        for gram, count in query.items():
+            for entry, other in postings.get(gram, ()):
+                overlaps[entry] += min(count, other)
+        size = sum(query.values())
+        nearest, nearest_translation = {}, {}
+        for entry, overlap in overlaps.items():
+            cid, total, translation = entries[entry]
+            score = 2 * overlap / max(1, size + total)
+            nearest[cid] = max(score, nearest.get(cid, 0.0))
+            if translation:
+                nearest_translation[cid] = max(score, nearest_translation.get(cid, 0.0))
+        same_name = names.get(form, ())
+        dimensions, values = zip(*weights)
         ranked = []
-        for cid, vector in self.vectors.items() if weights else ():
+        for cid, vector in self.vectors.items():
             if self.concepts[cid]["status"] != "active" or not self.terms[cid]:
                 continue
-            scores = {s: lexical(query, g) for s, g in self.neighbors[cid].items()}
-            neighbor = max(scores.values(), default=0.0)
-            translated = max((scores[s] for s in self.translations[cid]), default=0.0)
-            cosine = max(0.0, sum(x * vector[i] for i, x in weights))
+            neighbor = nearest.get(cid, 0.0)
+            translated = nearest_translation.get(cid, 0.0)
+            cosine = max(0.0, sum(map(mul, values, [vector[i] for i in dimensions])))
             score = max(0.68 * neighbor + 0.32 * cosine, 0.88 * neighbor, 0.82 * cosine)
             score += 0.035 * translated * (1 - score)
-            if any(normalize(s) == normalize(text) for s in self.neighbors[cid]):
+            if cid in same_name:
                 score = 1.0
             if definition_grams:
                 agreement = lexical(definition_grams, grams(self.concepts[cid]["definition"]))

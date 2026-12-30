@@ -7,7 +7,6 @@ from dataclasses import dataclass, replace
 from itertools import groupby
 from math import log
 from pathlib import PurePosixPath
-from statistics import median
 
 FENCE = re.compile(r"^\s*(`{3,}|\x7e{3,})")
 HEADING = re.compile(r"^\s{0,3}(#{1,6})\s+")
@@ -360,6 +359,8 @@ def align(translation, source):
 
 def checked_alignment(translation, source, concepts):
     """Keep positional edges, with the result of comparing all partners in each gap."""
+    from statistics import median
+
     def features(block):
         text = block.alignment_text
         return (concepts(text), set(re.findall(r"\d+(?:\.\d+)*", text)),

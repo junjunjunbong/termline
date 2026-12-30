@@ -1,5 +1,5 @@
 // Replays translation resolution in memory. The browser and the disk parity check both use this module.
-// The rules mirror TRANSLATION_STATEMENTS in termline/resolve.py; change the two together.
+// The rules mirror resolve_translation_links in termline/resolve.py; change the two together.
 export const engine = "termline-js";
 export const engineVersion = "1";
 

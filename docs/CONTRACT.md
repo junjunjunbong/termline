@@ -113,12 +113,14 @@ The spelling card shows paired text, the alignment check and the number of scann
 | Tool | Contract |
 |---|---|
 | `termline_lookup(text, lang=None, include_forms=False, scope="term", limit=None, max_chars=None)` | Read one concept or the vocabulary relevant to a passage. |
-| `termline_check(text=None, lang=None, path=None, before=None)` | Check supplied text or a managed saved document. |
+| `termline_check(text=None, lang=None, path=None, before=None, grouped=False)` | Check supplied text or a managed saved document. |
 | `termline_propose(text, lang, proposed_by, definition=None, concept_id=None, kind=None, evidence_ids=None)` | File a candidate for human review; never approve it. |
 
 Lookup's default `scope="term"` preserves the existing `query` and `matches` response for a term, concept ID or definition search. With `scope="text"`, the default `detail="compact"` result is `{"context": str, "terms": int, "truncated": bool, "coverage": {"read_chars": int, "total_chars": int}}`: one line per term with the form to use, allowed and avoided forms, protected spellings and a definition of at most 120 characters, from up to 200,000 input characters, with defaults of 200 terms and 16,000 characters (caps 400 and 40,000). For agents it also finds regular English plurals of a term's last word. With `detail="full"` the result is `{"matches": [...], "truncated": bool}`. Term scope ignores `detail`. Text scope does not echo the input passage or announce pending proposals. Full matches preserve concept IDs, full definitions, preferred spellings, protected forms, matched forms, ambiguity and relevance. Registered names take priority over similar candidates; a missing target-language spelling remains missing. Full text scope defaults to 12 concepts and 6,000 characters of serialized matches, with caps of 32 concepts and 20,000 characters. The character budget excludes the response envelope and any echoed term query. It reads at most 20,000 input characters. Output budgets omit complete records rather than cutting definitions; any omission sets `truncated`. Explicit `limit` and `max_chars` also bound term-scope output.
 
 `termline_check` checks `text` when it is given, even empty, with `path` as the document's location; without `text` it reads the saved document at `path` through `api.check_document`, which accepts only Markdown that `termline.toml` manages (corpus files and configured drafts), uses its configured language unless `lang` is given, and adds each finding's line and the file's path, language and SHA-256 digest. Missing input, other paths, symbolic links and unreadable files are errors.
+
+With `grouped=true` the result has `groups` in place of `findings`, which keeps a long document's result short. A group holds everything its findings share, `spans` with the `[start, end]` pair of every place, and for a saved document `lines` in the same order. Findings that differ in any other field, such as the letter case of `surface`, stay in separate groups. Groups appear in the order of their first place. Sorting all places by start, longest first, then by `kind` and by group gives back `findings` exactly. The other fields and the default result do not change.
 
 `context`, `gaps`, `plan` and `why` remain CLI or internal review operations. They are not additional MCP tools. Approval and document application stay in the human review workflow.
 
@@ -146,7 +148,7 @@ SessionStart tells the agent once that the termline hooks are active. It does no
  "translation_run": {"engine": "termline-js", "engine_version": "1", "nodes": {}, "edges": {}, "unplanned": {}}}
 ```
 
-`evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule.
+`evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule. Its entries follow the order of the plans, so that passages shared by neighbors compress well. Look an entry up by its mention ID. Every other object has sorted keys, and exporting the same store again gives the same bytes.
 
 A plan with `translation_comparison: true` includes the evidence needed to withhold translation links for every mention. Use the mention's `DECIDED_BY` edge properties `local_action`, `local_rule`, `local_concept` and `local_replacement` when `local_rule` is present. A missing local replacement means no suggestion. Read the rationale from the referenced rule. Otherwise keep the plan row, including any human decision. Recount the resulting actions by language. Older files without the flag can still display their recorded plan and evidence.
 
