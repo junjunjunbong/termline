@@ -9,7 +9,7 @@ from pathlib import Path
 from .graph import nodes
 from .ingest import configured_languages, document_language, eligible
 from .markdown import blocks, markdown_options, occurrence_contexts
-from .resolve import ASCII_LOWER, FLAG, FLAGS, KEY, URL, Policy, spelling, stored_history_names
+from .resolve import FLAG, KEY, URL, FormMatcher, Policy, first_word, spelling, stored_history_names
 from .similarity import COINED_THRESHOLD, Catalog, normalize
 
 CAPS = re.compile(r"(?<![A-Za-z0-9_])[A-Z]{2,6}(?![A-Za-z0-9_])")
@@ -118,36 +118,10 @@ class DraftPolicy:
                 patterns[spelling(t["text"], t["lang"])].append((cid, t))
         ordered = sorted(patterns, key=lambda p: (-len(p), p))
         self.choices = [patterns[p] for p in ordered]
-        # Search literal prefixes first so a large vocabulary does not run the
-        # whole regex alternation at every character of a document.
-        self.patterns = ordered
-        self.prefixes = [patterns[p][0][1]["text"].split()[0].translate(ASCII_LOWER) for p in ordered]
-
-    def matches(self, text):
-        lower = text.lower() if text.isascii() else text.translate(ASCII_LOWER)
-        candidates = {}
-        for i, prefix in enumerate(self.prefixes):
-            pattern = self.patterns[i]
-            if pattern.startswith("(?u:"):
-                # Unicode case folding can match a different literal prefix.
-                for m in re.finditer("(?=" + pattern + ")", text, FLAGS):
-                    candidates.setdefault(m.start(), []).append(i)
-                continue
-            at = lower.find(prefix)
-            while at >= 0:
-                candidates.setdefault(at, []).append(i)
-                at = lower.find(prefix, at + 1)
-        end = 0
-        for at in sorted(candidates):
-            if at >= end:
-                for i in candidates[at]:
-                    if m := re.compile(self.patterns[i], FLAGS).match(text, at):
-                        yield m, i
-                        end = m.end()
-                        break
+        self.matcher = FormMatcher((p, first_word(patterns[p][0][1]["text"])) for p in ordered)
 
     def occurrences(self, block, lang, *, affected=None):
-        matches = self.matches(block.scan_text)
+        matches = self.matcher.matches(block.scan_text)
         if affected:
             matches = ((m, i) for m, i in matches if affected(m.start(), m.end()))
         for (m, group), index, line, span in occurrence_contexts(block, matches):

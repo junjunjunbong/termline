@@ -4,9 +4,9 @@ import json
 import re
 from collections import defaultdict
 
-from .check import ASCII_LOWER, DraftPolicy
+from .check import DraftPolicy
 from .graph import connect
-from .resolve import base_language, spelling
+from .resolve import FormMatcher, base_language, first_word, spelling
 from .similarity import COINED_THRESHOLD, Catalog
 
 MAX_INPUT_CHARS = 20_000
@@ -81,22 +81,22 @@ class ContextPolicy(DraftPolicy):
         # Order by the term's own length: a plural suffix lengthens the pattern, not the term.
         ordered = sorted(patterns, key=lambda p: (-max(len(t["text"]) for _, t in patterns[p]), p))
         self.choices = [patterns[p] for p in ordered]
-        self.patterns = ordered
-        self.prefixes = []
+        forms = []
         for p in ordered:
-            words = patterns[p][0][1]["text"].split()
-            first = words[0].translate(ASCII_LOWER)
+            text = patterns[p][0][1]["text"]
+            first = first_word(text)
             # A one-word term may change its last letter (category → categories); search by the stem.
-            if len(words) == 1 and first.isascii() and len(first) >= 3 and first[-1] == "y":
+            if len(text.split()) == 1 and first.isascii() and len(first) >= 3 and first[-1] == "y":
                 first = first[:-1]
-            self.prefixes.append(first)
+            forms.append((p, first))
+        self.matcher = FormMatcher(forms)
 
 
 def _registered(db, catalog, text):
     """Longest-first, language-aware spellings, with regular English plurals."""
     matches = {}
     policy = ContextPolicy(db, catalog)
-    for match, group in policy.matches(text):
+    for match, group in policy.matcher.matches(text):
         choices = [(cid, term) for cid, term in policy.choices[group]
                    if cid in catalog.active_ids]
         ambiguous = len({cid for cid, _ in choices}) > 1

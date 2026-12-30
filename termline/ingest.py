@@ -14,8 +14,9 @@ from .korean import base_language, joined_to_word
 from .pairing import moved_source, parse_redirects, redirect_files
 from .passages import Sentences
 from .paths import matches_glob
-from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrences
-from .resolve import FLAGS, Policy, history_names, prose_successor, resolve_translation_links, spelling
+from .markdown import QUOTE_MARKER, blocks, checked_alignment, markdown_options, occurrence_contexts
+from .resolve import (FLAGS, FormMatcher, Policy, compiled_patterns, first_word, history_names, prose_successor,
+                      resolve_translation_links, spelling)
 
 MEDIA = set(
     ".gif .png .jpeg .jpg .xcf .mp4 .webp .pdf .ico .woff .woff2 .tiff .mov .zip .psd .gz .tgz .pptx "
@@ -203,8 +204,8 @@ class Scanner:
             if config.get("mentions") != "changes" or t["status"] == "deprecated":
                 self.forms[scan_patterns[t["id"]]].append(t)
         patterns = sorted(self.forms, key=lambda s: (-max(len(t["text"]) for t in self.forms[s]), s))
-        self.match = re.compile("|".join(f"(?P<f{i}>{p})" for i, p in enumerate(patterns)) or "(?!)", FLAGS)
-        self.by_group = {f"f{i}": self.forms[p] for i, p in enumerate(patterns)}
+        self.choices = [self.forms[p] for p in patterns]
+        self.matcher = FormMatcher((p, first_word(self.forms[p][0]["text"])) for p in patterns)
 
         # Alignment also uses vocabulary outside the change being scanned.
         concept_forms = defaultdict(set)
@@ -214,13 +215,13 @@ class Scanner:
             # Leave Unicode case folding to the regex for Unicode word patterns.
             literal = "" if pattern.startswith("(?u:") else max(term["text"].split(), key=len).lower()
             concept_forms[literal, pattern].add(term["concept_id"])
-        self.concept_patterns = [(literal, re.compile(pattern, FLAGS), ids)
-                                 for (literal, pattern), ids in concept_forms.items()]
+        self.concept_patterns = [(literal, pattern, ids) for (literal, pattern), ids in concept_forms.items()]
+        self.compiled = compiled_patterns()
 
     def concepts_in(self, text):
         lower = text.lower()
         return {cid for literal, pattern, ids in self.concept_patterns
-                if literal in lower and pattern.search(text) for cid in ids}
+                if literal in lower and self.compiled[pattern].search(text) for cid in ids}
 
     def selects_document(self, text):
         if self.selection.search(text):
@@ -229,17 +230,19 @@ class Scanner:
         # scan below decides which of those lines actually belong to a callout.
         return self.markup.get("callouts") and self.selection.search(QUOTE_MARKER.sub(r"\1 ", text))
 
-    def matching_terms(self, match, lang):
-        forms = self.by_group[match.lastgroup]
-        return [t for t in forms if t["lang"] == lang] or forms
+    def occurrences(self, block, lang):
+        matches = self.matcher.matches(block.scan_text)
+        for (match, form), i, line, span in occurrence_contexts(block, matches):
+            terms = self.choices[form]
+            yield match, [t for t in terms if t["lang"] == lang] or terms, i, line, span
 
     def source_facts(self, passage, block, lang="en", path=None):
         """Record what the source says, independently of any translated text."""
         for term, pattern, former in self.adopted:
             if prose_successor(block, former, pattern, frontmatter_prose="frontmatter_prose" in self.markup):
                 self.graph.edge("Passage", "USES", "Term", passage, term["id"])
-        for match, i, line, span in occurrences(block, self.match):
-            for old in self.matching_terms(match, lang):
+        for _, terms, i, line, span in self.occurrences(block, lang):
+            for old in terms:
                 tid = old["id"]
                 if tid in self.history_names:
                     policy = self.policies[old["concept_id"]]
@@ -250,8 +253,9 @@ class Scanner:
 
     def mentions(self, doc, passage, path, lang, block, translated, source=None):
         g = self.graph
-        for match, i, line, span in occurrences(block, self.match):
-            candidates = self.matching_terms(match, lang)
+        for match, candidates, i, line, span in self.occurrences(block, lang):
+            if self.sentences is None:
+                self.sentences = Sentences(self.body)
             used = set()
             for t in candidates:
                 cid = t["concept_id"]
@@ -392,7 +396,8 @@ class Scanner:
                 if doc in g.nodes["Document"]:
                     raise ValueError(f"Corpus definitions overlap at {path}")
                 self.project_path = (Path(mount) / p).as_posix()
-                self.sentences = Sentences(files[p])
+                # Most documents of a scan limited to changes hold no mention to place in a sentence.
+                self.body, self.sentences = files[p], None
                 links = pairs.get(p, [])
                 sources = {i: passages.get((source_path, j)) for i, j, *_ in links}
                 g.node(

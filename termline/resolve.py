@@ -129,6 +129,70 @@ def spelling(text, lang=None, *, plural=False, compounds=False):
     return f"(?u:{pattern})" if unicode_words else pattern
 
 
+class Lazy(dict):
+    """Values made from their key on first use."""
+
+    def __init__(self, make):
+        super().__init__()
+        self.make = make
+
+    def __missing__(self, key):
+        value = self[key] = self.make(key)
+        return value
+
+
+def compiled_patterns():
+    # A document uses few of the forms, and a large vocabulary overflows the cache in re.
+    return Lazy(lambda pattern: re.compile(pattern, FLAGS))
+
+
+def first_word(text):
+    """How every match of this text's spelling() begins, unless its pattern folds Unicode case."""
+    return text.split()[0].translate(ASCII_LOWER)
+
+
+class FormMatcher:
+    """Find what an alternation of (pattern, prefix) forms would, in the given order of preference.
+
+    Trying a pattern only where its lowercase prefix occurs keeps a large vocabulary from running
+    the whole alternation at every character of a document.
+    """
+
+    def __init__(self, forms):
+        self.patterns = []
+        self.prefixes = defaultdict(list)
+        self.unicode = []
+        self.compiled = compiled_patterns()
+        for i, (pattern, prefix) in enumerate(forms):
+            self.patterns.append(pattern)
+            if pattern.startswith("(?u:"):
+                # Unicode case folding can match a different literal prefix.
+                self.unicode.append(i)
+            else:
+                self.prefixes[prefix].append(i)
+
+    def matches(self, text):
+        """Yield each match and the index of its form, leftmost first and without overlaps."""
+        lower = text.lower() if text.isascii() else text.translate(ASCII_LOWER)
+        candidates = defaultdict(list)
+        for prefix, forms in self.prefixes.items():
+            at = lower.find(prefix)
+            while at >= 0:
+                candidates[at].extend(forms)
+                at = lower.find(prefix, at + 1)
+        for i in self.unicode:
+            for m in self.compiled["(?=" + self.patterns[i] + ")"].finditer(text):
+                candidates[m.start()].append(i)
+        end = 0
+        for at in sorted(candidates):
+            if at >= end:
+                for i in sorted(candidates[at]):
+                    if m := self.compiled[self.patterns[i]].match(text, at):
+                        yield m, i
+                        end = m.end()
+                        break
+
+
 def covers(pattern, line, span):
     return any(m.start() <= span[0] and span[1] <= m.end() for m in pattern.finditer(line))
 
