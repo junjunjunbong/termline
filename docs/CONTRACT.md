@@ -148,7 +148,7 @@ SessionStart tells the agent once that the termline hooks are active. It does no
  "translation_run": {"engine": "termline-js", "engine_version": "1", "nodes": {}, "edges": {}, "unplanned": {}}}
 ```
 
-`evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule.
+`evidence` holds every rename, review and aligned mention, including aligned keeps and different meanings. It also includes the original sample of up to 50 keeps per rule. Its entries follow the order of the plans, so that passages shared by neighbors compress well. Look an entry up by its mention ID. Every other object has sorted keys, and exporting the same store again gives the same bytes.
 
 A plan with `translation_comparison: true` includes the evidence needed to withhold translation links for every mention. Use the mention's `DECIDED_BY` edge properties `local_action`, `local_rule`, `local_concept` and `local_replacement` when `local_rule` is present. A missing local replacement means no suggestion. Read the rationale from the referenced rule. Otherwise keep the plan row, including any human decision. Recount the resulting actions by language. Older files without the flag can still display their recorded plan and evidence.
 
